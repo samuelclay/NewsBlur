@@ -218,6 +218,11 @@ public class UIUtils {
         iconView.setImageResource(imageId);
     }
 
+    public static void setupToolbar(AppCompatActivity activity, Drawable iconDrawable, String title, boolean showHomeEnabled) {
+        ImageView iconView = setupCustomToolbar(activity, title, showHomeEnabled);
+        iconView.setImageDrawable(iconDrawable);
+    }
+
     public static void setupToolbar(AppCompatActivity activity, Bitmap iconBitmap, String title, boolean showHomeEnabled) {
         ImageView iconView = setupCustomToolbar(activity, title, showHomeEnabled);
         iconView.setImageBitmap(iconBitmap);

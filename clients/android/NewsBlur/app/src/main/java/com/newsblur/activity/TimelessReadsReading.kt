@@ -40,10 +40,16 @@ class TimelessReadsReading : Reading() {
 
     override fun onCreate(savedInstanceBundle: Bundle?) {
         super.onCreate(savedInstanceBundle)
-        val themeName = TimelessReadsState.themeNameForSlug(this, fs?.timelessThemeSlug)
+        val themeSlug = fs?.timelessThemeSlug
+        val themeName = TimelessReadsState.themeNameForSlug(this, themeSlug)
         val baseTitle = resources.getString(R.string.timeless_reads_title)
         val toolbarTitle = if (themeName != null) "$baseTitle — $themeName" else baseTitle
-        UIUtils.setupToolbar(this, R.drawable.ic_timeless_reads, toolbarTitle, false)
+        val pill = TimelessReadsState.buildThemePillDrawable(this, themeSlug, prefsRepo.getResolvedTheme(this))
+        if (pill != null) {
+            UIUtils.setupToolbar(this, pill, toolbarTitle, false)
+        } else {
+            UIUtils.setupToolbar(this, R.drawable.ic_timeless_reads, toolbarTitle, false)
+        }
 
         TimelessReadsState.attachReadingTimer(readingTimer)
 

@@ -441,8 +441,33 @@ NEWSBLUR.log = function(msg) {
             return $.make('img', image_attrs);
         },
 
+        TIMELESS_THEME_PILL_SLUGS: {
+            'deep-dives': true, 'personal-essays': true, 'short-reads': true,
+            'ai': true, 'computing': true, 'internet': true, 'philosophy': true,
+            'psychology': true, 'life': true, 'religion': true, 'society': true,
+            'politics': true, 'economics': true, 'education': true, 'business': true,
+            'math': true, 'space': true, 'biology': true, 'climate': true,
+            'health': true, 'engineering': true, 'food': true, 'cities': true,
+            'design': true, 'arts': true, 'games': true, 'writing': true, 'history': true
+        },
+
         favicon_el: function (feed, options) {
             options = options || {};
+            if (_.isString(feed) && _.string.startsWith(feed, 'timeless:')) {
+                var timeless_slug = feed.substring('timeless:'.length).toLowerCase();
+                if ($.TIMELESS_THEME_PILL_SLUGS[timeless_slug]) {
+                    var pill_class = (options.image_class || 'feed_favicon') + ' NB-timeless-theme-pill NB-timeless-header-pill';
+                    var pill_attrs = {
+                        className: pill_class,
+                        'data-slug': timeless_slug,
+                        'aria-hidden': 'true'
+                    };
+                    if (options.role) pill_attrs.role = options.role;
+                    return $.make('span', pill_attrs, [
+                        $.make('span', { className: 'NB-timeless-theme-glyph' })
+                    ]);
+                }
+            }
             var icon_url = $.favicon(feed);
             if (!icon_url) return null;
 

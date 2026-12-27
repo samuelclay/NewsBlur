@@ -1,7 +1,14 @@
 package com.newsblur.util
 
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.graphics.drawable.DrawableCompat
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.newsblur.R
@@ -25,6 +32,8 @@ object TimelessReadsState {
         @StringRes val nameRes: Int,
         val isFormat: Boolean,
         val accentArgb: Int,
+        val darkAccentArgb: Int,
+        @DrawableRes val iconRes: Int,
     )
 
     data class OptionItem(
@@ -65,34 +74,34 @@ object TimelessReadsState {
     @JvmField
     val SIDEBAR_ITEMS: List<ThemeItem> =
         listOf(
-            ThemeItem("deep-dives", "Deep Dives", R.string.timeless_format_deep_dives, true, 0xFF5A6D7E.toInt()),
-            ThemeItem("personal-essays", "Personal Essays", R.string.timeless_format_personal_essays, true, 0xFF8C6D46.toInt()),
-            ThemeItem("short-reads", "Short Reads", R.string.timeless_format_short_reads, true, 0xFF4E8064.toInt()),
-            ThemeItem("ai", "AI & Machine Learning", R.string.timeless_theme_ai, false, 0xFF6B63B5.toInt()),
-            ThemeItem("computing", "Computing & Software", R.string.timeless_theme_computing, false, 0xFF3B7EA1.toInt()),
-            ThemeItem("internet", "Internet & Digital Culture", R.string.timeless_theme_internet, false, 0xFF4C75A3.toInt()),
-            ThemeItem("philosophy", "Philosophy & Ideas", R.string.timeless_theme_philosophy, false, 0xFF7E649E.toInt()),
-            ThemeItem("psychology", "Psychology & Mind", R.string.timeless_theme_psychology, false, 0xFF9A5D8F.toInt()),
-            ThemeItem("life", "Life & Relationships", R.string.timeless_theme_life, false, 0xFFC28538.toInt()),
-            ThemeItem("religion", "Religion & Spirituality", R.string.timeless_theme_religion, false, 0xFFA67C46.toInt()),
-            ThemeItem("society", "Society & Institutions", R.string.timeless_theme_society, false, 0xFFB56A46.toInt()),
-            ThemeItem("politics", "Politics & Law", R.string.timeless_theme_politics, false, 0xFFB2544E.toInt()),
-            ThemeItem("economics", "Economics & Finance", R.string.timeless_theme_economics, false, 0xFF598249.toInt()),
-            ThemeItem("education", "Education & Learning", R.string.timeless_theme_education, false, 0xFF4A8A73.toInt()),
-            ThemeItem("business", "Business & Startups", R.string.timeless_theme_business, false, 0xFF647C45.toInt()),
-            ThemeItem("math", "Math & Physics", R.string.timeless_theme_math, false, 0xFF3E6FA8.toInt()),
-            ThemeItem("space", "Space & Astronomy", R.string.timeless_theme_space, false, 0xFF4D5E9C.toInt()),
-            ThemeItem("biology", "Biology & Nature", R.string.timeless_theme_biology, false, 0xFF3F8F6B.toInt()),
-            ThemeItem("climate", "Climate & Energy", R.string.timeless_theme_climate, false, 0xFF2F8B78.toInt()),
-            ThemeItem("health", "Health & Medicine", R.string.timeless_theme_health, false, 0xFFC05D6B.toInt()),
-            ThemeItem("engineering", "Engineering & Hardware", R.string.timeless_theme_engineering, false, 0xFF6B7888.toInt()),
-            ThemeItem("food", "Food & Travel", R.string.timeless_theme_food, false, 0xFFC47542.toInt()),
-            ThemeItem("cities", "Cities & Architecture", R.string.timeless_theme_cities, false, 0xFF8C7258.toInt()),
-            ThemeItem("design", "Design & Craft", R.string.timeless_theme_design, false, 0xFF3F878F.toInt()),
-            ThemeItem("arts", "Arts, Film & Music", R.string.timeless_theme_arts, false, 0xFFA85678.toInt()),
-            ThemeItem("games", "Games & Sports", R.string.timeless_theme_games, false, 0xFF548562.toInt()),
-            ThemeItem("writing", "Writing & Literature", R.string.timeless_theme_writing, false, 0xFF8B6750.toInt()),
-            ThemeItem("history", "History & Biography", R.string.timeless_theme_history, false, 0xFF9A6B42.toInt()),
+            ThemeItem("deep-dives", "Deep Dives", R.string.timeless_format_deep_dives, true, 0xFF7B8473.toInt(), 0xFF9CA694.toInt(), R.drawable.ic_timeless_cat_deep_dives),
+            ThemeItem("personal-essays", "Personal Essays", R.string.timeless_format_personal_essays, true, 0xFF7B8473.toInt(), 0xFF9CA694.toInt(), R.drawable.ic_timeless_cat_personal_essays),
+            ThemeItem("short-reads", "Short Reads", R.string.timeless_format_short_reads, true, 0xFF7B8473.toInt(), 0xFF9CA694.toInt(), R.drawable.ic_timeless_cat_short_reads),
+            ThemeItem("ai", "AI & Machine Learning", R.string.timeless_theme_ai, false, 0xFF6B63B5.toInt(), 0xFF8E86D6.toInt(), R.drawable.ic_timeless_cat_ai),
+            ThemeItem("computing", "Computing & Software", R.string.timeless_theme_computing, false, 0xFF3B7EA1.toInt(), 0xFF5EA3C7.toInt(), R.drawable.ic_timeless_cat_computing),
+            ThemeItem("internet", "Internet & Digital Culture", R.string.timeless_theme_internet, false, 0xFF4C75A3.toInt(), 0xFF6F99C7.toInt(), R.drawable.ic_timeless_cat_internet),
+            ThemeItem("philosophy", "Philosophy & Ideas", R.string.timeless_theme_philosophy, false, 0xFF7E649E.toInt(), 0xFFA288C2.toInt(), R.drawable.ic_timeless_cat_philosophy),
+            ThemeItem("psychology", "Psychology & Mind", R.string.timeless_theme_psychology, false, 0xFF9A5D8F.toInt(), 0xFFBF80B3.toInt(), R.drawable.ic_timeless_cat_psychology),
+            ThemeItem("life", "Life & Relationships", R.string.timeless_theme_life, false, 0xFFC28538.toInt(), 0xFFDCA054.toInt(), R.drawable.ic_timeless_cat_life),
+            ThemeItem("religion", "Religion & Spirituality", R.string.timeless_theme_religion, false, 0xFFA67C46.toInt(), 0xFFC79C64.toInt(), R.drawable.ic_timeless_cat_religion),
+            ThemeItem("society", "Society & Institutions", R.string.timeless_theme_society, false, 0xFFB56A46.toInt(), 0xFFD48964.toInt(), R.drawable.ic_timeless_cat_society),
+            ThemeItem("politics", "Politics & Law", R.string.timeless_theme_politics, false, 0xFFB2544E.toInt(), 0xFFD4746E.toInt(), R.drawable.ic_timeless_cat_politics),
+            ThemeItem("economics", "Economics & Finance", R.string.timeless_theme_economics, false, 0xFF598249.toInt(), 0xFF7AA668.toInt(), R.drawable.ic_timeless_cat_economics),
+            ThemeItem("education", "Education & Learning", R.string.timeless_theme_education, false, 0xFF4A8A73.toInt(), 0xFF6BAD95.toInt(), R.drawable.ic_timeless_cat_education),
+            ThemeItem("business", "Business & Startups", R.string.timeless_theme_business, false, 0xFF647C45.toInt(), 0xFF859F63.toInt(), R.drawable.ic_timeless_cat_business),
+            ThemeItem("math", "Math & Physics", R.string.timeless_theme_math, false, 0xFF3E6FA8.toInt(), 0xFF6294CC.toInt(), R.drawable.ic_timeless_cat_math),
+            ThemeItem("space", "Space & Astronomy", R.string.timeless_theme_space, false, 0xFF4D5E9C.toInt(), 0xFF7283C2.toInt(), R.drawable.ic_timeless_cat_space),
+            ThemeItem("biology", "Biology & Nature", R.string.timeless_theme_biology, false, 0xFF3F8F6B.toInt(), 0xFF5EB38D.toInt(), R.drawable.ic_timeless_cat_biology),
+            ThemeItem("climate", "Climate & Energy", R.string.timeless_theme_climate, false, 0xFF2F8B78.toInt(), 0xFF4FB09C.toInt(), R.drawable.ic_timeless_cat_climate),
+            ThemeItem("health", "Health & Medicine", R.string.timeless_theme_health, false, 0xFFC05D6B.toInt(), 0xFFDE7B89.toInt(), R.drawable.ic_timeless_cat_health),
+            ThemeItem("engineering", "Engineering & Hardware", R.string.timeless_theme_engineering, false, 0xFF6B7888.toInt(), 0xFF8F9DAD.toInt(), R.drawable.ic_timeless_cat_engineering),
+            ThemeItem("food", "Food & Travel", R.string.timeless_theme_food, false, 0xFFC47542.toInt(), 0xFFDF915E.toInt(), R.drawable.ic_timeless_cat_food),
+            ThemeItem("cities", "Cities & Architecture", R.string.timeless_theme_cities, false, 0xFF8C7258.toInt(), 0xFFB09478.toInt(), R.drawable.ic_timeless_cat_cities),
+            ThemeItem("design", "Design & Craft", R.string.timeless_theme_design, false, 0xFF3F878F.toInt(), 0xFF5FAAB2.toInt(), R.drawable.ic_timeless_cat_design),
+            ThemeItem("arts", "Arts, Film & Music", R.string.timeless_theme_arts, false, 0xFFA85678.toInt(), 0xFFCA7799.toInt(), R.drawable.ic_timeless_cat_arts),
+            ThemeItem("games", "Games & Sports", R.string.timeless_theme_games, false, 0xFF548562.toInt(), 0xFF74A883.toInt(), R.drawable.ic_timeless_cat_games),
+            ThemeItem("writing", "Writing & Literature", R.string.timeless_theme_writing, false, 0xFF8B6750.toInt(), 0xFFAF8970.toInt(), R.drawable.ic_timeless_cat_writing),
+            ThemeItem("history", "History & Biography", R.string.timeless_theme_history, false, 0xFF9A6B42.toInt(), 0xFFBC8C62.toInt(), R.drawable.ic_timeless_cat_history),
         )
 
     val STARTER_PILLS: List<String> =
@@ -210,6 +219,54 @@ object TimelessReadsState {
         profile: ProfileState,
         prefsIsArchive: Boolean,
     ): Boolean = if (profile.archiveRequired) profile.isArchive else (profile.isArchive || prefsIsArchive)
+
+    @JvmStatic
+    fun themeItemForSlug(slug: String?): ThemeItem? {
+        if (slug.isNullOrBlank()) return null
+        return SIDEBAR_ITEMS.firstOrNull { it.slug == slug }
+    }
+
+    /**
+     * TimelessReadsState.kt: Build a Tinted Squircle Pill drawable (20dp rounded tile with
+     * 15%/20% hue wash, 24%/32% hairline border, and centered Phosphor glyph in full hue)
+     * across Light, Sepia, Dark, and Black themes.
+     */
+    @JvmStatic
+    fun buildThemePillDrawable(
+        context: Context,
+        slug: String?,
+        theme: PrefConstants.ThemeValue,
+    ): Drawable? {
+        val item = themeItemForSlug(slug) ?: return null
+        val isDark = theme == PrefConstants.ThemeValue.DARK || theme == PrefConstants.ThemeValue.BLACK
+        val baseColor = if (isDark) item.darkAccentArgb else item.accentArgb
+        val fillAlpha = if (isDark) 51 else 38 // ~20% dark, ~15% light/sepia
+        val borderAlpha = if (isDark) 82 else 61 // ~32% dark, ~24% light/sepia
+        val fillColor = Color.argb(fillAlpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor))
+        val borderColor = Color.argb(borderAlpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor))
+
+        val sizePx = UIUtils.dp2px(context, 20)
+        val strokePx = UIUtils.dp2px(context, 1).coerceAtLeast(1)
+        val insetPx = UIUtils.dp2px(context, 4)
+        val radiusPx = context.resources.displayMetrics.density * 5.5f
+
+        val bg =
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radiusPx
+                setColor(fillColor)
+                setStroke(strokePx, borderColor)
+                setSize(sizePx, sizePx)
+            }
+        val glyph =
+            AppCompatResources.getDrawable(context, item.iconRes)?.mutate()?.also {
+                DrawableCompat.setTint(it, baseColor)
+            } ?: return bg
+
+        return LayerDrawable(arrayOf(bg, glyph)).apply {
+            setLayerInset(1, insetPx, insetPx, insetPx, insetPx)
+        }
+    }
 
     @JvmStatic
     fun themeNameForSlug(slug: String?): String? {

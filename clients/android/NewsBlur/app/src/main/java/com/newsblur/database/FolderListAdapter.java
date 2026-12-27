@@ -26,7 +26,6 @@ import java.util.Set;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.drawable.GradientDrawable;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -462,12 +461,11 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             if (divider != null) {
                 divider.setVisibility(TimelessReadsState.isFirstFormatItem(childPosition) ? View.VISIBLE : View.GONE);
             }
-            View dot = v.findViewById(R.id.row_timeless_dot);
+            ImageView dot = v.findViewById(R.id.row_timeless_dot);
             if (dot != null) {
-                GradientDrawable bg = new GradientDrawable();
-                bg.setShape(GradientDrawable.OVAL);
-                bg.setColor(item.getAccentArgb());
-                dot.setBackground(bg);
+                dot.setImageDrawable(
+                    TimelessReadsState.buildThemePillDrawable(context, item.getSlug(), prefsRepo.getResolvedTheme(context))
+                );
             }
             TextView nameView = v.findViewById(R.id.row_timeless_theme_name);
             nameView.setText(item.getNameRes());

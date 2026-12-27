@@ -329,7 +329,9 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
                         'data-name': label,
                         role: 'link'
                     }, [
-                        $.make('span', { className: 'NB-timeless-theme-dot' }),
+                        $.make('span', { className: 'NB-timeless-theme-pill', 'data-slug': f.slug, 'aria-hidden': 'true' }, [
+                            $.make('span', { className: 'NB-timeless-theme-glyph' })
+                        ]),
                         $.make('span', { className: 'NB-timeless-theme-name' }, label),
                         f.count ? $.make('span', { className: 'NB-timeless-theme-count' }, Inflector.commas(f.count)) : null
                     ]));
@@ -348,7 +350,9 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
                     'data-name': label,
                     role: 'link'
                 }, [
-                    $.make('span', { className: 'NB-timeless-theme-dot' }),
+                    $.make('span', { className: 'NB-timeless-theme-pill', 'data-slug': t.slug, 'aria-hidden': 'true' }, [
+                        $.make('span', { className: 'NB-timeless-theme-glyph' })
+                    ]),
                     $.make('span', { className: 'NB-timeless-theme-name' }, label),
                     t.count ? $.make('span', { className: 'NB-timeless-theme-count' }, Inflector.commas(t.count)) : null
                 ]));

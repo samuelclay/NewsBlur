@@ -50,7 +50,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 4px 12px 4px 28px;
+    padding: 3px 12px 3px 22px;
     font-size: 12px;
     line-height: 18px;
     color: #4a4c47;
@@ -71,44 +71,72 @@
     font-weight: 600;
 }
 
-.NB-timeless-theme-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
+/* timeless_reads.css: Tinted Squircle Pill badges for all 25 themes and 3 format shortcuts
+ * (shared by sidebar rows, desktop/mobile Story Titles headers, and dashboard rivers). */
+.NB-timeless-theme-pill {
+    --tl-c: #7b8473;
+    --tl-cd: #9ca694;
+    --tl-icon: url('/media/img/icons/nouns/compass.svg');
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
-    background: #8f968a;
+    background: color-mix(in srgb, var(--tl-c) 15%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-c) 24%, transparent);
 }
 
-.NB-timeless-theme-row[data-slug="ai"] .NB-timeless-theme-dot { background: #6b63b5; }
-.NB-timeless-theme-row[data-slug="computing"] .NB-timeless-theme-dot { background: #3b7ea1; }
-.NB-timeless-theme-row[data-slug="internet"] .NB-timeless-theme-dot { background: #4c75a3; }
-.NB-timeless-theme-row[data-slug="philosophy"] .NB-timeless-theme-dot { background: #7e649e; }
-.NB-timeless-theme-row[data-slug="psychology"] .NB-timeless-theme-dot { background: #9a5d8f; }
-.NB-timeless-theme-row[data-slug="life"] .NB-timeless-theme-dot { background: #c28538; }
-.NB-timeless-theme-row[data-slug="religion"] .NB-timeless-theme-dot { background: #a67c46; }
-.NB-timeless-theme-row[data-slug="society"] .NB-timeless-theme-dot { background: #b56a46; }
-.NB-timeless-theme-row[data-slug="politics"] .NB-timeless-theme-dot { background: #b2544e; }
-.NB-timeless-theme-row[data-slug="economics"] .NB-timeless-theme-dot { background: #598249; }
-.NB-timeless-theme-row[data-slug="education"] .NB-timeless-theme-dot { background: #4a8a73; }
-.NB-timeless-theme-row[data-slug="business"] .NB-timeless-theme-dot { background: #647c45; }
-.NB-timeless-theme-row[data-slug="math"] .NB-timeless-theme-dot { background: #3e6fa8; }
-.NB-timeless-theme-row[data-slug="space"] .NB-timeless-theme-dot { background: #4d5e9c; }
-.NB-timeless-theme-row[data-slug="biology"] .NB-timeless-theme-dot { background: #3f8f6b; }
-.NB-timeless-theme-row[data-slug="climate"] .NB-timeless-theme-dot { background: #2f8b78; }
-.NB-timeless-theme-row[data-slug="health"] .NB-timeless-theme-dot { background: #c05d6b; }
-.NB-timeless-theme-row[data-slug="engineering"] .NB-timeless-theme-dot { background: #6b7888; }
-.NB-timeless-theme-row[data-slug="food"] .NB-timeless-theme-dot { background: #c47542; }
-.NB-timeless-theme-row[data-slug="cities"] .NB-timeless-theme-dot { background: #8c7258; }
-.NB-timeless-theme-row[data-slug="design"] .NB-timeless-theme-dot { background: #3f878f; }
-.NB-timeless-theme-row[data-slug="arts"] .NB-timeless-theme-dot { background: #a85678; }
-.NB-timeless-theme-row[data-slug="games"] .NB-timeless-theme-dot { background: #548562; }
-.NB-timeless-theme-row[data-slug="writing"] .NB-timeless-theme-dot { background: #8b6750; }
-.NB-timeless-theme-row[data-slug="history"] .NB-timeless-theme-dot { background: #9a6b42; }
-
-.NB-timeless-theme-row.NB-timeless-format-row .NB-timeless-theme-dot {
-    border-radius: 2px;
-    background: #7b8473;
+.NB-timeless-theme-glyph {
+    width: 11px;
+    height: 11px;
+    display: block;
+    background-color: var(--tl-c);
+    -webkit-mask: var(--tl-icon) no-repeat center / contain;
+    mask: var(--tl-icon) no-repeat center / contain;
 }
+
+.NB-timeless-theme-row.NB-selected .NB-timeless-theme-pill {
+    background: color-mix(in srgb, var(--tl-c) 18%, #ffffff);
+}
+
+.NB-feedbar .NB-folder .NB-folder-icon .NB-timeless-header-pill {
+    width: 18px;
+    height: 18px;
+    top: -1px;
+    left: -1px;
+    display: inline-flex;
+}
+
+.NB-timeless-theme-pill[data-slug="deep-dives"]      { --tl-c: #7b8473; --tl-cd: #9ca694; --tl-icon: url('/media/img/icons/phosphor-fill/book-open-text-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="personal-essays"] { --tl-c: #7b8473; --tl-cd: #9ca694; --tl-icon: url('/media/img/icons/phosphor-fill/feather-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="short-reads"]     { --tl-c: #7b8473; --tl-cd: #9ca694; --tl-icon: url('/media/img/icons/phosphor-fill/hourglass-medium-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="ai"]              { --tl-c: #6b63b5; --tl-cd: #8e86d6; --tl-icon: url('/media/img/icons/phosphor-fill/sparkle-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="computing"]       { --tl-c: #3b7ea1; --tl-cd: #5ea3c7; --tl-icon: url('/media/img/icons/phosphor-fill/terminal-window-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="internet"]        { --tl-c: #4c75a3; --tl-cd: #6f99c7; --tl-icon: url('/media/img/icons/phosphor-fill/globe-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="philosophy"]      { --tl-c: #7e649e; --tl-cd: #a288c2; --tl-icon: url('/media/img/icons/phosphor-fill/lightbulb-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="psychology"]      { --tl-c: #9a5d8f; --tl-cd: #bf80b3; --tl-icon: url('/media/img/icons/phosphor-fill/brain-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="life"]            { --tl-c: #c28538; --tl-cd: #dca054; --tl-icon: url('/media/img/icons/phosphor-fill/sun-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="religion"]        { --tl-c: #a67c46; --tl-cd: #c79c64; --tl-icon: url('/media/img/icons/phosphor-fill/flame-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="society"]         { --tl-c: #b56a46; --tl-cd: #d48964; --tl-icon: url('/media/img/icons/phosphor-fill/bank-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="politics"]        { --tl-c: #b2544e; --tl-cd: #d4746e; --tl-icon: url('/media/img/icons/phosphor-fill/scales-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="economics"]       { --tl-c: #598249; --tl-cd: #7aa668; --tl-icon: url('/media/img/icons/phosphor-fill/chart-line-up-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="education"]       { --tl-c: #4a8a73; --tl-cd: #6bad95; --tl-icon: url('/media/img/icons/phosphor-fill/graduation-cap-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="business"]        { --tl-c: #647c45; --tl-cd: #859f63; --tl-icon: url('/media/img/icons/phosphor-fill/briefcase-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="math"]            { --tl-c: #3e6fa8; --tl-cd: #6294cc; --tl-icon: url('/media/img/icons/phosphor-fill/atom-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="space"]           { --tl-c: #4d5e9c; --tl-cd: #7283c2; --tl-icon: url('/media/img/icons/phosphor-fill/planet-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="biology"]         { --tl-c: #3f8f6b; --tl-cd: #5eb38d; --tl-icon: url('/media/img/icons/phosphor-fill/leaf-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="climate"]         { --tl-c: #2f8b78; --tl-cd: #4fb09c; --tl-icon: url('/media/img/icons/phosphor-fill/wind-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="health"]          { --tl-c: #c05d6b; --tl-cd: #de7b89; --tl-icon: url('/media/img/icons/phosphor-fill/heartbeat-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="engineering"]     { --tl-c: #6b7888; --tl-cd: #8f9dad; --tl-icon: url('/media/img/icons/phosphor-fill/gear-six-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="food"]            { --tl-c: #c47542; --tl-cd: #df915e; --tl-icon: url('/media/img/icons/phosphor-fill/fork-knife-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="cities"]          { --tl-c: #8c7258; --tl-cd: #b09478; --tl-icon: url('/media/img/icons/phosphor-fill/buildings-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="design"]          { --tl-c: #3f878f; --tl-cd: #5faab2; --tl-icon: url('/media/img/icons/phosphor-fill/pen-nib-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="arts"]            { --tl-c: #a85678; --tl-cd: #ca7799; --tl-icon: url('/media/img/icons/phosphor-fill/palette-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="games"]           { --tl-c: #548562; --tl-cd: #74a883; --tl-icon: url('/media/img/icons/phosphor-fill/game-controller-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="writing"]         { --tl-c: #8b6750; --tl-cd: #af8970; --tl-icon: url('/media/img/icons/phosphor-fill/books-fill.svg'); }
+.NB-timeless-theme-pill[data-slug="history"]         { --tl-c: #9a6b42; --tl-cd: #bc8c62; --tl-icon: url('/media/img/icons/phosphor-fill/scroll-fill.svg'); }
 
 .NB-timeless-theme-name {
     flex: 1;
@@ -126,7 +154,7 @@
 
 .NB-timeless-format-divider {
     height: 1px;
-    margin: 5px 14px 5px 28px;
+    margin: 5px 14px 5px 22px;
     background: rgba(0, 0, 0, 0.08);
 }
 
@@ -876,6 +904,19 @@ body.NB-mobile .NB-timeless-story-topic {
 .NB-dark .NB-timeless-theme-row.NB-selected {
     background-color: #2d3c2a;
     color: #b4d29e;
+}
+
+.NB-dark .NB-timeless-theme-pill {
+    background: color-mix(in srgb, var(--tl-cd) 20%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-cd) 32%, transparent);
+}
+
+.NB-dark .NB-timeless-theme-pill .NB-timeless-theme-glyph {
+    background-color: var(--tl-cd);
+}
+
+.NB-dark .NB-timeless-theme-row.NB-selected .NB-timeless-theme-pill {
+    background: color-mix(in srgb, var(--tl-cd) 24%, transparent);
 }
 
 .NB-dark .NB-timeless-format-divider {

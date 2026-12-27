@@ -3076,7 +3076,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     CGFloat faviconSide = isSocial ? (appDelegate.isPhone ? 26 : 28) : 16;
     UIImage *preparedFavicon = (customFeedIcon || isSaved || isTimelessTheme) ? nil : [appDelegate preparedFavicon:feedIdStr size:CGSizeMake(faviconSide, faviconSide)];
     cell.feedFavicon = isTimelessTheme ? [TimelessReadsStore themeDotIconFor:feedIdStr] : (customFeedIcon ?: preparedFavicon ?: [appDelegate getFavicon:feedIdStr isSocial:isSocial isSaved:isSaved]);
-    cell.feedFaviconPrepared = preparedFavicon != nil;
+    cell.feedFaviconPrepared = preparedFavicon != nil || isTimelessTheme;
 
     NSString *fallbackFeedTitle = isTimelessTheme
         ? [TimelessReadsStore themeTitleFor:feedIdStr]

@@ -179,8 +179,8 @@ import Foundation
             return UIImage(named: "trending-long-reads")
         } else if folderId == "trending:good_reads" {
             return UIImage(systemName: "star.fill")
-        } else if folderId == "trending:timeless_reads" {
-            return TimelessReadsStore.compassIcon()
+        } else if TimelessReadsStore.isTimelessFolder(folderId) {
+            return TimelessReadsStore.folderIcon(for: folderId)
         } else if isFolder {
             return folder?.image ?? UIImage(named: "folder-open")
         } else {

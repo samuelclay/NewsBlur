@@ -752,7 +752,7 @@
                 titleImage = [UIImage systemImageNamed:@"star.fill"];
             } else if (appDelegate.storiesCollection.isRiverView &&
                        [TimelessReadsStore isTimelessFolder:appDelegate.storiesCollection.activeFolder]) {
-                titleImage = [TimelessReadsStore compassIcon];
+                titleImage = [TimelessReadsStore folderIconFor:appDelegate.storiesCollection.activeFolder];
             } else if (appDelegate.storiesCollection.isRiverView &&
                        [appDelegate.storiesCollection.activeFolder isEqualToString:@"daily_briefing"]) {
                 titleImage = [UIImage imageNamed:@"briefing"];
@@ -1795,7 +1795,7 @@
             titleText = [NBLocalization text:@"Good Reads"];
         } else if (appDelegate.storiesCollection.isRiverView &&
                    [TimelessReadsStore isTimelessFolder:appDelegate.storiesCollection.activeFolder]) {
-            titleImage = [TimelessReadsStore compassIcon];
+            titleImage = [TimelessReadsStore folderIconFor:appDelegate.storiesCollection.activeFolder];
             titleText = [TimelessReadsStore folderTitleFor:appDelegate.storiesCollection.activeFolder];
         } else if (appDelegate.storiesCollection.isRiverView &&
                    [appDelegate.storiesCollection.activeFolder isEqualToString:@"daily_briefing"]) {

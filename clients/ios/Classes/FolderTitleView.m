@@ -551,7 +551,7 @@ static NSString *NBAccessibilitySlug(NSString *value) {
             folderImageViewX = 8;
         }
     } else if ([TimelessReadsStore isTimelessFolder:folderName]) {
-        folderImage = [TimelessReadsStore compassIcon];
+        folderImage = [TimelessReadsStore folderIconFor:folderName];
         if (!appDelegate.isPhone) {
             folderImageViewX = 10;
         } else {

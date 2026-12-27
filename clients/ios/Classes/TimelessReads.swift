@@ -237,28 +237,107 @@ struct TimelessThemeItem: Identifiable, Hashable {
         UIImage(systemName: "safari.fill")
     }
 
+    static func folderIcon(for folder: String?) -> UIImage? {
+        if isTimelessThemeFeedID(folder) {
+            return themeDotIcon(for: folder)
+        }
+        return compassIcon()
+    }
+
+    private static let iconCacheLock = NSLock()
+    private static var renderedThemeIconCache: [String: UIImage] = [:]
+
+    static func themeIconStyle(forSlug slug: String) -> (lightHex: Int, darkHex: Int, symbolName: String) {
+        switch slug {
+        case "deep-dives":      return (0x7B8473, 0x9CA694, "book.fill")
+        case "personal-essays": return (0x7B8473, 0x9CA694, "pencil.and.outline")
+        case "short-reads":     return (0x7B8473, 0x9CA694, "hourglass")
+        case "ai":              return (0x6B63B5, 0x8E86D6, "sparkles")
+        case "computing":       return (0x3B7EA1, 0x5EA3C7, "chevron.left.forwardslash.chevron.right")
+        case "internet":        return (0x4C75A3, 0x6F99C7, "globe")
+        case "philosophy":      return (0x7E649E, 0xA288C2, "lightbulb.fill")
+        case "psychology":      return (0x9A5D8F, 0xBF80B3, "brain.head.profile")
+        case "life":            return (0xC28538, 0xDCA054, "sun.max.fill")
+        case "religion":        return (0xA67C46, 0xC79C64, "flame.fill")
+        case "society":         return (0xB56A46, 0xD48964, "building.columns.fill")
+        case "politics":        return (0xB2544E, 0xD4746E, "scalemass.fill")
+        case "economics":       return (0x598249, 0x7AA668, "chart.line.uptrend.xyaxis")
+        case "education":       return (0x4A8A73, 0x6BAD95, "graduationcap.fill")
+        case "business":        return (0x647C45, 0x859F63, "briefcase.fill")
+        case "math":            return (0x3E6FA8, 0x6294CC, "atom")
+        case "space":           return (0x4D5E9C, 0x7283C2, "moon.stars.fill")
+        case "biology":         return (0x3F8F6B, 0x5EB38D, "leaf.fill")
+        case "climate":         return (0x2F8B78, 0x4FB09C, "wind")
+        case "health":          return (0xC05D6B, 0xDE7B89, "heart.fill")
+        case "engineering":     return (0x6B7888, 0x8F9DAD, "gearshape.fill")
+        case "food":            return (0xC47542, 0xDF915E, "fork.knife")
+        case "cities":          return (0x8C7258, 0xB09478, "building.2.fill")
+        case "design":          return (0x3F878F, 0x5FAAB2, "paintbrush.pointed.fill")
+        case "arts":            return (0xA85678, 0xCA7799, "paintpalette.fill")
+        case "games":           return (0x548562, 0x74A883, "gamecontroller.fill")
+        case "writing":         return (0x8B6750, 0xAF8970, "books.vertical.fill")
+        case "history":         return (0x9A6B42, 0xBC8C62, "scroll.fill")
+        default:                return (0x7B8473, 0x9CA694, "safari.fill")
+        }
+    }
+
+    // TimelessReads.swift: Render Tinted Squircle Pill badges (16x16pt rounded tile with 15%/20%
+    // hue wash, 24%/32% hairline edge, and centered SF Symbol glyph in full category hue).
     static func themeDotIcon(for feedID: String?) -> UIImage? {
         let slug = themeSlug(from: feedID)
-        let all = defaultThemes + defaultFormats
-        let item = all.first(where: { $0.slug == slug })
-        let hex = item?.accentHex ?? 0x7B8473
-        let isFormat = item?.kind == "format"
+        let isDark = ThemeManager.shared.isDarkTheme
+        let cacheKey = "\(slug)_\(isDark ? "d" : "l")"
+        iconCacheLock.lock()
+        if let cached = renderedThemeIconCache[cacheKey] {
+            iconCacheLock.unlock()
+            return cached
+        }
+        iconCacheLock.unlock()
+
+        let spec = themeIconStyle(forSlug: slug)
+        let hex = isDark ? spec.darkHex : spec.lightHex
         let color = UIColor(
             red: CGFloat((hex >> 16) & 0xFF) / 255.0,
             green: CGFloat((hex >> 8) & 0xFF) / 255.0,
             blue: CGFloat(hex & 0xFF) / 255.0,
             alpha: 1.0
         )
+        let fillAlpha: CGFloat = isDark ? 0.20 : 0.15
+        let borderAlpha: CGFloat = isDark ? 0.32 : 0.24
         let size = CGSize(width: 16, height: 16)
         let renderer = UIGraphicsImageRenderer(size: size)
-        return renderer.image { ctx in
-            color.setFill()
-            if isFormat {
-                UIBezierPath(roundedRect: CGRect(x: 4, y: 4, width: 8, height: 8), cornerRadius: 2).fill()
-            } else {
-                UIBezierPath(ovalIn: CGRect(x: 4, y: 4, width: 8, height: 8)).fill()
+        let rendered = renderer.image { _ in
+            let rect = CGRect(x: 0.5, y: 0.5, width: 15.0, height: 15.0)
+            let pillPath = UIBezierPath(roundedRect: rect, cornerRadius: 4.5)
+            color.withAlphaComponent(fillAlpha).setFill()
+            pillPath.fill()
+            color.withAlphaComponent(borderAlpha).setStroke()
+            pillPath.lineWidth = 0.85
+            pillPath.stroke()
+
+            let symConfig = UIImage.SymbolConfiguration(pointSize: 9.0, weight: .semibold)
+            if let symbol = (UIImage(systemName: spec.symbolName, withConfiguration: symConfig)
+                ?? UIImage(systemName: "safari.fill", withConfiguration: symConfig))?
+                .withTintColor(color, renderingMode: .alwaysOriginal) {
+                let maxBox: CGFloat = 10.5
+                let sSize = symbol.size
+                let scale = min(maxBox / max(sSize.width, 1), maxBox / max(sSize.height, 1))
+                let drawW = sSize.width * scale
+                let drawH = sSize.height * scale
+                let drawRect = CGRect(
+                    x: (size.width - drawW) / 2.0,
+                    y: (size.height - drawH) / 2.0,
+                    width: drawW,
+                    height: drawH
+                )
+                symbol.draw(in: drawRect)
             }
-        }
+        }.withRenderingMode(.alwaysOriginal)
+
+        iconCacheLock.lock()
+        renderedThemeIconCache[cacheKey] = rendered
+        iconCacheLock.unlock()
+        return rendered
     }
 
     // MARK: - Request Builder & Response Sync
