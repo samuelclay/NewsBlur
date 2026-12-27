@@ -37,6 +37,7 @@ internal data class ReaderMetadataSnapshot(
     val teamReads: List<List<Long>>?,
     val teamStoryJson: String?,
     val teamNotesBy: String?,
+    val userNotes: String?,
 ) {
     constructor(story: Story) : this(
         title = story.title,
@@ -67,5 +68,6 @@ internal data class ReaderMetadataSnapshot(
         teamReads = story.teamReads?.map { it.toList() },
         teamStoryJson = story.teamStoryJson,
         teamNotesBy = story.teamNotesBy,
+        userNotes = story.userNotes,
     )
 }

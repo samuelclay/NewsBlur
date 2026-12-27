@@ -22,8 +22,10 @@ object TeamStateStore {
     private var formerReaders: Map<String, String> = emptyMap()
 
     // TeamStateStore.kt: live Reading together state overlaid from realtime messages and in-app settings toggles.
+    // Null until seeded by replace() or updated by a live presence message, so removing the last live entry
+    // keeps an empty map instead of falling back to stale state.teamPresence.
     @Volatile
-    private var livePresence: Map<Long, TeamPresenceEntry> = emptyMap()
+    private var livePresence: Map<Long, TeamPresenceEntry>? = null
 
     @Volatile
     private var presenceHiddenOverride: Boolean? = null
@@ -110,7 +112,7 @@ object TeamStateStore {
                 }
                 state = team
                 loaded = true
-                livePresence = team?.teamPresence.orEmpty()
+                livePresence = team?.teamPresence
                 presenceHiddenOverride = null
                 awaySinceOverride = false to null
                 awayHoursOverride = null
@@ -130,7 +132,7 @@ object TeamStateStore {
             state = null
             loaded = false
             formerReaders = emptyMap()
-            livePresence = emptyMap()
+            livePresence = null
             presenceHiddenOverride = null
             awaySinceOverride = false to null
             awayHoursOverride = null
@@ -143,7 +145,7 @@ object TeamStateStore {
 
     @JvmStatic
     fun presence(): Map<Long, TeamPresenceEntry> =
-        if (livePresence.isNotEmpty()) livePresence else state?.teamPresence.orEmpty()
+        livePresence ?: state?.teamPresence.orEmpty()
 
     @JvmStatic
     fun isPresenceHidden(): Boolean = presenceHiddenOverride ?: (state?.teamPresenceHidden == true)

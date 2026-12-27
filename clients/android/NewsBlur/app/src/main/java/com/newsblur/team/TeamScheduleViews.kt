@@ -38,7 +38,7 @@ class TeamScheduleViews(
     private val views get() = activity.views
     private val colors get() = views.colors
 
-    private val draftSchedules = mutableMapOf<Long, TeamSchedule?>()
+    private val draftStore = TeamScheduleDraftStore()
     private val savingFolders = mutableSetOf<Long>()
     private val scheduleErrors = mutableMapOf<Long, String>()
 
@@ -50,13 +50,17 @@ class TeamScheduleViews(
 
     private fun dp(value: Int) = UIUtils.dp2px(activity, value)
 
+    private fun appLocale() = TeamScheduleRules.localeOf(activity)
+
+    private fun storyStrings() = TeamStoryStrings.from(activity)
+
     private fun string(
         @StringRes id: Int,
         vararg args: Any,
     ): String = activity.getString(id, *args)
 
     fun clearTeamState() {
-        draftSchedules.clear()
+        draftStore.clear()
         savingFolders.clear()
         scheduleErrors.clear()
         expandedTrends.clear()
@@ -122,7 +126,7 @@ class TeamScheduleViews(
             }
         }
 
-        val draft = if (draftSchedules.containsKey(folderId)) draftSchedules[folderId] else folder.schedule
+        val draft = draftStore.get(folderId, folder.schedule)
         val currentMode = draft?.kind ?: "none"
         val saving = folderId in savingFolders
 
@@ -148,7 +152,7 @@ class TeamScheduleViews(
             checked = currentMode == "none",
             enabled = !saving,
         ) {
-            draftSchedules[folderId] = null
+            draftStore.put(folderId, null)
             if (folder.schedule != null) {
                 deleteSchedule(folderId)
             } else {
@@ -163,14 +167,16 @@ class TeamScheduleViews(
             enabled = !saving,
         ) {
             if (currentMode != "timetable") {
-                draftSchedules[folderId] =
+                draftStore.put(
+                    folderId,
                     TeamSchedule(
                         id = folder.schedule?.id,
                         folderId = folderId,
                         kind = "timetable",
                         timezone = defaultTz,
                         shifts = folder.schedule?.shifts.orEmpty(),
-                    )
+                    ),
+                )
                 activity.render()
             }
         }
@@ -186,7 +192,8 @@ class TeamScheduleViews(
                     folder.schedule?.turnOrder?.takeIf { it.isNotEmpty() }
                         ?: folder.assignees.takeIf { it.isNotEmpty() }
                         ?: eligibleMembers.map { it.userId }
-                draftSchedules[folderId] =
+                draftStore.put(
+                    folderId,
                     TeamSchedule(
                         id = folder.schedule?.id,
                         folderId = folderId,
@@ -197,7 +204,8 @@ class TeamScheduleViews(
                         turnAnchor = folder.schedule?.turnAnchor ?: TeamScheduleRules.todayIso(),
                         turnOrder = initialOrder,
                         perTurn = folder.schedule?.perTurn ?: 1,
-                    )
+                    ),
+                )
                 activity.render()
             }
         }
@@ -218,7 +226,7 @@ class TeamScheduleViews(
                     TeamSheetViews.Kind.MAIN,
                     enabled = !saving,
                 ) {
-                    saveSchedule(folderId, draft)
+                    saveSchedule(folderId, draftStore.current(folderId, draft))
                 }
             if (folder.schedule != null) {
                 btns +=
@@ -250,7 +258,7 @@ class TeamScheduleViews(
                     .setTitle(R.string.team_schedule_timezone_label)
                     .setSingleChoiceItems(labels, tzChoices.indexOf(draft.timezone)) { dialog, which ->
                         dialog.dismiss()
-                        draftSchedules[folderId] = draft.copy(timezone = tzChoices[which])
+                        draftStore.update(folderId, draft) { it.copy(timezone = tzChoices[which]) }
                         activity.render()
                     }.setNegativeButton(R.string.team_cancel, null)
                     .show()
@@ -299,13 +307,17 @@ class TeamScheduleViews(
         val gridRow = views.row(group, string(R.string.team_schedule_days_grid_title))
         renderDaysGridOrList(gridRow, draft, nameOf, viewerTz, nowSec)
 
+        val locale = appLocale()
         // Editable list of weekly shifts with delete action.
         val weekly = draft.shifts.withIndex().filter { !it.value.isDateOverride }
         if (weekly.isEmpty()) {
             gridRow.addView(views.secondary(string(R.string.team_schedule_days_grid_empty)).apply { setPadding(0, dp(4), 0, 0) })
         } else {
             for ((idx, shift) in weekly) {
-                val daysText = TeamScheduleRules.DAYS_OF_WEEK.filter { (shift.days and it.bit) != 0 }.joinToString(", ") { it.shortName }
+                val daysText =
+                    TeamScheduleRules.DAYS_OF_WEEK
+                        .filter { (shift.days and it.bit) != 0 }
+                        .joinToString(", ") { TeamScheduleRules.shortDayName(it, locale) }
                 val range = "${TeamScheduleRules.formatMinute(shift.startMinute)}–${TeamScheduleRules.formatMinute(shift.endMinute)}"
                 val dual = TeamScheduleRules.dualTimeLabel(shift.startMinute, shift.endMinute, draft.timezone, viewerTz, nowSec)
                 val desc = if (dual != null) "${nameOf(shift.userId)} · $daysText · $range ($dual)" else "${nameOf(shift.userId)} · $daysText · $range"
@@ -313,7 +325,9 @@ class TeamScheduleViews(
                     views.line(
                         views.fill(desc, 13f),
                         views.button(string(R.string.team_menu_remove), enabled = !saving) {
-                            draftSchedules[folderId] = draft.copy(shifts = draft.shifts.filterIndexed { i, _ -> i != idx })
+                            draftStore.update(folderId, draft) { base ->
+                                base.copy(shifts = base.shifts.filterIndexed { i, _ -> i != idx })
+                            }
                             activity.render()
                         },
                     )
@@ -323,7 +337,7 @@ class TeamScheduleViews(
         views.buttons(
             gridRow,
             views.button(string(R.string.team_schedule_add_shift), enabled = !saving && eligibleMembers.isNotEmpty()) {
-                showAddShiftDialog(folderId, draft, eligibleMembers, isOverride = false)
+                showAddShiftDialog(folderId, draftStore.current(folderId, draft), eligibleMembers, isOverride = false)
             },
         )
 
@@ -343,7 +357,9 @@ class TeamScheduleViews(
                 views.line(
                     views.fill(desc, 13f),
                     views.button(string(R.string.team_menu_remove), enabled = !saving) {
-                        draftSchedules[folderId] = draft.copy(shifts = draft.shifts.filterIndexed { i, _ -> i != idx })
+                        draftStore.update(folderId, draft) { base ->
+                            base.copy(shifts = base.shifts.filterIndexed { i, _ -> i != idx })
+                        }
                         activity.render()
                     },
                 )
@@ -352,7 +368,7 @@ class TeamScheduleViews(
         views.buttons(
             overrideRow,
             views.button(string(R.string.team_schedule_add_override), enabled = !saving && eligibleMembers.isNotEmpty()) {
-                showAddShiftDialog(folderId, draft, eligibleMembers, isOverride = true)
+                showAddShiftDialog(folderId, draftStore.current(folderId, draft), eligibleMembers, isOverride = true)
             },
         )
     }
@@ -365,10 +381,12 @@ class TeamScheduleViews(
         viewerTz: String,
         nowSec: Long,
     ) {
+        val locale = appLocale()
+        val strings = storyStrings()
         val grid = TeamScheduleRules.buildDaysGrid(schedule.shifts, nameOf)
         val gapText =
             if (grid.gapHours > 0.0) {
-                string(R.string.team_schedule_gap_hours, TeamScheduleRules.formatGapHours(grid.gapHours))
+                string(R.string.team_schedule_gap_hours, TeamScheduleRules.formatGapHours(grid.gapHours, strings, locale))
             } else {
                 string(R.string.team_schedule_all_covered)
             }
@@ -383,6 +401,7 @@ class TeamScheduleViews(
 
         val wide = activity.wide()
         for (dayRow in grid.rows) {
+            val dayLabel = TeamScheduleRules.shortDayName(dayRow.day, locale)
             if (wide) {
                 val container =
                     LinearLayout(activity).apply {
@@ -391,7 +410,7 @@ class TeamScheduleViews(
                         setPadding(0, dp(3), 0, dp(3))
                     }
                 container.addView(
-                    views.text(dayRow.day.shortName, 12f, colors.textSecondary, bold = true),
+                    views.text(dayLabel, 12f, colors.textSecondary, bold = true),
                     LinearLayout.LayoutParams(dp(38), ViewGroup.LayoutParams.WRAP_CONTENT),
                 )
                 val track =
@@ -449,7 +468,7 @@ class TeamScheduleViews(
                     }
                 parent.addView(
                     views.line(
-                        views.word(dayRow.day.shortName, 12f, colors.textSecondary, bold = true).apply { minWidth = dp(34) },
+                        views.word(dayLabel, 12f, colors.textSecondary, bold = true).apply { minWidth = dp(34) },
                         views.fill(summary, 12f, if (dayRow.segments.isEmpty()) colors.textSecondary else colors.textPrimary),
                     ).apply { setPadding(0, dp(2), 0, dp(2)) },
                 )
@@ -471,7 +490,7 @@ class TeamScheduleViews(
             TeamScheduleRules.ROTATION_CADENCE_DAYS.map { days ->
                 TeamSheetViews.ChipItem(cadenceLabel(days), draft.turnDays == days, !saving) { checked ->
                     if (checked) {
-                        draftSchedules[folderId] = draft.copy(turnDays = days)
+                        draftStore.update(folderId, draft) { it.copy(turnDays = days) }
                         activity.render()
                     }
                 }
@@ -486,7 +505,7 @@ class TeamScheduleViews(
             listOf(1, 2, 3).map { count ->
                 TeamSheetViews.ChipItem(count.toString(), draft.perTurn == count, !saving) { checked ->
                     if (checked) {
-                        draftSchedules[folderId] = draft.copy(perTurn = count)
+                        draftStore.update(folderId, draft) { it.copy(perTurn = count) }
                         activity.render()
                     }
                 }
@@ -499,9 +518,7 @@ class TeamScheduleViews(
         val timeText = TeamScheduleRules.formatMinute(draft.turnMinute)
         timeRow.addView(
             views.input(timeText, R.string.team_schedule_start_time) { value ->
-                TeamScheduleRules.parseClock(value)?.let { mins ->
-                    draftSchedules[folderId] = draft.copy(turnMinute = mins)
-                }
+                draftStore.updateTurnTime(folderId, draft, value)
             }.apply {
                 isEnabled = !saving
                 tag = "sched_turn_time:$folderId"
@@ -514,8 +531,11 @@ class TeamScheduleViews(
             orderRow,
             eligibleMembers.map { m ->
                 TeamSheetViews.ChipItem(m.username, m.userId in order, !saving, face = m.username) { checked ->
-                    val updated = if (checked) (order + m.userId).distinct() else order.filter { it != m.userId }
-                    draftSchedules[folderId] = draft.copy(turnOrder = updated)
+                    draftStore.update(folderId, draft) { base ->
+                        val currentOrder = base.turnOrder
+                        val updated = if (checked) (currentOrder + m.userId).distinct() else currentOrder.filter { it != m.userId }
+                        base.copy(turnOrder = updated)
+                    }
                     activity.render()
                 }
             },
@@ -526,22 +546,30 @@ class TeamScheduleViews(
             if (idx > 0) {
                 btns +=
                     views.button("↑", enabled = !saving) {
-                        val copy = order.toMutableList()
-                        val tmp = copy[idx - 1]
-                        copy[idx - 1] = copy[idx]
-                        copy[idx] = tmp
-                        draftSchedules[folderId] = draft.copy(turnOrder = copy)
+                        draftStore.update(folderId, draft) { base ->
+                            val copy = base.turnOrder.toMutableList()
+                            if (idx in 1 until copy.size) {
+                                val tmp = copy[idx - 1]
+                                copy[idx - 1] = copy[idx]
+                                copy[idx] = tmp
+                            }
+                            base.copy(turnOrder = copy)
+                        }
                         activity.render()
                     }
             }
             if (idx < order.lastIndex) {
                 btns +=
                     views.button("↓", enabled = !saving) {
-                        val copy = order.toMutableList()
-                        val tmp = copy[idx + 1]
-                        copy[idx + 1] = copy[idx]
-                        copy[idx] = tmp
-                        draftSchedules[folderId] = draft.copy(turnOrder = copy)
+                        draftStore.update(folderId, draft) { base ->
+                            val copy = base.turnOrder.toMutableList()
+                            if (idx in 0 until copy.lastIndex) {
+                                val tmp = copy[idx + 1]
+                                copy[idx + 1] = copy[idx]
+                                copy[idx] = tmp
+                            }
+                            base.copy(turnOrder = copy)
+                        }
                         activity.render()
                     }
             }
@@ -591,11 +619,12 @@ class TeamScheduleViews(
             body.addView(views.text(string(R.string.team_schedule_override_date_hint), 13f, colors.textSecondary, bold = true).apply { setPadding(0, dp(8), 0, 0) })
             body.addView(views.input(dateValue, R.string.team_schedule_override_date_hint) { dateValue = it })
         } else {
+            val locale = appLocale()
             body.addView(views.text(string(R.string.team_schedule_shift_days), 13f, colors.textSecondary, bold = true).apply { setPadding(0, dp(8), 0, 0) })
             views.chips(
                 body,
                 TeamScheduleRules.DAYS_OF_WEEK.map { d ->
-                    TeamSheetViews.ChipItem(d.shortName, (selectedDays and d.bit) != 0, true) { checked ->
+                    TeamSheetViews.ChipItem(TeamScheduleRules.shortDayName(d, locale), (selectedDays and d.bit) != 0, true) { checked ->
                         selectedDays = if (checked) (selectedDays or d.bit) else (selectedDays and d.bit.inv())
                     }
                 },
@@ -623,7 +652,7 @@ class TeamScheduleViews(
                         startMinute = startMin,
                         endMinute = endMin,
                     )
-                draftSchedules[folderId] = draft.copy(shifts = draft.shifts + shift)
+                draftStore.update(folderId, draft) { base -> base.copy(shifts = base.shifts + shift) }
                 activity.render()
             }.setNegativeButton(R.string.team_cancel, null)
             .show()
@@ -669,7 +698,7 @@ class TeamScheduleViews(
             val answer = activity.send(TeamScheduleRequests.saveSchedule(team.id, folderId, draft))
             savingFolders -= folderId
             if (answer.ok) {
-                draftSchedules.remove(folderId)
+                draftStore.remove(folderId)
                 activity.showPill(string(R.string.team_saved))
                 pane.loadFolders()
             } else {
@@ -688,7 +717,7 @@ class TeamScheduleViews(
             val answer = activity.send(TeamScheduleRequests.deleteSchedule(team.id, folderId))
             savingFolders -= folderId
             if (answer.ok) {
-                draftSchedules.remove(folderId)
+                draftStore.remove(folderId)
                 activity.showPill(string(R.string.team_saved))
                 pane.loadFolders()
             } else {
@@ -730,7 +759,7 @@ class TeamScheduleViews(
             trendErrors[folderId] != null -> box.addView(views.error(trendErrors[folderId]!!))
             else -> {
                 val trend = loadedTrends[folderId]
-                val bars = trend?.weeks?.let { TeamScheduleRules.trendBars(it) }.orEmpty()
+                val bars = trend?.weeks?.let { TeamScheduleRules.trendBars(it, storyStrings()) }.orEmpty()
                 if (bars.isEmpty() || bars.all { it.week.medianSeconds == null }) {
                     box.addView(views.secondary(string(R.string.team_coverage_trend_empty)))
                 } else {
@@ -903,6 +932,8 @@ class TeamScheduleViews(
                             if (ans.ok) {
                                 activity.showPill(activity.getString(R.string.team_saved))
                                 onSaved()
+                            } else {
+                                activity.showPill(ans.message?.takeIf { it.isNotBlank() } ?: activity.getString(R.string.team_menu_refused))
                             }
                         }
                     }.setNegativeButton(R.string.team_cancel, null)
@@ -913,6 +944,8 @@ class TeamScheduleViews(
                         if (ans.ok) {
                             activity.showPill(activity.getString(R.string.team_saved))
                             onSaved()
+                        } else {
+                            activity.showPill(ans.message?.takeIf { it.isNotBlank() } ?: activity.getString(R.string.team_menu_refused))
                         }
                     }
                 }
@@ -989,10 +1022,14 @@ class TeamScheduleViews(
                                 scope.launch {
                                     val ans = send(TeamScheduleRequests.deleteHandoff(teamId, note.id))
                                     if (ans.ok) {
+                                        errorText.visibility = View.GONE
                                         val remaining = notes.filter { it.id != note.id }
                                         TeamStateStore.updateHandoff(folderId, remaining.firstOrNull())
                                         renderNotes(remaining)
                                         onChanged()
+                                    } else {
+                                        errorText.text = ans.message?.takeIf { it.isNotBlank() } ?: context.getString(R.string.team_menu_refused)
+                                        errorText.visibility = View.VISIBLE
                                     }
                                 }
                             },
@@ -1010,6 +1047,16 @@ class TeamScheduleViews(
             fun loadNotes() {
                 scope.launch {
                     val ans = send(TeamScheduleRequests.handoffs(teamId, folderId))
+                    if (!ans.ok) {
+                        val msg = ans.message?.takeIf { it.isNotBlank() } ?: context.getString(R.string.team_menu_refused)
+                        errorText.text = msg
+                        errorText.visibility = View.VISIBLE
+                        if (statusView.parent != null) {
+                            statusView.visibility = View.GONE
+                        }
+                        return@launch
+                    }
+                    errorText.visibility = View.GONE
                     val list =
                         ((ans.body?.get("notes") ?: ans.body?.get("handoffs")) as? JsonArray)
                             ?.mapNotNull { TeamHandoffNote.fromJson(it as? JsonObject) }

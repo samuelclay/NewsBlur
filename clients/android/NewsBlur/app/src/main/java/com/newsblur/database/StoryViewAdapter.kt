@@ -2640,7 +2640,11 @@ class StoryViewAdapter(
                         content.scheduleGapHours > 0.0 ->
                             context.getString(
                                 R.string.team_schedule_gap_hours,
-                                com.newsblur.team.TeamScheduleRules.formatGapHours(content.scheduleGapHours),
+                                com.newsblur.team.TeamScheduleRules.formatGapHours(
+                                    content.scheduleGapHours,
+                                    com.newsblur.team.TeamStoryStrings.from(context),
+                                    com.newsblur.team.TeamScheduleRules.localeOf(context),
+                                ),
                             )
                         !content.dutyText.isNullOrBlank() -> content.dutyText
                         else -> null

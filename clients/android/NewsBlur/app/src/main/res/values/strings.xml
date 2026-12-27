@@ -2897,6 +2897,12 @@ people together to talk about the world.</string>
     <string name="team_while_away_picks">Team picks</string>
     <string name="team_while_away_most_read">Most read by the team</string>
     <string name="team_while_away_readers">%1$d teammates read this</string>
+    <string name="team_while_away_earlier">earlier</string>
+    <string name="team_while_away_empty_none">Nothing new for you since %1$s.</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="one">Nothing was sent to you or flagged for you since %1$s. The team read %2$d story meanwhile.</item>
+        <item quantity="other">Nothing was sent to you or flagged for you since %1$s. The team read %2$d stories meanwhile.</item>
+    </plurals>
     <string name="team_while_away_threshold_title">While you were out</string>
     <string name="team_while_away_threshold_hint">Show a catch-up card after you\'ve been away this long.</string>
     <string name="team_presence_title">Where you\'re reading</string>
@@ -2942,6 +2948,46 @@ people together to talk about the world.</string>
     <string name="team_story_acks_waiting">Still waiting on</string>
     <string name="team_story_must_read_from">Must read from %1$s</string>
     <string name="team_story_must_read_by">Must read by %1$s</string>
+    <string name="team_story_must_read_acked">Must read, you got it</string>
+    <string name="team_story_must_read_count">%1$d of %2$d got it</string>
+    <string name="team_story_status_new">New</string>
+    <string name="team_story_status_in_review">In review</string>
+    <string name="team_story_status_done">Done</string>
+    <string name="team_story_status_ignored">Ignored</string>
+    <string name="team_story_status_hint_new">Nobody has looked yet</string>
+    <string name="team_story_status_hint_in_review">Someone is on it</string>
+    <string name="team_story_status_hint_done">Nothing more to do (marks read)</string>
+    <string name="team_story_status_hint_ignored">Not for us (marks read)</string>
+    <string name="team_story_former_teammate">a former teammate</string>
+    <string name="team_story_former_teammate_cap">A former teammate</string>
+    <string name="team_story_you">you</string>
+    <string name="team_story_you_cap">You</string>
+    <string name="team_story_due_word_today">today</string>
+    <string name="team_story_due_word_tomorrow">tomorrow</string>
+    <string name="team_story_claimed_by">%1$s has this</string>
+    <string name="team_story_done_by">Done by %1$s</string>
+    <string name="team_story_sent_to_you">%1$s sent you this</string>
+    <string name="team_story_sent_to_person">Sent to %1$s</string>
+    <string name="team_story_sent_by_to">%1$s sent it to %2$s</string>
+    <string name="team_story_overdue_since">%1$s, overdue since %2$s</string>
+    <string name="team_story_due_overdue">%1$s, due %2$s, overdue</string>
+    <string name="team_story_due_on">%1$s, due %2$s</string>
+    <string name="team_story_assigned_to">Assigned to %1$s</string>
+    <string name="team_story_emoji_group_work">Editorial</string>
+    <string name="team_story_emoji_group_faces">Faces</string>
+    <string name="team_story_emoji_group_hands">Hands</string>
+    <string name="team_story_emoji_group_symbols">Symbols</string>
+    <string name="team_story_presence_someone">Someone</string>
+    <string name="team_story_list_two">%1$s and %2$s</string>
+    <string name="team_story_list_many">%1$s and %2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="one">%1$s is reading %2$s now</item>
+        <item quantity="other">%1$s are reading %2$s now</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="one">%1$s is reading this folder now.</item>
+        <item quantity="other">%1$s are reading this folder now.</item>
+    </plurals>
     <string name="team_story_send_to">Send to…</string>
     <string name="team_story_comment_for_folder">Comment for %1$s…</string>
     <string name="team_story_comment_reply_for_folder">Reply in %1$s…</string>
@@ -3008,6 +3054,22 @@ people together to talk about the world.</string>
     <string name="team_schedule_on_duty_fallback">No shift now · falling back to assignees</string>
     <string name="team_schedule_on_duty_none">Nobody on duty</string>
     <string name="team_schedule_next_change">Next: %1$s at %2$s</string>
+    <string name="team_duration_less_than_minute">&lt;1 min</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="one">%1$dh</item>
+        <item quantity="other">%1$dh</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$sh</string>
+    <string name="team_duration_hours_minutes">%1$dh %2$dm</string>
+    <plurals name="team_duration_days">
+        <item quantity="one">%1$dd</item>
+        <item quantity="other">%1$dd</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$dd %2$dh</string>
     <string name="team_time_off_title">Time off</string>
     <string name="team_time_off_button">Time off</string>
     <string name="team_time_off_pill_active">Time off until %1$s</string>

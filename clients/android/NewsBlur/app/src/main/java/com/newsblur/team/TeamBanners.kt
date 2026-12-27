@@ -206,7 +206,7 @@ object TeamBanners {
             assignees = banner.assigneeIds.mapNotNull { team.member(it) },
             settingsFolder = folder,
             notify = folderPath?.let { notifyFor(team, it) },
-            presenceText = presenceIds.takeIf { it.isNotEmpty() }?.let { TeamStoryRules.presenceLineText(it, team.members) },
+            presenceText = presenceIds.takeIf { it.isNotEmpty() }?.let { TeamStoryRules.presenceLineText(it, team.members, strings = TeamStoryStrings.from(context)) },
             teamId = team.teamId,
             folderId = targetFolder?.id,
             folderTitle = targetFolder?.title,

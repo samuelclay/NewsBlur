@@ -156,6 +156,7 @@ class Test_HighlightsSection {
                 database.execSQL("ALTER TABLE stories DROP COLUMN team_reads")
                 database.execSQL("ALTER TABLE stories DROP COLUMN team_story")
                 database.execSQL("ALTER TABLE stories DROP COLUMN team_notes_by")
+                database.execSQL("ALTER TABLE stories DROP COLUMN user_notes")
                 if (previousVersion == 16) {
                     database.execSQL("CREATE INDEX reading_session_story_hash_idx ON reading_session (session_story_hash)")
                 }
@@ -164,7 +165,7 @@ class Test_HighlightsSection {
                 helper.onUpgrade(database, previousVersion, BlurDatabase.VERSION)
 
                 database.execSQL("INSERT INTO reading_session (session_story_hash, session_relevance_rank) VALUES ('1:main', 7)")
-                database.execSQL("UPDATE stories SET team_reads = '[]', team_story = '{}', team_notes_by = 'sam' WHERE story_hash = '1:main'")
+                database.execSQL("UPDATE stories SET team_reads = '[]', team_story = '{}', team_notes_by = 'sam', user_notes = 'check' WHERE story_hash = '1:main'")
                 database.execSQL("INSERT INTO feeds (_id, notification_frequency, team_notifications, notification_own) VALUES (1, 'immediately', '[]', '{}')")
                 connection.createStatement().use { st ->
                     st.executeQuery("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = 'reading_session_story_rank'").use { rs ->

@@ -1,12 +1,146 @@
 package com.newsblur.team
 
+import android.content.Context
+import android.icu.text.ListFormatter
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.newsblur.R
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+
+/**
+ * String lookup abstraction for TeamStoryRules and TeamScheduleRules so every UI label comes from
+ * Android string/plural resources at runtime while JVM unit tests can run without an Android Context
+ * (or pass a TeamStringsXml / custom non-English lookup).
+ */
+interface TeamStoryStrings {
+    fun string(
+        @StringRes id: Int,
+        vararg args: Any,
+    ): String
+
+    fun plural(
+        @PluralsRes id: Int,
+        quantity: Int,
+        vararg args: Any,
+    ): String
+
+    fun joinNames(names: List<String>): String =
+        when (names.size) {
+            0 -> ""
+            1 -> names[0]
+            2 -> string(R.string.team_story_list_two, names[0], names[1])
+            else -> string(R.string.team_story_list_many, names.dropLast(1).joinToString(", "), names.last())
+        }
+
+    companion object {
+        fun from(context: Context): TeamStoryStrings =
+            object : TeamStoryStrings {
+                override fun string(
+                    @StringRes id: Int,
+                    vararg args: Any,
+                ): String = context.getString(id, *args)
+
+                override fun plural(
+                    @PluralsRes id: Int,
+                    quantity: Int,
+                    vararg args: Any,
+                ): String = context.resources.getQuantityString(id, quantity, *args)
+
+                override fun joinNames(names: List<String>): String {
+                    if (names.isEmpty()) return ""
+                    if (names.size == 1) return names[0]
+                    val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+                    return ListFormatter.getInstance(locale).format(names)
+                }
+            }
+
+        /** Default English resource lookup for JVM unit tests without an Android Context. */
+        val ENGLISH: TeamStoryStrings =
+            object : TeamStoryStrings {
+                override fun string(
+                    @StringRes id: Int,
+                    vararg args: Any,
+                ): String {
+                    val template =
+                        when (id) {
+                            R.string.team_story_status_new -> "New"
+                            R.string.team_story_status_in_review -> "In review"
+                            R.string.team_story_status_done -> "Done"
+                            R.string.team_story_status_ignored -> "Ignored"
+                            R.string.team_story_status_hint_new -> "Nobody has looked yet"
+                            R.string.team_story_status_hint_in_review -> "Someone is on it"
+                            R.string.team_story_status_hint_done -> "Nothing more to do (marks read)"
+                            R.string.team_story_status_hint_ignored -> "Not for us (marks read)"
+                            R.string.team_story_former_teammate -> "a former teammate"
+                            R.string.team_story_former_teammate_cap -> "A former teammate"
+                            R.string.team_story_you -> "you"
+                            R.string.team_story_you_cap -> "You"
+                            R.string.team_story_due_word_today -> "today"
+                            R.string.team_story_due_word_tomorrow -> "tomorrow"
+                            R.string.team_story_release -> "You have this"
+                            R.string.team_story_claimed_by -> "%1\$s has this"
+                            R.string.team_story_done_by -> "Done by %1\$s"
+                            R.string.team_story_sent_to_you -> "%1\$s sent you this"
+                            R.string.team_story_sent_to_person -> "Sent to %1\$s"
+                            R.string.team_story_sent_by_to -> "%1\$s sent it to %2\$s"
+                            R.string.team_story_overdue_since -> "%1\$s, overdue since %2\$s"
+                            R.string.team_story_due_overdue -> "%1\$s, due %2\$s, overdue"
+                            R.string.team_story_due_on -> "%1\$s, due %2\$s"
+                            R.string.team_story_assigned_to -> "Assigned to %1\$s"
+                            R.string.team_story_must_read -> "Must read"
+                            R.string.team_story_must_read_acked -> "Must read, you got it"
+                            R.string.team_story_must_read_count -> "%1\$d of %2\$d got it"
+                            R.string.team_story_emoji_group_work -> "Editorial"
+                            R.string.team_story_emoji_group_faces -> "Faces"
+                            R.string.team_story_emoji_group_hands -> "Hands"
+                            R.string.team_story_emoji_group_symbols -> "Symbols"
+                            R.string.team_story_presence_someone -> "Someone"
+                            R.string.team_story_list_two -> "%1\$s and %2\$s"
+                            R.string.team_story_list_many -> "%1\$s and %2\$s"
+                            R.string.team_while_away_earlier -> "earlier"
+                            R.string.team_while_away_empty_none -> "Nothing new for you since %1\$s."
+                            R.string.team_duration_less_than_minute -> "<1 min"
+                            R.string.team_duration_hours_decimal -> "%1\$sh"
+                            R.string.team_duration_hours_minutes -> "%1\$dh %2\$dm"
+                            R.string.team_duration_days_hours -> "%1\$dd %2\$dh"
+                            else -> error("Unmapped string resource id $id in TeamStoryStrings.ENGLISH")
+                        }
+                    return if (args.isEmpty()) template else String.format(Locale.US, template, *args)
+                }
+
+                override fun plural(
+                    @PluralsRes id: Int,
+                    quantity: Int,
+                    vararg args: Any,
+                ): String {
+                    val template =
+                        when (id) {
+                            R.plurals.team_story_presence_reading_folder ->
+                                if (quantity == 1) "%1\$s is reading %2\$s now" else "%1\$s are reading %2\$s now"
+                            R.plurals.team_story_presence_reading_this_folder ->
+                                if (quantity == 1) "%1\$s is reading this folder now." else "%1\$s are reading this folder now."
+                            R.plurals.team_while_away_empty_reads ->
+                                if (quantity == 1) {
+                                    "Nothing was sent to you or flagged for you since %1\$s. The team read %2\$d story meanwhile."
+                                } else {
+                                    "Nothing was sent to you or flagged for you since %1\$s. The team read %2\$d stories meanwhile."
+                                }
+                            R.plurals.team_duration_minutes -> "%1\$d min"
+                            R.plurals.team_duration_hours -> "%1\$dh"
+                            R.plurals.team_duration_days -> "%1\$dd"
+                            else -> error("Unmapped plurals resource id $id in TeamStoryStrings.ENGLISH")
+                        }
+                    return if (args.isEmpty()) template else String.format(Locale.US, template, *args)
+                }
+            }
+    }
+}
 
 /**
  * TeamStoryState.kt: pure Kotlin models and rules for Reading together (Step 17 A1–A3), matching the web's
@@ -228,30 +362,32 @@ object TeamStoryRules {
 
     data class EmojiGroup(
         val id: String,
-        val label: String,
+        @StringRes val labelRes: Int,
         val emojis: List<String>,
-    )
+    ) {
+        fun label(strings: TeamStoryStrings = TeamStoryStrings.ENGLISH): String = strings.string(labelRes)
+    }
 
     val EMOJI_GROUPS =
         listOf(
             EmojiGroup(
                 "work",
-                "Editorial",
+                R.string.team_story_emoji_group_work,
                 listOf("👍", "👎", "👀", "🔥", "✅", "❤️", "🎯", "📌", "⚡", "🚨", "💡", "🔍", "📝", "📰", "📣", "🙌", "👏", "🤔", "😮", "😂", "🙏", "💯", "🚀", "⏰"),
             ),
             EmojiGroup(
                 "faces",
-                "Faces",
+                R.string.team_story_emoji_group_faces,
                 listOf("😀", "😃", "😄", "😊", "🙂", "😉", "😍", "🤩", "😎", "🤓", "🧐", "🤨", "😕", "😟", "😮", "😲", "😳", "🤯", "😬", "😅", "😢", "😭", "😤", "😴"),
             ),
             EmojiGroup(
                 "hands",
-                "Hands",
+                R.string.team_story_emoji_group_hands,
                 listOf("👌", "✌️", "🤞", "🤟", "🤘", "🤙", "👈", "👉", "👆", "👇", "☝️", "✋", "🤚", "👋", "🤝", "💪", "✍️", "🫡", "🫶", "🫵"),
             ),
             EmojiGroup(
                 "symbols",
-                "Symbols",
+                R.string.team_story_emoji_group_symbols,
                 listOf("⭐", "🌟", "✨", "💥", "❗", "❓", "⚠️", "🛑", "🟢", "🟡", "🔴", "🔵", "✔️", "❌", "➕", "➖", "💬", "🏷️", "📎", "🔒"),
             ),
         )
@@ -317,21 +453,33 @@ object TeamStoryRules {
         val end: Int,
     )
 
-    fun statusLabel(status: String?): String =
+    @StringRes
+    fun statusLabelRes(status: String?): Int =
         when (status) {
-            "in_review" -> "In review"
-            "done" -> "Done"
-            "ignored" -> "Ignored"
-            else -> "New"
+            "in_review" -> R.string.team_story_status_in_review
+            "done" -> R.string.team_story_status_done
+            "ignored" -> R.string.team_story_status_ignored
+            else -> R.string.team_story_status_new
         }
 
-    fun statusHint(status: String?): String =
+    @StringRes
+    fun statusHintRes(status: String?): Int =
         when (status) {
-            "in_review" -> "Someone is on it"
-            "done" -> "Nothing more to do (marks read)"
-            "ignored" -> "Not for us (marks read)"
-            else -> "Nobody has looked yet"
+            "in_review" -> R.string.team_story_status_hint_in_review
+            "done" -> R.string.team_story_status_hint_done
+            "ignored" -> R.string.team_story_status_hint_ignored
+            else -> R.string.team_story_status_hint_new
         }
+
+    fun statusLabel(
+        status: String?,
+        strings: TeamStoryStrings = TeamStoryStrings.ENGLISH,
+    ): String = strings.string(statusLabelRes(status))
+
+    fun statusHint(
+        status: String?,
+        strings: TeamStoryStrings = TeamStoryStrings.ENGLISH,
+    ): String = strings.string(statusHintRes(status))
 
     fun personName(
         userId: Long?,
@@ -339,12 +487,17 @@ object TeamStoryRules {
         viewerId: Long?,
         formerNames: Map<String, String> = emptyMap(),
         capitalize: Boolean = false,
+        strings: TeamStoryStrings = TeamStoryStrings.ENGLISH,
     ): String {
-        if (userId == null) return if (capitalize) "A former teammate" else "a former teammate"
-        if (viewerId != null && userId == viewerId) return if (capitalize) "You" else "you"
+        if (userId == null) {
+            return strings.string(if (capitalize) R.string.team_story_former_teammate_cap else R.string.team_story_former_teammate)
+        }
+        if (viewerId != null && userId == viewerId) {
+            return strings.string(if (capitalize) R.string.team_story_you_cap else R.string.team_story_you)
+        }
         members.firstOrNull { it.userId == userId }?.let { return it.username }
         formerNames[userId.toString()]?.takeIf { it.isNotEmpty() }?.let { return it }
-        return if (capitalize) "A former teammate" else "a former teammate"
+        return strings.string(if (capitalize) R.string.team_story_former_teammate_cap else R.string.team_story_former_teammate)
     }
 
     fun dueState(
@@ -368,11 +521,12 @@ object TeamStoryRules {
         due: String?,
         todayYmd: String = LocalDate.now().toString(),
         locale: Locale = Locale.getDefault(),
+        strings: TeamStoryStrings = TeamStoryStrings.ENGLISH,
     ): String {
         if (due.isNullOrBlank()) return ""
         return when (dueState(due, null, todayYmd)) {
-            DueState.TODAY -> "today"
-            DueState.TOMORROW -> "tomorrow"
+            DueState.TODAY -> strings.string(R.string.team_story_due_word_today)
+            DueState.TOMORROW -> strings.string(R.string.team_story_due_word_tomorrow)
             else -> {
                 val parsed = parseYmd(due) ?: return due
                 parsed.format(DateTimeFormatter.ofPattern("MMM d", locale))
@@ -385,11 +539,12 @@ object TeamStoryRules {
         members: List<TeamMember>,
         viewerId: Long?,
         formerNames: Map<String, String> = emptyMap(),
+        strings: TeamStoryStrings = TeamStoryStrings.ENGLISH,
     ): String? {
         val claimer = state.claimedBy ?: return null
-        if (viewerId != null && claimer == viewerId) return "You have this"
-        val name = personName(claimer, members, viewerId, formerNames)
-        return "$name has this"
+        if (viewerId != null && claimer == viewerId) return strings.string(R.string.team_story_release)
+        val name = personName(claimer, members, viewerId, formerNames, strings = strings)
+        return strings.string(R.string.team_story_claimed_by, name)
     }
 
     fun assignmentWords(
@@ -399,40 +554,46 @@ object TeamStoryRules {
         formerNames: Map<String, String> = emptyMap(),
         todayYmd: String = LocalDate.now().toString(),
         locale: Locale = Locale.getDefault(),
+        strings: TeamStoryStrings = TeamStoryStrings.ENGLISH,
     ): AssignmentWords? {
         val assignee = state.assignee ?: return null
         val isViewer = viewerId != null && assignee == viewerId
         val byViewer = viewerId != null && state.assignedBy == viewerId
-        val assigneeName = personName(assignee, members, viewerId, formerNames)
-        val assigneeCap = personName(assignee, members, viewerId, formerNames, capitalize = true)
-        val byName = personName(state.assignedBy, members, viewerId, formerNames)
+        val assigneeName = personName(assignee, members, viewerId, formerNames, strings = strings)
+        val assigneeCap = personName(assignee, members, viewerId, formerNames, capitalize = true, strings = strings)
+        val byName = personName(state.assignedBy, members, viewerId, formerNames, strings = strings)
         val ds = dueState(state.due, state.assignDoneAt, todayYmd)
 
         if (ds == DueState.DONE) {
-            val text = "Done by $assigneeName"
+            val text = strings.string(R.string.team_story_done_by, assigneeName)
             return AssignmentWords(WordTone.DONE, DueState.DONE, text, text)
         }
 
         if (state.handed) {
             if (isViewer) {
-                val text = "$byName sent you this"
+                val text = strings.string(R.string.team_story_sent_to_you, byName)
                 return AssignmentWords(WordTone.FOR_YOU, ds, text, text)
             }
             if (byViewer) {
-                val text = "Sent to $assigneeName"
+                val text = strings.string(R.string.team_story_sent_to_person, assigneeName)
                 return AssignmentWords(WordTone.ACCENT, ds, text, text)
             }
-            return AssignmentWords(WordTone.ACCENT, ds, "Sent to $assigneeName", "$byName sent it to $assigneeName")
+            return AssignmentWords(
+                WordTone.ACCENT,
+                ds,
+                strings.string(R.string.team_story_sent_to_person, assigneeName),
+                strings.string(R.string.team_story_sent_by_to, byName, assigneeName),
+            )
         }
 
         if (!state.due.isNullOrEmpty()) {
-            val dueText = formatDue(state.due, todayYmd, locale)
+            val dueText = formatDue(state.due, todayYmd, locale, strings)
             if (ds == DueState.OVERDUE) {
                 return AssignmentWords(
                     WordTone.OVERDUE,
                     DueState.OVERDUE,
-                    "$assigneeCap, overdue since $dueText",
-                    "$assigneeCap, due $dueText, overdue",
+                    strings.string(R.string.team_story_overdue_since, assigneeCap, dueText),
+                    strings.string(R.string.team_story_due_overdue, assigneeCap, dueText),
                 )
             }
             val tone =
@@ -441,11 +602,11 @@ object TeamStoryRules {
                     isViewer -> WordTone.FOR_YOU
                     else -> WordTone.ACCENT
                 }
-            val text = "$assigneeCap, due $dueText"
+            val text = strings.string(R.string.team_story_due_on, assigneeCap, dueText)
             return AssignmentWords(tone, ds, text, text)
         }
 
-        val text = "Assigned to $assigneeName"
+        val text = strings.string(R.string.team_story_assigned_to, assigneeName)
         return AssignmentWords(if (isViewer) WordTone.FOR_YOU else WordTone.ACCENT, null, text, text)
     }
 
@@ -455,6 +616,7 @@ object TeamStoryRules {
         viewerId: Long?,
         formerNames: Map<String, String> = emptyMap(),
         siteViewerIds: List<Long>? = null,
+        strings: TeamStoryStrings = TeamStoryStrings.ENGLISH,
     ): MustReadInfo? {
         val mr = state.mustRead ?: return null
         val ackIds = mr.acks.map { it.userId }.toSet()
@@ -463,12 +625,12 @@ object TeamStoryRules {
         val total = maxOf(baseTotal, ackIds.size)
         val audience = siteViewerIds ?: members.map { it.userId }
         val waiting = audience.filter { it !in ackIds }
-        val byName = personName(mr.by, members, viewerId, formerNames)
+        val byName = personName(mr.by, members, viewerId, formerNames, strings = strings)
         return MustReadInfo(
             acked = acked,
             count = ackIds.size,
             total = total,
-            countWords = "${ackIds.size} of $total got it",
+            countWords = strings.string(R.string.team_story_must_read_count, ackIds.size, total),
             byName = byName,
             waitingIds = waiting,
             at = mr.at,
@@ -506,25 +668,26 @@ object TeamStoryRules {
         todayYmd: String = LocalDate.now().toString(),
         inForYou: Boolean = false,
         locale: Locale = Locale.getDefault(),
+        strings: TeamStoryStrings = TeamStoryStrings.ENGLISH,
     ): RowSummary? {
         if (state == null) return null
         val words = mutableListOf<RowWord>()
 
-        mustReadInfo(state, members, viewerId, formerNames)?.let { mr ->
+        mustReadInfo(state, members, viewerId, formerNames, strings = strings)?.let { mr ->
             words +=
                 RowWord(
-                    text = if (mr.acked) "Must read, you got it" else "Must read",
+                    text = strings.string(if (mr.acked) R.string.team_story_must_read_acked else R.string.team_story_must_read),
                     tone = if (mr.acked) WordTone.QUIET else WordTone.MUST,
                     acked = mr.acked,
                 )
         }
 
-        val assign = assignmentWords(state, members, viewerId, formerNames, todayYmd, locale)
+        val assign = assignmentWords(state, members, viewerId, formerNames, todayYmd, locale, strings)
         if (assign != null && assign.tone == WordTone.FOR_YOU && !inForYou) {
             words += RowWord(assign.short, WordTone.FOR_YOU)
         }
 
-        claimWords(state, members, viewerId, formerNames)?.let { claim ->
+        claimWords(state, members, viewerId, formerNames, strings)?.let { claim ->
             words += RowWord(claim, WordTone.ACCENT)
         }
 
@@ -540,7 +703,7 @@ object TeamStoryRules {
                     "in_review" -> WordTone.ACCENT
                     else -> WordTone.QUIET
                 }
-            words += RowWord(statusLabel(state.status), tone)
+            words += RowWord(statusLabel(state.status, strings), tone)
         }
 
         val counts =
@@ -642,6 +805,159 @@ object TeamStoryRules {
         return list
     }
 
+    /**
+     * Merges an incoming team_story JSON update onto [existingJson], preserving the stored
+     * comment_thread and comment_thread_more when the incoming payload omits comment_thread
+     * (e.g. action responses and team:story realtime messages). Optionally merges a single
+     * returned [commentJson] (for comment add/edit/delete endpoints) into the thread while
+     * keeping the incoming payload's comments count when present.
+     */
+    fun mergeTeamStoryJson(
+        existingJson: String?,
+        incomingJson: String?,
+        commentJson: String? = null,
+    ): String? {
+        val incomingObj =
+            try {
+                incomingJson?.takeIf { it.isNotBlank() }?.let { JsonParser.parseString(it) as? JsonObject }
+            } catch (_: Exception) {
+                null
+            }
+        if (incomingObj == null) {
+            return if (!commentJson.isNullOrBlank()) {
+                mergeCommentIntoJson(existingJson, commentJson)
+            } else {
+                incomingJson
+            }
+        }
+        val existingObj =
+            try {
+                existingJson?.takeIf { it.isNotBlank() }?.let { JsonParser.parseString(it) as? JsonObject }
+            } catch (_: Exception) {
+                null
+            }
+        val incomingThread = incomingObj.get("comment_thread")
+        if ((incomingThread == null || incomingThread.isJsonNull) && existingObj != null) {
+            val existingThread = existingObj.get("comment_thread") as? JsonArray
+            if (existingThread != null) {
+                incomingObj.add("comment_thread", existingThread.deepCopy())
+                if (!incomingObj.has("comment_thread_more") && existingObj.bool("comment_thread_more")) {
+                    incomingObj.addProperty("comment_thread_more", true)
+                }
+            }
+        }
+        if (!commentJson.isNullOrBlank()) {
+            val commentObj =
+                try {
+                    JsonParser.parseString(commentJson) as? JsonObject
+                } catch (_: Exception) {
+                    null
+                }
+            val comment = TeamStoryComment.fromJson(commentObj)
+            if (comment != null) {
+                val currentThread =
+                    (incomingObj.get("comment_thread") as? JsonArray)
+                        ?.mapNotNull { TeamStoryComment.fromJson(it as? JsonObject) }
+                        .orEmpty()
+                val hadIt = currentThread.any { it.id == comment.id }
+                val merged = mergeComment(comment, currentThread)
+                val newArr = JsonArray()
+                merged.forEach { newArr.add(it.toJsonObject()) }
+                incomingObj.add("comment_thread", newArr)
+                if (!incomingObj.has("comments")) {
+                    val prevCount = currentThread.count { !it.removed }
+                    val nextCount =
+                        when {
+                            !hadIt && !comment.removed -> prevCount + 1
+                            comment.removed && hadIt -> maxOf(0, prevCount - 1)
+                            else -> prevCount
+                        }
+                    incomingObj.addProperty("comments", nextCount)
+                }
+            }
+        }
+        return incomingObj.toString()
+    }
+
+    /** Builds the GET /team/stories/comments request, passing `before` set to the oldest loaded comment id. */
+    fun earlierCommentsRequest(
+        storyHash: String,
+        existingState: TeamStoryState?,
+    ): TeamRequests.Request {
+        val params = mutableListOf("story_hash" to storyHash)
+        val oldestId = existingState?.commentThread?.firstOrNull()?.id?.takeIf { it.isNotBlank() }
+        if (oldestId != null) {
+            params += "before" to oldestId
+        }
+        return TeamRequests.Request("/team/stories/comments", params, post = false)
+    }
+
+    /**
+     * Prepends a page of earlier comments onto the existing stored comment_thread (deduplicating by id),
+     * updates comment_thread_more, and leaves the total `comments` count untouched.
+     */
+    fun prependCommentsIntoJson(
+        existingJson: String?,
+        olderPage: JsonArray,
+        hasMore: Boolean,
+    ): String {
+        val root =
+            try {
+                existingJson?.takeIf { it.isNotBlank() }?.let { JsonParser.parseString(it) as? JsonObject }
+            } catch (_: Exception) {
+                null
+            } ?: JsonObject()
+        val existingThread =
+            (root.get("comment_thread") as? JsonArray)
+                ?.mapNotNull { TeamStoryComment.fromJson(it as? JsonObject) }
+                .orEmpty()
+        val olderComments =
+            olderPage.mapNotNull { TeamStoryComment.fromJson(it as? JsonObject) }
+        val seenIds = LinkedHashSet<String>()
+        val combined = mutableListOf<TeamStoryComment>()
+        olderComments.forEach { comment ->
+            if (seenIds.add(comment.id)) combined += comment
+        }
+        existingThread.forEach { comment ->
+            if (seenIds.add(comment.id)) combined += comment
+        }
+        val newArr = JsonArray()
+        combined.forEach { newArr.add(it.toJsonObject()) }
+        root.add("comment_thread", newArr)
+        root.addProperty("comment_thread_more", hasMore)
+        return root.toString()
+    }
+
+    /**
+     * Builds the /reader/mark_story_as_starred request for editing a team note, preserving the story's
+     * existing user_tags and highlights so saving a note never wipes them on the server.
+     */
+    fun saveNoteRequest(
+        storyHash: String,
+        feedId: String?,
+        note: String,
+        userTags: Array<String>?,
+        highlights: Array<String>?,
+    ): TeamRequests.Request {
+        val params =
+            mutableListOf(
+                "story_id" to storyHash,
+                "feed_id" to feedId.orEmpty(),
+                "user_notes" to note,
+            )
+        userTags.orEmpty().forEach { tag ->
+            if (tag.isNotEmpty()) params += "user_tags[]" to tag
+        }
+        highlights.orEmpty().forEach { highlight ->
+            if (highlight.isNotEmpty()) params += "highlights[]" to highlight
+        }
+        return TeamRequests.Request(
+            path = "/reader/mark_story_as_starred",
+            params = params,
+            post = true,
+        )
+    }
+
     /** Merges a single comment JSON into a stored team_story JSON string, updating comment_thread and comment count. */
     fun mergeCommentIntoJson(
         existingJson: String?,
@@ -700,30 +1016,28 @@ object TeamStoryRules {
         userIds: List<Long>,
         members: List<TeamMember>,
         folderName: String? = null,
+        strings: TeamStoryStrings = TeamStoryStrings.ENGLISH,
     ): String {
         if (userIds.isEmpty()) return ""
-        val names = userIds.map { uid -> members.firstOrNull { it.userId == uid }?.username ?: "Someone" }
-        val joined =
-            when (names.size) {
-                1 -> names[0]
-                2 -> "${names[0]} and ${names[1]}"
-                else -> names.dropLast(1).joinToString(", ") + " and ${names.last()}"
-            }
+        val fallback = strings.string(R.string.team_story_presence_someone)
+        val names = userIds.map { uid -> members.firstOrNull { it.userId == uid }?.username ?: fallback }
+        val joined = strings.joinNames(names)
         return if (!folderName.isNullOrEmpty()) {
-            if (names.size == 1) "$joined is reading $folderName now" else "$joined are reading $folderName now"
+            strings.plural(R.plurals.team_story_presence_reading_folder, names.size, joined, folderName)
         } else {
-            if (names.size == 1) "$joined is reading this folder now." else "$joined are reading this folder now."
+            strings.plural(R.plurals.team_story_presence_reading_this_folder, names.size, joined)
         }
     }
 
     fun whileAwayEmptyText(
         sinceLabel: String,
         totalReads: Int,
+        strings: TeamStoryStrings = TeamStoryStrings.ENGLISH,
     ): String =
-        when {
-            totalReads == 1 -> "Nothing was sent to you or flagged for you since $sinceLabel. The team read 1 story meanwhile."
-            totalReads > 1 -> "Nothing was sent to you or flagged for you since $sinceLabel. The team read $totalReads stories meanwhile."
-            else -> "Nothing new for you since $sinceLabel."
+        if (totalReads > 0) {
+            strings.plural(R.plurals.team_while_away_empty_reads, totalReads, sinceLabel, totalReads)
+        } else {
+            strings.string(R.string.team_while_away_empty_none, sinceLabel)
         }
 
     private fun parseYmd(ymd: String?): LocalDate? {

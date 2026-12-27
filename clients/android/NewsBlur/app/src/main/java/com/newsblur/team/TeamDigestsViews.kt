@@ -714,10 +714,11 @@ class TeamDigestsViews(
             // Day of week (for weekly)
             if (cadence == TeamDigestRules.CADENCE_WEEKLY) {
                 container.addView(views.text(string(R.string.team_digests_field_day), 13f, colors.textSecondary, bold = true).apply { setPadding(0, dp(6), 0, 0) })
+                val locale = TeamScheduleRules.localeOf(activity)
                 views.chips(
                     container,
                     TeamScheduleRules.DAYS_OF_WEEK.map { day ->
-                        TeamSheetViews.ChipItem(day.shortName, sendDay == day.index, !saving) { checked ->
+                        TeamSheetViews.ChipItem(TeamScheduleRules.shortDayName(day, locale), sendDay == day.index, !saving) { checked ->
                             if (checked) sendDay = day.index
                         }
                     },

@@ -455,10 +455,11 @@ class TeamRuleEditorViews(
         row.addView(toggle)
         if (draft.enabled) {
             row.addView(views.text(string(R.string.team_rule_active_hours_days), 13f, colors.textSecondary, bold = true).apply { setPadding(0, dp(6), 0, 0) })
+            val locale = TeamScheduleRules.localeOf(activity)
             views.chips(
                 row,
                 TeamScheduleRules.DAYS_OF_WEEK.map { day ->
-                    TeamSheetViews.ChipItem(day.shortName, (draft.days and day.bit) != 0, !busy) { checked ->
+                    TeamSheetViews.ChipItem(TeamScheduleRules.shortDayName(day, locale), (draft.days and day.bit) != 0, !busy) { checked ->
                         val nextDays = if (checked) (draft.days or day.bit) else (draft.days and day.bit.inv())
                         editor.updateActiveDraft(place, draft.copy(days = nextDays))
                     }

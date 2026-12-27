@@ -79,4 +79,32 @@ class Test_UsageBillingFeature {
         assertFalse(UsageBillingFeature.managedByTeamOwner(billing))
         assertTrue(UsageBillingFeature.showsInvoices(billing))
     }
+
+    @Test
+    fun test_can_manage_usage_billing_grants_billing_controls_while_keeping_team_wording() {
+        // Flat-team payload: is_managed_by_team_owner stays true for team wording, while
+        // can_manage_usage_billing grants billing controls to active teammates.
+        val flatTeammate =
+            AiCredits.fromUsageCredits(
+                com.google.gson.Gson().fromJson(
+                    """{"included": 100, "credit_usd": 0.01, "is_billing_available": true, "is_usage_billing": true,
+                    "monthly_limit": 5.0, "is_managed_by_team_owner": true, "can_manage_usage_billing": true}""",
+                    com.newsblur.network.domain.CreditsPayload::class.java,
+                ),
+            )!!
+        assertTrue("Team wording flag stays true", flatTeammate.isManagedByTeamOwner)
+        assertTrue(flatTeammate.allowsBillingManagement)
+        assertFalse(UsageBillingFeature.managedByTeamOwner(flatTeammate))
+        assertEquals(UsageBillingAction.MANAGE, UsageBillingFeature.action(flatTeammate, enabled = true))
+        assertTrue(UsageBillingFeature.editsLimit(flatTeammate, enabled = true))
+        assertTrue(UsageBillingFeature.cancels(flatTeammate, enabled = true))
+        assertTrue(UsageBillingFeature.showsInvoices(flatTeammate))
+
+        // Explicit can_manage_usage_billing=false blocks billing controls even if team owner flag differs.
+        val explicitlyBlocked = flatTeammate.copy(canManageUsageBilling = false)
+        assertFalse(explicitlyBlocked.allowsBillingManagement)
+        assertTrue(UsageBillingFeature.managedByTeamOwner(explicitlyBlocked))
+        assertEquals(UsageBillingAction.NONE, UsageBillingFeature.action(explicitlyBlocked, enabled = true))
+        assertFalse(UsageBillingFeature.showsInvoices(explicitlyBlocked))
+    }
 }

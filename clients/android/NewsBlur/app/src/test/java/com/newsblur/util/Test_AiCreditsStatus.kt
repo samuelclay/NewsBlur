@@ -230,6 +230,12 @@ class Test_AiCreditsStatus {
         assertFalse(AiCreditsStatus.describe(pausedLimit, offersBilling = true).teamOwnerManages)
         // Test_AiCreditsStatus.kt: with usage billing held there is no button, so there is nothing to say instead.
         assertFalse(AiCreditsStatus.describe(teammatePaused, offersBilling = false).teamOwnerManages)
+
+        // Flat-team teammate: keeps team wording (isManagedByTeamOwner=true) while canManageUsageBilling=true keeps controls.
+        val flatTeammatePaused = pausedLimit.copy(isManagedByTeamOwner = true, canManageUsageBilling = true)
+        assertTrue(AiCreditsStatus.isTeamCredits(flatTeammatePaused, member))
+        assertEquals(AiCreditsAction.CHANGE_LIMIT, AiCreditsStatus.describe(flatTeammatePaused, offersBilling = true).action)
+        assertFalse(AiCreditsStatus.describe(flatTeammatePaused, offersBilling = true).teamOwnerManages)
     }
 
     // ===== Sort by relevance =====

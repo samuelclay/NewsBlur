@@ -134,6 +134,10 @@ public class Story implements Serializable {
     @SerializedName("team_notes_by")
     public String teamNotesBy;
 
+    // Saved story's note (personal or shared team note on team saves).
+    @SerializedName("user_notes")
+    public String userNotes;
+
     // NOTE: declared as HashMap (not Map) so Gson creates a java.util.HashMap instead of
     // its internal LinkedTreeMap. LinkedTreeMap is not Serializable, which caused a
     // NotSerializableException when Android tried to save a Story into an activity's
@@ -229,6 +233,7 @@ public class Story implements Serializable {
         values.put(DatabaseConstants.STORY_TEAM_READS, teamReadsToJson(teamReads));
         values.put(DatabaseConstants.STORY_TEAM_STORY, teamStoryJson);
         values.put(DatabaseConstants.STORY_TEAM_NOTES_BY, teamNotesBy);
+        values.put(DatabaseConstants.STORY_USER_NOTES, userNotes);
 		return values;
 	}
 
@@ -277,6 +282,8 @@ public class Story implements Serializable {
         story.teamStoryJson = teamStoryIndex < 0 ? null : cursor.getString(teamStoryIndex);
         int teamNotesByIndex = cursor.getColumnIndex(DatabaseConstants.STORY_TEAM_NOTES_BY);
         story.teamNotesBy = teamNotesByIndex < 0 ? null : cursor.getString(teamNotesByIndex);
+        int userNotesIndex = cursor.getColumnIndex(DatabaseConstants.STORY_USER_NOTES);
+        story.userNotes = userNotesIndex < 0 ? null : cursor.getString(userNotesIndex);
 		return story;
 	}
 
@@ -316,6 +323,7 @@ public class Story implements Serializable {
         copy.teamReads = teamReads;
         copy.teamStoryJson = teamStoryJson;
         copy.teamNotesBy = teamNotesBy;
+        copy.userNotes = userNotes;
         copy.hasModifications = hasModifications;
         copy.hasHiddenText = hasHiddenText;
         copy.lastReadTimestamp = lastReadTimestamp;

@@ -128,4 +128,26 @@ class Test_TeamState {
             TeamStateStore.clear()
         }
     }
+
+    @Test
+    fun test_removingLastLivePresenceEntryDoesNotFallBackToStaleFeedListPresence() {
+        val db = mockk<BlurDatabaseHelper>(relaxed = true)
+        val prefs = mockk<PrefsRepo>(relaxed = true)
+        try {
+            val jsonWithPresence =
+                TeamFixture.feedList().replace(
+                    "\"team_site_receivers\":",
+                    "\"team_presence\": {\"24\": {\"place\": \"folder:2\", \"since\": 1700000000}}, \"team_site_receivers\":",
+                )
+            val teamWithPresence = TeamFixture.team(jsonWithPresence)
+            TeamStateStore.replace(teamWithPresence, TeamStateStore.generation(), db, prefs)
+            assertEquals(setOf(DEVON), TeamStateStore.presence().keys)
+
+            // When devon leaves (place = "none"), livePresence becomes empty and must NOT fall back to state.teamPresence.
+            TeamStateStore.updatePresence(DEVON, "none", 1_700_000_060L)
+            assertTrue("Presence must stay empty after last live entry is removed", TeamStateStore.presence().isEmpty())
+        } finally {
+            TeamStateStore.clear()
+        }
+    }
 }

@@ -89,12 +89,16 @@ object TeamStoryViews {
         viewerId: Long?,
         colors: AiClassifierPalette.Colors,
     ): CharSequence? {
+        val strings = TeamStoryStrings.from(context)
+        val locale = context.resources.configuration.locales[0] ?: java.util.Locale.getDefault()
         val summary =
             TeamStoryRules.rowSummary(
                 state = state,
                 members = team.members,
                 viewerId = viewerId,
                 formerNames = TeamStateStore.formerReaders(),
+                locale = locale,
+                strings = strings,
             ) ?: return null
 
         val sb = SpannableStringBuilder()
@@ -198,6 +202,8 @@ object TeamStoryViews {
         val viewerId = host.viewerId
         val former = TeamStateStore.formerReaders()
         val teamText = TeamText(context)
+        val strings = TeamStoryStrings.from(context)
+        val locale = context.resources.configuration.locales[0] ?: java.util.Locale.getDefault()
         val nowSec = System.currentTimeMillis() / 1000L
 
         // 1. S10 Action Line (one calm understated horizontal row of flat borderless text/icon actions)
@@ -258,8 +264,8 @@ object TeamStoryViews {
                 )
             }
             else -> {
-                val claimText = TeamStoryRules.claimWords(state, team.members, viewerId, former).orEmpty()
-                val claimerName = TeamStoryRules.personName(state.claimedBy, team.members, viewerId, former)
+                val claimText = TeamStoryRules.claimWords(state, team.members, viewerId, former, strings).orEmpty()
+                val claimerName = TeamStoryRules.personName(state.claimedBy, team.members, viewerId, former, strings = strings)
                 val claimerMember = team.member(state.claimedBy)
                 val claimView =
                     LinearLayout(context).apply {
@@ -303,7 +309,7 @@ object TeamStoryViews {
         val statusActive = !state.status.isNullOrEmpty() && state.status != "new"
         val statusLabel =
             if (statusActive) {
-                "${TeamStoryRules.statusLabel(state.status)} ▾"
+                "${TeamStoryRules.statusLabel(state.status, strings)} ▾"
             } else {
                 "${context.getString(R.string.team_story_status)} ▾"
             }
@@ -320,7 +326,7 @@ object TeamStoryViews {
         )
 
         // 1c. Assign
-        val assign = TeamStoryRules.assignmentWords(state, team.members, viewerId, former)
+        val assign = TeamStoryRules.assignmentWords(state, team.members, viewerId, former, locale = locale, strings = strings)
         val assignColor =
             when {
                 assign == null -> colors.textSecondary
@@ -474,7 +480,7 @@ object TeamStoryViews {
 
         // 2. Must Read Line (flat hairline-bounded row, ZERO rounded amber box, ZERO curved left border!)
         val viewerIds = team.siteViewers(story.feedId, state.privateStory).map { it.userId }
-        TeamStoryRules.mustReadInfo(state, team.members, viewerId, former, viewerIds)?.let { mr ->
+        TeamStoryRules.mustReadInfo(state, team.members, viewerId, former, viewerIds, strings)?.let { mr ->
             addHairline(container, colors, dp)
             val line =
                 LinearLayout(context).apply {
@@ -590,14 +596,15 @@ object TeamStoryViews {
         }
 
         // 4. Shared team note (flat hairline-bounded row)
+        val noteText = story.userNotes?.trim().orEmpty()
         val notesBy = story.teamNotesBy?.trim().orEmpty()
-        if (story.starred || notesBy.isNotEmpty()) {
+        if (story.starred || notesBy.isNotEmpty() || noteText.isNotEmpty()) {
             addHairline(container, colors, dp)
             val noteRow =
                 LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(16), dp(6), dp(16), dp(6))
+                    setPadding(dp(16), dp(6), dp(16), if (noteText.isNotEmpty()) dp(2) else dp(6))
                 }
             val headText =
                 if (notesBy.isNotEmpty()) {
@@ -619,6 +626,18 @@ object TeamStoryViews {
                 },
             )
             container.addView(noteRow)
+            if (noteText.isNotEmpty()) {
+                container.addView(
+                    TextView(context).apply {
+                        text = noteText
+                        textSize = 13f
+                        setTextColor(colors.textPrimary)
+                        setPadding(dp(16), 0, dp(16), dp(7))
+                        textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                        textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+                    },
+                )
+            }
         }
 
         // 5. Team Comments (S10: inline quiet stream when >=1 comment; collapsed single clickable line when 0 comments)
@@ -682,7 +701,7 @@ object TeamStoryViews {
                     }
 
                 // 18dp circular avatar
-                val author = TeamStoryRules.personName(comment.userId, team.members, viewerId, former, capitalize = true)
+                val author = TeamStoryRules.personName(comment.userId, team.members, viewerId, former, capitalize = true, strings = strings)
                 val member = team.member(comment.userId)
                 val avatarName = member?.username ?: author
                 row.addView(
@@ -1171,9 +1190,10 @@ object TeamStoryViews {
         state: TeamStoryState,
         host: Host,
     ) {
+        val strings = TeamStoryStrings.from(context)
         val items =
             TeamStoryRules.STATUSES.map { status ->
-                "${TeamStoryRules.statusLabel(status)} — ${TeamStoryRules.statusHint(status)}"
+                "${TeamStoryRules.statusLabel(status, strings)} — ${TeamStoryRules.statusHint(status, strings)}"
             }.toTypedArray()
         val checked = TeamStoryRules.STATUSES.indexOf(state.status ?: "new").coerceAtLeast(0)
         AlertDialog
@@ -1215,8 +1235,14 @@ object TeamStoryViews {
                 },
             )
         }
-        var selectedUserId: Long? = if (!handed) state.assignee else null
+        var selectedUserId: Long? =
+            if (!handed) state.assignee?.takeIf { id -> candidates.any { it.userId == id } } else null
         var selectedDue: String? = if (!handed) state.due else null
+        var dialog: AlertDialog? = null
+
+        fun updatePositiveButton() {
+            dialog?.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled = selectedUserId != null
+        }
 
         val memberGroup = ChipGroup(context).apply { isSingleSelection = true }
         candidates.forEach { member ->
@@ -1225,7 +1251,14 @@ object TeamStoryViews {
                     text = member.username
                     isCheckable = true
                     isChecked = member.userId == selectedUserId
-                    setOnClickListener { selectedUserId = member.userId }
+                    setOnCheckedChangeListener { _, isChecked ->
+                        if (isChecked) {
+                            selectedUserId = member.userId
+                        } else if (selectedUserId == member.userId) {
+                            selectedUserId = null
+                        }
+                        updatePositiveButton()
+                    }
                 }
             memberGroup.addView(chip)
         }
@@ -1251,7 +1284,13 @@ object TeamStoryViews {
                         text = label
                         isCheckable = true
                         isChecked = ymd == selectedDue
-                        setOnClickListener { selectedDue = ymd }
+                        setOnCheckedChangeListener { _, isChecked ->
+                            if (isChecked) {
+                                selectedDue = ymd
+                            } else if (selectedDue == ymd) {
+                                selectedDue = null
+                            }
+                        }
                     },
                 )
             }
@@ -1272,7 +1311,7 @@ object TeamStoryViews {
                 .setView(ScrollView(context).apply { addView(root) })
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(if (handed) R.string.team_story_post else R.string.team_story_assign) { _, _ ->
-                    val uid = selectedUserId ?: candidates.first().userId
+                    val uid = selectedUserId ?: return@setPositiveButton
                     val params = mutableListOf("story_hash" to story.storyHash, "user_id" to uid.toString())
                     selectedDue?.takeIf { !handed && it.isNotEmpty() }?.let { params += "due" to it }
                     noteInput.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { params += "note" to it }
@@ -1284,7 +1323,9 @@ object TeamStoryViews {
                 sendStoryAction(story, "/team/stories/unassign", listOf("story_hash" to story.storyHash), host)
             }
         }
-        builder.show()
+        dialog = builder.create()
+        dialog.setOnShowListener { updatePositiveButton() }
+        dialog.show()
     }
 
     /** Q3: Quick picks + categorized Unicode emoji grid + custom single-emoji input. */
@@ -1341,7 +1382,7 @@ object TeamStoryViews {
         TeamStoryRules.EMOJI_GROUPS.forEach { group ->
             root.addView(
                 TextView(context).apply {
-                    text = group.label
+                    text = context.getString(group.labelRes)
                     textSize = 12f
                     setTypeface(typeface, Typeface.BOLD)
                     setTextColor(host.colors.textSecondary)
@@ -1379,17 +1420,18 @@ object TeamStoryViews {
         viewerIds: List<Long>,
     ) {
         val former = TeamStateStore.formerReaders()
-        val info = TeamStoryRules.mustReadInfo(state, team.members, viewerId, former, viewerIds) ?: return
+        val strings = TeamStoryStrings.from(context)
+        val info = TeamStoryRules.mustReadInfo(state, team.members, viewerId, former, viewerIds, strings) ?: return
         val lines = mutableListOf<String>()
         lines += info.countWords
         state.mustRead?.acks?.forEach { ack ->
-            lines += "✓ ${TeamStoryRules.personName(ack.userId, team.members, viewerId, former, capitalize = true)}"
+            lines += "✓ ${TeamStoryRules.personName(ack.userId, team.members, viewerId, former, capitalize = true, strings = strings)}"
         }
         if (info.waitingIds.isNotEmpty()) {
             lines += ""
             lines += context.getString(R.string.team_story_acks_waiting) + ":"
             info.waitingIds.forEach { uid ->
-                lines += "• ${TeamStoryRules.personName(uid, team.members, viewerId, former, capitalize = true)}"
+                lines += "• ${TeamStoryRules.personName(uid, team.members, viewerId, former, capitalize = true, strings = strings)}"
             }
         }
         AlertDialog
@@ -1505,6 +1547,10 @@ object TeamStoryViews {
             EditText(context).apply {
                 hint = context.getString(R.string.team_story_note_title)
                 minLines = 3
+                if (!story.userNotes.isNullOrEmpty()) {
+                    setText(story.userNotes)
+                    setSelection(story.userNotes.length)
+                }
             }
         AlertDialog
             .Builder(context)
@@ -1515,15 +1561,12 @@ object TeamStoryViews {
                 val note = input.text?.toString()?.trim().orEmpty()
                 host.scope.launch {
                     val req =
-                        TeamRequests.Request(
-                            path = "/reader/mark_story_as_starred",
-                            params =
-                                listOf(
-                                    "story_id" to story.storyHash,
-                                    "feed_id" to story.feedId.orEmpty(),
-                                    "user_notes" to note,
-                                ),
-                            post = true,
+                        TeamStoryRules.saveNoteRequest(
+                            storyHash = story.storyHash,
+                            feedId = story.feedId,
+                            note = note,
+                            userTags = story.userTags,
+                            highlights = story.highlights,
                         )
                     val ans = host.teamApi.send(req)
                     if (ans.ok) {
@@ -1531,6 +1574,7 @@ object TeamStoryViews {
                         (ans.body?.get("team_saved") as? JsonObject)?.let {
                             TeamStateStore.updateSavedSummary(TeamSavedSummary.fromJson(it))
                         }
+                        host.dbHelper.updateStoryUserNotes(story.storyHash, note, by, true)
                         host.onStoryStateUpdated(story.teamStoryJson, notes = note, notesBy = by, starred = true)
                     }
                 }
@@ -1538,6 +1582,20 @@ object TeamStoryViews {
     }
 
     // ===== API wiring =====
+
+    private fun applyIncomingTeamStory(
+        story: Story,
+        incomingTeamStoryJson: String?,
+        commentJson: String? = null,
+        host: Host,
+        starred: Boolean? = null,
+    ) {
+        val merged =
+            host.dbHelper.mergeStoryTeamStory(story.storyHash, incomingTeamStoryJson, commentJson)
+                ?: TeamStoryRules.mergeTeamStoryJson(story.teamStoryJson, incomingTeamStoryJson, commentJson)
+                ?: return
+        host.onStoryStateUpdated(merged, starred = starred)
+    }
 
     private fun sendStoryAction(
         story: Story,
@@ -1549,8 +1607,7 @@ object TeamStoryViews {
             val ans = host.teamApi.send(TeamRequests.Request(path, params, post = true))
             val ts = ans.body?.get("team_story")?.takeIf { it.isJsonObject }?.toString()
             if (ts != null) {
-                host.dbHelper.updateStoryTeamStory(story.storyHash, ts)
-                host.onStoryStateUpdated(ts)
+                applyIncomingTeamStory(story, ts, host = host)
             }
         }
     }
@@ -1564,12 +1621,9 @@ object TeamStoryViews {
         host.scope.launch {
             val ans = host.teamApi.send(TeamRequests.Request(path, params, post = true))
             val ts = ans.body?.get("team_story")?.takeIf { it.isJsonObject }?.toString()
-            val updated =
-                ts ?: ans.body?.get("comment")?.takeIf { it.isJsonObject }?.toString()?.let {
-                    TeamStoryRules.mergeCommentIntoJson(story.teamStoryJson, it)
-                } ?: return@launch
-            host.dbHelper.updateStoryTeamStory(story.storyHash, updated)
-            host.onStoryStateUpdated(updated)
+            val comment = ans.body?.get("comment")?.takeIf { it.isJsonObject }?.toString()
+            if (ts == null && comment == null) return@launch
+            applyIncomingTeamStory(story, ts, commentJson = comment, host = host)
         }
     }
 
@@ -1578,19 +1632,20 @@ object TeamStoryViews {
         host: Host,
     ) {
         host.scope.launch {
-            val ans = host.teamApi.send(TeamRequests.Request("/team/stories/comments", listOf("story_hash" to story.storyHash), post = false))
+            val existingState = TeamStoryState.fromJsonString(story.teamStoryJson)
+            val req = TeamStoryRules.earlierCommentsRequest(story.storyHash, existingState)
+            val ans = host.teamApi.send(req)
             val arr = (ans.body?.get("comment_thread") as? JsonArray) ?: (ans.body?.get("comments") as? JsonArray) ?: return@launch
             val hasMore = ans.body?.get("comment_thread_more")?.takeIf { it.isJsonPrimitive }?.asBoolean == true
-            val root =
-                try {
-                    story.teamStoryJson?.let { com.google.gson.JsonParser.parseString(it) as? JsonObject }
-                } catch (_: Exception) {
-                    null
-                } ?: JsonObject()
-            root.add("comment_thread", arr)
-            root.addProperty("comment_thread_more", hasMore)
-            root.addProperty("comments", arr.count { el -> (el as? JsonObject)?.get("removed")?.asBoolean != true })
-            val updated = root.toString()
+            (ans.body?.get("team_former_readers") as? JsonObject)?.let { formerObj ->
+                val map =
+                    formerObj.entrySet().mapNotNull { (k, v) ->
+                        val name = v.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
+                        if (name != null) k to name else null
+                    }.toMap()
+                TeamStateStore.addFormerReaders(map)
+            }
+            val updated = TeamStoryRules.prependCommentsIntoJson(story.teamStoryJson, arr, hasMore)
             host.dbHelper.updateStoryTeamStory(story.storyHash, updated)
             host.onStoryStateUpdated(updated)
         }
@@ -1608,8 +1663,7 @@ object TeamStoryViews {
             }
             val ts = ans.body?.get("team_story")?.takeIf { it.isJsonObject }?.toString()
             if (ts != null) {
-                host.dbHelper.updateStoryTeamStory(story.storyHash, ts)
-                host.onStoryStateUpdated(ts, starred = true)
+                applyIncomingTeamStory(story, ts, host = host, starred = true)
             }
             Toast.makeText(context, ans.message ?: context.getString(R.string.team_board_added), Toast.LENGTH_SHORT).show()
         }

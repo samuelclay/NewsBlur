@@ -315,10 +315,9 @@ object AiCreditsStatus {
         offersBilling: Boolean = UsageBillingFeature.ENABLED,
     ): AiCreditsDescription {
         val description = describeMonth(credits, offersBilling)
-        // AiCreditsStatus.kt: on a team only the owner manages usage billing. Where the owner would have the
-        // description's button, a teammate has none and reads "Your team's owner manages usage billing for the
-        // team's credits." instead (AiCreditsDescription.teamOwnerManages).
-        if (!credits.isManagedByTeamOwner || description.action == null) return description
+        // AiCreditsStatus.kt: when the viewer may not manage usage billing, replace the description's button
+        // with "Your team's owner manages usage billing for the team's credits." (AiCreditsDescription.teamOwnerManages).
+        if (credits.allowsBillingManagement || description.action == null) return description
         return description.copy(action = null, keepsRunning = false, teamOwnerManages = true)
     }
 

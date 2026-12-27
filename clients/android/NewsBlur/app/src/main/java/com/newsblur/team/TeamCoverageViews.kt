@@ -368,7 +368,15 @@ class TeamCoverageViews(
                     }
                 val gapSuffix =
                     if (folder.gapsHours > 0.0) {
-                        "  ·  " + string(R.string.team_coverage_gaps_badge, TeamScheduleRules.formatGapHours(folder.gapsHours))
+                        "  ·  " +
+                            string(
+                                R.string.team_coverage_gaps_badge,
+                                TeamScheduleRules.formatGapHours(
+                                    folder.gapsHours,
+                                    TeamStoryStrings.from(activity),
+                                    TeamScheduleRules.localeOf(activity),
+                                ),
+                            )
                     } else {
                         ""
                     }
@@ -395,7 +403,13 @@ class TeamCoverageViews(
             }
             val fr = folder.firstRead
             if (folder.showsReading && fr != null && fr.count > 0) {
-                val parts = mutableListOf(string(R.string.team_coverage_first_read, TeamScheduleRules.formatDuration(fr.medianSeconds)))
+                val parts =
+                    mutableListOf(
+                        string(
+                            R.string.team_coverage_first_read,
+                            TeamScheduleRules.formatDuration(fr.medianSeconds, TeamStoryStrings.from(activity)),
+                        ),
+                    )
                 val pct = ((fr.withinHour.toDouble() / fr.count.toDouble()) * 100.0).toInt().coerceIn(0, 100)
                 parts += string(R.string.team_coverage_first_read_within_hour, pct)
                 if (folder.slow) parts += string(R.string.team_coverage_slow_badge)

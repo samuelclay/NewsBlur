@@ -1,7 +1,11 @@
 package com.newsblur.widget
 
+import android.content.Intent
 import android.content.SharedPreferences
 import com.newsblur.R
+import com.newsblur.activity.AllStoriesItemsList
+import com.newsblur.activity.FolderItemsList
+import com.newsblur.database.BlurDatabaseHelper
 import com.newsblur.domain.Folder
 import com.newsblur.network.FolderPath
 import com.newsblur.preference.PrefsRepo
@@ -9,9 +13,12 @@ import com.newsblur.team.TeamFixture
 import com.newsblur.team.TeamState
 import com.newsblur.team.TeamStringsXml
 import com.newsblur.util.AppConstants
+import com.newsblur.util.FeedSet
 import com.newsblur.util.PrefConstants
 import com.newsblur.viewModel.FeedFolderData
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -257,6 +264,68 @@ class Test_TeamWidgetHelper {
             val expected = TeamStringsXml.string(R.string.team_widget_header_subtitle, selection.teamName, localizedMode)
             assertEquals(expected, TeamWidgetHelper.headerSubtitle(selection))
         }
+    }
+
+    @Test
+    fun test_widget_provider_filters_folder_feeds_in_sqlite_without_loading_all_active_feeds() {
+        val prefs = InMemorySharedPreferences()
+        val repo = PrefsRepo(prefs, mockk(relaxed = true))
+        val db = mockk<BlurDatabaseHelper>()
+        every { db.getActiveFeedIdsForFolder("Harbor Dispatch ▸ City Hall") } returns setOf("84", "113")
+
+        val provider =
+            WidgetProvider().apply {
+                prefsRepo = repo
+                dbHelper = db
+            }
+        val selection =
+            TeamWidgetSelection(
+                folderPath = "Harbor Dispatch ▸ City Hall",
+                displayTitle = "City Hall",
+                teamName = "Harbor Dispatch",
+                readMode = TeamState.MODE_SHARED,
+            )
+
+        assertEquals(setOf("84", "113"), provider.resolveWidgetFeedIds(selection))
+        provider.syncTeamFolderWidgetFeeds(selection)
+        assertEquals(setOf("84", "113"), repo.getWidgetFeedIds())
+
+        verify(exactly = 2) { db.getActiveFeedIdsForFolder("Harbor Dispatch ▸ City Hall") }
+        verify(exactly = 0) { db.allActiveFeeds }
+        verify(exactly = 0) { db.getFolder(any()) }
+    }
+
+    @Test
+    fun test_widget_folder_route_uses_clear_top_and_single_top_flags() {
+        val selection =
+            TeamWidgetSelection(
+                folderPath = "Harbor Dispatch ▸ City Hall",
+                displayTitle = "City Hall",
+                teamName = "Harbor Dispatch",
+                readMode = TeamState.MODE_SHARED,
+            )
+        val folderFeedSet = FeedSet.folder(selection.folderPath, setOf("84", "113"))
+        val folderStorySpec = WidgetProvider.launchSpec(selection, folderFeedSet, storyHash = "84:abc")
+        assertEquals(FolderItemsList::class.java, folderStorySpec.targetActivity)
+        assertEquals("Harbor Dispatch ▸ City Hall", folderStorySpec.folderName)
+        assertEquals("84:abc", folderStorySpec.storyHash)
+        assertEquals(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            folderStorySpec.flags,
+        )
+
+        val folderHeaderSpec = WidgetProvider.launchSpec(selection, folderFeedSet, storyHash = null)
+        assertEquals(FolderItemsList::class.java, folderHeaderSpec.targetActivity)
+        assertNull(folderHeaderSpec.storyHash)
+        assertEquals(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            folderHeaderSpec.flags,
+        )
+
+        val allStoriesSpec = WidgetProvider.launchSpec(null, FeedSet.allFeeds(), storyHash = "84:abc")
+        assertEquals(AllStoriesItemsList::class.java, allStoriesSpec.targetActivity)
+        assertNull(allStoriesSpec.folderName)
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, allStoriesSpec.flags)
     }
 
     private class InMemorySharedPreferences : SharedPreferences {

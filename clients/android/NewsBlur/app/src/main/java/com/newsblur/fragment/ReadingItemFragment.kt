@@ -1861,6 +1861,7 @@ class ReadingItemFragment :
                 ) {
                     val s = story ?: return
                     s.teamStoryJson = teamStoryJson
+                    if (notes != null) s.userNotes = notes
                     if (notesBy != null) s.teamNotesBy = notesBy
                     if (starred != null) s.starred = starred
                     bindTeamStoryArea()

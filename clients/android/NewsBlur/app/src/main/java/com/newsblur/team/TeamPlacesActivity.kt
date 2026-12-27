@@ -25,6 +25,7 @@ import com.newsblur.util.EdgeToEdgeUtil.applyView
 import com.newsblur.util.FeedSet
 import com.newsblur.util.UIUtils
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -57,6 +58,8 @@ class TeamPlacesActivity : NbActivity() {
     private var errorMessage: String? = null
     private var payload: JsonObject? = null
     private var noticesPayload: JsonObject? = null
+    private var loadJob: Job? = null
+    private var loadToken = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,6 +92,9 @@ class TeamPlacesActivity : NbActivity() {
                     setOnClickListener {
                         if (place != item) {
                             place = item
+                            payload = null
+                            noticesPayload = null
+                            errorMessage = null
                             UIUtils.setupToolbar(this@TeamPlacesActivity, R.drawable.logo, getString(place.titleRes), true)
                             load()
                         }
@@ -101,45 +107,55 @@ class TeamPlacesActivity : NbActivity() {
     }
 
     private fun load() {
+        loadJob?.cancel()
+        val requestedPlace = place
+        val token = ++loadToken
         loading = true
         errorMessage = null
         binding.refresh.isRefreshing = true
         render()
-        lifecycleScope.launch {
-            when (place) {
-                Place.FOR_YOU -> {
-                    val noticesAns = teamApi.send(TeamRequests.Request("/team/notices", listOf("mark_seen" to "1"), post = false))
-                    if (noticesAns.ok) TeamStateStore.setNoticesUnread(0)
-                    noticesPayload = noticesAns.body
-                    val storiesAns = teamApi.send(TeamRequests.Request("/team/stories/assigned", emptyList(), post = false))
-                    payload = storiesAns.body
-                    errorMessage = if (!storiesAns.ok && !noticesAns.ok) storiesAns.message ?: getString(R.string.team_undo_no_answer) else null
+        loadJob =
+            lifecycleScope.launch {
+                when (requestedPlace) {
+                    Place.FOR_YOU -> {
+                        val noticesAns = teamApi.send(TeamRequests.Request("/team/notices", listOf("mark_seen" to "1"), post = false))
+                        if (token != loadToken || place != requestedPlace) return@launch
+                        if (noticesAns.ok) TeamStateStore.setNoticesUnread(0)
+                        val storiesAns = teamApi.send(TeamRequests.Request("/team/stories/assigned", emptyList(), post = false))
+                        if (token != loadToken || place != requestedPlace) return@launch
+                        noticesPayload = noticesAns.body
+                        payload = storiesAns.body
+                        errorMessage = if (!storiesAns.ok && !noticesAns.ok) storiesAns.message ?: getString(R.string.team_undo_no_answer) else null
+                    }
+                    Place.MUST_READ -> {
+                        val ans = teamApi.send(TeamRequests.Request("/team/stories/must_read", emptyList(), post = false))
+                        if (token != loadToken || place != requestedPlace) return@launch
+                        payload = ans.body
+                        errorMessage = if (!ans.ok) ans.message ?: getString(R.string.team_undo_no_answer) else null
+                    }
+                    Place.BOARD -> {
+                        val ans = teamApi.send(TeamRequests.Request("/reader/starred_stories", listOf("team" to "1", "v" to "2"), post = false))
+                        if (token != loadToken || place != requestedPlace) return@launch
+                        payload = ans.body
+                        errorMessage = if (!ans.ok) ans.message ?: getString(R.string.team_undo_no_answer) else null
+                    }
+                    Place.SHARES -> {
+                        val ans = teamApi.send(TeamRequests.Request("/team/shares", emptyList(), post = false))
+                        if (token != loadToken || place != requestedPlace) return@launch
+                        payload = ans.body
+                        errorMessage = if (!ans.ok) ans.message ?: getString(R.string.team_undo_no_answer) else null
+                    }
+                    Place.WHILE_AWAY -> {
+                        val ans = teamApi.send(TeamRequests.Request("/team/while_away", emptyList(), post = false))
+                        if (token != loadToken || place != requestedPlace) return@launch
+                        payload = ans.body
+                        errorMessage = if (!ans.ok) ans.message ?: getString(R.string.team_undo_no_answer) else null
+                    }
                 }
-                Place.MUST_READ -> {
-                    val ans = teamApi.send(TeamRequests.Request("/team/stories/must_read", emptyList(), post = false))
-                    payload = ans.body
-                    errorMessage = if (!ans.ok) ans.message ?: getString(R.string.team_undo_no_answer) else null
-                }
-                Place.BOARD -> {
-                    val ans = teamApi.send(TeamRequests.Request("/reader/starred_stories", listOf("team" to "1", "v" to "2"), post = false))
-                    payload = ans.body
-                    errorMessage = if (!ans.ok) ans.message ?: getString(R.string.team_undo_no_answer) else null
-                }
-                Place.SHARES -> {
-                    val ans = teamApi.send(TeamRequests.Request("/team/shares", emptyList(), post = false))
-                    payload = ans.body
-                    errorMessage = if (!ans.ok) ans.message ?: getString(R.string.team_undo_no_answer) else null
-                }
-                Place.WHILE_AWAY -> {
-                    val ans = teamApi.send(TeamRequests.Request("/team/while_away", emptyList(), post = false))
-                    payload = ans.body
-                    errorMessage = if (!ans.ok) ans.message ?: getString(R.string.team_undo_no_answer) else null
-                }
+                loading = false
+                binding.refresh.isRefreshing = false
+                render()
             }
-            loading = false
-            binding.refresh.isRefreshing = false
-            render()
-        }
     }
 
     private fun render() {
@@ -256,10 +272,11 @@ class TeamPlacesActivity : NbActivity() {
             }
         }
         if (readingNotices.isNotEmpty()) {
+            val strings = TeamStoryStrings.from(this)
             val group = views.group(content, getString(R.string.team_for_you_notices))
             readingNotices.forEach { item ->
                 val actorId = item.get("actor_id")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asLong
-                val actor = TeamStoryRules.personName(actorId, team?.members.orEmpty(), viewerId, capitalize = true)
+                val actor = TeamStoryRules.personName(actorId, team?.members.orEmpty(), viewerId, capitalize = true, strings = strings)
                 val kind = item.get("kind")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
                 val title = item.get("story_title")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
                 val text = item.get("text")?.takeIf { it.isJsonPrimitive }?.asString
@@ -283,12 +300,13 @@ class TeamPlacesActivity : NbActivity() {
         }
         val team = TeamStateStore.peek()
         val viewerId = prefsRepo.getUserId()?.toLongOrNull()
+        val strings = TeamStoryStrings.from(this)
         val group = views.group(content, getString(R.string.team_place_must_read))
         stories.forEach { storyObj ->
             val hash = storyObj.get("story_hash")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
             val row = addStoryRow(group, storyObj)
             val state = TeamStoryState.fromJson(storyObj.get("team_story") as? JsonObject)
-            val info = state?.let { TeamStoryRules.mustReadInfo(it, team?.members.orEmpty(), viewerId) }
+            val info = state?.let { TeamStoryRules.mustReadInfo(it, team?.members.orEmpty(), viewerId, strings = strings) }
             if (info != null && !info.acked && hash.isNotEmpty()) {
                 views.buttons(
                     row,
@@ -467,7 +485,9 @@ class TeamPlacesActivity : NbActivity() {
         )
 
         if (mustReads.isEmpty() && assigned.isEmpty() && mentions.isEmpty() && reacted.isEmpty() && mostRead.isEmpty()) {
-            content.addView(views.secondary(TeamStoryRules.whileAwayEmptyText(sinceLabel.ifEmpty { "earlier" }, totalReads)))
+            val strings = TeamStoryStrings.from(this)
+            val label = sinceLabel.ifEmpty { getString(R.string.team_while_away_earlier) }
+            content.addView(views.secondary(TeamStoryRules.whileAwayEmptyText(label, totalReads, strings)))
             return
         }
         if (mustReads.isNotEmpty()) {

@@ -945,8 +945,13 @@ object TeamDigestRules {
 
     fun formatHour(hour: Int): String = String.format(Locale.US, "%02d:00", hour.coerceIn(0, 23))
 
-    fun dayShortName(dayIndex: Int): String =
-        TeamScheduleRules.DAYS_OF_WEEK.firstOrNull { it.index == dayIndex }?.shortName ?: "Mon"
+    fun dayShortName(
+        dayIndex: Int,
+        locale: Locale = Locale.getDefault(),
+    ): String {
+        val day = TeamScheduleRules.DAYS_OF_WEEK.firstOrNull { it.index == dayIndex } ?: TeamScheduleRules.DAYS_OF_WEEK.first()
+        return TeamScheduleRules.shortDayName(day, locale)
+    }
 
     fun scheduleSummary(
         cadence: String,

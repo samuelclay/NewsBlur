@@ -39,6 +39,10 @@ data class CreditsPayload(
     // Both payloads carry it (apps/profile/models.py credits_payloads); AiCredits.isManagedByTeamOwner says what it means.
     @SerializedName("is_managed_by_team_owner")
     val isManagedByTeamOwner: Boolean? = null,
+    // Separate from is_managed_by_team_owner: whether this viewer may manage usage billing controls.
+    // Absent on older servers, where clients fall back to !isManagedByTeamOwner.
+    @SerializedName("can_manage_usage_billing")
+    val canManageUsageBilling: Boolean? = null,
     @SerializedName("month")
     val month: String? = null,
     // YYYY-MM-DD, the 1st of next month.
@@ -293,14 +297,21 @@ data class AiCredits(
     val isWarning: Boolean = false,
     val forecast: AiCreditsForecast? = null,
     val upgradeCredits: Double? = null,
-    // On a team these are the team owner's credits (apps/profile/models.py credits_payloads), and only the owner turns
-    // usage billing on or off, changes its card or sets its limit: the server refuses a teammate with
-    // reason team_owner_only. False on no team, for the owner, and from a server that predates it.
+    // On a team these are the team owner's credits (apps/profile/models.py credits_payloads), so the UI keeps team
+    // wording ("your team's plan", "Your team pays once", billed to the team's owner). False on no team, for the owner,
+    // and from a server that predates it.
     val isManagedByTeamOwner: Boolean = false,
+    // Whether this viewer may manage usage billing controls (set up, update card, limit, cancel, invoices). Null when
+    // omitted by an older server, in which case [allowsBillingManagement] falls back to !isManagedByTeamOwner.
+    val canManageUsageBilling: Boolean? = null,
     val prices: UsageCreditPrices? = null,
     val planCredits: PlanCredits? = null,
     val xFeeds: XFeedsUsage = XFeedsUsage(),
 ) {
+    /** Whether this viewer may manage usage billing controls; defaults to !isManagedByTeamOwner when absent. */
+    val allowsBillingManagement: Boolean
+        get() = canManageUsageBilling ?: !isManagedByTeamOwner
+
     /** Credits as dollars. */
     fun usd(credits: Double): Double = credits * creditUsd
 
@@ -410,6 +421,7 @@ data class AiCredits(
                     },
                 upgradeCredits = amount(json.upgradeCredits, scale)?.takeIf { it > 0 },
                 isManagedByTeamOwner = json.isManagedByTeamOwner == true,
+                canManageUsageBilling = json.canManageUsageBilling,
                 xFeeds = xFeeds(json.xFeeds, scale, fallbackUsed = xUsed),
             )
         }

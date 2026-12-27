@@ -562,11 +562,56 @@ public class BlurDatabaseHelper {
         return changed;
     }
 
-    /** Replaces the stored team_story JSON on a cached story (Reading together live updates & edits). */
+    /**
+     * Merges an incoming team_story JSON (and optional single comment JSON) onto a cached story,
+     * preserving stored comment_thread and comment_thread_more when the incoming payload omits
+     * comment_thread. Returns the stored JSON if the story row existed and was updated, or null.
+     */
+    @Nullable
+    public String mergeStoryTeamStory(
+            @NonNull String storyHash,
+            @Nullable String incomingTeamStoryJson,
+            @Nullable String commentJson) {
+        synchronized (RW_MUTEX) {
+            String existing;
+            try (Cursor c = dbRW.query(DatabaseConstants.STORY_TABLE, new String[]{DatabaseConstants.STORY_TEAM_STORY},
+                    DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}, null, null, null, "1")) {
+                if (!c.moveToFirst()) return null;
+                existing = c.getString(0);
+            }
+            String merged = com.newsblur.team.TeamStoryRules.INSTANCE.mergeTeamStoryJson(
+                    existing, incomingTeamStoryJson, commentJson);
+            ContentValues values = new ContentValues();
+            values.put(DatabaseConstants.STORY_TEAM_STORY, merged);
+            return dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}) > 0
+                    ? merged
+                    : null;
+        }
+    }
+
+    /** Updates the stored team_story JSON on a cached story, preserving comment_thread when omitted. */
     public boolean updateStoryTeamStory(@NonNull String storyHash, @Nullable String teamStoryJson) {
+        if (teamStoryJson == null) {
+            synchronized (RW_MUTEX) {
+                ContentValues values = new ContentValues();
+                values.put(DatabaseConstants.STORY_TEAM_STORY, (String) null);
+                return dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}) > 0;
+            }
+        }
+        return mergeStoryTeamStory(storyHash, teamStoryJson, null) != null;
+    }
+
+    /** Updates cached user_notes, team_notes_by, and starred state after editing a saved story's note. */
+    public boolean updateStoryUserNotes(
+            @NonNull String storyHash,
+            @Nullable String userNotes,
+            @Nullable String teamNotesBy,
+            @Nullable Boolean starred) {
         synchronized (RW_MUTEX) {
             ContentValues values = new ContentValues();
-            values.put(DatabaseConstants.STORY_TEAM_STORY, teamStoryJson);
+            values.put(DatabaseConstants.STORY_USER_NOTES, userNotes);
+            if (teamNotesBy != null) values.put(DatabaseConstants.STORY_TEAM_NOTES_BY, teamNotesBy);
+            if (starred != null) values.put(DatabaseConstants.STORY_STARRED, starred);
             return dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}) > 0;
         }
     }
@@ -2491,6 +2536,48 @@ public class BlurDatabaseHelper {
     @NonNull
     public FeedSet feedSetFromFolderName(@NonNull String folderName) {
         return FeedSet.folder(folderName, getFeedIdsRecursive(folderName));
+    }
+
+    /**
+     * Returns active feed IDs belonging to [folderName] and its descendant folders, or null if the
+     * folder does not exist in SQLite. Queries only the folder's feed IDs against the feeds table
+     * instead of loading every active feed in the database.
+     */
+    @Nullable
+    public Set<String> getActiveFeedIdsForFolder(@NonNull String folderName) {
+        Folder folder = getFolder(folderName);
+        if (folder == null) return null;
+        Set<String> allIds = new HashSet<>(folder.feedIds);
+        for (String child : folder.children) allIds.addAll(getFeedIdsRecursive(folder.childPath(child)));
+        if (allIds.isEmpty()) return new LinkedHashSet<>();
+        return filterActiveFeedIds(allIds);
+    }
+
+    @NonNull
+    private Set<String> filterActiveFeedIds(@NonNull Collection<String> feedIds) {
+        LinkedHashSet<String> active = new LinkedHashSet<>();
+        if (feedIds.isEmpty()) return active;
+        List<String> list = new ArrayList<>(feedIds);
+        for (int i = 0; i < list.size(); i += 500) {
+            List<String> batch = list.subList(i, Math.min(i + 500, list.size()));
+            StringBuilder placeholders = new StringBuilder();
+            String[] args = new String[batch.size()];
+            for (int j = 0; j < batch.size(); j++) {
+                if (j > 0) placeholders.append(',');
+                placeholders.append('?');
+                args[j] = batch.get(j);
+            }
+            String sql = "SELECT " + DatabaseConstants.FEED_ID +
+                    " FROM " + DatabaseConstants.FEED_TABLE +
+                    " WHERE " + DatabaseConstants.FEED_ACTIVE + " = 1" +
+                    " AND " + DatabaseConstants.FEED_ID + " IN (" + placeholders + ")";
+            try (Cursor c = dbRO.rawQuery(sql, args)) {
+                while (c.moveToNext()) {
+                    active.add(c.getString(0));
+                }
+            }
+        }
+        return active;
     }
 
     @NonNull

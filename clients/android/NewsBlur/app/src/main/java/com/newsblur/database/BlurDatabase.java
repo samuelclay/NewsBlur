@@ -11,7 +11,7 @@ import java.util.Set;
 public class BlurDatabase extends SQLiteOpenHelper {
 
 	public final static String DB_NAME = "blur.db";
-	static final int VERSION = 21;
+	static final int VERSION = 22;
 
 	public BlurDatabase(Context context) {
 		this(context, DB_NAME);
@@ -244,6 +244,13 @@ public class BlurDatabase extends SQLiteOpenHelper {
             if (hasTable(db, DatabaseConstants.READING_SESSION_TABLE)) {
                 db.execSQL("DROP INDEX IF EXISTS reading_session_story_hash_idx");
                 db.execSQL(DatabaseConstants.READING_SESSION_INDEX_SQL);
+            }
+        }
+        if (previousVersion < 22 && nextVersion >= 22 && existing.contains(DatabaseConstants.STORY_TABLE)) {
+            // BlurDatabase.java: saved story user_notes on cached stories so team note editing prefills the existing note.
+            if (!hasColumn(db, DatabaseConstants.STORY_TABLE, DatabaseConstants.STORY_USER_NOTES)) {
+                db.execSQL("ALTER TABLE " + DatabaseConstants.STORY_TABLE + " ADD COLUMN " +
+                        DatabaseConstants.STORY_USER_NOTES + " TEXT");
             }
         }
     }

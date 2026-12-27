@@ -9,6 +9,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 /**
  * Test_TeamSchedule.kt: unit tests for Step 18 (Coverage and schedules) pure rules, models,
@@ -255,5 +256,112 @@ class Test_TeamSchedule {
         val report = TeamScheduleRequests.coverageReport(1L, true)
         assertEquals("/team/coverage/report", report.path)
         assertTrue(("on" to "1") in report.params)
+
+        // Test_TeamSchedule.kt: editing an existing Time off sends time_off_id; creating a new one omits it.
+        val createOff = TeamScheduleRequests.saveTimeOff(1L, 5L, "2026-12-20", "2026-12-24", mapOf(10L to 6L))
+        assertEquals("/team/time_off/save", createOff.path)
+        assertFalse(createOff.params.any { it.first == "time_off_id" })
+
+        val editOff = TeamScheduleRequests.saveTimeOff(1L, 5L, "2026-12-20", "2026-12-26", mapOf(10L to 6L), timeOffId = 77L)
+        assertEquals("/team/time_off/save", editOff.path)
+        assertTrue(("time_off_id" to "77") in editOff.params)
+    }
+
+    @Test
+    fun test_editingRotationTurnTimeSurvivesChipTapsReorderAndSave() {
+        val folderId = 10L
+        val renderedDraft =
+            TeamSchedule(
+                folderId = folderId,
+                kind = "rotation",
+                timezone = "UTC",
+                turnDays = 7,
+                turnMinute = 540,
+                turnOrder = listOf(1L, 2L, 3L),
+                perTurn = 1,
+            )
+        val draftStore = TeamScheduleDraftStore()
+
+        // User types a new turn time (14:30 = 870) without re-rendering.
+        assertNotNull(draftStore.updateTurnTime(folderId, renderedDraft, "14:30"))
+
+        // Subsequent cadence chip tap starts from latest draft (not captured renderedDraft) and keeps 870.
+        draftStore.update(folderId, renderedDraft) { it.copy(turnDays = 14) }
+        // Per-turn chip tap also keeps 870 and 14.
+        draftStore.update(folderId, renderedDraft) { it.copy(perTurn = 2) }
+        // Reorder swaps index 0 and 1 while preserving 870.
+        draftStore.update(folderId, renderedDraft) { base ->
+            val copy = base.turnOrder.toMutableList()
+            val tmp = copy[0]
+            copy[0] = copy[1]
+            copy[1] = tmp
+            base.copy(turnOrder = copy)
+        }
+
+        // Tapping Save reads draftStore.current(folderId, renderedDraft), sending updated turn_minute.
+        val req = TeamScheduleRequests.saveSchedule(1L, folderId, draftStore.current(folderId, renderedDraft))
+        assertEquals("/team/schedules/save", req.path)
+        assertTrue(("turn_minute" to "870") in req.params)
+        assertTrue(("turn_days" to "14") in req.params)
+        assertTrue(("per_turn" to "2") in req.params)
+        assertTrue(("turn_order" to "[2,1,3]") in req.params)
+    }
+
+    @Test
+    fun test_localizedShortDayNamesAndDurationUnits() {
+        // Day names localize via DateFormatSymbols for the given locale while bit/index stay stable.
+        val mon = TeamScheduleRules.DAYS_OF_WEEK[0]
+        assertEquals("Mon", TeamScheduleRules.shortDayName(mon, Locale.US))
+        val frMon = TeamScheduleRules.shortDayName(mon, Locale.FRANCE)
+        assertFalse("French Monday should not remain English 'Mon'", frMon == "Mon")
+
+        val xmlStrings =
+            object : TeamStoryStrings {
+                override fun string(
+                    id: Int,
+                    vararg args: Any,
+                ): String = TeamStringsXml.string(id, *args)
+
+                override fun plural(
+                    id: Int,
+                    quantity: Int,
+                    vararg args: Any,
+                ): String = TeamStringsXml.plural(id, quantity, *args)
+            }
+        assertEquals("<1 min", TeamScheduleRules.formatDuration(30.0, xmlStrings))
+        assertEquals("14 min", TeamScheduleRules.formatDuration(840.0, xmlStrings))
+        assertEquals("2h", TeamScheduleRules.formatDuration(7200.0, xmlStrings))
+        assertEquals("1h 20m", TeamScheduleRules.formatDuration(4800.0, xmlStrings))
+        assertEquals("2d", TeamScheduleRules.formatDuration(172800.0, xmlStrings))
+        assertEquals("2d 4h", TeamScheduleRules.formatDuration(187200.0, xmlStrings))
+        assertEquals("12h", TeamScheduleRules.formatGapHours(12.0, xmlStrings, Locale.US))
+        assertEquals("12.5h", TeamScheduleRules.formatGapHours(12.5, xmlStrings, Locale.US))
+
+        // Verify custom non-English string lookup overrides duration units.
+        val customStrings =
+            object : TeamStoryStrings {
+                override fun string(
+                    id: Int,
+                    vararg args: Any,
+                ): String =
+                    when (id) {
+                        R.string.team_duration_less_than_minute -> "<1 Min."
+                        R.string.team_duration_hours_minutes -> "%1\$d Std. %2\$d Min.".format(args[0], args[1])
+                        else -> xmlStrings.string(id, *args)
+                    }
+
+                override fun plural(
+                    id: Int,
+                    quantity: Int,
+                    vararg args: Any,
+                ): String =
+                    when (id) {
+                        R.plurals.team_duration_minutes -> "%1\$d Min.".format(args[0])
+                        else -> xmlStrings.plural(id, quantity, *args)
+                    }
+            }
+        assertEquals("<1 Min.", TeamScheduleRules.formatDuration(20.0, customStrings))
+        assertEquals("14 Min.", TeamScheduleRules.formatDuration(840.0, customStrings))
+        assertEquals("1 Std. 20 Min.", TeamScheduleRules.formatDuration(4800.0, customStrings))
     }
 }

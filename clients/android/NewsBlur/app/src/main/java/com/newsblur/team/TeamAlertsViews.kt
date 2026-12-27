@@ -437,10 +437,11 @@ class TeamAlertsViews(
                 }.apply { setPadding(0, dp(8), 0, 0) },
             )
             if (activeEnabled) {
+                val locale = TeamScheduleRules.localeOf(activity)
                 views.chips(
                     container,
                     TeamScheduleRules.DAYS_OF_WEEK.map { day ->
-                        TeamSheetViews.ChipItem(day.shortName, (activeDays and day.bit) != 0, !saving) { checked ->
+                        TeamSheetViews.ChipItem(TeamScheduleRules.shortDayName(day, locale), (activeDays and day.bit) != 0, !saving) { checked ->
                             activeDays = if (checked) (activeDays or day.bit) else (activeDays and day.bit.inv())
                         }
                     },

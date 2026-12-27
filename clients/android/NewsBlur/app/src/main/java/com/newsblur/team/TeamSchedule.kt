@@ -1,5 +1,6 @@
 package com.newsblur.team
 
+import android.content.Context
 import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
@@ -7,7 +8,10 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.annotations.SerializedName
 import com.newsblur.R
+import java.text.DateFormatSymbols
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -278,18 +282,29 @@ object TeamScheduleRules {
         val shortName: String,
         val fullName: String,
         val index: Int,
+        val calendarDay: Int,
     )
 
     val DAYS_OF_WEEK =
         listOf(
-            DaySpec(1, "Mon", "Monday", 0),
-            DaySpec(2, "Tue", "Tuesday", 1),
-            DaySpec(4, "Wed", "Wednesday", 2),
-            DaySpec(8, "Thu", "Thursday", 3),
-            DaySpec(16, "Fri", "Friday", 4),
-            DaySpec(32, "Sat", "Saturday", 5),
-            DaySpec(64, "Sun", "Sunday", 6),
+            DaySpec(1, "Mon", "Monday", 0, Calendar.MONDAY),
+            DaySpec(2, "Tue", "Tuesday", 1, Calendar.TUESDAY),
+            DaySpec(4, "Wed", "Wednesday", 2, Calendar.WEDNESDAY),
+            DaySpec(8, "Thu", "Thursday", 3, Calendar.THURSDAY),
+            DaySpec(16, "Fri", "Friday", 4, Calendar.FRIDAY),
+            DaySpec(32, "Sat", "Saturday", 5, Calendar.SATURDAY),
+            DaySpec(64, "Sun", "Sunday", 6, Calendar.SUNDAY),
         )
+
+    fun localeOf(context: Context): Locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+
+    fun shortDayName(
+        day: DaySpec,
+        locale: Locale = Locale.getDefault(),
+    ): String {
+        val symbols = DateFormatSymbols.getInstance(locale).shortWeekdays
+        return symbols.getOrNull(day.calendarDay)?.takeIf { it.isNotBlank() } ?: day.shortName
+    }
 
     val ESCALATE_MINUTES = listOf(5, 15, 30, 60)
     const val DEFAULT_ESCALATE_MINUTES = 15
@@ -419,23 +434,51 @@ object TeamScheduleRules {
         return hh * 60 + mm
     }
 
-    fun formatDuration(seconds: Double?): String {
+    fun formatDuration(
+        seconds: Double?,
+        strings: TeamStoryStrings = TeamStoryStrings.ENGLISH,
+    ): String {
         if (seconds == null || seconds.isNaN() || seconds < 0) return "—"
         val total = round(seconds).toLong()
-        if (total < 60L) return "<1 min"
+        if (total < 60L) return strings.string(R.string.team_duration_less_than_minute)
         val mins = total / 60L
-        if (mins < 60L) return "$mins min"
+        if (mins < 60L) return strings.plural(R.plurals.team_duration_minutes, mins.toInt(), mins.toInt())
         val hours = mins / 60L
         val remMins = mins % 60L
-        if (hours < 24L) return if (remMins > 0) "${hours}h ${remMins}m" else "${hours}h"
+        if (hours < 24L) {
+            return if (remMins > 0) {
+                strings.string(R.string.team_duration_hours_minutes, hours.toInt(), remMins.toInt())
+            } else {
+                strings.plural(R.plurals.team_duration_hours, hours.toInt(), hours.toInt())
+            }
+        }
         val days = hours / 24L
         val remHours = hours % 24L
-        return if (remHours > 0) "${days}d ${remHours}h" else "${days}d"
+        return if (remHours > 0) {
+            strings.string(R.string.team_duration_days_hours, days.toInt(), remHours.toInt())
+        } else {
+            strings.plural(R.plurals.team_duration_days, days.toInt(), days.toInt())
+        }
     }
 
-    fun formatGapHours(hours: Double): String {
+    fun formatGapHours(
+        hours: Double,
+        strings: TeamStoryStrings = TeamStoryStrings.ENGLISH,
+        locale: Locale = Locale.US,
+    ): String {
         val rounded = round(hours * 10.0) / 10.0
-        return if (rounded % 1.0 == 0.0) "${rounded.toInt()}h" else String.format(Locale.US, "%.1fh", rounded)
+        return if (rounded % 1.0 == 0.0) {
+            val whole = rounded.toInt()
+            strings.plural(R.plurals.team_duration_hours, whole, whole)
+        } else {
+            val formatted =
+                NumberFormat.getNumberInstance(locale).apply {
+                    minimumFractionDigits = 1
+                    maximumFractionDigits = 1
+                    isGroupingUsed = false
+                }.format(rounded)
+            strings.string(R.string.team_duration_hours_decimal, formatted)
+        }
     }
 
     fun tzOffsetMinutes(
@@ -664,7 +707,10 @@ object TeamScheduleRules {
             else -> R.string.team_notice_schedule_time_off_title
         }
 
-    fun trendBars(weeks: List<TeamTrendWeek>): List<TrendBar> {
+    fun trendBars(
+        weeks: List<TeamTrendWeek>,
+        strings: TeamStoryStrings = TeamStoryStrings.ENGLISH,
+    ): List<TrendBar> {
         val maxVal = weeks.mapNotNull { it.medianSeconds }.maxOrNull()?.takeIf { it > 0.0 } ?: 1.0
         return weeks.map { w ->
             val ratio =
@@ -676,7 +722,7 @@ object TeamScheduleRules {
             TrendBar(
                 week = w,
                 heightRatio = ratio,
-                label = formatDuration(w.medianSeconds),
+                label = formatDuration(w.medianSeconds, strings),
             )
         }
     }
@@ -688,6 +734,58 @@ object TeamScheduleRules {
         epochSeconds: Long,
         tz: TimeZone = TimeZone.getDefault(),
     ): String = SimpleDateFormat("HH:mm", Locale.US).apply { timeZone = tz }.format(Date(epochSeconds * 1000L))
+}
+
+/**
+ * Holds unsaved schedule edits by folder id so in-place edits (such as typing a rotation turn time
+ * without re-rendering) are preserved across subsequent chip taps, reorders, and Save.
+ */
+class TeamScheduleDraftStore {
+    private val drafts = mutableMapOf<Long, TeamSchedule?>()
+
+    fun get(
+        folderId: Long,
+        fallback: TeamSchedule?,
+    ): TeamSchedule? = if (drafts.containsKey(folderId)) drafts[folderId] else fallback
+
+    fun current(
+        folderId: Long,
+        fallback: TeamSchedule,
+    ): TeamSchedule = drafts[folderId] ?: fallback
+
+    fun put(
+        folderId: Long,
+        schedule: TeamSchedule?,
+    ) {
+        drafts[folderId] = schedule
+    }
+
+    fun update(
+        folderId: Long,
+        fallback: TeamSchedule,
+        transform: (TeamSchedule) -> TeamSchedule,
+    ): TeamSchedule {
+        val next = transform(current(folderId, fallback))
+        drafts[folderId] = next
+        return next
+    }
+
+    fun updateTurnTime(
+        folderId: Long,
+        fallback: TeamSchedule,
+        clockText: String,
+    ): TeamSchedule? {
+        val mins = TeamScheduleRules.parseClock(clockText) ?: return null
+        return update(folderId, fallback) { it.copy(turnMinute = mins) }
+    }
+
+    fun remove(folderId: Long) {
+        drafts.remove(folderId)
+    }
+
+    fun clear() {
+        drafts.clear()
+    }
 }
 
 object TeamScheduleRequests {

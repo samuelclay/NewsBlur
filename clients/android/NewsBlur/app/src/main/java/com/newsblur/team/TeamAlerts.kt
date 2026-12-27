@@ -459,7 +459,10 @@ object TeamAlertRules {
     }
 
     /** Human summary of a Mon=1..Sun=64 day bitmask (31 -> Weekdays, 127 -> Every day, 96 -> Weekends). */
-    fun daysSummary(mask: Int): String {
+    fun daysSummary(
+        mask: Int,
+        locale: java.util.Locale = java.util.Locale.getDefault(),
+    ): String {
         val clean = mask and ALL_DAYS_MASK
         return when (clean) {
             0 -> ""
@@ -469,7 +472,7 @@ object TeamAlertRules {
             else ->
                 TeamScheduleRules.DAYS_OF_WEEK
                     .filter { (clean and it.bit) != 0 }
-                    .joinToString(", ") { it.shortName }
+                    .joinToString(", ") { TeamScheduleRules.shortDayName(it, locale) }
         }
     }
 
