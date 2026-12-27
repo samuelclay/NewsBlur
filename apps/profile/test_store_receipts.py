@@ -18,7 +18,13 @@ from django.test import TestCase, TransactionTestCase
 from googleapiclient.errors import HttpError
 
 from apps.profile import store_receipts
-from apps.profile.models import PaymentHistory, Profile, StripeIds
+from apps.profile.models import (
+    MGiftCode,
+    MRedeemedCode,
+    PaymentHistory,
+    Profile,
+    StripeIds,
+)
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed
 
@@ -452,6 +458,44 @@ class Test_UncheckedReceipts(StoreReceiptTestCase):
         self.assertEqual(self.plan(), "archive")
         active = UserSubscription.objects.filter(user=self.reader, active=True)
         self.assertEqual([sub.feed.feed_title for sub in active], ["read"])
+
+    def redeem_gift(self, tier, duration):
+        gift = MGiftCode.add(gift_tier=tier, duration=duration, payment=MGiftCode.TIER_PRICES[tier])
+        self.addCleanup(gift.delete)
+        self.addCleanup(MRedeemedCode.objects.filter(gift_code=gift.gift_code).delete)
+        with patch("apps.profile.tasks.EmailStaffNotification.delay"):
+            MRedeemedCode.redeem(User.objects.get(pk=self.reader.pk), gift.gift_code)
+        return MRedeemedCode.objects.get(gift_code=gift.gift_code)
+
+    def test_a_gift_outlasts_an_unconfirmed_purchase(self):
+        for tier in ("archive", "pro"):
+            with self.subTest(tier):
+                self.app_store.is_down = True
+                self.post_ios("999999999999991", PREMIUM)
+                self.redeem_gift(tier, duration=365)
+                self.assertEqual(self.plan(), tier)
+
+                self.app_store.is_down = False
+                self.recheck()
+
+                self.assertFalse(self.reader.payments.filter(payment_provider="ios-subscription").exists())
+                self.assertEqual(self.plan(), tier)
+
+    def test_a_gift_that_ran_out_does_not_come_back(self):
+        redeemed = self.redeem_gift("archive", duration=30)
+        long_ago = datetime.datetime.now() - datetime.timedelta(days=400)
+        redeemed.update(redeemed_date=long_ago)
+        self.reader.payments.update(payment_date=long_ago)
+        Profile.objects.filter(user=self.reader).update(
+            is_premium=False, is_archive=False, premium_expire=None
+        )
+        self.app_store.is_down = True
+        self.post_ios("999999999999991", PREMIUM)
+
+        self.app_store.is_down = False
+        self.recheck()
+
+        self.assertIsNone(self.plan())
 
     def test_app_review_can_buy_each_plan_in_turn(self):
         for number, (product, plan) in enumerate(((PREMIUM, "premium"), (ARCHIVE, "archive"), (PRO, "pro"))):

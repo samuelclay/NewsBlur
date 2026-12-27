@@ -24,7 +24,13 @@ from apps.profile.apple_subscriptions import (
     apply_verified_apple_transaction,
     recover_apple_restore,
 )
-from apps.profile.models import GooglePlayIds, PaymentHistory, Profile
+from apps.profile.models import (
+    GooglePlayIds,
+    MGiftCode,
+    MRedeemedCode,
+    PaymentHistory,
+    Profile,
+)
 from utils import log as logging
 
 # What a store says about a purchase
@@ -272,6 +278,11 @@ def running_plans(user):
     )[0]
     if paid_until and paid_until > now:
         yield "premium"
+
+    for redeemed in MRedeemedCode.objects.filter(user_id=user.pk):
+        gift = MGiftCode.objects.filter(gift_code__iexact=redeemed.gift_code).first()
+        if gift and redeemed.redeemed_date + datetime.timedelta(days=gift.duration_days or 365) > now:
+            yield gift.gift_tier
 
 
 def restore_plan(profile, plan, expire):
