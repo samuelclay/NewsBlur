@@ -338,4 +338,9 @@
     <color name="staff_badge_dark">#A89880</color>
     <color name="staff_badge_black">#A89880</color>
 
+    <color name="timeless_theme_count_light">#8B8D87</color>
+    <color name="timeless_theme_count_sepia">#8B7B6B</color>
+    <color name="timeless_theme_count_dark">#9A9A96</color>
+    <color name="timeless_theme_count_black">#8E8E8A</color>
+
 </resources>

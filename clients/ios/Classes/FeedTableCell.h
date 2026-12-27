@@ -37,9 +37,11 @@
 @property (assign, nonatomic) BOOL isSocial;
 @property (assign, nonatomic) BOOL isSearch;
 @property (assign, nonatomic) BOOL isSaved;
+@property (assign, nonatomic) BOOL isTimelessTheme;
 @property (assign, nonatomic) BOOL isInactive;
 @property (nonatomic) NSString *searchQuery;
 @property (nonatomic) NSString *negativeCountStr;
+@property (nonatomic, copy) NSString *timelessCountStr;
 @property (nonatomic) UnreadCountView *unreadCount;
 // FeedTableCell.h: what the feed list layouts (FeedListLayout.swift) draw with: the site's own color, whether
 // the row is inside one of Cards' cards, and how far its content is moved over when the row draws in its own

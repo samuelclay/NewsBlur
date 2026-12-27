@@ -297,6 +297,8 @@ static BOOL NBBoolPreferenceValue(id value) {
                                                 name:[NBLocalization changed] object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(updateOnboardingFeedLoading)
                                                name:@"OnboardingFeedLoadingChanged" object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(timelessThemesDidUpdate:)
+                                               name:TimelessReadsStore.themesDidUpdateNotification object:nil];
     
     self.appDelegate = [NewsBlurAppDelegate sharedAppDelegate];
     
@@ -877,6 +879,9 @@ static BOOL NBBoolPreferenceValue(id value) {
     } else {
         self.searchField.text = @"";
 //        [self.feedTitlesTable setContentOffset:CGPointMake(0, CGRectGetHeight(self.searchField.frame))];
+    }
+    if (!self.isOffline && [appDelegate isTimelessReadsVisible]) {
+        [[TimelessReadsStore shared] fetchThemesIfNeededWithAppDelegate:appDelegate force:NO];
     }
     
 //    NSLog(@"Feed List timing 2: %f", [NSDate timeIntervalSinceReferenceDate] - start);
@@ -2030,6 +2035,9 @@ static BOOL NBBoolPreferenceValue(id value) {
         [self loadNotificationStory];
     }
     
+    if (!self.isOffline && [appDelegate isTimelessReadsVisible]) {
+        [[TimelessReadsStore shared] fetchThemesIfNeededWithAppDelegate:appDelegate force:finished];
+    }
     if (finished && !self.isOffline) {
         [appDelegate feedSubscriptionsDidLoad];
         [RealtimeUpdates.shared feedListDidLoad];
@@ -3087,6 +3095,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     cell.isSocial      = isSocial;
     cell.isSearch      = isSavedSearch;
     cell.isSaved       = isSaved;
+    cell.isTimelessTheme = isTimelessTheme;
     cell.isInactive    = isInactive;
     cell.searchQuery   = searchQuery;
     
@@ -3542,7 +3551,9 @@ static BOOL NBBoolPreferenceValue(id value) {
     int neutralCount = 0;
     int negativeCount = 0;
     int savedStoriesCount = 0;
-    if (cell.searchQuery == nil && !cell.isInactive) {
+    BOOL isTimelessTheme = [TimelessReadsStore isTimelessThemeFeedID:feedID];
+    NSString *timelessCountStr = isTimelessTheme ? [TimelessReadsStore formattedThemeCountFor:feedID] : nil;
+    if (cell.searchQuery == nil && !cell.isInactive && !isTimelessTheme) {
         NSInteger savedCount = appDelegate.isSavedStoriesIntelligenceMode ? [appDelegate savedStoriesCountForFeed:feedID] : 0;
         if (savedCount > 0) {
             savedStoriesCount = (int)savedCount;
@@ -3553,19 +3564,37 @@ static BOOL NBBoolPreferenceValue(id value) {
             negativeCount = [unreadCounts[@"ng"] intValue];
         }
     }
-    NSString *accessibilityLabel = neutralCount ?
-        [NSString stringWithFormat:[NBLocalization text:@"%1$@ feed, %2$@"], cell.feedTitle,
-         [NBLocalization plural:@"%@ unread stories" count:@(neutralCount)]] :
-        [NSString stringWithFormat:[NBLocalization text:@"%@ feed"], cell.feedTitle];
+    NSString *accessibilityLabel;
+    if (isTimelessTheme) {
+        NSInteger timelessCount = [TimelessReadsStore themeCountFor:feedID];
+        accessibilityLabel = timelessCount > 0 ?
+            [NSString stringWithFormat:@"%@, %@", cell.feedTitle,
+             [NBLocalization plural:@"%@ stories" count:@(timelessCount)]] :
+            cell.feedTitle;
+    } else {
+        accessibilityLabel = neutralCount ?
+            [NSString stringWithFormat:[NBLocalization text:@"%1$@ feed, %2$@"], cell.feedTitle,
+             [NBLocalization plural:@"%@ unread stories" count:@(neutralCount)]] :
+            [NSString stringWithFormat:[NBLocalization text:@"%@ feed"], cell.feedTitle];
+    }
+    BOOL timelessChanged = (cell.timelessCountStr != timelessCountStr &&
+                            ![cell.timelessCountStr isEqualToString:timelessCountStr]);
     BOOL changed = cell.positiveCount != positiveCount || cell.neutralCount != neutralCount ||
         cell.negativeCount != negativeCount || cell.savedStoriesCount != savedStoriesCount ||
+        cell.isTimelessTheme != isTimelessTheme || timelessChanged ||
         ![cell.accessibilityLabel isEqualToString:accessibilityLabel];
+    cell.isTimelessTheme = isTimelessTheme;
+    cell.timelessCountStr = timelessCountStr;
     cell.positiveCount = positiveCount;
     cell.neutralCount = neutralCount;
     cell.negativeCount = negativeCount;
     cell.savedStoriesCount = savedStoriesCount;
     cell.accessibilityLabel = accessibilityLabel;
     return changed;
+}
+
+- (void)timelessThemesDidUpdate:(NSNotification *)notification {
+    [self refreshVisibleFeedCounts];
 }
 
 - (void)refreshVisibleFeedCounts {

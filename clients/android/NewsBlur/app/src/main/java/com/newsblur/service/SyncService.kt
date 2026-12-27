@@ -46,6 +46,7 @@ import com.newsblur.util.PrefConstants
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReadingAction
 import com.newsblur.util.StateFilter
+import com.newsblur.util.TimelessReadsState
 import com.newsblur.util.TryFeedStore
 import com.newsblur.util.doLocal
 import com.newsblur.util.doRemote
@@ -63,6 +64,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import java.util.Date
@@ -532,6 +534,11 @@ open class SyncService :
             prefsRepo.setPro(feedResponse.isPro, feedResponse.premiumExpire)
             feedResponse.credits?.let(prefsRepo::setCreditsPayload)
             prefsRepo.setIsStaff(feedResponse.isStaff)
+            if (feedResponse.isStaff && prefsRepo.isEnableRowTimelessReads()) {
+                launch(Dispatchers.IO) {
+                    TimelessReadsState.fetchThemes(networkClient, force = true)
+                }
+            }
             // SyncService.kt keeps the organize growth prompt's answer for the feed list (OrganizePrompt.kt).
             OrganizePromptGate.feedsSynced(prefsRepo, feedResponse.organizePromptDue, feedResponse.feeds.size)
             prefsRepo.setExtToken(feedResponse.shareExtToken)

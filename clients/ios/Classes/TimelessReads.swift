@@ -25,6 +25,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
     static let shared = TimelessReadsStore()
     static let rootFolderKey = "trending:timeless_reads"
     static let themePrefix = "timeless:"
+    static let themesDidUpdateNotification = Notification.Name("TimelessReadsThemesDidUpdate")
 
     static let defaultThemes: [TimelessThemeItem] = [
         TimelessThemeItem(slug: "ai", name: "AI & Machine Learning", kind: "theme", count: 0, accentHex: 0x6B63B5),
@@ -107,6 +108,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
     private var isReaderVisible: Bool = false
 
     internal var postTelemetryHandler: ((String, [String: Any]) -> Void)?
+    internal var getThemesHandler: ((String, @escaping (NSDictionary?) -> Void, @escaping () -> Void) -> Void)?
     internal var nowProvider: () -> Date = { Date() }
 
     private override init() {
@@ -219,6 +221,29 @@ struct TimelessThemeItem: Identifiable, Hashable {
         let all = shared.themes + shared.formats
         let fallback = all.first(where: { $0.slug == slug })?.name
         return localizedThemeTitle(forSlug: slug, fallback: fallback)
+    }
+
+    private static let countFormatterLock = NSLock()
+    private static let countFormatter: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = true
+        return formatter
+    }()
+
+    static func themeCount(for feedID: String?) -> Int {
+        let slug = themeSlug(from: feedID)
+        guard !slug.isEmpty else { return 0 }
+        return shared.themeCount(forSlug: slug)
+    }
+
+    static func formattedThemeCount(for feedID: String?) -> String? {
+        let count = themeCount(for: feedID)
+        guard count > 0 else { return nil }
+        countFormatterLock.lock()
+        let formatted = countFormatter.string(from: NSNumber(value: count))
+        countFormatterLock.unlock()
+        return formatted ?? "\(count)"
     }
 
     static func folderTitle(for folder: String?) -> String {
@@ -348,6 +373,12 @@ struct TimelessThemeItem: Identifiable, Hashable {
     private let accountStateLock = NSLock()
     private var accountGeneration: Int = 0
     private var lastStoriesRequestGeneration: Int = 0
+    private var themeCountsBySlug: [String: Int] = [:]
+    private var lastThemesFetchDate: Date?
+    private var isFetchingThemes: Bool = false
+    private var hasLoadedThemeCounts: Bool = false
+
+    private static let themesFetchThrottleSeconds: TimeInterval = 60.0
 
     var currentScanOffset: Int { nextScanOffset }
 
@@ -357,12 +388,24 @@ struct TimelessThemeItem: Identifiable, Hashable {
         return accountGeneration
     }
 
+    func themeCount(forSlug slug: String) -> Int {
+        accountStateLock.lock()
+        let count = themeCountsBySlug[slug] ?? 0
+        accountStateLock.unlock()
+        return count
+    }
+
     // TimelessReads.swift: Clear private per-account search history, interests, and pagination state
     // when signing out or switching accounts, and invalidate any in-flight responses from the old session.
     @objc func resetForAccountChange() {
         accountStateLock.lock()
         accountGeneration += 1
         lastStoriesRequestGeneration = -1
+        let hadThemeCounts = !themeCountsBySlug.isEmpty
+        themeCountsBySlug.removeAll()
+        lastThemesFetchDate = nil
+        isFetchingThemes = false
+        hasLoadedThemeCounts = false
         accountStateLock.unlock()
 
         deliveredStoryHashes.removeAll()
@@ -396,6 +439,9 @@ struct TimelessThemeItem: Identifiable, Hashable {
             self.isArchive = false
             self.archiveRequired = false
             self.archiveFeature = nil
+            if hadThemeCounts {
+                NotificationCenter.default.post(name: Self.themesDidUpdateNotification, object: self)
+            }
         }
         if Thread.isMainThread {
             applyReset()
@@ -535,7 +581,9 @@ struct TimelessThemeItem: Identifiable, Hashable {
                 self.recentSearches = Self.parseRecentSearches(rawRecent)
             }
             if let themesDict = response["themes"] as? NSDictionary {
-                self.applyThemesDict(themesDict)
+                self.applyThemesDict(themesDict, expectedGeneration: expectedGeneration)
+            } else if response["themes"] is [Any] || response["formats"] is [Any] {
+                self.applyThemesDict(response, expectedGeneration: expectedGeneration)
             }
         }
     }
@@ -574,38 +622,153 @@ struct TimelessThemeItem: Identifiable, Hashable {
         }
     }
 
-    private func applyThemesDict(_ dict: NSDictionary) {
-        if let rawThemes = dict["themes"] as? [[String: Any]] {
-            self.themes = Self.defaultThemes.map { def in
-                let count = rawThemes.first(where: { ($0["slug"] as? String) == def.slug })?["count"] as? Int ?? def.count
-                return TimelessThemeItem(slug: def.slug, name: def.name, kind: "theme", count: count, accentHex: def.accentHex)
+    private static func parseCount(_ raw: Any?) -> Int? {
+        if let intVal = raw as? Int {
+            return max(0, intVal)
+        }
+        if let numVal = raw as? NSNumber {
+            return max(0, numVal.intValue)
+        }
+        return nil
+    }
+
+    private static func parseCountMap(from rawList: Any?) -> [String: Int]? {
+        guard let entries = rawList as? [Any] else { return nil }
+        var map: [String: Int] = [:]
+        for entry in entries {
+            guard let item = entry as? NSDictionary,
+                  let slug = item["slug"] as? String,
+                  !slug.isEmpty,
+                  let count = parseCount(item["count"]) else {
+                continue
+            }
+            map[slug] = count
+        }
+        return map
+    }
+
+    internal func applyThemesDict(_ dict: NSDictionary, expectedGeneration: Int? = nil) {
+        let source = (dict["themes"] as? NSDictionary) ?? dict
+        let themeMap = Self.parseCountMap(from: source["themes"])
+        let formatMap = Self.parseCountMap(from: source["formats"])
+        guard themeMap != nil || formatMap != nil else { return }
+
+        accountStateLock.lock()
+        if let expectedGeneration, accountGeneration != expectedGeneration {
+            accountStateLock.unlock()
+            return
+        }
+        var updatedCounts = themeCountsBySlug
+        if let themeMap {
+            for def in Self.defaultThemes {
+                if let count = themeMap[def.slug] {
+                    updatedCounts[def.slug] = count
+                }
+            }
+            for (slug, count) in themeMap {
+                updatedCounts[slug] = count
             }
         }
-        if let rawFormats = dict["formats"] as? [[String: Any]] {
-            self.formats = Self.defaultFormats.map { def in
-                let count = rawFormats.first(where: { ($0["slug"] as? String) == def.slug })?["count"] as? Int ?? def.count
-                return TimelessThemeItem(slug: def.slug, name: def.name, kind: "format", count: count, accentHex: def.accentHex)
+        if let formatMap {
+            for def in Self.defaultFormats {
+                if let count = formatMap[def.slug] {
+                    updatedCounts[def.slug] = count
+                }
             }
+            for (slug, count) in formatMap {
+                updatedCounts[slug] = count
+            }
+        }
+        let changed = updatedCounts != themeCountsBySlug
+        themeCountsBySlug = updatedCounts
+        hasLoadedThemeCounts = true
+        accountStateLock.unlock()
+
+        let applyPublished = {
+            if themeMap != nil {
+                self.themes = Self.defaultThemes.map { def in
+                    let count = updatedCounts[def.slug] ?? def.count
+                    return TimelessThemeItem(slug: def.slug, name: def.name, kind: "theme", count: count, accentHex: def.accentHex)
+                }
+            }
+            if formatMap != nil {
+                self.formats = Self.defaultFormats.map { def in
+                    let count = updatedCounts[def.slug] ?? def.count
+                    return TimelessThemeItem(slug: def.slug, name: def.name, kind: "format", count: count, accentHex: def.accentHex)
+                }
+            }
+            if changed {
+                NotificationCenter.default.post(name: Self.themesDidUpdateNotification, object: self)
+            }
+        }
+        if Thread.isMainThread {
+            applyPublished()
+        } else {
+            DispatchQueue.main.async(execute: applyPublished)
         }
     }
 
     // MARK: - Network Actions (Feedback, Interests, Telemetry)
 
     func fetchThemes(appDelegate: NewsBlurAppDelegate) {
-        let generation = currentAccountGeneration()
+        fetchThemesIfNeeded(appDelegate: appDelegate, force: true)
+    }
+
+    // TimelessReads.swift: Fetch sidebar theme/format counts only when Timeless Reads is visible
+    // (staff + preference enabled), throttling repeated foreground checks unless forced.
+    func fetchThemesIfNeeded(appDelegate: NewsBlurAppDelegate, force: Bool) {
+        guard appDelegate.isTimelessReadsVisible() else { return }
+
+        let now = nowProvider()
+        accountStateLock.lock()
+        let generation = accountGeneration
+        if isFetchingThemes {
+            accountStateLock.unlock()
+            return
+        }
+        if !force,
+           hasLoadedThemeCounts,
+           let lastFetch = lastThemesFetchDate,
+           now.timeIntervalSince(lastFetch) < Self.themesFetchThrottleSeconds {
+            accountStateLock.unlock()
+            return
+        }
+        isFetchingThemes = true
+        accountStateLock.unlock()
+
         let urlString = "\(appDelegate.url ?? "")/timeless/themes"
-        appDelegate.get(urlString, parameters: nil, success: { [weak self] _, responseObject in
-            guard let self, self.currentAccountGeneration() == generation else { return }
-            if let dict = responseObject as? NSDictionary {
-                self.updateFromResponse(dict, expectedGeneration: generation)
-                if let themesArr = dict["themes"] as? [[String: Any]], let formatsArr = dict["formats"] as? [[String: Any]] {
-                    DispatchQueue.main.async {
-                        guard self.currentAccountGeneration() == generation else { return }
-                        self.applyThemesDict(["themes": themesArr, "formats": formatsArr])
-                    }
+        let handleSuccess: (NSDictionary?) -> Void = { [weak self] dict in
+            guard let self else { return }
+            self.accountStateLock.lock()
+            let matchesGeneration = (self.accountGeneration == generation)
+            if matchesGeneration {
+                self.isFetchingThemes = false
+                if dict != nil {
+                    self.lastThemesFetchDate = self.nowProvider()
                 }
             }
-        }, failure: { _, _ in })
+            self.accountStateLock.unlock()
+            guard matchesGeneration, let dict else { return }
+            self.updateFromResponse(dict, expectedGeneration: generation)
+        }
+        let handleFailure: () -> Void = { [weak self] in
+            guard let self else { return }
+            self.accountStateLock.lock()
+            if self.accountGeneration == generation {
+                self.isFetchingThemes = false
+            }
+            self.accountStateLock.unlock()
+        }
+
+        if let handler = getThemesHandler {
+            handler(urlString, handleSuccess, handleFailure)
+            return
+        }
+        appDelegate.get(urlString, parameters: nil, success: { _, responseObject in
+            handleSuccess(responseObject as? NSDictionary)
+        }, failure: { _, _ in
+            handleFailure()
+        })
     }
 
     func sendFeedback(storyHash: String, value: Int, appDelegate: NewsBlurAppDelegate, completion: ((Int) -> Void)? = nil) {

@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.DialogFragment;
+import androidx.lifecycle.LifecycleOwnerKt;
 import androidx.lifecycle.ViewModelProvider;
 
 import android.os.Handler;
@@ -66,6 +67,7 @@ import com.newsblur.domain.Feed;
 import com.newsblur.domain.Folder;
 import com.newsblur.domain.SavedSearch;
 import com.newsblur.domain.SocialFeed;
+import com.newsblur.network.NetworkClient;
 import com.newsblur.preference.PrefsRepo;
 import com.newsblur.util.Session;
 import com.newsblur.util.AppConstants;
@@ -77,6 +79,7 @@ import com.newsblur.util.FeedSet;
 import com.newsblur.util.FeedUtils;
 import com.newsblur.util.ImageLoader;
 import com.newsblur.util.StateFilter;
+import com.newsblur.util.TimelessReadsState;
 import com.newsblur.util.TryFeedStore;
 import com.newsblur.util.ListTextSize;
 import com.newsblur.viewModel.AllFoldersViewModel;
@@ -108,6 +111,9 @@ public class FolderListFragment extends NbFragment implements OnCreateContextMen
 
     @Inject
     TryFeedStore tryFeedStore;
+
+    @Inject
+    NetworkClient networkClient;
 
     private AllFoldersViewModel allFoldersViewModel;
 	private FolderListAdapter adapter;
@@ -162,10 +168,24 @@ public class FolderListFragment extends NbFragment implements OnCreateContextMen
         adapter.notifyDataSetChanged();
     };
 
+    private final Runnable timelessCountsListener = () -> {
+        if (adapter != null) {
+            adapter.notifyDataSetChanged();
+        }
+    };
+
     @Override
     public void onResume() {
         super.onResume();
         ReaderAppearance.Companion.addListener(appearanceListener);
+        TimelessReadsState.addThemeCountsListener(timelessCountsListener);
+        TimelessReadsState.fetchThemesIfNeeded(
+                LifecycleOwnerKt.getLifecycleScope(getViewLifecycleOwner()),
+                networkClient,
+                prefsRepo.getIsStaff(),
+                prefsRepo.isEnableRowTimelessReads(),
+                false
+        );
         if (adapter != null) {
             float textSize = prefsRepo.getListTextSize();
             SpacingStyle spacingStyle = prefsRepo.getSpacingStyle();
@@ -174,6 +194,12 @@ public class FolderListFragment extends NbFragment implements OnCreateContextMen
             adapter.setTryFeed(tryFeedStore.get());
             adapter.notifyDataSetChanged();
         }
+    }
+
+    @Override
+    public void onPause() {
+        TimelessReadsState.removeThemeCountsListener(timelessCountsListener);
+        super.onPause();
     }
 
     private void setupObservers() {
@@ -609,6 +635,7 @@ public void checkOpenFolderPreferences() {
         lastMenuFeed = null;
         searchHeaderBinding = null;
         ReaderAppearance.Companion.removeListener(appearanceListener);
+        TimelessReadsState.removeThemeCountsListener(timelessCountsListener);
         super.onDestroyView();
     }
 
