@@ -242,7 +242,7 @@ sections:
       - id: ask-ai
         question: "What is Ask AI?"
         answer: |
-          <p>Ask AI lets you ask questions about any story and get answers powered by your choice of model: <strong>Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, or Grok 4.7</strong>. Get summaries, extract key points, translate content, transcribe audio/video, or ask follow-up questions in a conversation. Free users get 1 Ask AI question/week; Premium Archive and Pro include up to 100 questions/day.</p>
+          <p>Ask AI lets you ask questions about any story and get answers powered by your choice of model: <strong>Claude Sonnet 5.6, GPT-6 Luna, Gemini 4 Helium, or Grok 4.7</strong>. Get summaries, extract key points, translate content, transcribe audio/video, or ask follow-up questions in a conversation. Free users get 1 Ask AI question/week; Premium Archive and Pro include up to 100 questions/day.</p>
         feature_image: "/media/img/features/ask-ai.png"
         feature_image_2x: true
         feature_image_alt: "Ask AI dialog with model selector showing Claude, GPT, Gemini, and Grok"

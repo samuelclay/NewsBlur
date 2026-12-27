@@ -226,7 +226,7 @@ class Test_ClaudeToolLoop(TestCase):
     @patch("apps.archive_assistant.tasks.execute_tool", return_value={"count": 0, "archives": []})
     @patch("apps.archive_assistant.tasks.anthropic.Anthropic")
     def test_tool_turn_is_sent_back_with_its_thinking_blocks(self, mock_anthropic, mock_execute, mock_prompt):
-        """Sonnet 5.5 thinks by default; its thinking blocks must go back unchanged with tool results."""
+        """Sonnet thinks by default; its thinking blocks must go back unchanged with tool results."""
         from apps.archive_assistant.tasks import _call_claude_with_tools
 
         thinking_block = SimpleNamespace(type="thinking", thinking="", signature="sig-1")
@@ -264,7 +264,7 @@ class Test_ClaudeToolLoop(TestCase):
         response_text, tool_calls, *_ = _call_claude_with_tools(
             user_id=1,
             messages=[{"role": "user", "content": "Find python articles"}],
-            model="claude-sonnet-5-5",
+            model="claude-sonnet-5-6",
             publish_event=MagicMock(),
         )
 

@@ -28,7 +28,13 @@ from django.core.mail import mail_admins
 from django.db import transaction
 from django.db.models import Q
 from django.db.models.aggregates import Sum
-from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect, JsonResponse
+from django.http import (
+    Http404,
+    HttpResponse,
+    HttpResponseForbidden,
+    HttpResponseRedirect,
+    JsonResponse,
+)
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy
@@ -57,7 +63,10 @@ from apps.profile.forms import (
     RedeemCodeForm,
     StripePlusPaymentForm,
 )
-from apps.profile.keyboard_shortcuts import normalize_keyboard_shortcuts, normalize_preset
+from apps.profile.keyboard_shortcuts import (
+    normalize_keyboard_shortcuts,
+    normalize_preset,
+)
 from apps.profile.models import (
     GooglePlayIds,
     MDeletedUser,
@@ -76,7 +85,13 @@ from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFol
 from apps.relevance import forgetting
 from apps.relevance.signals import note_saves_and_shares
 from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
-from apps.social.models import MActivity, MSharedStory, MSocialProfile, MSocialServices, MSocialSubscription
+from apps.social.models import (
+    MActivity,
+    MSharedStory,
+    MSocialProfile,
+    MSocialServices,
+    MSocialSubscription,
+)
 from apps.team import sso_policy, sso_recovery
 from apps.team.client_billing import next_invoice_terms
 from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
@@ -85,7 +100,12 @@ from apps.team.payments import receipt_amount, team_receipt
 from apps.team.renewals import refunded_sale_user
 from apps.team.saves import own_saves, saved_stories
 from apps.team.sites import owned_team_site
-from apps.team.stripe_billing import TEAM_PLANS, switch_team_plan, team_checkout, team_purchase_refusal
+from apps.team.stripe_billing import (
+    TEAM_PLANS,
+    switch_team_plan,
+    team_checkout,
+    team_purchase_refusal,
+)
 from apps.team.view_settings import team_view_settings
 from utils import json_functions as json
 from utils import log as logging
@@ -899,6 +919,9 @@ def google_play_confirms_plain_archive(subscription_info, product_id):
 
 
 def handle_google_play_notification(user, notification_type, purchase_token, subscription_id):
+    """Returns False when Google has to send the notification again."""
+    from apps.profile.store_receipts import live_google_product
+
     NOTIFICATION_NAMES = {
         1: "RECOVERED",
         2: "RENEWED",
@@ -917,17 +940,22 @@ def handle_google_play_notification(user, notification_type, purchase_token, sub
 
     if notification_type in GOOGLE_PLAY_PAID_NOTIFICATIONS:
         # RECOVERED, RENEWED, PURCHASED, RESTARTED -> activate/record payment
-        order_id_for_payment = None
+        # Anyone can post to google_play_rtdn, so the plan comes from Google's record of the subscription
+        # and never from the notification.
         subscription_info = get_google_play_subscription(purchase_token)
-        if subscription_info:
-            order_id_for_payment = subscription_info.get("latestOrderId")
+        if not subscription_info:
+            return False
+        product_id = live_google_product(subscription_info)
+        if not product_id:
+            logging.user(user, "~BM~FBGoogle Play subscription isn't live, ignoring: %s" % subscription_id)
+            return True
 
         user.profile.activate_android_premium(
-            order_id=order_id_for_payment,
-            product_id=subscription_id,
+            order_id=subscription_info.get("latestOrderId"),
+            product_id=product_id,
         )
         billed_elsewhere = user.profile.active_provider not in (None, "", "google-play")
-        if google_play_confirms_plain_archive(subscription_info, subscription_id) and not billed_elsewhere:
+        if google_play_confirms_plain_archive(subscription_info, product_id) and not billed_elsewhere:
             # A crossgrade from Archive Extra back to Archive. Checked even when the app's receipt already
             # recorded this order, and only on Google's word, since a late notification can name an old product.
             # Extra that Stripe or PayPal bills for stays, even while an old Play Archive keeps renewing.
@@ -953,6 +981,8 @@ def handle_google_play_notification(user, notification_type, purchase_token, sub
     elif notification_type in (5, 6):
         # ON_HOLD, IN_GRACE_PERIOD -> keep premium active for now
         pass
+
+    return True
 
 
 @csrf_exempt
@@ -1038,7 +1068,8 @@ def google_play_rtdn(request):
                 raise
         return HttpResponse("OK")
 
-    handle_google_play_notification(user, notification_type, purchase_token, subscription_id)
+    if not handle_google_play_notification(user, notification_type, purchase_token, subscription_id):
+        return HttpResponse(status=503)
 
     return HttpResponse("OK")
 
@@ -1289,45 +1320,29 @@ def save_ios_receipt(request):
     signed_transaction = request.POST.get("signed_transaction")
     if signed_transaction:
         return _save_signed_ios_purchase(request, signed_transaction)
-    receipt = request.POST.get("receipt")
+
+    from apps.profile.apple_notifications import AppleRestoreUnavailable
+    from apps.profile.store_receipts import REFUSED, save_apple_receipt
+
     product_identifier = request.POST.get("product_identifier")
     transaction_identifier = request.POST.get("transaction_identifier")
 
     logging.user(request, "~BM~FBSaving iOS Receipt: %s %s" % (product_identifier, transaction_identifier))
 
-    activation = IOS_RECEIPT_ACTIVATIONS.get(product_identifier)
-    if not activation:
+    if product_identifier not in IOS_RECEIPT_ACTIVATIONS:
         logging.user(request, "~BM~FRNot saving iOS Receipt for an unknown product: %s" % product_identifier)
         return _ios_purchase_response(request.user, "unknown_product")
-    paid = getattr(request.user.profile, activation)(transaction_identifier)
-    if paid:
-        logging.user(
-            request, "~BM~FBSending iOS Receipt email: %s %s" % (product_identifier, transaction_identifier)
-        )
-        subject = "iOS Premium: %s (%s)" % (request.user.profile, product_identifier)
-        message = """User: %s (%s) -- Email: %s, product: %s, txn: %s, receipt: %s""" % (
-            request.user.username,
-            request.user.pk,
-            request.user.email,
-            product_identifier,
-            transaction_identifier,
-            receipt,
-        )
-        # mail_admins(subject, message)
-    else:
-        logging.user(
-            request,
-            "~BM~FBNot sending iOS Receipt email, already paid: %s %s"
-            % (product_identifier, transaction_identifier),
-        )
-        from apps.profile.apple_notifications import AppleRestoreUnavailable
-        from apps.profile.apple_subscriptions import recover_apple_restore
 
-        try:
-            recover_apple_restore(request.user.profile, product_identifier, transaction_identifier)
-        except AppleRestoreUnavailable:
-            logging.user(request, "~FRUnable to verify iOS restore with Apple")
-            return HttpResponse(status=503)
+    try:
+        outcome = save_apple_receipt(request.user, product_identifier, transaction_identifier)
+    except AppleRestoreUnavailable:
+        logging.user(request, "~FRUnable to verify iOS restore with Apple")
+        return HttpResponse(status=503)
+    logging.user(
+        request, "~BM~FBiOS Receipt %s: %s %s" % (outcome, product_identifier, transaction_identifier)
+    )
+    if outcome == REFUSED:
+        return HttpResponseForbidden()
 
     return request.user.profile
 
@@ -1335,7 +1350,10 @@ def save_ios_receipt(request):
 def _save_signed_ios_purchase(request, signed_transaction):
     """views.py: a purchase posted as the transaction StoreKit signed, verified as Apple's before it changes anything
     (apps/profile/apple_notifications.py process_apple_purchase)."""
-    from appstoreserverlibrary.signed_data_verifier import VerificationException, VerificationStatus
+    from appstoreserverlibrary.signed_data_verifier import (
+        VerificationException,
+        VerificationStatus,
+    )
 
     from apps.profile.apple_notifications import process_apple_purchase
 
@@ -1354,44 +1372,22 @@ def _save_signed_ios_purchase(request, signed_transaction):
 @ajax_login_required
 @json.json_view
 def save_android_receipt(request):
+    from apps.profile.store_receipts import REFUSED, save_google_receipt
+
     order_id = request.POST.get("order_id")
     product_id = request.POST.get("product_id")
-    purchase_token = request.POST.get("purchase_token")
 
-    logging.user(
-        request,
-        "~BM~FBSaving Android Receipt: %s %s (token: %s)"
-        % (product_id, order_id, "yes" if purchase_token else "no"),
-    )
+    logging.user(request, "~BM~FBSaving Android Receipt: %s %s" % (product_id, order_id))
 
     # views.py: a product NewsBlur doesn't sell on Google Play starts nothing.
     if product_id and product_id not in GOOGLE_PLAY_PRODUCTS:
         logging.user(request, "~BM~FRNot saving Android Receipt for an unknown product: %s" % product_id)
         return _ios_purchase_response(request.user, "unknown_product")
 
-    if purchase_token:
-        request.user.profile.store_google_play_ids(
-            purchase_token=purchase_token,
-            product_id=product_id,
-            order_id=order_id,
-        )
-
-    paid = request.user.profile.activate_android_premium(order_id, product_id=product_id)
-    if paid:
-        logging.user(request, "~BM~FBSending Android Receipt email: %s %s" % (product_id, order_id))
-        subject = "Android Premium: %s (%s)" % (request.user.profile, product_id)
-        message = """User: %s (%s) -- Email: %s, product: %s, order: %s""" % (
-            request.user.username,
-            request.user.pk,
-            request.user.email,
-            product_id,
-            order_id,
-        )
-        # mail_admins(subject, message)
-    else:
-        logging.user(
-            request, "~BM~FBNot sending Android Receipt email, already paid: %s %s" % (product_id, order_id)
-        )
+    outcome = save_google_receipt(request.user, product_id, order_id)
+    logging.user(request, "~BM~FBAndroid Receipt %s: %s %s" % (outcome, product_id, order_id))
+    if outcome == REFUSED:
+        return HttpResponseForbidden()
 
     return request.user.profile
 
@@ -2688,7 +2684,10 @@ def email_optout_token(request, username, secret):
 @require_POST
 @json.json_view
 def ios_subscription_status(request):
-    from appstoreserverlibrary.signed_data_verifier import VerificationException, VerificationStatus
+    from appstoreserverlibrary.signed_data_verifier import (
+        VerificationException,
+        VerificationStatus,
+    )
 
     from apps.profile.apple_notifications import process_apple_notification
 
@@ -2714,6 +2713,7 @@ def ios_subscription_status(request):
     return {"code": 1}
 
 
+@staff_member_required
 def trigger_error(request):
     logging.user(request.user, "~BR~FW~SBTriggering divison by zero")
     division_by_zero = 1 / 0

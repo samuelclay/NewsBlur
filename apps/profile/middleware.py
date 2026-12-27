@@ -679,8 +679,6 @@ class UserAgentBanMiddleware:
             return
         if "haproxy" in request.path:
             return
-        if "dbcheck" in request.path:
-            return
         if "account" in request.path:
             return
         if "push" in request.path:
@@ -751,8 +749,10 @@ class AttackBanMiddleware:
     """
     Detect malicious payloads (JNDI/Log4Shell, XSS, SQLi, path traversal, null bytes)
     in query strings, POST bodies, and URL paths. Auto-bans offending IPs for 24 hours.
+    Requesting a trap, a path only a scanner asks for, bans the IP for good.
+    A banned IP can still load the sign-in pages, a limited number of times a minute.
 
-    Banned IPs are checked first (fast Redis GET) before payload inspection.
+    Banned IPs are checked first (fast Redis MGET) before payload inspection.
     Placed after AuthenticationMiddleware so request.user is available for logging.
 
     See utils/ip_rate_tracker.py AttackDetector for pattern details.
@@ -762,11 +762,7 @@ class AttackBanMiddleware:
     # content by design (HTML in emails, RSS/Atom feed entries). Content on
     # these paths is sanitized downstream by the Scrubber, not here. SCIM
     # requests are left out too (SCIM_PATH_PREFIX).
-    SKIP_PATHS = ("/haproxy", "/dbcheck", "/newsletters/", "/push/", SCIM_PATH_PREFIX)
-
-    # IPs to never ban: localhost and CGNAT range (100.64.0.0/10) used by
-    # internal proxies. Banning shared infrastructure IPs blocks many users.
-    SKIP_IP_PREFIXES = ("127.", "100.64.")
+    SKIP_PATHS = ("/haproxy", "/newsletters/", "/push/", SCIM_PATH_PREFIX)
 
     def __init__(self, get_response=None):
         self.get_response = get_response
@@ -794,43 +790,61 @@ class AttackBanMiddleware:
             return self.get_response(request)
 
         try:
-            ip = self.detector.get_ip(request)
-
-            # Skip internal/infrastructure IPs that should never be banned
-            if any(ip.startswith(prefix) for prefix in self.SKIP_IP_PREFIXES):
-                return self.get_response(request)
-
-            # Fast path: check if IP is already banned
-            if self.detector.is_banned(ip):
-                from utils.ip_rate_tracker import ATTACK_BANNED_CHECK_TOTAL
-
-                ATTACK_BANNED_CHECK_TOTAL.inc()
-                logging.user(
-                    request,
-                    "~FW~BR~SB BLOCKED ~BT~FR Banned attacker: ~SB%s~SN~FR %s"
-                    % (ip, request.get_full_path()[:200]),
-                )
-                data = {"error": "Forbidden", "code": -1}
-                return HttpResponse(json.encode(data), status=403, content_type="text/json")
-
-            # Inspect request for attack payloads
-            attack_type, payload_sample = self.detector.check_request(request)
-            if attack_type:
-                from utils.ip_rate_tracker import ATTACK_DETECTED_TOTAL
-
-                ATTACK_DETECTED_TOTAL.labels(attack_type=attack_type).inc()
-                self.detector.ban_ip(ip, attack_type, payload_sample, request)
-                logging.user(
-                    request,
-                    "~FW~BR~SB ATTACK ~BT~FR %s from ~SB%s~SN~FR %s payload=%s"
-                    % (attack_type, ip, request.get_full_path()[:200], payload_sample[:100]),
-                )
-                data = {"error": "Forbidden", "code": -1}
-                return HttpResponse(json.encode(data), status=403, content_type="text/json")
+            refused = self.refuse(request)
         except Exception as e:
             logging.debug(" ***> Attack detection error: %s" % e)
+            refused = False
+
+        if refused:
+            data = {"error": "Forbidden", "code": -1}
+            return HttpResponse(json.encode(data), status=403, content_type="text/json")
 
         return self.get_response(request)
+
+    def refuse(self, request):
+        """Return whether to refuse a signed-out request, banning its address if it is an attack."""
+        from utils.ip_rate_tracker import (
+            ATTACK_BANNED_CHECK_TOTAL,
+            ATTACK_DETECTED_TOTAL,
+        )
+
+        ip = self.detector.get_ip(request)
+        if self.detector.is_exempt(ip):
+            return False
+
+        # A trap makes a temporary ban permanent, so only a permanent one goes ahead of it.
+        ban = self.detector.get_ban(ip)
+        is_trap = self.detector.is_trap(request)
+        is_refused = ban and not (is_trap and ban != self.detector.PERMANENT_BAN)
+        if is_refused and self.detector.is_sign_in(request):
+            is_refused = not self.detector.count_sign_in(ip)
+        if is_refused:
+            ATTACK_BANNED_CHECK_TOTAL.inc()
+            logging.user(
+                request,
+                "~FW~BR~SB BLOCKED ~BT~FR Banned attacker: ~SB%s~SN~FR %s"
+                % (ip, request.get_full_path()[:200]),
+            )
+            return True
+
+        if is_trap:
+            attack_type, payload_sample = "trap", request.path
+        else:
+            attack_type, payload_sample = self.detector.check_request(request)
+        if not attack_type:
+            return False
+
+        ATTACK_DETECTED_TOTAL.labels(attack_type=attack_type).inc()
+        banned_network = self.detector.ban_ip(ip, attack_type, payload_sample, request, permanent=is_trap)
+        logging.user(
+            request,
+            "~FW~BR~SB ATTACK ~BT~FR %s from ~SB%s~SN~FR %s payload=%s"
+            % (attack_type, ip, request.get_full_path()[:200], payload_sample[:100]),
+        )
+        if banned_network:
+            ATTACK_DETECTED_TOTAL.labels(attack_type="network").inc()
+            logging.user(request, "~FW~BR~SB ATTACK ~BT~FR Banned network: ~SB%s" % banned_network)
+        return True
 
 
 class ScannerTrackingMiddleware:
@@ -898,7 +912,7 @@ class IPRateTrackingMiddleware:
     }
 
     # Health checks and monitoring, which process_view never counts or limits, and SCIM requests (SCIM_PATH_PREFIX).
-    UNTRACKED_PATHS = ("/_haproxychk", "/_dbcheck", "/monitor/", "/health-check", SCIM_PATH_PREFIX)
+    UNTRACKED_PATHS = ("/_haproxychk", "/monitor/", "/health-check", SCIM_PATH_PREFIX)
 
     def __init__(self, get_response=None):
         self.get_response = get_response

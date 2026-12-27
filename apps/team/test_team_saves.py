@@ -1177,7 +1177,7 @@ class Test_TeamSavedStoriesFeeds(TeamSavesMixin, TestCase):
         martas = self.addresses(self.marta)
         self.assertEqual(self.feed(martas["port"][0]), ["Rival scoop", "Harbor fair"])
         other_token = Profile.objects.get(user=self.marta).secret_token
-        self.assertEqual(self.feed(addresses["council"][0].replace(token, other_token)), 404)
+        self.assertEqual(self.feed(addresses["council"][0].replace(token, other_token)), 403)
 
         self.leave(self.rosa)
         self.assertEqual(

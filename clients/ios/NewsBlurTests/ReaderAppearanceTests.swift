@@ -1425,7 +1425,26 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         XCTAssertTrue(header.contains("NB-header NB-has-lead"))
         XCTAssertTrue(header.contains("--sd-lead: url(&quot;https://secure.example/lead&quot;)"), header)
         XCTAssertTrue(header.contains("data-lead-label=\"Open lead image\""), header)
+        XCTAssertTrue(header.contains("data-lead-candidates="), header)
         XCTAssertFalse(header.contains("url(&quot;http://example.com/lead.jpg"), header)
+    }
+
+    func test_storyHeaderLeadCandidatesPreserveOrderDeduplicateAndUpgradeSecureURLs() {
+        let story: [String: Any] = [
+            "image_urls": [
+                "javascript:alert(1)",
+                "http://example.com/tiny.jpg",
+                "https://secure.example/tiny",
+                "https://example.com/hero.jpg",
+                "https://example.com/hero.jpg",
+            ],
+            "secure_image_urls": [
+                "http://example.com/tiny.jpg": "https://secure.example/tiny",
+            ],
+        ]
+        let candidates = StoryHeaderLayout.leadImageCandidates(story: story)
+        XCTAssertEqual(candidates.map(\.drawn), ["https://secure.example/tiny", "https://example.com/hero.jpg"])
+        XCTAssertEqual(candidates.map(\.named), ["http://example.com/tiny.jpg", "https://example.com/hero.jpg"])
     }
 }
 

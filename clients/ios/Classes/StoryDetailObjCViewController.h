@@ -57,6 +57,7 @@ UIActionSheetDelegate, WKNavigationDelegate> {
 @property (nonatomic, readonly) CGFloat currentScrollFraction;
 @property (nonatomic) BOOL hasStory;
 @property (nonatomic, readonly) BOOL readyForPresentation;
+- (BOOL)isPaintedForPresentationAtViewportSize:(CGSize)viewport;
 - (void)prepareCurrentStoryForPresentation;
 - (void)finishStoryPresentation;
 - (void)beginStoryPresentationFade;

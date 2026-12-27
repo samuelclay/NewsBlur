@@ -115,7 +115,7 @@ function newsblurImageOnlyLink(image) {
 // link's or tag's.
 function newsblurLeadImageAt(target) {
     if (!target || !target.closest || !newsblurLayoutShowsLeadImage()) return null;
-    var header = target.closest('.NB-header[data-lead]');
+    var header = target.closest('.NB-header.NB-has-lead[data-lead]');
     if (!header) return null;
     var area = target.closest('.NB-feed-story-lead');
     if (!area) {
@@ -361,6 +361,80 @@ $('.NB-button').live('touchend', function (e) {
 // rewrites an image's class.
 // storyDetailView.js: expose the visible header lead area as an accessible control carrying the original
 // image's alt/title text (or localized fallback from StoryHeaderLayout.swift) and enclosing link reference.
+var NEWSBLUR_MIN_LEAD_WIDTH = 250;
+var NEWSBLUR_MIN_LEAD_HEIGHT = 120;
+
+function newsblurIsQualifyingLeadSize(width, height) {
+    return width >= NEWSBLUR_MIN_LEAD_WIDTH && height >= NEWSBLUR_MIN_LEAD_HEIGHT;
+}
+
+function newsblurCssLeadURL(url) {
+    return 'url("' + String(url || '').replace(/[\\"'() \r\n]/g, function (ch) {
+        var hex = ch.charCodeAt(0).toString(16).toUpperCase();
+        return '%' + (hex.length < 2 ? '0' + hex : hex);
+    }) + '")';
+}
+
+function newsblurLeadCandidates(header) {
+    if (!header) return [];
+    var raw = header.getAttribute('data-lead-candidates');
+    if (raw) {
+        try {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length) {
+                var list = [];
+                for (var i = 0; i < parsed.length; i++) {
+                    var pair = parsed[i];
+                    if (Array.isArray(pair) && pair[0]) {
+                        list.push({ drawn: String(pair[0]), named: String(pair[1] || pair[0]) });
+                    }
+                }
+                if (list.length) return list;
+            }
+        } catch (e) {
+            // Fall through to single data-lead attribute.
+        }
+    }
+    var lead = header.getAttribute('data-lead');
+    if (!lead) return [];
+    return [{ drawn: lead, named: header.getAttribute('data-lead-source') || lead }];
+}
+
+function newsblurFindInlineLeadImage(candidate) {
+    var images = document.querySelectorAll('#NB-story img');
+    for (var i = 0; i < images.length; i++) {
+        var image = images[i];
+        if (image.hasAttribute('data-nb-lead-synthetic')) continue;
+        var source = image.getAttribute('src') || '';
+        var original = image.getAttribute('data-newsblur-original-src') || '';
+        var addresses = [source, original, image.src];
+        if (addresses.indexOf(candidate.drawn) !== -1 || addresses.indexOf(candidate.named) !== -1) {
+            return image;
+        }
+    }
+    return null;
+}
+
+function newsblurClearLeadCopyMarks(keepSyntheticUrl) {
+    var marked = document.querySelectorAll('#NB-story img[data-nb-lead-copy], #NB-story img[data-nb-lead-synthetic]');
+    for (var i = 0; i < marked.length; i++) {
+        var img = marked[i];
+        if (img.hasAttribute('data-nb-lead-synthetic')) {
+            if (keepSyntheticUrl && img.getAttribute('src') === keepSyntheticUrl) continue;
+            if (img.parentNode) img.parentNode.removeChild(img);
+        } else {
+            img.removeAttribute('data-nb-lead-copy');
+        }
+    }
+}
+
+function newsblurNotifyLeadLayoutChanged() {
+    if (document.body && document.body.classList && document.body.classList.contains('NB-duo-paged') &&
+        typeof newsblurScheduleDuoPaginationMeasure === 'function') {
+        newsblurScheduleDuoPaginationMeasure(40);
+    }
+}
+
 function newsblurSyncLeadControls(header, copy) {
     if (!header || !header.querySelectorAll) return;
     if (copy) {
@@ -369,12 +443,12 @@ function newsblurSyncLeadControls(header, copy) {
         var source = copy.getAttribute('src') || '';
         var local = /^(data|file):/.test(source);
         if (local) {
-            header.style.setProperty('--sd-lead', 'url("' + source.replace(/["\\\n\r]/g, '') + '")');
+            header.style.setProperty('--sd-lead', newsblurCssLeadURL(source));
         }
         // The header may be drawing a secure proxy URL even when the story's own image failed.
         var lead = header.getAttribute('data-lead');
         if (local || source === lead || copy.src === lead) {
-            header.classList.toggle('NB-has-lead', !copy.complete || copy.naturalWidth > 0);
+            header.classList.toggle('NB-has-lead', !copy.complete || newsblurIsQualifyingLeadSize(copy.naturalWidth, copy.naturalHeight));
         }
     }
     var controls = header.querySelectorAll('.NB-feed-story-lead');
@@ -419,48 +493,133 @@ function newsblurSyncLeadControls(header, copy) {
     }
 }
 
-// storyDetailView.css reserves space for a lead only while its image is available. Recheck on a retry
-// and when a downloaded copy replaces a remote image, including after the header has been rebuilt.
+// storyDetailView.js: re-evaluate the active lead image on load/error (and when a downloaded local file
+// replaces a remote image). Images below 250x120 natural px are rejected and unmarked so they stay
+// visible inline while the header advances to the next qualifying candidate or falls back to no-image.
 function newsblurLeadImageChanged(event) {
-    var header = document.querySelector('.NB-header[data-lead]');
-    if (header && event.target.isConnected) newsblurSyncLeadControls(header, event.target);
+    var img = event && event.target;
+    if (!img || !img.isConnected || !img.hasAttribute('data-nb-lead-copy')) return;
+    var header = document.querySelector('.NB-header[data-lead], .NB-header[data-lead-candidates]');
+    if (!header) return;
+    var lead = header.getAttribute('data-lead') || '';
+    var source = img.getAttribute('src') || '';
+    var local = /^(data|file):/.test(source);
+    var sameAsLead = local || source === lead || img.src === lead;
+    var failed = event.type === 'error' || (img.complete && img.naturalWidth === 0);
+    var tooSmall = img.complete && img.naturalWidth > 0 && !newsblurIsQualifyingLeadSize(img.naturalWidth, img.naturalHeight);
+
+    if (tooSmall || (failed && sameAsLead)) {
+        header._nbRejectedLeads = header._nbRejectedLeads || {};
+        if (lead) header._nbRejectedLeads[lead] = true;
+        newsblurMarkLeadImage();
+        newsblurNotifyLeadLayoutChanged();
+        return;
+    }
+    if (failed && !sameAsLead && !img.hasAttribute('data-nb-lead-synthetic')) {
+        // Inline plain-http copy failed while the header draws a secure proxy URL; probe the proxy URL.
+        header._nbInlineFailedLeads = header._nbInlineFailedLeads || {};
+        if (lead) header._nbInlineFailedLeads[lead] = true;
+        newsblurMarkLeadImage();
+        return;
+    }
+    newsblurSyncLeadControls(header, img);
 }
 
 function newsblurMarkLeadImage() {
-    var header = document.querySelector('.NB-header[data-lead]');
+    var header = document.querySelector('.NB-header[data-lead], .NB-header[data-lead-candidates]');
     if (!header) return;
-    var lead = header.getAttribute('data-lead');
-    var named = header.getAttribute('data-lead-source') || lead;
-    var images = document.querySelectorAll('#NB-story img');
-    for (var i = 0; i < images.length; i++) {
-        var image = images[i];
-        var source = image.getAttribute('src') || '';
-        var original = image.getAttribute('data-newsblur-original-src') || '';
-        var addresses = [source, original, image.src];
-        if (addresses.indexOf(lead) == -1 && addresses.indexOf(named) == -1) continue;
-        image.setAttribute('data-nb-lead-copy', '1');
-        newsblurSyncLeadControls(header, image);
-        return;
+    var candidates = newsblurLeadCandidates(header);
+    var signature = candidates.map(function (c) { return c.drawn + '\u0000' + c.named; }).join('\u0001');
+    if (header._nbLeadSignature !== signature) {
+        header._nbLeadSignature = signature;
+        header._nbRejectedLeads = {};
+        header._nbInlineFailedLeads = {};
     }
-    // The lead is not among the story's own images (it came from the feed's list of them), so a copy is
-    // kept out of sight for a tap on the header's image to open — only when the active layout shows the lead.
+    var rejected = header._nbRejectedLeads || {};
+    var inlineFailed = header._nbInlineFailedLeads || {};
     var story = document.querySelector('#NB-story');
-    var existing = story ? story.querySelector('img[data-nb-lead-copy]') : null;
-    if (existing) {
-        newsblurSyncLeadControls(header, existing);
+
+    for (var idx = 0; idx < candidates.length; idx++) {
+        var cand = candidates[idx];
+        if (rejected[cand.drawn]) continue;
+
+        var inline = inlineFailed[cand.drawn] ? null : newsblurFindInlineLeadImage(cand);
+        if (inline) {
+            var source = inline.getAttribute('src') || '';
+            var local = /^(data|file):/.test(source);
+            var sameAsLead = local || source === cand.drawn || inline.src === cand.drawn;
+            if (inline.complete) {
+                if (inline.naturalWidth > 0 && !newsblurIsQualifyingLeadSize(inline.naturalWidth, inline.naturalHeight)) {
+                    rejected[cand.drawn] = true;
+                    continue;
+                }
+                if (inline.naturalWidth === 0 && sameAsLead) {
+                    rejected[cand.drawn] = true;
+                    continue;
+                }
+                if (inline.naturalWidth === 0 && !sameAsLead) {
+                    inlineFailed[cand.drawn] = true;
+                    inline = null;
+                }
+            }
+        }
+
+        header.setAttribute('data-lead', cand.drawn);
+        header.setAttribute('data-lead-source', cand.named);
+        header.style.setProperty('--sd-lead', newsblurCssLeadURL(cand.drawn));
+
+        if (inline) {
+            newsblurClearLeadCopyMarks(null);
+            inline.setAttribute('data-nb-lead-copy', '1');
+            header.classList.add('NB-has-lead');
+            newsblurSyncLeadControls(header, inline);
+            return;
+        }
+
+        // The lead is not among the story's own images (or its inline http copy failed while a secure
+        // proxy URL exists), so keep a hidden copy for probing dimensions and tap-to-open — only when
+        // the active layout actually shows a lead image.
+        if (!story || !newsblurLayoutShowsLeadImage()) {
+            newsblurClearLeadCopyMarks(null);
+            newsblurSyncLeadControls(header, null);
+            return;
+        }
+
+        var existingSynthetic = story.querySelector('img[data-nb-lead-synthetic="1"]');
+        var copy = (existingSynthetic && existingSynthetic.getAttribute('src') === cand.drawn) ? existingSynthetic : null;
+        if (copy && copy.complete && !newsblurIsQualifyingLeadSize(copy.naturalWidth, copy.naturalHeight)) {
+            rejected[cand.drawn] = true;
+            continue;
+        }
+        newsblurClearLeadCopyMarks(copy ? cand.drawn : null);
+        if (!copy) {
+            copy = document.createElement('img');
+            copy.setAttribute('data-nb-lead-copy', '1');
+            copy.setAttribute('data-nb-lead-synthetic', '1');
+            copy.setAttribute('alt', '');
+            copy.style.display = 'none';
+            copy.addEventListener('load', newsblurLeadImageChanged);
+            copy.addEventListener('error', newsblurLeadImageChanged);
+            copy.src = cand.drawn;
+            story.appendChild(copy);
+        } else {
+            copy.setAttribute('data-nb-lead-copy', '1');
+        }
+        if (copy.complete && !newsblurIsQualifyingLeadSize(copy.naturalWidth, copy.naturalHeight)) {
+            rejected[cand.drawn] = true;
+            if (copy.parentNode) copy.parentNode.removeChild(copy);
+            continue;
+        }
+        header.classList.add('NB-has-lead');
+        newsblurSyncLeadControls(header, copy);
         return;
     }
-    if (!story || !newsblurLayoutShowsLeadImage()) {
-        newsblurSyncLeadControls(header, null);
-        return;
-    }
-    var copy = document.createElement('img');
-    copy.setAttribute('data-nb-lead-copy', '1');
-    copy.setAttribute('alt', '');
-    copy.style.display = 'none';
-    copy.src = lead;
-    story.appendChild(copy);
-    newsblurSyncLeadControls(header, copy);
+
+    // No candidate qualified: clear lead styling and leave all small images visible inline.
+    newsblurClearLeadCopyMarks(null);
+    header.classList.remove('NB-has-lead');
+    header.style.removeProperty('--sd-lead');
+    newsblurSyncLeadControls(header, null);
 }
 
 function setImage(img) {

@@ -83,7 +83,14 @@ from apps.analyzer.models import (
 )
 from apps.notifications.devices import forget_at_sign_out
 from apps.notifications.models import MUserFeedNotification
-from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
+from apps.profile.models import (
+    MCustomStyling,
+    MDashboardRiver,
+    MGiftCode,
+    MRedeemedCode,
+    MReferral,
+    Profile,
+)
 from apps.profile.session_index import sign_in
 from apps.reader.folders import (
     ANY_PARENT,
@@ -130,14 +137,30 @@ from apps.team.notify_feedlist import feed_notifications
 from apps.team.read_rows import team_row_of
 from apps.team.reads import TeamBulkRead
 from apps.team.saves import SaveChanges, save_values, saved_stories
-from apps.team.site_settings import mute_team_site, rename_team_site, unmute_team_site, unmute_team_sites
+from apps.team.site_settings import (
+    mute_team_site,
+    rename_team_site,
+    unmute_team_site,
+    unmute_team_sites,
+)
 from apps.team.sites import TeamSites, owned_team_site
-from apps.team.training import FocusRules, TeamTraining, team_site_names, trainers_by_feed
+from apps.team.training import (
+    FocusRules,
+    TeamTraining,
+    team_site_names,
+    trainers_by_feed,
+)
 from apps.team.view_settings import team_view_settings
 
 # from apps.search.models import SearchStarredStory
 try:
-    from apps.rss_feeds.models import DuplicateFeed, Feed, MFeedPage, MStarredStory, MStory
+    from apps.rss_feeds.models import (
+        DuplicateFeed,
+        Feed,
+        MFeedPage,
+        MStarredStory,
+        MStory,
+    )
 except:
     pass
 import tweepy
@@ -175,9 +198,19 @@ from utils.story_functions import (
     strip_tags,
     strip_tags_preserve_blockquote,
 )
-from utils.url_safety import BLOCKED_PRIVATE_URL_MESSAGE, UnsafeUrlError, validate_public_url
+from utils.url_safety import (
+    BLOCKED_PRIVATE_URL_MESSAGE,
+    UnsafeUrlError,
+    validate_public_url,
+)
 from utils.user_functions import ajax_login_required, extract_user_agent, get_user
-from utils.view_functions import RequestDeduplicator, get_argument_or_404, is_true, render_to, required_params
+from utils.view_functions import (
+    RequestDeduplicator,
+    get_argument_or_404,
+    is_true,
+    render_to,
+    required_params,
+)
 from vendor.timezones.utilities import localtime_for_timezone
 
 ALLOWED_SUBDOMAINS = [
@@ -226,6 +259,17 @@ def int_feed_ids(feed_ids):
         if parsed_feed_id is not None:
             parsed_feed_ids.append(parsed_feed_id)
     return parsed_feed_ids
+
+
+def countable_feed_ids(feed_ids):
+    """
+    Keep the feed id parameters that UserSubscription.feeds_with_updated_counts can count.
+
+    Clients also send the name of the open view ("add-site") or a missing id ("None"), which
+    match no feed and fail the query. Rivers and saved views stay, because
+    feeds_with_updated_counts in apps/reader/models.py answers those with every subscription.
+    """
+    return [feed_id for feed_id in feed_ids if feed_id.isdecimal() or feed_id.startswith(("river", "saved"))]
 
 
 def adjust_read_filter_for_date_range(
@@ -1239,18 +1283,20 @@ def refresh_feeds(request):
     feed_ids = get_post.getlist("feed_id") or get_post.getlist("feed_id[]")
     check_fetch_status = get_post.get("check_fetch_status")
     favicons_fetching = get_post.getlist("favicons_fetching") or get_post.getlist("favicons_fetching[]")
+    # reader/views.py: Decided before ids are dropped, so naming only unusable ids doesn't refresh everything.
+    refresh_all = not any(feed_ids)
     social_feed_ids = [feed_id for feed_id in feed_ids if "social:" in feed_id]
-    feed_ids = list(set(feed_ids) - set(social_feed_ids))
+    feed_ids = countable_feed_ids(set(feed_ids) - set(social_feed_ids))
 
     feeds = {}
-    if feed_ids or (not social_feed_ids and not feed_ids):
+    if feed_ids or refresh_all:
         # views.py: a teammate's team sites too, counted on their team owner's subscriptions (apps/team/accounts.py).
         feeds = UserSubscription.feeds_with_updated_counts(
             user, feed_ids=feed_ids, check_fetch_status=check_fetch_status
         )
     checkpoint1 = datetime.datetime.now()
     social_feeds = {}
-    if social_feed_ids or (not social_feed_ids and not feed_ids):
+    if social_feed_ids or refresh_all:
         social_feeds = MSocialSubscription.feeds_with_updated_counts(user, social_feed_ids=social_feed_ids)
     checkpoint2 = datetime.datetime.now()
 
@@ -1333,7 +1379,7 @@ def feed_unread_count(request):
 
     force = request.GET.get("force", False)
     social_feed_ids = [feed_id for feed_id in feed_ids if "social:" in feed_id]
-    feed_ids = list(set(feed_ids) - set(social_feed_ids))
+    feed_ids = countable_feed_ids(set(feed_ids) - set(social_feed_ids))
 
     feeds = {}
     if feed_ids:
@@ -2443,25 +2489,30 @@ def starred_story_hashes(request):
     return dict(starred_story_hashes=story_hashes)
 
 
+def get_private_feed_owner(user_id, secret_token):
+    """
+    Return the user whose saved story and folder RSS feeds a token opens, or None if it isn't theirs.
+
+    Feed readers can't sign in, so the token in the URL is all that keeps these feeds private.
+    """
+    try:
+        user = User.objects.select_related("profile").get(pk=user_id)
+        owner_token = user.profile.secret_token
+    except (User.DoesNotExist, Profile.DoesNotExist):
+        return None
+    if not owner_token or not constant_time_compare(secret_token or "", owner_token):
+        return None
+    return user
+
+
 def starred_stories_rss_feed(request, user_id, secret_token):
     return starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug=None)
 
 
-def feed_address_account(user_id, secret_token):
-    """The account a feed address was made for, with its profile: the address carries the account's id and the
-    token its feed addresses are made with (Profile.secret_token). Any other address is not found."""
-    try:
-        user = User.objects.select_related("profile").get(pk=user_id)
-    except User.DoesNotExist:
-        raise Http404
-    token = user.profile.secret_token
-    if not token or not constant_time_compare(secret_token or "", token):
-        raise Http404
-    return user
-
-
 def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
-    user = feed_address_account(user_id, secret_token)
+    user = get_private_feed_owner(user_id, secret_token)
+    if not user:
+        return HttpResponseForbidden()
     # views.py: a teammate's feeds list the saves they see when the feed is fetched, their own and the team's on the
     # team sites they see, as their saved list does, and a tag's feed is the one at the address their counts give
     # that tag, the team's tags among them (apps/team/saves.py). Every other account's list its own saves.
@@ -2581,8 +2632,11 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
 
 @ratelimit_by_url_user(minutes=1, requests=30)
 def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
-    # views.py: the profile comes with the account, so the team folder checks below cost no query of their own.
-    user = feed_address_account(user_id, secret_token)
+    # Before the cache, since the cached feed links to itself with the owner's token.
+    # The profile comes with the account, so the team folder checks below cost no query of their own.
+    user = get_private_feed_owner(user_id, secret_token)
+    if not user:
+        return HttpResponseForbidden()
 
     # Check cache first (60 second TTL). The key carries the team folders the account sees now
     # (apps/team/folders.py), so a copy made from a team folder is not served once it is no longer theirs to see.
@@ -2593,7 +2647,6 @@ def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
 
     domain = Site.objects.get_current().domain
     date_hack_2023 = datetime.datetime.now() > datetime.datetime(2023, 7, 1)
-
     resolved_folders = resolve_folders(user)
     if not resolved_folders.personal and not resolved_folders.team:
         raise Http404
@@ -4163,7 +4216,10 @@ def mark_story_hashes_as_read(request):
 
             clustering_reads_disabled = MStatistics.get("clustering_reads_disabled")
             if not clustering_reads_disabled:
-                from apps.clustering.models import get_cluster_for_story, get_cluster_members
+                from apps.clustering.models import (
+                    get_cluster_for_story,
+                    get_cluster_members,
+                )
 
                 # Use the same cluster universe the user reads in the river.
                 cluster_mode = user_prefs.get("cluster_mode", "related")

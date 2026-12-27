@@ -71,6 +71,14 @@ def _apple_date(value):
         raise ValueError("Invalid Apple transaction date") from exc
 
 
+def apple_period(transaction):
+    """PaymentHistory fields for the period a signed transaction paid for."""
+    return {
+        "apple_original_transaction_id": transaction["originalTransactionId"],
+        "apple_expires_date": _apple_date(transaction["expiresDate"]),
+    }
+
+
 def _can_recover_apple_payment(profile, tier, payment, now):
     if not profile.paid_plan:
         return True

@@ -25,23 +25,24 @@ Usage:
 import pymongo.errors
 
 from utils import log as logging
+from utils.analytics_degradation import analytics_available, record_analytics_failure
 
 # Model pricing per 1M tokens (USD)
-# Sources (updated Oct 2026):
+# Sources (updated Dec 2026):
 # - Anthropic: https://platform.claude.com/docs/en/about-claude/pricing
 # - OpenAI: https://developers.openai.com/api/docs/models/gpt-6-luna
-# - Google: https://ai.google.dev/gemini-api/docs/pricing
+# - Google: https://aistudio.google.com/docs/pricing
 # - SpaceXSI (formerly xAI): https://docs.x.ai/docs/models
 #
 # A model whose price rises for long prompts sets long_context_threshold: a
 # request whose input_tokens exceed it is billed entirely at long_context_input
 # and long_context_output (see LLMCostTracker.calculate_cost below).
 #
-# Gemini Flash models are recorded at Google's list price ($1.50/$7.50). Google
-# charges an introductory $0.75/$3.75 through Dec 31, 2026, so Gemini costs read
-# about 2x high until then.
+# Gemini 3 Flash models are recorded at Google's list price ($1.50/$7.50). Google
+# charges an introductory $0.75/$3.75 for them through Dec 31, 2026.
 MODEL_PRICING = {
     # Anthropic Claude models (full IDs and short aliases)
+    "claude-sonnet-5-6": {"input": 2.00, "output": 10.00},
     "claude-sonnet-5-5": {"input": 2.00, "output": 10.00},
     "claude-haiku-5-5": {
         "input": 0.10,
@@ -80,6 +81,7 @@ MODEL_PRICING = {
     "text-embedding-3-large": {"input": 0.13, "output": 0.0},
     "text-embedding-ada-002": {"input": 0.10, "output": 0.0},
     # Google Gemini models
+    "gemini-4-helium": {"input": 1.50, "output": 7.50},
     "gemini-3.8-flash": {"input": 1.50, "output": 7.50},
     "gemini-3.6-flash": {"input": 1.50, "output": 7.50},
     "gemini-3-pro-preview": {"input": 2.00, "output": 12.00},
@@ -117,6 +119,7 @@ MODEL_PRICING = {
 
 # Provider mapping for models (full IDs and short aliases)
 MODEL_PROVIDERS = {
+    "claude-sonnet-5-6": "anthropic",
     "claude-sonnet-5-5": "anthropic",
     "claude-haiku-5-5": "anthropic",
     "claude-sonnet-5": "anthropic",
@@ -145,6 +148,7 @@ MODEL_PROVIDERS = {
     "text-embedding-3-small": "openai",
     "text-embedding-3-large": "openai",
     "text-embedding-ada-002": "openai",
+    "gemini-4-helium": "google",
     "gemini-3.8-flash": "google",
     "gemini-3.6-flash": "google",
     "gemini-3-pro-preview": "google",
@@ -297,6 +301,8 @@ class LLMCostTracker:
             logging.error(f"Failed to spend AI credits: {e}")
 
         # Record to MongoDB for detailed historical analysis
+        if not analytics_available():
+            return None
         try:
             cost_record = MLLMCost(
                 user_id=user_id,
@@ -328,14 +334,9 @@ class LLMCostTracker:
             return cost_record
 
         except pymongo.errors.ConnectionFailure as e:
-            # llm_costs.py: A server selection timeout's text ends in a topology dump with a
-            # random id, and Sentry groups log messages by their text, so one two-minute DNS
-            # blip on 2026-11-26 opened 26 issues. The error stays the same for every failure;
-            # the detail goes to the debug log.
-            logging.error(
-                f"Failed to record LLM cost to MongoDB, analytics database unreachable: {type(e).__name__}"
-            )
-            logging.debug(f"LLM cost not recorded to MongoDB: {e}")
+            # llm_costs.py: A lost record is fine during a blip, so this isn't an error in Sentry.
+            # utils/analytics_degradation.py emails when the database stays down.
+            record_analytics_failure("LLMCostTracker.record_usage", e)
             return None
         except Exception as e:
             logging.error(f"Failed to record LLM cost to MongoDB: {e}")

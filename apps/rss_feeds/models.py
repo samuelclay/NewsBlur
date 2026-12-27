@@ -334,6 +334,13 @@ class Feed(models.Model):
         return bool(self.branch_from_feed_id)
 
     @property
+    def is_branch_of_another_feed(self):
+        """False for the old feeds whose branch_from_feed is themselves: nothing stands above
+        them, so a merge treats them as unbranched. is_private_branch still counts them, which
+        keeps their addresses out of the logs. apps/rss_feeds/models.py"""
+        return bool(self.branch_from_feed_id) and self.branch_from_feed_id != self.pk
+
+    @property
     def loggable_address(self):
         return "private feed %s address" % self.pk if self.is_private_branch else self.feed_address
 
@@ -5487,7 +5494,10 @@ class MStarredStory(mongo.DynamicDocument):
                 " ---> Switching %s starred stories from feed %s to %s"
                 % (count, duplicate_feed_id, original_feed_id)
             )
-            for story in starred_stories:
+            # order_by() drops the model's default newest-first order: no index covers it for one
+            # feed, and Mongo gives up sorting over 32MB of stories saved with their full text.
+            # no_cache keeps those stories from piling up in the worker while they are walked.
+            for story in starred_stories.order_by().no_cache():
                 # A popular feed's saved stories take a while; keep the merge's locks alive.
                 renew_merge_feeds_locks()
                 story.story_feed_id = original_feed_id
@@ -6540,9 +6550,9 @@ def merge_feeds_orientation(original_feed, duplicate_feed, force=False, preserve
     feed branched from another gives way to the unbranched one and lends it its address
     without the underscore, unless the unbranched feed is the branch's own parent and the
     branch has more subscriptions and at least MERGE_FEEDS_INVERTED_BRANCH_MIN_READERS of
-    them (see merge_feeds_inverted_branch). merge_feeds_locked applies the result;
-    merge_feeds uses it to find the third feed the survivor's final save would merge with.
-    apps/rss_feeds/models.py
+    them (see merge_feeds_inverted_branch). A feed that is its own parent counts as
+    unbranched. merge_feeds_locked applies the result; merge_feeds uses it to find the third
+    feed the survivor's final save would merge with. apps/rss_feeds/models.py
     """
     # A feed parked by restore_merged_feed carries a placeholder hash while the original row
     # comes back; Feed.save keeps that hash and folds the row into the restored feed on any
@@ -6554,7 +6564,9 @@ def merge_feeds_orientation(original_feed, duplicate_feed, force=False, preserve
         preserve_branch_from_feed = True
 
     heavier_dupe = original_feed.num_subscribers < duplicate_feed.num_subscribers
-    branched_original = original_feed.branch_from_feed and not duplicate_feed.branch_from_feed
+    branched_original = (
+        original_feed.is_branch_of_another_feed and not duplicate_feed.is_branch_of_another_feed
+    )
     survivor_address = original_feed.feed_address
     inverted_branch = None if force else merge_feeds_inverted_branch(original_feed, duplicate_feed)
     if inverted_branch:
@@ -6656,7 +6668,7 @@ def settle_address_check_merge(feed, feed_address):
 
 def merge_feeds_inverted_branch(original_feed, duplicate_feed):
     """The branched one of the two feeds when it is branched from the other one, the other one
-    is unbranched, and the branch has more subscriptions than the other one and at least
+    is unbranched or its own parent, and the branch has more subscriptions than it does and at least
     MERGE_FEEDS_INVERTED_BRANCH_MIN_READERS of them, or None. A reader's private branch
     normally gives way in a merge, but Change Feed Address used to re-parent an existing feed
     under the reader's copy, which left popular feeds branched from small or empty ones;
@@ -6674,7 +6686,7 @@ def merge_feeds_inverted_branch(original_feed, duplicate_feed):
         branch, trunk = duplicate_feed, original_feed
     else:
         return None
-    if trunk.branch_from_feed_id:
+    if trunk.is_branch_of_another_feed:
         return None
     branch_readers = UserSubscription.objects.filter(feed_id=branch.pk).count()
     if branch_readers < MERGE_FEEDS_INVERTED_BRANCH_MIN_READERS:

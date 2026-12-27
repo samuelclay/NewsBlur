@@ -438,12 +438,12 @@ class Test_TeamFolderSources(TeamFolderCallersMixin, TestCase):
 
         # apps/team/test_folder_callers.py: the first request leaves a copy in the cache for the next minute.
         self.assertEqual(self.folder_feed(self.owner, "city-hall").status_code, 200)
-        self.assertEqual(self.folder_feed(self.owner, "city-hall", token=other_token).status_code, 404)
-        self.assertEqual(self.folder_feed(self.owner, "desk", token=other_token).status_code, 404)
+        self.assertEqual(self.folder_feed(self.owner, "city-hall", token=other_token).status_code, 403)
+        self.assertEqual(self.folder_feed(self.owner, "desk", token=other_token).status_code, 403)
 
         saved = "/reader/starred_rss/%s/%s"
         self.assertEqual(self.client.get(saved % (self.owner.pk, token)).status_code, 200)
-        self.assertEqual(self.client.get(saved % (self.owner.pk, other_token)).status_code, 404)
+        self.assertEqual(self.client.get(saved % (self.owner.pk, other_token)).status_code, 403)
 
     def test_a_team_folders_feed_ends_with_the_team(self):
         self.assertEqual(self.folder_feed(self.owner, "city-hall").status_code, 200)

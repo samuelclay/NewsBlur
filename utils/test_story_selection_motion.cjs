@@ -39,7 +39,7 @@ function harness(options = {}) {
     view.el = { isConnected: true, getClientRects: () => state.visible ? [{}] : [] };
     view.$el = { html() {}, toggleClass() {}, is: () => state.visible };
     view.model = { get: key => key === 'selected' ? state.selected : undefined, image_url: () => null, unbind() {} };
-    view.$ = () => ({ tipsy() {} });
+    view.$ = () => ({ tipsy() {}, off() { return this; }, removeClass() { return this; } });
     view.remove = () => { view.el.isConnected = false; };
     view.get_render_params = () => ({});
     for (const name of ['setup_classes', 'toggle_classes', 'toggle_read_status', 'toggle_intelligence',

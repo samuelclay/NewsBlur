@@ -5,15 +5,12 @@ import json
 import os
 import re
 
-import redis
 import yaml
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils.html import strip_tags
 
-from apps.rss_feeds.models import Feed, MStory
-from apps.search.models import SearchFeed
 from apps.team import rates as team_rates
 from apps.team.models import Team
 from utils import log as logging
@@ -370,42 +367,6 @@ def ios_ipa(request):
 
 def haproxy_check(request):
     return HttpResponse("OK")
-
-
-def postgres_check(request):
-    feed = Feed.objects.latest("pk").pk
-    if feed:
-        return HttpResponse(str(feed))
-    assert False, "Cannot read from postgres database"
-
-
-def mongo_check(request):
-    stories = MStory.objects.count()
-    if stories:
-        return HttpResponse(str(stories))
-    assert False, "Cannot read from mongo database"
-
-
-def elasticsearch_check(request):
-    client = SearchFeed.ES()
-    if client.indices.exists_index(SearchFeed.index_name()):
-        return HttpResponse(SearchFeed.index_name())
-    assert False, "Cannot read from elasticsearch database"
-
-
-def redis_check(request):
-    pool = request.GET["pool"]
-    if pool == "main":
-        r = redis.Redis(connection_pool=settings.REDIS_POOL)
-    elif pool == "story":
-        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-    elif pool == "sessions":
-        r = redis.Redis(connection_pool=settings.REDIS_SESSION_POOL)
-
-    key = r.randomkey()
-    if key:
-        return HttpResponse(str(key))
-    assert False, "Cannot read from redis-%s database" % pool
 
 
 def health_check(request):

@@ -4,8 +4,11 @@ from django.conf import settings
 from django.shortcuts import render
 from django.views import View
 
+from utils.analytics_degradation import no_analytics_metrics, skip_when_analytics_down
+
 
 class AppServers(View):
+    @skip_when_analytics_down(default=no_analytics_metrics)
     def get(self, request):
         data = dict((("%s" % s["_id"].replace("-", ""), s["feeds"]) for s in self.stats))
         # total = self.total:

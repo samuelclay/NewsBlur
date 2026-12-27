@@ -17,9 +17,20 @@ from django.db import transaction
 from apps.profile.models import PaymentHistory, Profile
 from apps.profile.tasks import EmailStaffNotification
 from apps.team import months, rates
-from apps.team.billing import end_team_now, end_team_switched_down, finish_switch_down, record_team_payment
+from apps.team.billing import (
+    end_team_now,
+    end_team_switched_down,
+    finish_switch_down,
+    record_team_payment,
+)
 from apps.team.grants import STRIPE_ENDED_STATUSES
-from apps.team.models import Team, TeamCharge, TeamMember, TeamRateAgreement, TeamShareRefund
+from apps.team.models import (
+    Team,
+    TeamCharge,
+    TeamMember,
+    TeamRateAgreement,
+    TeamShareRefund,
+)
 from apps.team.month_bill import invoice_subscription
 from apps.team.payments import all_invoice_lines, charge_invoice, record_team_charge
 from apps.team.tasks import StopRenewalsMadeBefore
@@ -65,10 +76,21 @@ def price_plan(price):
     return Profile.stripe_price_plan(price)
 
 
+def _stripe_field(obj, key, default=None):
+    if obj is None:
+        return default
+    if isinstance(obj, dict):
+        return obj.get(key, default)
+    return getattr(obj, key, default)
+
+
 def subscription_plan(subscription):
     """The plan a Stripe subscription is on (price_plan): its first item's price, or its top level plan."""
-    items = (subscription.get("items") or {}).get("data") or []
-    return price_plan(items[0].get("price") if items else None) or price_plan(subscription.get("plan"))
+    items_obj = _stripe_field(subscription, "items")
+    items = _stripe_field(items_obj, "data") or []
+    return price_plan(_stripe_field(items[0], "price") if items else None) or price_plan(
+        _stripe_field(subscription, "plan")
+    )
 
 
 def team_purchase_refusal(user):
@@ -1030,14 +1052,15 @@ def _end_team_switched_down(user, subscription, plan):
     payment, or on a higher one of their own they had besides (apps/team/billing.py end_team_switched_down). A plan
     Stripe collects only after the team ended starts then (finish_switch_down). Returns True when it ended the team or
     started the plan."""
-    if not _team_billed_by(user.pk, subscription.id).exists():
+    sub_id = _stripe_field(subscription, "id")
+    if not sub_id or not _team_billed_by(user.pk, sub_id).exists():
         return False
     plan_paid = _paid_period(subscription)[0] == "paid"
-    team, own_plan = end_team_switched_down(user, Team.PROVIDER_STRIPE, subscription.id, plan, plan_paid)
+    team, own_plan = end_team_switched_down(user, Team.PROVIDER_STRIPE, sub_id, plan, plan_paid)
     if team:
         logging.user(user, "~FCTeam %s ended on its switch down to %s, now on %s" % (team.pk, plan, own_plan))
         return True
-    if plan_paid and finish_switch_down(user, Team.PROVIDER_STRIPE, subscription.id, plan):
+    if plan_paid and finish_switch_down(user, Team.PROVIDER_STRIPE, sub_id, plan):
         logging.user(user, "~FCTeam switch down to %s finished once Stripe collected it" % plan)
         return True
     return False

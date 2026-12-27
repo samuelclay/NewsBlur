@@ -1,6 +1,7 @@
 """Verify App Store Server Notifications V2 before updating any account."""
 
 import json
+import time
 from functools import lru_cache
 from pathlib import Path
 
@@ -24,6 +25,14 @@ from apps.profile.apple_subscriptions import (
     apply_apple_purchase,
     apply_verified_apple_transaction,
 )
+from apps.profile.store_receipts import (
+    CONFIRMED,
+    ENDED,
+    UNAVAILABLE,
+    UNKNOWN,
+    StoreCheck,
+)
+from utils import log as logging
 
 APPLE_BUNDLE_ID = "com.newsblur.NewsBlur"
 APPLE_APP_ID = 463981119
@@ -34,7 +43,7 @@ class AppleRestoreUnavailable(RuntimeError):
     pass
 
 
-def _restore_client():
+def _restore_client(environment=Environment.PRODUCTION):
     directory = Path(settings.NEWSBLUR_DIR) / "config" / "secrets"
     metadata = directory / "app_store_server.json"
     if not metadata.exists():
@@ -45,7 +54,7 @@ def _restore_client():
         config["key_id"],
         config["issuer_id"],
         APPLE_BUNDLE_ID,
-        Environment.PRODUCTION,
+        environment,
     )
 
 
@@ -75,6 +84,47 @@ def fetch_apple_restore_transactions(stored_identifier):
     except (OSError, KeyError, ValueError, RequestException, VerificationException) as exc:
         raise AppleRestoreUnavailable("Could not verify Apple subscription") from exc
     return None
+
+
+def _is_paid_now(transaction):
+    return (
+        transaction.revocationDate is None
+        and not transaction.isUpgraded
+        and (transaction.expiresDate or 0) > time.time() * 1000
+    )
+
+
+def look_up_apple_purchase(identifier, environment):
+    """Ask Apple about a purchase, and find the period of its subscription that is paid for now.
+
+    apps/profile/store_receipts.py calls this with the id an app sent, which can be the first purchase of
+    a subscription that has renewed since.
+    """
+    try:
+        client = _restore_client(environment)
+        if client is None:
+            return StoreCheck(UNAVAILABLE)
+        verifier = apple_verifier(environment)
+        receipt = client.get_transaction_info(identifier)
+        bought = verifier.verify_and_decode_signed_transaction(receipt.signedTransactionInfo)
+        if _is_paid_now(bought):
+            return StoreCheck(CONFIRMED, transaction=attrs.asdict(bought))
+        statuses = client.get_all_subscription_statuses(bought.originalTransactionId, status=[Status.ACTIVE])
+        for group in statuses.data or []:
+            for item in group.lastTransactions or []:
+                current = verifier.verify_and_decode_signed_transaction(item.signedTransactionInfo)
+                if current.originalTransactionId == bought.originalTransactionId and _is_paid_now(current):
+                    return StoreCheck(CONFIRMED, transaction=attrs.asdict(current))
+    except APIException as exc:
+        retryable = exc.api_error is not None and exc.api_error.name.endswith("_RETRYABLE")
+        if exc.http_status_code in (400, 404) and not retryable:
+            return StoreCheck(UNKNOWN)
+        logging.debug(" ---> ~FRApple can't check a purchase: %s %s" % (exc.http_status_code, exc.api_error))
+        return StoreCheck(UNAVAILABLE)
+    except (OSError, KeyError, ValueError, RequestException, VerificationException) as exc:
+        logging.debug(" ---> ~FRApple can't check a purchase: %r" % exc)
+        return StoreCheck(UNAVAILABLE)
+    return StoreCheck(ENDED)
 
 
 @lru_cache(maxsize=2)

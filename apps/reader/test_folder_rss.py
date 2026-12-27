@@ -4,9 +4,13 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 from xml.etree import ElementTree
 
-from django.test import RequestFactory, SimpleTestCase
+from django.contrib.auth.models import User
+from django.core.cache import cache
+from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.test.client import Client
 
 from apps.reader import views
+from apps.reader.models import UserSubscriptionFolders
 
 
 class Test_FolderRssFeed(SimpleTestCase):
@@ -104,3 +108,47 @@ class Test_FolderRssFeed(SimpleTestCase):
         entry = root.find("{http://www.w3.org/2005/Atom}entry")
         link = entry.find("{http://www.w3.org/2005/Atom}link")
         self.assertEqual(link.attrib["href"], "https://www.newsblur.com/site/1/abc123/")
+
+
+class Test_PrivateRssFeedTokens(TestCase):
+    """Saved story and folder feeds open only with the token of the account they belong to. That token
+    also signs in to the account (autologin in apps/reader/views.py)."""
+
+    def setUp(self):
+        self.client = Client(HTTP_USER_AGENT="FeedFetcher/1.0")
+        self.owner = User.objects.create_user(username="owner", password="password")
+        self.token = self.owner.profile.secret_token
+        UserSubscriptionFolders.objects.create(user=self.owner, folders='[{"News": []}]')
+        self.addCleanup(cache.delete, "folder_rss:%s:news:unread" % self.owner.pk)
+
+    def _feeds(self, token):
+        return {
+            "saved stories": "/reader/starred_rss/%s/%s/" % (self.owner.pk, token),
+            "saved tag": "/reader/starred_rss/%s/%s/some-tag/" % (self.owner.pk, token),
+            "folder": "/reader/folder_rss/%s/%s/unread/news" % (self.owner.pk, token),
+        }
+
+    def _assert_refused(self, token):
+        for feed, url in self._feeds(token).items():
+            with self.subTest(feed=feed, token=token):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 403)
+                self.assertNotIn(self.token, response.content.decode())
+
+    def test_the_owners_token_opens_the_feeds(self):
+        feeds = self._feeds(self.token)
+
+        self.assertEqual(self.client.get(feeds["saved stories"]).status_code, 200)
+        self.assertEqual(self.client.get(feeds["folder"]).status_code, 200)
+
+    def test_any_other_token_is_refused_even_right_after_the_owner_loads_the_feed(self):
+        self.client.get(self._feeds(self.token)["folder"])
+        stranger = User.objects.create_user(username="stranger", password="password")
+
+        self._assert_refused("x")
+        self._assert_refused(stranger.profile.secret_token)
+
+    def test_an_account_without_a_token_has_no_feeds(self):
+        type(self.owner.profile).objects.filter(user=self.owner).update(secret_token=None)
+
+        self._assert_refused("None")

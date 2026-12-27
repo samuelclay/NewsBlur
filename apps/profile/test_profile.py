@@ -20,6 +20,7 @@ from django.urls import reverse
 from kombu.exceptions import OperationalError
 
 from apps.profile.models import PaymentHistory, Profile, StripeIds
+from apps.profile.store_receipts import CONFIRMED, StoreCheck
 from apps.social.models import MSocialProfile
 from utils import json_functions as json
 
@@ -863,6 +864,14 @@ class Test_AndroidSubscriptionActivation(TestCase):
             email="androidsub@test.com",
         )
         self.profile = self.user.profile
+        # No store to ask, as on a machine without the store keys (apps/profile/store_receipts.py)
+        for target in (
+            "apps.profile.models.Profile._google_play_service",
+            "apps.profile.apple_notifications._restore_client",
+        ):
+            patcher = patch(target, side_effect=ValueError("not configured"))
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     @patch.object(Profile, "setup_premium_history")
     @patch.object(Profile, "activate_archive")
@@ -1122,7 +1131,7 @@ class Test_AndroidSubscriptionActivation(TestCase):
 
         self.client.post(
             reverse("save-ios-receipt"),
-            {"product_identifier": "newsblur_premium_archive", "transaction_identifier": "restored-1"},
+            {"product_identifier": "newsblur_premium_archive", "transaction_identifier": "230000000000009"},
         )
 
         self.profile.refresh_from_db()
@@ -1132,7 +1141,10 @@ class Test_AndroidSubscriptionActivation(TestCase):
     def test_save_android_receipt_passes_product_id(self):
         self.client.login(username="androidsubtest", password="password")
 
-        with patch.object(Profile, "activate_android_premium", return_value=True) as mock_activate:
+        google_check = StoreCheck(CONFIRMED, product_id="nb.premium.pro.299", purchase_token="play-token")
+        with patch.object(Profile, "activate_android_premium", return_value=True) as mock_activate, patch(
+            "apps.profile.store_receipts.check_google_purchase", return_value=google_check
+        ):
             response = self.client.post(
                 reverse("save-android-receipt"),
                 {

@@ -1,0 +1,17 @@
+{
+    "service": {
+        "name": "{{ inventory_hostname|regex_replace('\\d+', '') }}",
+        "id": "{{ inventory_hostname }}",
+        "address": "{{ ansible_host }}",
+        "tags": [
+            "forum"
+        ],
+        "port": 443,
+        "checks": [{
+            "id": "{{ inventory_hostname }}-status",
+            "http": "https://forum.newsblur.com/srv/status",
+            "interval": "30s",
+            "timeout": "10s"
+        }]
+    }
+}

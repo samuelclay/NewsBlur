@@ -21,6 +21,11 @@ from utils.llm_models import (
     XAI_MODEL_DISPLAY,
 )
 
+# providers.py: Claude and Gemini count their thinking toward the output limit, and their newest
+# models think on every request, so a limit sized for the answer alone cuts it off. Only the tokens
+# a model uses are billed.
+MIN_OUTPUT_LIMIT = 16384
+
 
 def _is_placeholder(key):
     """Check if a key is a placeholder (e.g. 'sk-ant-XXXXXXXX...' from settings template)."""
@@ -91,6 +96,17 @@ class AnthropicProvider(LLMProvider):
         key = getattr(settings, "ANTHROPIC_API_KEY", None)
         return bool(key) and key.startswith("sk-ant-") and not _is_placeholder(key)
 
+    def _thinking_kwargs(self, thinking_config: Optional[dict]) -> dict:
+        if not thinking_config:
+            return {}
+        kwargs = {"thinking": thinking_config["thinking"]}
+        if "max_tokens" in thinking_config:
+            kwargs["max_tokens"] = thinking_config["max_tokens"]
+        if "output_config" in thinking_config:
+            # providers.py: anthropic 0.75 has no output_config parameter, so it goes in the body.
+            kwargs["extra_body"] = {"output_config": thinking_config["output_config"]}
+        return kwargs
+
     def stream_response(
         self, messages: list, model_id: str, thinking_config: Optional[dict] = None
     ) -> Generator[str, None, None]:
@@ -102,13 +118,11 @@ class AnthropicProvider(LLMProvider):
 
         kwargs = {
             "model": model_id,
-            "max_tokens": 4096,
+            "max_tokens": MIN_OUTPUT_LIMIT,
             "system": system_msg,
             "messages": user_messages,
+            **self._thinking_kwargs(thinking_config),
         }
-        if thinking_config:
-            kwargs["thinking"] = thinking_config["thinking"]
-            kwargs["max_tokens"] = thinking_config.get("max_tokens", 16384)
 
         with client.messages.stream(**kwargs) as stream:
             for text in stream.text_stream:
@@ -132,13 +146,11 @@ class AnthropicProvider(LLMProvider):
 
         kwargs = {
             "model": model_id,
-            "max_tokens": max_tokens,
+            "max_tokens": max(max_tokens, MIN_OUTPUT_LIMIT),
             "system": system_msg,
             "messages": user_messages,
+            **self._thinking_kwargs(thinking_config),
         }
-        if thinking_config:
-            kwargs["thinking"] = thinking_config["thinking"]
-            kwargs["max_tokens"] = thinking_config.get("max_tokens", max_tokens)
 
         response = client.messages.create(**kwargs)
 
@@ -384,6 +396,13 @@ class GeminiProvider(LLMProvider):
         key = getattr(settings, "GOOGLE_GEMINI_API_KEY", None)
         return bool(key) and len(key) > 20 and not _is_placeholder(key)
 
+    def _save_usage(self, response):
+        """Google bills thinking as output but reports it apart from the answer's tokens."""
+        usage = getattr(response, "usage_metadata", None)
+        if usage:
+            self._last_input_tokens = usage.prompt_token_count or 0
+            self._last_output_tokens = (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0)
+
     def stream_response(
         self, messages: list, model_id: str, thinking_config: Optional[dict] = None
     ) -> Generator[str, None, None]:
@@ -419,10 +438,8 @@ class GeminiProvider(LLMProvider):
                 yield chunk.text
 
         # Get usage from the last chunk's usage_metadata
-        if last_chunk and hasattr(last_chunk, "usage_metadata") and last_chunk.usage_metadata:
-            usage = last_chunk.usage_metadata
-            self._last_input_tokens = getattr(usage, "prompt_token_count", 0) or 0
-            self._last_output_tokens = getattr(usage, "candidates_token_count", 0) or 0
+        if last_chunk:
+            self._save_usage(last_chunk)
 
     def generate(
         self,
@@ -437,7 +454,7 @@ class GeminiProvider(LLMProvider):
         config_kwargs = {}
         if system_msg:
             config_kwargs["system_instruction"] = system_msg
-        config_kwargs["max_output_tokens"] = max_tokens
+        config_kwargs["max_output_tokens"] = max(max_tokens, MIN_OUTPUT_LIMIT)
         if thinking_config:
             config_kwargs["thinking_config"] = genai_types.ThinkingConfig(
                 thinking_budget=thinking_config.get("thinking_budget", -1)
@@ -455,9 +472,7 @@ class GeminiProvider(LLMProvider):
 
         response = client.models.generate_content(model=model_id, contents=contents, config=config)
 
-        if hasattr(response, "usage_metadata") and response.usage_metadata:
-            self._last_input_tokens = getattr(response.usage_metadata, "prompt_token_count", 0) or 0
-            self._last_output_tokens = getattr(response.usage_metadata, "candidates_token_count", 0) or 0
+        self._save_usage(response)
 
         return response.text or ""
 
@@ -533,9 +548,11 @@ _DEFAULT_MODELS = {
         "order": 1,
         # Claude 5 models reject the old {"type": "enabled", "budget_tokens": N}
         # shape with a 400 — adaptive is the only on-mode, with depth controlled
-        # by output_config.effort (defaults to "high" when omitted).
+        # by output_config.effort. Sonnet 5.6 thinks at "medium" when it is omitted,
+        # which is what a reader who didn't ask for more thinking gets.
         "thinking_config": {
             "thinking": {"type": "adaptive"},
+            "output_config": {"effort": "high"},
             "max_tokens": 16384,
         },
     },

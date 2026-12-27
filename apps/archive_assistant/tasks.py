@@ -218,7 +218,9 @@ def _call_claude_with_tools(user_id, messages, model, publish_event, is_premium_
         # Stream this turn
         with client.messages.stream(
             model=model,
-            max_tokens=4096,
+            # archive_assistant/tasks.py: Sonnet's thinking counts toward this limit, and running
+            # out in the middle of a tool call loses the call.
+            max_tokens=16384,
             system=system_prompt,
             tools=ARCHIVE_TOOLS,
             messages=messages,
@@ -322,7 +324,7 @@ def _call_claude_with_tools(user_id, messages, model, publish_event, is_premium_
             # Build tool results for Claude and publish events
             tool_results = []
 
-            # Send the assistant turn back exactly as Claude returned it. Sonnet 5.5
+            # Send the assistant turn back exactly as Claude returned it. Sonnet
             # thinks by default, and a tool loop has to pass its thinking blocks back
             # unchanged (even the empty ones) alongside the text and tool_use blocks.
             assistant_content = final_message.content
