@@ -310,7 +310,7 @@ COPY = {
             (
                 _("Which AI models does NewsBlur use?"),
                 _(
-                    "Ask AI offers Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash and Grok 4.7. NewsBlur "
+                    "Ask AI offers Claude Sonnet 5.6, GPT-6 Luna, Gemini 4 Helium and Grok 4.7. NewsBlur "
                     "remembers your choice, and Re-ask tries another model. If you host NewsBlur yourself, "
                     "point Ask AI at any OpenAI-compatible server, such as Ollama, vLLM, LM Studio or "
                     "OpenRouter."
@@ -388,7 +388,7 @@ COPY = {
             (
                 _("Which AI models can write my Daily Briefing?"),
                 _(
-                    "Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash or Grok 4.7, as in Ask AI. Story "
+                    "Claude Sonnet 5.6, GPT-6 Luna, Gemini 4 Helium or Grok 4.7, as in Ask AI. Story "
                     "content goes to the provider you pick, and NewsBlur doesn't use your data to train "
                     "models."
                 ),
@@ -1860,8 +1860,8 @@ COPY = {
             (
                 _("Can I use Ask AI on any story?"),
                 _(
-                    "Yes. Premium Archive includes up to 100 Ask AI questions a day, with Claude Sonnet 5.5, "
-                    "GPT-6 Luna, Gemini 3.8 Flash and Grok 4.7, on any story in your feeds, archived ones "
+                    "Yes. Premium Archive includes up to 100 Ask AI questions a day, with Claude Sonnet 5.6, "
+                    "GPT-6 Luna, Gemini 4 Helium and Grok 4.7, on any story in your feeds, archived ones "
                     "included."
                 ),
             ),
@@ -2092,7 +2092,7 @@ COPY = {
             (
                 _("How does NewsBlur's AI compare to Inoreader's AI?"),
                 _(
-                    "NewsBlur lets you choose Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash or Grok 4.7 "
+                    "NewsBlur lets you choose Claude Sonnet 5.6, GPT-6 Luna, Gemini 4 Helium or Grok 4.7 "
                     "for up to 100 Ask AI questions a day, with natural language text and image classifiers, "
                     "Daily Briefing and an MCP server with 28 tools. Inoreader Pro has article "
                     "summaries, questions and suggested tags with a choice of OpenAI, Mistral AI and "
