@@ -794,12 +794,12 @@ class TimelessReadsFeedSetTest {
                 assertTrue(TimelessReadsState.sendFeedback(okClient, "55:err1", 1))
                 assertEquals(1, TimelessReadsState.getStoryMeta("55:err1")?.userVote)
 
-                // If real story metadata arrives while a vote with no prior cache entry is in flight,
-                // a failed POST must only clear userVote and preserve the newly arrived metadata.
+                // If real story metadata (including a server vote from another device) arrives
+                // while a vote POST is in flight, a failed POST must leave the arrived metadata and vote intact.
                 val hydratedClient = mockk<NetworkClient>()
                 coEvery { hydratedClient.post(any(), any<ValueMultimap>()) } answers {
                     val arrived =
-                        """{"stories":[{"story_hash":"55:in_flight","timeless":{"theme":"ai","theme_name":"AI","reading_minutes":12,"saves_count":9,"hook":"Great essay","vote":0}}]}"""
+                        """{"stories":[{"story_hash":"55:in_flight","timeless":{"theme":"ai","theme_name":"AI","reading_minutes":12,"saves_count":9,"hook":"Great essay","vote":-1}}]}"""
                     TimelessReadsState.captureFromStoriesResponse(JsonParser.parseString(arrived).asJsonObject)
                     errorResponse
                 }
@@ -807,7 +807,7 @@ class TimelessReadsFeedSetTest {
                 val keptMeta = TimelessReadsState.getStoryMeta("55:in_flight")
                 assertEquals("ai", keptMeta?.theme)
                 assertEquals(12, keptMeta?.readingMinutes)
-                assertEquals(0, keptMeta?.userVote)
+                assertEquals(-1, keptMeta?.userVote)
             } finally {
                 TimelessReadsState.resetForAccountChange()
             }

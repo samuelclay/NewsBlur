@@ -426,8 +426,10 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
         _.each(active_tags, push_pill);
         _.each(muted, push_pill);
 
+        // timeless_filter_view.js: Keep the Themes drawer collapsed until explicitly opened,
+        // even when active boosted/muted themes exist (the toggle badge already shows the count).
         var $pills_drawer = $.make('div', {
-            className: 'NB-timeless-pills-drawer' + (this.pills_expanded || active_interest_count ? ' NB-open' : '')
+            className: 'NB-timeless-pills-drawer' + (this.pills_expanded ? ' NB-open' : '')
         }, [
             $.make('div', { className: 'NB-timeless-pills-list' },
                 _.map(all_pills, function (pill) {

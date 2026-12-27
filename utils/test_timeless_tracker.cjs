@@ -1450,3 +1450,59 @@ test('DashboardRiverView loads saved Timeless searches even when user has zero R
     assert.equal(fetched.length, 1);
     assert.equal(fetched[0].riverId, 'search:timeless:cities:urbanism');
 });
+
+test('TimelessFilterView keeps Themes drawer collapsed by default even when active interests exist', () => {
+    const filterSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/timeless_filter_view.js'),
+        'utf8'
+    );
+    const createdNodes = [];
+    const makeStubEl = (tag, attrs) => {
+        const node = { tag, attrs: attrs || {}, text() { return node; }, html() { return node; }, empty() { return node; }, append() { return node; } };
+        createdNodes.push(node);
+        return node;
+    };
+    const $ = () => makeStubEl('query');
+    $.make = makeStubEl;
+    $.trim = (s) => String(s || '').trim();
+    const context = {
+        Date,
+        document: { hidden: false },
+        window: {},
+        navigator: {},
+        gettext: (s) => s,
+        $: $,
+        _: {
+            extend: Object.assign,
+            keys: Object.keys,
+            each: (arr, fn) => (arr || []).forEach(fn),
+            map: (arr, fn) => (arr || []).map(fn),
+            filter: (arr, fn) => (arr || []).filter(fn),
+            contains: (arr, v) => (arr || []).includes(v),
+            clone: (v) => (Array.isArray(v) ? v.slice() : Object.assign({}, v))
+        },
+        Backbone: { View: { extend: (obj) => obj } },
+        NEWSBLUR: {
+            Globals: { is_authenticated: true, is_archive: true },
+            assets: {
+                timeless_meta: {
+                    profile: { boosted_themes: ['AI', 'Cities'], muted_themes: ['Games'], custom_interests: [] },
+                    starter_pills: ['AI', 'Cities', 'Games']
+                }
+            },
+            reader: { timeless_state: { sort: 'for_you', reading_time: 'all', query: '', tags: [] } },
+            Views: {}
+        }
+    };
+    vm.runInNewContext(filterSrc, context);
+    const view = Object.assign({}, context.NEWSBLUR.Views.TimelessFilterView, {
+        $el: makeStubEl('root'),
+        $: () => makeStubEl('query')
+    });
+    view.initialize();
+    view.render();
+
+    const drawer = createdNodes.find((n) => n.attrs.className && n.attrs.className.includes('NB-timeless-pills-drawer'));
+    assert.ok(drawer, 'rendered Themes drawer');
+    assert.ok(!drawer.attrs.className.includes('NB-open'), 'Themes drawer must start collapsed even with active interests');
+});

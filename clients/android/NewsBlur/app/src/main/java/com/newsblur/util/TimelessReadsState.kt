@@ -564,6 +564,7 @@ object TimelessReadsState {
         val previousMeta = storyMetaCache[storyHash]
         val previousVote = previousMeta?.userVote ?: 0
         setLocalVote(storyHash, value)
+        val optimisticMeta = storyMetaCache[storyHash]
         val params =
             ValueMultimap().apply {
                 put(APIConstants.PARAMETER_STORY_HASH, storyHash)
@@ -586,29 +587,15 @@ object TimelessReadsState {
         if (root != null && code >= 0) {
             return true
         }
-        // TimelessReadsState.kt: Restore the prior thumb state on error/offline unless a newer
-        // vote for this story has already superseded this request. If full story metadata arrived
-        // while the POST was in flight, clear only userVote instead of discarding the metadata.
-        if (feedbackSeqByHash[storyHash] == seq) {
+        // TimelessReadsState.kt: Restore the prior thumb state on error/offline only if the
+        // optimistic StoryMeta instance is still current — if an authoritative stories response
+        // arrived while the POST was in flight, preserve its metadata and server vote untouched.
+        if (feedbackSeqByHash[storyHash] == seq && storyMetaCache[storyHash] === optimisticMeta) {
             if (previousMeta != null) {
                 setLocalVote(storyHash, previousVote)
             } else {
-                val currentMeta = storyMetaCache[storyHash]
-                val isEmptyStub =
-                    currentMeta != null &&
-                        currentMeta.theme.isEmpty() &&
-                        currentMeta.themeName.isEmpty() &&
-                        currentMeta.readingMinutes == 0 &&
-                        currentMeta.saveCount == 0 &&
-                        currentMeta.hook.isEmpty() &&
-                        currentMeta.styleTags.isEmpty() &&
-                        currentMeta.subtopics.isEmpty()
-                if (isEmptyStub) {
-                    storyMetaCache.remove(storyHash)
-                    _metaVersion.value += 1
-                } else if (currentMeta != null) {
-                    setLocalVote(storyHash, 0)
-                }
+                storyMetaCache.remove(storyHash)
+                _metaVersion.value += 1
             }
         }
         return false
