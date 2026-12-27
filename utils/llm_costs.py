@@ -25,6 +25,7 @@ Usage:
 import pymongo.errors
 
 from utils import log as logging
+from utils.analytics_degradation import analytics_available, record_analytics_failure
 
 # Model pricing per 1M tokens (USD)
 # Sources (updated Oct 2026):
@@ -289,6 +290,8 @@ class LLMCostTracker:
             logging.error(f"Failed to spend AI credits: {e}")
 
         # Record to MongoDB for detailed historical analysis
+        if not analytics_available():
+            return None
         try:
             cost_record = MLLMCost(
                 user_id=user_id,
@@ -312,14 +315,9 @@ class LLMCostTracker:
             return cost_record
 
         except pymongo.errors.ConnectionFailure as e:
-            # llm_costs.py: A server selection timeout's text ends in a topology dump with a
-            # random id, and Sentry groups log messages by their text, so one two-minute DNS
-            # blip on 2026-11-26 opened 26 issues. The error stays the same for every failure;
-            # the detail goes to the debug log.
-            logging.error(
-                f"Failed to record LLM cost to MongoDB, analytics database unreachable: {type(e).__name__}"
-            )
-            logging.debug(f"LLM cost not recorded to MongoDB: {e}")
+            # llm_costs.py: A lost record is fine during a blip, so this isn't an error in Sentry.
+            # utils/analytics_degradation.py emails when the database stays down.
+            record_analytics_failure("LLMCostTracker.record_usage", e)
             return None
         except Exception as e:
             logging.error(f"Failed to record LLM cost to MongoDB: {e}")
