@@ -5509,8 +5509,18 @@ class Test_TimelessReviewHardening(TimelessTestBase):
             "muted_labels": ["history"],
             "taste_z": vecs[0],
         }
+
+        # apps/timeless/tests.py: Use a zero-draw RNG so sample_boltzmann deterministically picks
+        # index 0 (the highest-scored candidate) instead of randomly sampling from top-K.
+        class _TopPickRng:
+            def random(self):
+                return 0.0
+
+            def gauss(self, mu, sigma):
+                return 0.0
+
         expected = score_candidates(cands, explore_slot=False, noise_scale=0.0, **kwargs)
-        picked = rank_slates(cands, count=4, serendipity=True, noise_scale=0.0, **kwargs)
+        picked = rank_slates(cands, count=4, serendipity=True, noise_scale=0.0, rng=_TopPickRng(), **kwargs)
         self.assertEqual(len(picked), 4)
         self.assertEqual(picked[0]["id"], expected[0]["page"]["id"])
         self.assertAlmostEqual(picked[0]["_score"], round(expected[0]["base_score"], 5), places=4)
