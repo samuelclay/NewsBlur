@@ -338,6 +338,7 @@ DOMAIN_FEED_CACHE_TTL = 86400
 THEME_COUNTS_CACHE_KEY = "tl:theme_counts:v1"
 THEME_COUNTS_CACHE_TTL = 900
 TIMELESS_READ_KEY_PREFIX = "TLRS:"
+TIMELESS_READ_USERS_KEY = "TL:read_users:v1"
 TIMELESS_FEED_IDS_CACHE_KEY = "TL:feed_ids:v1"
 TIMELESS_FEED_IDS_LOCK_KEY = "TL:feed_ids:lock:v1"
 TIMELESS_FEED_IDS_CACHE_TTL = 86400
@@ -353,6 +354,7 @@ def persist_timeless_read_hashes(user_id, story_hashes, r=None):
     hash_list = list(story_hashes)
     tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{user_id}"
     pipe = r_story.pipeline()
+    pipe.sadd(TIMELESS_READ_USERS_KEY, str(int(user_id)))
     for start in range(0, len(hash_list), 500):
         pipe.sadd(tlrs_key, *hash_list[start : start + 500])
     pipe.execute()
@@ -1341,6 +1343,54 @@ class MTimelessStory(mongo.Document):
 
             try:
                 r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+                # apps/timeless/models.py: Migrate durable TLRS:<user_id> and RS:<user_id> read flags
+                # for affected Timeless readers so merged publisher feeds never resurface read essays.
+                candidate_uids = set()
+                for raw_uid in r.smembers(TIMELESS_READ_USERS_KEY) or ():
+                    uid_str = (
+                        raw_uid.decode("utf-8", errors="ignore")
+                        if isinstance(raw_uid, bytes)
+                        else str(raw_uid)
+                    )
+                    if uid_str.isdigit():
+                        candidate_uids.add(int(uid_str))
+                for uid in prof_coll.distinct("user_id"):
+                    if uid:
+                        candidate_uids.add(int(uid))
+
+                uid_list = sorted(candidate_uids)
+                hash_pairs = list(hash_map.items())
+                for start in range(0, len(uid_list), 200):
+                    renew_merge_feeds_locks()
+                    chunk_uids = uid_list[start : start + 200]
+                    check_pipe = r.pipeline()
+                    for uid in chunk_uids:
+                        tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{uid}"
+                        rs_key = f"RS:{uid}"
+                        for old_h, _ in hash_pairs:
+                            check_pipe.sismember(tlrs_key, old_h)
+                            check_pipe.sismember(rs_key, old_h)
+                    flags = check_pipe.execute()
+                    write_pipe = r.pipeline()
+                    has_writes = False
+                    idx = 0
+                    for uid in chunk_uids:
+                        tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{uid}"
+                        rs_key = f"RS:{uid}"
+                        for old_h, new_h in hash_pairs:
+                            in_tlrs = bool(flags[idx])
+                            in_rs = bool(flags[idx + 1])
+                            idx += 2
+                            if in_tlrs:
+                                write_pipe.sadd(tlrs_key, new_h)
+                                write_pipe.srem(tlrs_key, old_h)
+                                has_writes = True
+                            if in_rs:
+                                write_pipe.sadd(rs_key, new_h)
+                                write_pipe.srem(rs_key, old_h)
+                                has_writes = True
+                    if has_writes:
+                        write_pipe.execute()
                 r.delete(TIMELESS_FEED_IDS_CACHE_KEY)
             except Exception:
                 pass
@@ -1598,3 +1648,31 @@ class MTimelessSearch(mongo.Document):
             {"$set": {"hidden_by_user": True}, "$unset": {"user_id": ""}},
         )
         return int(res.modified_count or 0)
+
+    @classmethod
+    def anonymize_user(cls, user_id):
+        """Detach user_id from every search row for a deleted account while preserving anonymous queries."""
+        if not user_id:
+            return 0
+        res = cls._get_collection().update_many(
+            {"user_id": int(user_id)},
+            {"$set": {"hidden_by_user": True}, "$unset": {"user_id": ""}},
+        )
+        return int(res.modified_count or 0)
+
+
+def cleanup_timeless_user_data(user_id):
+    """Anonymize Timeless search history and delete user-specific Timeless profile and durable read state."""
+    if not user_id:
+        return
+    uid = int(user_id)
+    MTimelessSearch.anonymize_user(uid)
+    MTimelessUserProfile.objects(user_id=uid).delete()
+    try:
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        pipe = r_story.pipeline()
+        pipe.delete(f"{TIMELESS_READ_KEY_PREFIX}{uid}")
+        pipe.srem(TIMELESS_READ_USERS_KEY, str(uid))
+        pipe.execute()
+    except Exception as exc:
+        logging.debug(f" ***> Failed to clear Timeless Redis state for deleted user {uid}: {exc}")

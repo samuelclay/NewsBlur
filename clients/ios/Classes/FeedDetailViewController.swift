@@ -888,6 +888,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         storiesCollection.searchQuery = nil
         storiesCollection.savedSearchQuery = nil
         storyCache.resetForAccountChange()
+        TimelessReadsStore.shared.resetForAccountChange()
         title = nil
         navigationItem.titleView = nil
         // FeedDetailObjCViewController.m uses this same state before any feed is selected.

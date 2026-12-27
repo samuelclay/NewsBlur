@@ -81,26 +81,34 @@ import UIKit
         UserDefaults.standard.set("scroll", forKey: key)
 
         let timelessCollection = StoriesCollection()
-        timelessCollection.activeFolder = "timeless_reads"
+        timelessCollection.activeFolder = TimelessReadsStore.rootFolderKey
         let timelessReader = FeedDetailObjCViewController()
         timelessReader.storiesCollection = timelessCollection
+
+        let topicCollection = StoriesCollection()
+        topicCollection.activeFolder = "timeless:cities"
+        let topicReader = FeedDetailObjCViewController()
+        topicReader.storiesCollection = topicCollection
 
         let regularCollection = StoriesCollection()
         regularCollection.activeFolder = "everything"
         let regularReader = FeedDetailObjCViewController()
         regularReader.storiesCollection = regularCollection
 
-        // Global is scroll, but Timeless Reads defaults to selection-only (leave unread on scroll).
+        // Global is scroll, but Timeless Reads (root and Dewey topics) defaults to selection-only.
         XCTAssertTrue(regularReader.isMarkReadOnScroll)
         XCTAssertFalse(timelessReader.isMarkReadOnScroll)
+        XCTAssertFalse(topicReader.isMarkReadOnScroll)
         XCTAssertTrue(timelessReader.isMarkReadOnScrollOrSelection)
 
         // Setting Timeless Reads independently leaves global untouched, and vice versa.
         UserDefaults.standard.set("scroll", forKey: timelessKey)
         XCTAssertTrue(timelessReader.isMarkReadOnScroll)
+        XCTAssertTrue(topicReader.isMarkReadOnScroll)
         UserDefaults.standard.set("manually", forKey: key)
         XCTAssertTrue(regularReader.isMarkReadManually)
         XCTAssertTrue(timelessReader.isMarkReadOnScroll)
+        XCTAssertTrue(topicReader.isMarkReadOnScroll)
     }
 
     func test_groupedRowsPreserveActionCheckmarkAndSegmentTargets() throws {

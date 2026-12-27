@@ -1315,8 +1315,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
         var target_feed_id = this.dashboard_target_river_id(feed_id);
         var is_starred_river = this.is_starred_river_id(feed_id);
-        var is_timeless_river = feed_id === 'trending:timeless_reads' ||
-            (_.isString(feed_id) && _.string.startsWith(feed_id, 'timeless:'));
+        var is_timeless_river = target_feed_id === 'trending:timeless_reads' ||
+            (_.isString(target_feed_id) && _.string.startsWith(target_feed_id, 'timeless:'));
         dashboard_stories.comparator = function (a, b) {
             var a_time = parseInt(is_starred_river ? (a.get('starred_timestamp') || a.get('story_timestamp')) : a.get('story_timestamp'), 10);
             var b_time = parseInt(is_starred_river ? (b.get('starred_timestamp') || b.get('story_timestamp')) : b.get('story_timestamp'), 10);
@@ -1354,7 +1354,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
             if (data.feeds) {
                 var river = _.any(['river:', 'social:', 'trending:', 'timeless:'], function (prefix) {
-                    return _.isString(feed_id) && _.string.startsWith(feed_id, prefix);
+                    return _.isString(target_feed_id) && _.string.startsWith(target_feed_id, prefix);
                 });
                 if (river) _.each(data.feeds, function (feed) { feed.temp = true; });
                 self.feeds.add(data.feeds);
@@ -1364,13 +1364,16 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         };
 
         if (is_timeless_river) {
-            // assetmodel.js: Route Timeless Reads dashboard modules to /timeless/stories instead of /reader/trending_stories.
+            // assetmodel.js: Route Timeless Reads dashboard modules (including saved searches) to /timeless/stories.
             var timeless_params = {
                 page: page,
                 limit: options.limit,
-                theme: _.string.startsWith(feed_id, 'timeless:') ? feed_id.replace('timeless:', '') : '',
+                theme: _.string.startsWith(target_feed_id, 'timeless:') ? target_feed_id.replace('timeless:', '') : '',
                 read_filter: options.read_filter || 'all'
             };
+            if (options.query) {
+                timeless_params.query = options.query;
+            }
             this.make_request('/timeless/stories', timeless_params, pre_callback, error_callback, {
                 'ajax_group': 'dashboard',
                 'request_type': 'GET'

@@ -937,6 +937,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         // NewsBlurAppDelegate.m cancels old-server requests before login accepts credentials again.
         [ListenStoryBridge stopForAccountChange];
         [ReaderAppearance resetForAccountChange];
+        [[TimelessReadsStore shared] resetForAccountChange];
         [self clearNetworkManager];
     }
 }
@@ -1734,6 +1735,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     // NewsBlurAppDelegate.m stops a story being read aloud so it can't carry over to the next account.
     [ListenStoryBridge stopForAccountChange];
     [ReaderAppearance resetForAccountChange];
+    [[TimelessReadsStore shared] resetForAccountChange];
     [self.detailViewController resetDiscoveryForAccountChange];
     if (self.loginViewController.view.window != nil) {
         return;
@@ -2503,6 +2505,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     self.dictUserProfile = nil;
     [NBLocalization resetForAccountChange];
     [ReaderAppearance resetForAccountChange];
+    [[TimelessReadsStore shared] resetForAccountChange];
     self.dictSocialServices = nil;
     self.dictSavedStoryTags = @{};
     self.dictSavedStoryFeedCounts = @{};

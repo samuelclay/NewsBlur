@@ -44,7 +44,15 @@ function open_text_view(excerpt) {
 
     // hidden_text_refresh.test.js uses TextTabView and StoryDetailView with an in-memory article
     // in place of the browser DOM. The statistics queue replaces the first pending request.
-    const content = { html(value) { this.article = value; }, text() {}, css() {}, show() {}, animate() {} };
+    const content = {
+        html(value) { this.article = value; },
+        text() {},
+        css() {},
+        show() {},
+        animate() {},
+        off() { return this; },
+        removeClass() { return this; }
+    };
     const detail = views.StoryDetailView.prototype;
     views.StoryDetailView = function (options) {
         const view = Object.assign(Object.create(detail), {

@@ -266,8 +266,64 @@ struct TimelessThemeItem: Identifiable, Hashable {
     private var deliveredStoryHashes: [String] = []
     private var deliveredScopeKey: String = ""
     private var nextScanOffset: Int = 0
+    private let accountStateLock = NSLock()
+    private var accountGeneration: Int = 0
+    private var lastStoriesRequestGeneration: Int = 0
 
     var currentScanOffset: Int { nextScanOffset }
+
+    private func currentAccountGeneration() -> Int {
+        accountStateLock.lock()
+        defer { accountStateLock.unlock() }
+        return accountGeneration
+    }
+
+    // TimelessReads.swift: Clear private per-account search history, interests, and pagination state
+    // when signing out or switching accounts, and invalidate any in-flight responses from the old session.
+    @objc func resetForAccountChange() {
+        accountStateLock.lock()
+        accountGeneration += 1
+        lastStoriesRequestGeneration = -1
+        accountStateLock.unlock()
+
+        deliveredStoryHashes.removeAll()
+        deliveredScopeKey = ""
+        nextScanOffset = 0
+        isReaderVisible = false
+        activeReadingHash = nil
+        activeReadingStart = nil
+        activeAccumulatedSeconds = 0
+        activeMaxScrollDepth = 0.0
+        activeStartedSaved = false
+        activeStartedShared = false
+        activeSaved = false
+        activeShared = false
+        activeHasExplicitSaved = false
+        activeHasExplicitShared = false
+        lastCompletedObservation = nil
+
+        let applyReset = {
+            self.themes = Self.defaultThemes
+            self.formats = Self.defaultFormats
+            self.starterPills = Self.defaultStarterPills
+            self.sortMode = "for_you"
+            self.readingTime = "all"
+            self.searchQuery = ""
+            self.selectedTags = []
+            self.boostedThemes = []
+            self.mutedThemes = []
+            self.customInterests = []
+            self.recentSearches = []
+            self.isArchive = false
+            self.archiveRequired = false
+            self.archiveFeature = nil
+        }
+        if Thread.isMainThread {
+            applyReset()
+        } else {
+            DispatchQueue.main.async(execute: applyReset)
+        }
+    }
 
     func nextUnreadContinuationOffset(from response: NSDictionary?, previousOffset: Int) -> Int {
         guard let response else { return 0 }
@@ -307,6 +363,10 @@ struct TimelessThemeItem: Identifiable, Hashable {
         query: String?,
         scanOffsetOverride: Int
     ) -> String {
+        accountStateLock.lock()
+        lastStoriesRequestGeneration = accountGeneration
+        accountStateLock.unlock()
+
         let slug = Self.themeSlug(from: folder)
         let effectiveQuery = (query?.isEmpty == false ? query! : searchQuery).trimmingCharacters(in: .whitespacesAndNewlines)
         let scopeKey = "\(slug)|\(sortMode)|\(readingTime)|\(readFilter)|\(effectiveQuery)|\(selectedTags.joined(separator: ","))"
@@ -345,7 +405,23 @@ struct TimelessThemeItem: Identifiable, Hashable {
     }
 
     func updateFromResponse(_ response: NSDictionary?) {
+        accountStateLock.lock()
+        let expectedGeneration = lastStoriesRequestGeneration
+        let currentGen = accountGeneration
+        accountStateLock.unlock()
+        // Ignore stale in-flight responses if resetForAccountChange() ran since the request started.
+        if expectedGeneration >= 0 && expectedGeneration != currentGen {
+            return
+        }
+        if expectedGeneration == -1 {
+            return
+        }
+        updateFromResponse(response, expectedGeneration: currentGen)
+    }
+
+    private func updateFromResponse(_ response: NSDictionary?, expectedGeneration: Int) {
         guard let response else { return }
+        guard currentAccountGeneration() == expectedGeneration else { return }
         if let stories = response["stories"] as? [[String: Any]] {
             if let cursor = response["next_scan_offset"] as? Int, cursor > 0 {
                 nextScanOffset = cursor
@@ -362,6 +438,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
             }
         }
         DispatchQueue.main.async {
+            guard self.currentAccountGeneration() == expectedGeneration else { return }
             if let isArch = response["is_archive"] as? Bool {
                 self.isArchive = isArch
             }
@@ -436,24 +513,37 @@ struct TimelessThemeItem: Identifiable, Hashable {
     // MARK: - Network Actions (Feedback, Interests, Telemetry)
 
     func fetchThemes(appDelegate: NewsBlurAppDelegate) {
+        let generation = currentAccountGeneration()
         let urlString = "\(appDelegate.url ?? "")/timeless/themes"
         appDelegate.get(urlString, parameters: nil, success: { [weak self] _, responseObject in
+            guard let self, self.currentAccountGeneration() == generation else { return }
             if let dict = responseObject as? NSDictionary {
-                self?.updateFromResponse(dict)
+                self.updateFromResponse(dict, expectedGeneration: generation)
                 if let themesArr = dict["themes"] as? [[String: Any]], let formatsArr = dict["formats"] as? [[String: Any]] {
-                    self?.applyThemesDict(["themes": themesArr, "formats": formatsArr])
+                    DispatchQueue.main.async {
+                        guard self.currentAccountGeneration() == generation else { return }
+                        self.applyThemesDict(["themes": themesArr, "formats": formatsArr])
+                    }
                 }
             }
         }, failure: { _, _ in })
     }
 
     func sendFeedback(storyHash: String, value: Int, appDelegate: NewsBlurAppDelegate, completion: ((Int) -> Void)? = nil) {
+        let generation = currentAccountGeneration()
         let urlString = "\(appDelegate.url ?? "")/timeless/feedback"
         let params: [String: Any] = ["story_hash": storyHash, "value": value]
         appDelegate.post(urlString, parameters: params, success: { [weak self] _, responseObject in
+            guard let self, self.currentAccountGeneration() == generation else {
+                completion?(0)
+                return
+            }
             if let dict = responseObject as? NSDictionary {
                 if let profile = dict["profile"] as? NSDictionary {
-                    DispatchQueue.main.async { self?.applyProfile(profile) }
+                    DispatchQueue.main.async {
+                        guard self.currentAccountGeneration() == generation else { return }
+                        self.applyProfile(profile)
+                    }
                 }
                 let saved = dict["value"] as? Int ?? value
                 completion?(saved)
@@ -466,15 +556,26 @@ struct TimelessThemeItem: Identifiable, Hashable {
     }
 
     func toggleInterest(label: String, mode: String, action: String = "toggle", appDelegate: NewsBlurAppDelegate, completion: ((Bool) -> Void)? = nil) {
+        let generation = currentAccountGeneration()
         let urlString = "\(appDelegate.url ?? "")/timeless/interests"
         let params: [String: Any] = ["label": label, "mode": mode, "action": action]
         appDelegate.post(urlString, parameters: params, success: { [weak self] _, responseObject in
+            guard let self, self.currentAccountGeneration() == generation else {
+                completion?(false)
+                return
+            }
             if let dict = responseObject as? NSDictionary {
                 if let profile = dict["profile"] as? NSDictionary {
-                    DispatchQueue.main.async { self?.applyProfile(profile) }
+                    DispatchQueue.main.async {
+                        guard self.currentAccountGeneration() == generation else { return }
+                        self.applyProfile(profile)
+                    }
                 }
                 if let req = dict["archive_required"] as? Bool, req {
-                    DispatchQueue.main.async { self?.archiveRequired = true }
+                    DispatchQueue.main.async {
+                        guard self.currentAccountGeneration() == generation else { return }
+                        self.archiveRequired = true
+                    }
                     completion?(false)
                     return
                 }
@@ -495,8 +596,10 @@ struct TimelessThemeItem: Identifiable, Hashable {
     ) {
         let trimmed = query?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard clearAll || !trimmed.isEmpty else { return }
+        let generation = currentAccountGeneration()
         let previous = recentSearches
         DispatchQueue.main.async {
+            guard self.currentAccountGeneration() == generation else { return }
             if clearAll {
                 self.recentSearches = []
             } else {
@@ -513,14 +616,21 @@ struct TimelessThemeItem: Identifiable, Hashable {
             params["query"] = trimmed
         }
         appDelegate.post(urlString, parameters: params, success: { [weak self] _, responseObject in
-            guard let self else { return }
+            guard let self, self.currentAccountGeneration() == generation else { return }
             if let dict = responseObject as? NSDictionary,
                let rawRecent = dict["recent_searches"] {
                 let parsed = Self.parseRecentSearches(rawRecent)
-                DispatchQueue.main.async { self.recentSearches = parsed }
+                DispatchQueue.main.async {
+                    guard self.currentAccountGeneration() == generation else { return }
+                    self.recentSearches = parsed
+                }
             }
         }, failure: { [weak self] _, _ in
-            DispatchQueue.main.async { self?.recentSearches = previous }
+            guard let self, self.currentAccountGeneration() == generation else { return }
+            DispatchQueue.main.async {
+                guard self.currentAccountGeneration() == generation else { return }
+                self.recentSearches = previous
+            }
         })
     }
 

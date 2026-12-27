@@ -236,4 +236,53 @@ final class TimelessReadsTelemetryTests: XCTestCase {
             ["why housing became unaffordable", "typography and book craft"]
         )
     }
+
+    func test_resetForAccountChangeClearsPrivateStateAndBlocksStaleResponses() {
+        let store = TimelessReadsStore.shared
+        defer { store.resetForAccountChange() }
+
+        store.resetForAccountChange()
+        _ = store.requestURL(
+            baseURL: "https://newsblur.com",
+            folder: TimelessReadsStore.rootFolderKey,
+            page: 1,
+            order: "newest",
+            readFilter: "all",
+            query: "cities"
+        )
+        store.recentSearches = ["private query"]
+        store.customInterests = ["urbanism"]
+        store.boostedThemes = ["cities"]
+        store.mutedThemes = ["sports"]
+        store.isArchive = true
+
+        // Account switches while the earlier request is still in flight.
+        store.resetForAccountChange()
+        XCTAssertTrue(store.recentSearches.isEmpty)
+        XCTAssertTrue(store.customInterests.isEmpty)
+        XCTAssertTrue(store.boostedThemes.isEmpty)
+        XCTAssertTrue(store.mutedThemes.isEmpty)
+        XCTAssertFalse(store.isArchive)
+
+        // Late response from the previous account must not repopulate private state.
+        let staleResponse: NSDictionary = [
+            "is_archive": true,
+            "recent_searches": [["query": "leaked previous query"]],
+            "profile": [
+                "custom_interests": ["leaked interest"],
+                "boosted_themes": ["ai"],
+                "muted_themes": ["games"],
+            ],
+        ]
+        store.updateFromResponse(staleResponse)
+        let exp = expectation(description: "drain main queue")
+        DispatchQueue.main.async { exp.fulfill() }
+        wait(for: [exp], timeout: 1.0)
+
+        XCTAssertTrue(store.recentSearches.isEmpty)
+        XCTAssertTrue(store.customInterests.isEmpty)
+        XCTAssertTrue(store.boostedThemes.isEmpty)
+        XCTAssertTrue(store.mutedThemes.isEmpty)
+        XCTAssertFalse(store.isArchive)
+    }
 }

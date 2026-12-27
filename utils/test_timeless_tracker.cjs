@@ -1233,3 +1233,57 @@ test('reload_timeless_stories flushes tracker and clears active_story before fet
     assert.equal(readerObj.active_story, null);
     assert.equal(fetched, true);
 });
+
+test('fetch_dashboard_stories routes saved Timeless searches to /timeless/stories with theme and query', () => {
+    const assetSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/common/assetmodel.js'),
+        'utf8'
+    );
+    const startIdx = assetSrc.indexOf('dashboard_target_river_id: function (river_id)');
+    const endIdx = assetSrc.indexOf('fetch_timeless_stories: function', startIdx);
+    assert.ok(startIdx !== -1 && endIdx > startIdx, 'Found dashboard routing helpers in assetmodel.js');
+    const snippet = '({ ' + assetSrc.slice(startIdx, endIdx).trim().replace(/,\s*$/, '') + '\n})';
+
+    const requests = [];
+    const addedFeeds = [];
+    const model = vm.runInNewContext(snippet, {
+        $: { extend: Object.assign },
+        _: {
+            isString: (v) => typeof v === 'string',
+            any: (arr, fn) => arr.some(fn),
+            each: (arr, fn) => (arr || []).forEach(fn),
+            string: { startsWith: (s, p) => String(s || '').startsWith(p) }
+        },
+        NEWSBLUR: {
+            Globals: { is_premium: true, is_authenticated: true },
+            assets: { view_setting: () => 5 }
+        }
+    });
+    model.view_setting = () => 'all';
+    model.get_feed = () => null;
+    model.feeds = { add: (feeds) => addedFeeds.push(...feeds) };
+    model.make_request = (url, params, cb) => {
+        requests.push({ url, params: JSON.parse(JSON.stringify(params)) });
+        cb({ stories: [], feeds: [{ id: 10 }] });
+    };
+    const dashboardStories = {
+        reset() {},
+        limit_visible_on_dashboard() {},
+        trigger() {}
+    };
+
+    model.fetch_dashboard_stories(
+        'search:timeless:design:typography',
+        [1, 2],
+        1,
+        dashboardStories,
+        { query: 'typography', limit: 5 },
+        () => {}
+    );
+
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].url, '/timeless/stories');
+    assert.equal(requests[0].params.theme, 'design');
+    assert.equal(requests[0].params.query, 'typography');
+    assert.equal(addedFeeds[0].temp, true);
+});

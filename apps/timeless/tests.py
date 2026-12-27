@@ -5013,6 +5013,42 @@ class Test_TimelessSearchHistory(TimelessTestBase):
             ["cities and zoning"],
         )
 
+    def test_delete_user_anonymizes_timeless_searches_and_deletes_profile_and_tlrs(self):
+        import redis
+        from django.conf import settings
+
+        from apps.timeless.models import (
+            TIMELESS_READ_KEY_PREFIX,
+            TIMELESS_READ_USERS_KEY,
+            persist_timeless_read_hashes,
+        )
+
+        victim = User.objects.create_user(
+            username="timeless_delete_me", email="delete_me@example.com", password="pw"
+        )
+        victim_pk = victim.pk
+        MTimelessSearch.record_search(
+            query="longform essays on bridges", user_id=victim_pk, semantic_active=True, result_count=7
+        )
+        prof = MTimelessUserProfile.get_or_create(victim_pk)
+        prof.custom_interests = ["bridges"]
+        prof.save()
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        persist_timeless_read_hashes(victim_pk, ["10:abcdef"], r=r_story)
+
+        victim.profile.delete_user(confirm=True, fast=True)
+
+        self.assertEqual(MTimelessSearch.objects(user_id=victim_pk).count(), 0)
+        self.assertEqual(
+            MTimelessSearch.objects(
+                query_key="longform essays on bridges", hidden_by_user=True, user_id=None
+            ).count(),
+            1,
+        )
+        self.assertEqual(MTimelessUserProfile.objects(user_id=victim_pk).count(), 0)
+        self.assertFalse(r_story.exists(f"{TIMELESS_READ_KEY_PREFIX}{victim_pk}"))
+        self.assertFalse(r_story.sismember(TIMELESS_READ_USERS_KEY, str(victim_pk)))
+
 
 class Test_TimelessReviewHardening(TimelessTestBase):
     def test_streamed_body_request_exception_records_transient_failure(self):
@@ -5172,6 +5208,19 @@ class Test_TimelessReviewHardening(TimelessTestBase):
         profile.mark_seen([old_hash])
         profile.save()
 
+        import redis
+        from django.conf import settings
+
+        from apps.timeless.models import TIMELESS_READ_KEY_PREFIX, persist_timeless_read_hashes
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{self.archive_user.pk}"
+        rs_key = f"RS:{self.archive_user.pk}"
+        persist_timeless_read_hashes(self.archive_user.pk, [old_hash], r=r_story)
+        r_story.sadd(rs_key, old_hash)
+        self.addCleanup(lambda: r_story.srem(tlrs_key, old_hash, expected_new_hash))
+        self.addCleanup(lambda: r_story.srem(rs_key, old_hash, expected_new_hash))
+
         with (
             patch("apps.timeless.search.SearchTimelessStory.delete_story", return_value=True) as mock_del,
             patch("apps.timeless.search.SearchTimelessStory.index_story", return_value=True) as mock_idx,
@@ -5192,6 +5241,10 @@ class Test_TimelessReviewHardening(TimelessTestBase):
         self.assertIn(expected_new_hash, profile.voted_hashes)
         self.assertIn(expected_new_hash, profile.seen_hashes)
         self.assertNotIn(old_hash, profile.seen_hashes)
+        self.assertTrue(r_story.sismember(tlrs_key, expected_new_hash))
+        self.assertFalse(r_story.sismember(tlrs_key, old_hash))
+        self.assertTrue(r_story.sismember(rs_key, expected_new_hash))
+        self.assertFalse(r_story.sismember(rs_key, old_hash))
 
     def test_switch_feed_preserves_unrelated_essay_on_hash_collision(self):
         orig_feed = Feed.objects.create(
