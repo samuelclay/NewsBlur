@@ -178,6 +178,12 @@
     --tl-accent-bg: #e4eddb;
     --tl-less: #bc4248;
     --tl-less-bg: #f6e4e5;
+    --tl-tag-bg: rgba(0, 0, 0, 0.085);
+    --tl-tag-hover-bg: rgba(0, 0, 0, 0.13);
+    --tl-tag-text: #656b60;
+    --tl-tag-hover-text: #2a2e28;
+    --tl-tag-up-bg: #8eb96e;
+    --tl-tag-down-bg: #cf797a;
     /* timeless_reads.css: span all grid tracks in Grid and Magazine story-title layouts */
     grid-column: 1 / -1;
     padding: 10px 12px;
@@ -456,67 +462,82 @@
 .NB-timeless-pills-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 5px;
+    gap: 6px;
 }
 
-.NB-timeless-pill-wrap {
-    display: inline-flex;
-    align-items: center;
-}
-
+/* timeless_reads.css: Themes & Tags drawer pills share the NewsBlur house classifier tag style
+ * (neutral gray + muted thumbs-up, green thumbs-up when boosted, red strikethrough thumbs-down when muted). */
 .NB-timeless-pill {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    height: 22px;
-    padding: 0 8px;
-    border: 1px solid var(--tl-border);
-    border-radius: 11px;
-    background: var(--tl-surface);
-    color: var(--tl-text);
-    font: 500 11px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    gap: 5px;
+    padding: 3px 7px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: var(--tl-tag-bg);
+    color: var(--tl-tag-text);
+    font: 500 11.5px/1.25 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    white-space: nowrap;
+    max-width: 100%;
     cursor: pointer;
+    user-select: none;
+    transition-property: background-color, color, transform, opacity;
+    transition-duration: 140ms;
+    transition-timing-function: ease;
+}
+
+.NB-timeless-pill > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.NB-timeless-pill:active {
+    transform: scale(0.96);
+}
+
+.NB-timeless-pill .NB-timeless-topic-ico {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+    opacity: 0.42;
+    transition-property: opacity;
+    transition-duration: 140ms;
+    transition-timing-function: ease;
 }
 
 .NB-timeless-pill:hover {
-    border-color: var(--tl-accent);
+    background: var(--tl-tag-hover-bg);
+    color: var(--tl-tag-hover-text);
 }
 
-.NB-timeless-pill.NB-boosted {
-    border-color: var(--tl-accent);
-    background: var(--tl-accent-bg);
-    color: var(--tl-accent);
-    font-weight: 600;
+.NB-timeless-pill:hover .NB-timeless-topic-ico {
+    opacity: 0.85;
 }
 
-.NB-timeless-pill.NB-muted {
-    border-color: var(--tl-less);
-    background: var(--tl-less-bg);
-    color: var(--tl-less);
+.NB-timeless-pill.NB-boosted,
+.NB-timeless-pill.NB-boosted:hover {
+    background: var(--tl-tag-up-bg);
+    color: #ffffff;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+}
+
+.NB-timeless-pill.NB-boosted .NB-timeless-topic-ico {
+    color: #ffffff;
+    opacity: 1;
+}
+
+.NB-timeless-pill.NB-muted,
+.NB-timeless-pill.NB-muted:hover {
+    background: var(--tl-tag-down-bg);
+    color: #ffffff;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.32);
     text-decoration: line-through;
 }
 
-.NB-timeless-pill-mute {
-    width: 18px;
-    height: 22px;
-    margin-left: -1px;
-    padding: 0;
-    border: 1px solid var(--tl-border);
-    border-left: 0;
-    border-radius: 0 11px 11px 0;
-    background: var(--tl-surface);
-    color: var(--tl-muted);
-    font: 700 11px/1 sans-serif;
-    cursor: pointer;
-}
-
-.NB-timeless-pill-wrap:has(.NB-timeless-pill-mute) .NB-timeless-pill {
-    border-radius: 11px 0 0 11px;
-}
-
-.NB-timeless-pill-mute:hover {
-    background: var(--tl-less-bg);
-    color: var(--tl-less);
+.NB-timeless-pill.NB-muted .NB-timeless-topic-ico {
+    color: #ffffff;
+    opacity: 1;
 }
 
 .NB-timeless-pills-footer {
@@ -933,6 +954,12 @@ body.NB-mobile .NB-timeless-story-topic {
     --tl-accent-bg: #293826;
     --tl-less: #ee9298;
     --tl-less-bg: #462c31;
+    --tl-tag-bg: rgba(255, 255, 255, 0.085);
+    --tl-tag-hover-bg: rgba(255, 255, 255, 0.14);
+    --tl-tag-text: #a5aea6;
+    --tl-tag-hover-text: #eceee9;
+    --tl-tag-up-bg: #5a8146;
+    --tl-tag-down-bg: #9a454a;
 }
 
 .NB-dark .NB-timeless-search-dropdown,
@@ -990,6 +1017,12 @@ body.NB-mobile .NB-timeless-story-topic {
     --tl-muted: #7a6f5d;
     --tl-accent: #4c6f3a;
     --tl-accent-bg: #e2e8d4;
+    --tl-tag-bg: rgba(60, 45, 25, 0.10);
+    --tl-tag-hover-bg: rgba(60, 45, 25, 0.15);
+    --tl-tag-text: #746451;
+    --tl-tag-hover-text: #372d22;
+    --tl-tag-up-bg: #7ea762;
+    --tl-tag-down-bg: #c36d6f;
 }
 
 .NB-sepia .NB-timeless-story-bar {
@@ -1021,4 +1054,5 @@ body.NB-mobile .NB-timeless-story-topic {
     --tl-muted: #a6abb4;
     --tl-accent: #9cc683;
     --tl-accent-bg: #364533;
+    --tl-tag-text: #b0b3ae;
 }

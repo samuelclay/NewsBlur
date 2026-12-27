@@ -162,12 +162,15 @@ test('timeless route slug whitelist rejects crafted XSS slugs and story_titles_v
     );
 });
 
-test('TimelessFilterView preserves custom mode when clicking a custom interest pill', () => {
+test('TimelessFilterView rotates drawer pills neutral -> boost -> mute -> clear', () => {
     const filterSrc = fs.readFileSync(
         path.join(__dirname, '..', 'media/js/newsblur/views/timeless_filter_view.js'),
         'utf8'
     );
     const posted = [];
+    const callbacks = [];
+    let renderCount = 0;
+    let reloadCount = 0;
     const context = {
         Date,
         document: { hidden: false },
@@ -179,33 +182,71 @@ test('TimelessFilterView preserves custom mode when clicking a custom interest p
                 return target[key];
             }
         }),
-        _: { extend: Object.assign },
+        _: {
+            extend: Object.assign,
+            clone: (v) => (Array.isArray(v) ? v.slice() : Object.assign({}, v)),
+            reject: (arr, fn) => arr.filter((x) => !fn(x)),
+            any: (arr, fn) => arr.some(fn)
+        },
         Backbone: { View: { extend: (obj) => obj } },
         NEWSBLUR: {
             Globals: { is_authenticated: true, is_archive: true },
             assets: {
-                update_timeless_interests(payload) {
+                timeless_meta: {
+                    profile: { boosted_themes: [], muted_themes: [], custom_interests: ['urbanism'] }
+                },
+                update_timeless_interests(payload, cb) {
                     posted.push(payload);
+                    callbacks.push(cb);
                 }
             },
-            reader: {},
+            reader: {
+                reload_timeless_stories() {
+                    reloadCount += 1;
+                }
+            },
             Views: {}
         }
     };
     vm.runInNewContext(filterSrc, context);
-    const view = context.NEWSBLUR.Views.TimelessFilterView;
+    const view = Object.assign({}, context.NEWSBLUR.Views.TimelessFilterView, {
+        render() { renderCount += 1; }
+    });
+
+    // 1. Neutral -> Boost (thumbs up)
+    view.click_pill({
+        preventDefault() {},
+        currentTarget: { label: 'Biology', status: 'neutral', mode: 'boost' }
+    });
+    assert.deepEqual(JSON.parse(JSON.stringify(posted[0])), { label: 'Biology', mode: 'boost', action: 'toggle' });
+    assert.deepEqual(JSON.parse(JSON.stringify(context.NEWSBLUR.assets.timeless_meta.profile.boosted_themes)), ['Biology']);
+
+    // 2. Boosted (including custom interest) -> Mute (thumbs down)
     view.click_pill({
         preventDefault() {},
         currentTarget: { label: 'urbanism', status: 'boost', mode: 'custom' }
     });
-    assert.equal(posted.length, 1);
-    assert.equal(posted[0].label, 'urbanism');
-    assert.equal(posted[0].mode, 'custom');
-    assert.equal(posted[0].action, 'toggle');
-    assert.ok(
-        filterSrc.includes("_.each(custom, function (l) { push_pill(l, 'boost', 'custom'); });"),
-        'render() must tag custom interests with mode custom'
-    );
+    assert.deepEqual(JSON.parse(JSON.stringify(posted[1])), { label: 'urbanism', mode: 'mute', action: 'toggle' });
+    assert.deepEqual(JSON.parse(JSON.stringify(context.NEWSBLUR.assets.timeless_meta.profile.custom_interests)), []);
+    assert.deepEqual(JSON.parse(JSON.stringify(context.NEWSBLUR.assets.timeless_meta.profile.muted_themes)), ['urbanism']);
+
+    // 3. Muted -> Clear (neutral)
+    view.click_pill({
+        preventDefault() {},
+        currentTarget: { label: 'urbanism', status: 'mute', mode: 'mute' }
+    });
+    assert.deepEqual(JSON.parse(JSON.stringify(posted[2])), { label: 'urbanism', mode: 'mute', action: 'remove' });
+    assert.deepEqual(JSON.parse(JSON.stringify(context.NEWSBLUR.assets.timeless_meta.profile.muted_themes)), []);
+    assert.equal(renderCount, 3);
+
+    // 4. Stale response from click 1 must not clobber click 3's state
+    callbacks[0]({ profile: { boosted_themes: ['Biology'], muted_themes: [], custom_interests: ['urbanism'] } });
+    assert.deepEqual(JSON.parse(JSON.stringify(context.NEWSBLUR.assets.timeless_meta.profile.custom_interests)), []);
+    assert.equal(reloadCount, 0);
+
+    // Latest response applies and reloads
+    callbacks[2]({ profile: { boosted_themes: ['Biology'], muted_themes: [], custom_interests: [] } });
+    assert.equal(reloadCount, 1);
 });
 
 test('fetch_timeless_stories continues empty unread scan pages before invoking load_feed_precallback', () => {

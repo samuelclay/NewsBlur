@@ -1151,7 +1151,8 @@ struct TimelessFilterBarView: View {
     private var visibleTopicPills: [String] {
         var seen = Set<String>()
         var result: [String] = []
-        let combined = store.customInterests + store.boostedThemes + store.mutedThemes + store.selectedTags + store.starterPills
+        // TimelessReads.swift: Keep starter pills in stable order so rotating neutral -> thumbs up -> thumbs down -> neutral happens in place.
+        let combined = store.starterPills + store.customInterests + store.boostedThemes + store.mutedThemes + store.selectedTags
         for raw in combined {
             let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             let key = trimmed.lowercased()
@@ -1161,6 +1162,22 @@ struct TimelessFilterBarView: View {
             }
         }
         return result
+    }
+
+    private var tagNeutralBackground: Color {
+        Color(ThemeManager.color(fromRGB: [0xE3E4DF, 0xDFD3BF, 0x3F4144, 0x2F3134]))
+    }
+
+    private var tagNeutralText: Color {
+        Color(ThemeManager.color(fromRGB: [0x656B60, 0x746451, 0xB0B3AE, 0xA5AEA6]))
+    }
+
+    private var tagUpBackground: Color {
+        Color(ThemeManager.color(fromRGB: [0x8EB96E, 0x7EA762, 0x5A8146, 0x5A8146]))
+    }
+
+    private var tagDownBackground: Color {
+        Color(ThemeManager.color(fromRGB: [0xCF797A, 0xC36D6F, 0x9A454A, 0x9A454A]))
     }
 
     private var surfaceColor: Color {
@@ -1404,14 +1421,22 @@ struct TimelessFilterBarView: View {
                                     onReload()
                                 }
                             }) {
-                                Text("\(isBoosted ? "✓ " : (isMuted ? "− " : "+ "))\(pill)")
-                                    .font(.system(size: 11, weight: isBoosted ? .semibold : .regular))
-                                    .padding(.horizontal, 9)
-                                    .padding(.vertical, 5)
-                                    .background(isBoosted ? accentColor.opacity(0.2) : (isMuted ? Color.red.opacity(0.16) : cardColor))
-                                    .foregroundColor(isBoosted ? accentColor : (isMuted ? .red : .primary))
-                                    .cornerRadius(12)
+                                HStack(spacing: 5) {
+                                    Text(pill)
+                                        .font(.system(size: 11.5, weight: .medium))
+                                        .strikethrough(isMuted)
+                                        .lineLimit(1)
+                                    Image(systemName: isMuted ? "hand.thumbsdown.fill" : "hand.thumbsup.fill")
+                                        .font(.system(size: 10))
+                                        .opacity((isBoosted || isMuted) ? 1.0 : 0.42)
+                                }
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .background(isBoosted ? tagUpBackground : (isMuted ? tagDownBackground : tagNeutralBackground))
+                                .foregroundColor((isBoosted || isMuted) ? .white : tagNeutralText)
+                                .cornerRadius(4)
                             }
+                            .buttonStyle(.plain)
                         }
                     }
                 }

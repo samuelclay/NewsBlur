@@ -339,11 +339,11 @@ fun TimelessFilterBar(
                     val filteredLower = filters.tags.map { it.lowercase() }.toSet()
                     val allPills =
                         (
-                            profile.customInterests +
+                            TimelessReadsState.STARTER_PILLS +
+                                profile.customInterests +
                                 profile.boostedThemes +
                                 profile.mutedThemes +
-                                filters.tags +
-                                TimelessReadsState.STARTER_PILLS
+                                filters.tags
                         ).map { it.trim() }
                             .filter { it.isNotEmpty() }
                             .distinctBy { it.lowercase() }
@@ -352,7 +352,7 @@ fun TimelessFilterBar(
                         val isBoosted = boostedLower.contains(lower)
                         val isMuted = mutedLower.contains(lower)
                         val isFiltered = filteredLower.contains(lower)
-                        TopicSteerPill(
+                        SolidClassifierTagPill(
                             label = label,
                             boosted = isBoosted || isFiltered,
                             muted = isMuted,
@@ -734,57 +734,6 @@ private fun TimelessChip(
             color = if (selected) palette.chipSelectedText else palette.chipText,
             fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun TopicSteerPill(
-    label: String,
-    boosted: Boolean,
-    muted: Boolean,
-    palette: TimelessPalette.Colors,
-    onClick: () -> Unit,
-) {
-    val bg =
-        when {
-            boosted -> palette.boostedBackground
-            muted -> palette.mutedBackground
-            else -> palette.chipBackground
-        }
-    val border =
-        when {
-            boosted -> palette.boostedBorder
-            muted -> palette.mutedBorder
-            else -> palette.chipBorder
-        }
-    val textColor =
-        when {
-            boosted -> palette.boostedText
-            muted -> palette.mutedText
-            else -> palette.chipText
-        }
-    val prefix =
-        when {
-            boosted -> "+ "
-            muted -> "− "
-            else -> ""
-        }
-    Box(
-        modifier =
-            Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(bg)
-                .border(1.dp, border, RoundedCornerShape(999.dp))
-                .clickable(onClick = onClick)
-                .padding(horizontal = 9.dp, vertical = 4.dp),
-    ) {
-        Text(
-            text = "$prefix$label",
-            color = textColor,
-            fontSize = 11.sp,
-            fontWeight = if (boosted || muted) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
         )
     }

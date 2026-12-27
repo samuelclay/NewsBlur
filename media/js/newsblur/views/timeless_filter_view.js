@@ -264,7 +264,6 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
         'click .NB-timeless-sort-btn': 'click_sort',
         'click .NB-timeless-time-btn': 'click_reading_time',
         'click .NB-timeless-pill': 'click_pill',
-        'click .NB-timeless-pill-mute': 'click_pill_mute',
         'submit .NB-timeless-custom-form': 'submit_custom_interest',
         'click .NB-timeless-pills-clear': 'clear_interests',
         'click .NB-timeless-pills-toggle': 'toggle_pills_drawer',
@@ -384,52 +383,78 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
             $toggle_btn
         ]);
 
-        // Build unified topic pills drawer (boosted/custom first, then muted, then starters)
+        // timeless_filter_view.js: Keep starter pills in stable order so clicking to rotate
+        // neutral -> boost (thumbs up) -> mute (thumbs down) -> neutral happens in place,
+        // followed by any custom or extra active tags.
+        var boosted_map = {};
+        var muted_map = {};
+        var custom_map = {};
+        var filter_map = {};
+        _.each(boosted, function (l) { var k = String(l || '').toLowerCase(); if (k) boosted_map[k] = true; });
+        _.each(muted, function (l) { var k = String(l || '').toLowerCase(); if (k) muted_map[k] = true; });
+        _.each(custom, function (l) { var k = String(l || '').toLowerCase(); if (k) custom_map[k] = true; });
+        _.each(active_tags, function (l) { var k = String(l || '').toLowerCase(); if (k) filter_map[k] = true; });
+
         var all_pills = [];
         var seen_lower = {};
-        var push_pill = function (label, status, source_mode) {
-            var key = String(label || '').toLowerCase();
+        var push_pill = function (label) {
+            var trimmed = $.trim(String(label || ''));
+            var key = trimmed.toLowerCase();
             if (!key || seen_lower[key]) return;
             seen_lower[key] = true;
-            all_pills.push({ label: label, status: status, mode: source_mode });
+            var status = 'neutral';
+            var mode = 'boost';
+            if (muted_map[key]) {
+                status = 'mute';
+                mode = 'mute';
+            } else if (custom_map[key]) {
+                status = 'boost';
+                mode = 'custom';
+            } else if (boosted_map[key]) {
+                status = 'boost';
+                mode = 'boost';
+            } else if (filter_map[key]) {
+                status = 'filter';
+                mode = 'boost';
+            }
+            all_pills.push({ label: trimmed, status: status, mode: mode });
         };
-        _.each(custom, function (l) { push_pill(l, 'boost', 'custom'); });
-        _.each(boosted, function (l) { push_pill(l, 'boost', 'boost'); });
-        _.each(active_tags, function (l) { push_pill(l, 'filter', 'boost'); });
-        _.each(muted, function (l) { push_pill(l, 'mute', 'mute'); });
-        _.each(starters, function (l) { push_pill(l, 'neutral', 'boost'); });
+        _.each(starters, push_pill);
+        _.each(custom, push_pill);
+        _.each(boosted, push_pill);
+        _.each(active_tags, push_pill);
+        _.each(muted, push_pill);
 
         var $pills_drawer = $.make('div', {
             className: 'NB-timeless-pills-drawer' + (this.pills_expanded || active_interest_count ? ' NB-open' : '')
         }, [
             $.make('div', { className: 'NB-timeless-pills-list' },
                 _.map(all_pills, function (pill) {
-                    var cls = 'NB-timeless-pill';
-                    var glyph = '+';
-                    if (pill.status === 'boost' || pill.status === 'filter') {
-                        cls += ' NB-boosted';
-                        glyph = '✓';
-                    } else if (pill.status === 'mute') {
-                        cls += ' NB-muted';
-                        glyph = '−';
+                    var is_boosted = pill.status === 'boost' || pill.status === 'filter';
+                    var is_muted = pill.status === 'mute';
+                    var cls = 'NB-timeless-pill' + (is_boosted ? ' NB-boosted' : '') + (is_muted ? ' NB-muted' : '');
+                    var ico_cls = 'NB-timeless-ico NB-timeless-topic-ico ' + (is_muted ? 'NB-timeless-ico-down' : 'NB-timeless-ico-up');
+                    var tooltip;
+                    if (is_archive) {
+                        tooltip = is_boosted
+                            ? gettext('Boosted — click to mute this topic')
+                            : (is_muted ? gettext('Muted — click to clear') : gettext('Click to boost this topic'));
+                    } else {
+                        tooltip = is_boosted
+                            ? gettext('Filtered — click to clear')
+                            : gettext('Click to filter by this topic');
                     }
-                    return $.make('span', { className: 'NB-timeless-pill-wrap' }, [
-                        $.make('button', {
-                            type: 'button',
-                            className: cls,
-                            'data-label': pill.label,
-                            'data-status': pill.status,
-                            'data-mode': pill.mode
-                        }, [
-                            $.make('span', { className: 'NB-timeless-pill-glyph' }).text(glyph),
-                            $.make('span', {}).text(String(pill.label || ''))
-                        ]),
-                        is_archive && pill.status !== 'mute' ? $.make('button', {
-                            type: 'button',
-                            className: 'NB-timeless-pill-mute',
-                            'data-label': pill.label,
-                            title: gettext('Mute this theme')
-                        }, '−') : null
+                    return $.make('button', {
+                        type: 'button',
+                        className: cls,
+                        'data-label': pill.label,
+                        'data-status': pill.status,
+                        'data-mode': pill.mode,
+                        'aria-pressed': (is_boosted || is_muted) ? 'true' : 'false',
+                        title: tooltip
+                    }, [
+                        $.make('span', { dir: 'auto' }).text(String(pill.label || '')),
+                        $.make('span', { className: ico_cls, 'aria-hidden': 'true' })
                     ]);
                 })
             ),
@@ -701,15 +726,74 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
 
     click_pill: function (e) {
         e.preventDefault();
+        var self = this;
         var $btn = $(e.currentTarget);
         var label = $btn.data('label');
         var status = $btn.data('status');
-        var pill_mode = $btn.data('mode');
+        if (!label) return;
         if (NEWSBLUR.Globals.is_archive) {
-            var mode = pill_mode || (status === 'mute' ? 'mute' : 'boost');
-            NEWSBLUR.assets.update_timeless_interests({ label: label, mode: mode, action: 'toggle' }, function (data) {
+            var profile = _.clone((NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.profile) || {});
+            var lower = String(label).toLowerCase();
+            var strip_ci = function (arr) {
+                return _.reject(arr || [], function (s) { return String(s).toLowerCase() === lower; });
+            };
+            var boosted_themes = _.clone(profile.boosted_themes || []);
+            var muted_themes = _.clone(profile.muted_themes || []);
+            var custom_interests = _.clone(profile.custom_interests || []);
+            var is_boosted = status === 'boost' ||
+                _.any(boosted_themes.concat(custom_interests), function (s) { return String(s).toLowerCase() === lower; });
+            var is_muted = status === 'mute' ||
+                _.any(muted_themes, function (s) { return String(s).toLowerCase() === lower; });
+
+            // timeless_filter_view.js: Rotate neutral -> boost (thumbs up) -> mute (thumbs down) -> clear,
+            // matching story_detail_view.js toggle_timeless_story_topic.
+            var params;
+            if (is_boosted) {
+                params = { label: label, mode: 'mute', action: 'toggle' };
+                boosted_themes = strip_ci(boosted_themes);
+                custom_interests = strip_ci(custom_interests);
+                muted_themes = strip_ci(muted_themes).concat([label]);
+            } else if (is_muted) {
+                params = { label: label, mode: 'mute', action: 'remove' };
+                muted_themes = strip_ci(muted_themes);
+            } else {
+                params = { label: label, mode: 'boost', action: 'toggle' };
+                muted_themes = strip_ci(muted_themes);
+                boosted_themes = strip_ci(boosted_themes).concat([label]);
+            }
+
+            var sync_views = function (next_profile) {
+                NEWSBLUR.assets.timeless_meta = _.extend({}, NEWSBLUR.assets.timeless_meta, { profile: next_profile });
+                if (self.render) self.render();
+                if (NEWSBLUR.app && NEWSBLUR.app.story_titles && NEWSBLUR.app.story_titles.timeless_filter_view &&
+                        NEWSBLUR.app.story_titles.timeless_filter_view !== self) {
+                    NEWSBLUR.app.story_titles.timeless_filter_view.render();
+                }
+                if (NEWSBLUR.app && NEWSBLUR.app.story_list && NEWSBLUR.app.story_list.timeless_filter_view &&
+                        NEWSBLUR.app.story_list.timeless_filter_view !== self) {
+                    NEWSBLUR.app.story_list.timeless_filter_view.render();
+                }
+                if (NEWSBLUR.assets.stories && NEWSBLUR.assets.stories.each) {
+                    NEWSBLUR.assets.stories.each(function (story) {
+                        if (story.get('timeless') && story.story_view && story.story_view.render_timeless_bar) {
+                            story.story_view.render_timeless_bar();
+                        }
+                    });
+                }
+            };
+
+            sync_views(_.extend({}, profile, {
+                boosted_themes: boosted_themes,
+                muted_themes: muted_themes,
+                custom_interests: custom_interests
+            }));
+            // timeless_filter_view.js: Guard against stale responses when rapidly clicking a tag through states.
+            var seq = (NEWSBLUR.assets._timeless_topic_seq || 0) + 1;
+            NEWSBLUR.assets._timeless_topic_seq = seq;
+            NEWSBLUR.assets.update_timeless_interests(params, function (data) {
+                if (seq !== NEWSBLUR.assets._timeless_topic_seq) return;
                 if (data && data.profile) {
-                    NEWSBLUR.assets.timeless_meta = _.extend({}, NEWSBLUR.assets.timeless_meta, { profile: data.profile });
+                    sync_views(data.profile);
                     NEWSBLUR.reader.reload_timeless_stories();
                 }
             });
@@ -723,18 +807,6 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
             }
             NEWSBLUR.reader.update_timeless_filter({ tags: current_tags });
         }
-    },
-
-    click_pill_mute: function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        var label = $(e.currentTarget).data('label');
-        NEWSBLUR.assets.update_timeless_interests({ label: label, mode: 'mute', action: 'toggle' }, function (data) {
-            if (data && data.profile) {
-                NEWSBLUR.assets.timeless_meta = _.extend({}, NEWSBLUR.assets.timeless_meta, { profile: data.profile });
-                NEWSBLUR.reader.reload_timeless_stories();
-            }
-        });
     },
 
     submit_custom_interest: function (e) {
