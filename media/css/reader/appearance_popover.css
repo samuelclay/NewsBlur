@@ -705,6 +705,10 @@ body:not(.NB-mobile) .NB-appearance-show-chip .NB-appearance-icon {
     height: 12px;
 }
 
+body:not(.NB-mobile) .NB-feedbar .NB-appearance-trigger .NB-appearance-icon {
+    color: #95968e;
+}
+
 /* story_titles_header_view.js has one line for the title and its controls. Keep room for
  * Style when a long preset or date range would push the buttons behind the first story.
  * The tooltip and accessible name in appearance_popover.js always include the preset. */
@@ -803,14 +807,14 @@ body:not(.NB-mobile) .NB-story-titles-header .NB-feedbar-options {
 }
 
 body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds {
-    color: #7b7c75;
-    opacity: 0.76;
+    color: #95968e;
+    opacity: 0.7;
 }
 
 body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds:hover,
 body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active {
-    color: #3f403b;
-    opacity: 1;
+    color: #95968e;
+    opacity: 0.9;
 }
 
 body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds:hover::before {
@@ -895,17 +899,6 @@ body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-activ
     background-color: #636363;
 }
 
-body:not(.NB-mobile).NB-sepia .NB-feeds-header-user .NB-appearance-trigger-feeds {
-    color: var(--nb-sepia-600, #8b7b6b);
-    opacity: 0.85;
-}
-
-body:not(.NB-mobile).NB-sepia .NB-feeds-header-user .NB-appearance-trigger-feeds:hover,
-body:not(.NB-mobile).NB-sepia .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active {
-    color: var(--nb-sepia-800, #554437);
-    opacity: 1;
-}
-
 body:not(.NB-mobile).NB-sepia .NB-feeds-header-user .NB-appearance-trigger-feeds:hover::before {
     background-color: rgba(74, 54, 28, 0.08);
 }
@@ -915,13 +908,13 @@ body:not(.NB-mobile).NB-sepia .NB-feeds-header-user .NB-appearance-trigger-feeds
 }
 
 body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds {
-    color: #a5a39c;
-    opacity: 0.88;
+    color: #95968e;
+    opacity: 0.9;
 }
 
 body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds:hover,
 body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active {
-    color: #eceae3;
+    color: #95968e;
     opacity: 1;
 }
 
@@ -938,7 +931,8 @@ body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds.
 #story_taskbar .NB-taskbar-options .NB-appearance-layout-icon {
     width: 13px;
     height: 13px;
-    opacity: 0.82;
+    background-color: #95968e;
+    opacity: 1;
 }
 
 .NB-taskbar-options .NB-appearance-trigger-value {

@@ -469,7 +469,9 @@ def share_story(request, token=None):
             [shared_story.story_hash], shared_story.story_feed_id, request=request
         )
     else:
-        RUserStory.mark_read(profile.user.pk, shared_story.story_feed_id, shared_story.story_hash)
+        RUserStory.mark_read(
+            profile.user.pk, shared_story.story_feed_id, shared_story.story_hash, check_timeless=True
+        )
 
     shared_story.publish_update_to_subscribers()
 

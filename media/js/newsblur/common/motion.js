@@ -382,7 +382,7 @@ NEWSBLUR.motion = (function () {
         cascade(element.querySelectorAll('.NB-feed-story-header-feed, .NB-feed-story-title-container, ' +
             '.NB-feed-story-show-changes, .NB-feed-story-show-hidden-text, .NB-feed-story-date, .NB-feed-story-author-wrapper, ' +
             '.NB-feed-story-tags, .NB-feed-story-url-match, .NB-feed-story-ai-classifiers, ' +
-            '.NB-feed-story-starred-date, .NB-feed-story-content'), 9);
+            '.NB-feed-story-starred-date, .NB-timeless-story-bar, .NB-feed-story-content'), 9);
         article_parts(element);
     }
     function article_parts(element, options) {

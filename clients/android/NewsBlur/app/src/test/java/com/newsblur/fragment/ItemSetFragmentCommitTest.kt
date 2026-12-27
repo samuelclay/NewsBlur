@@ -77,7 +77,7 @@ class ItemSetFragmentCommitTest {
         fixture.fragment.feedUtils = mockk(relaxed = true)
         val markRead = FeedUtils::class.java.getMethod("markStoryAsRead", Story::class.java, Context::class.java)
         every { markRead.invoke(fixture.fragment.feedUtils, capture(marked), any<Context>()) } returns null
-        every { fixture.fragment.prefsRepo.isMarkReadOnFeedScroll() } returns true
+        every { fixture.fragment.prefsRepo.isMarkReadOnFeedScroll(any()) } returns true
         every { fixture.adapter.storyCount } returns stories.size
         every { fixture.adapter.getStory(any()) } answers { stories[firstArg()] }
         every { fixture.layoutManager.findViewByPosition(any()) } returns null

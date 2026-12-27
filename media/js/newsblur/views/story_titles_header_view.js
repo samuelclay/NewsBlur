@@ -133,7 +133,7 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
                         <%= $.favicon_html(folder_id) %>\
                     </div>\
                     <div class="NB-feedlist-manage-icon" role="button"></div>\
-                    <span class="folder_title_text" dir="auto"><%= folder_title %></span>\
+                    <span class="folder_title_text" dir="auto"><%- folder_title %></span>\
                 </div>\
             ', {
                 folder_title: NEWSBLUR.reader.feed_title(),

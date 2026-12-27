@@ -786,16 +786,22 @@ def apply_classifier_texts(classifiers, story, folder_feed_ids=None):
     if not story_content:
         return score
 
+    # apps/analyzer/models.py: Check applicable non-regex classifiers before stripping HTML so
+    # feeds with no matching text classifiers skip HTMLParser over long essays entirely.
+    applicable = [
+        classifier
+        for classifier in _applicable_classifiers(classifiers, story["story_feed_id"], folder_feed_ids)
+        if not getattr(classifier, "is_regex", False)
+    ]
+    if not applicable:
+        return score
+
     # Strip HTML tags so classifiers match visible text, not raw HTML.
     # Users train on rendered text, so tags like <em>/<a> inside a phrase
     # must not break substring matching.
     story_content_lower = strip_tags(story_content).lower()
 
-    for classifier in _applicable_classifiers(classifiers, story["story_feed_id"], folder_feed_ids):
-        # Skip regex classifiers - they're handled by apply_classifier_regex
-        if getattr(classifier, "is_regex", False):
-            continue
-
+    for classifier in applicable:
         # Standard substring matching (case-insensitive)
         if classifier.text.lower() in story_content_lower:
             if classifier.score <= -2:
@@ -857,13 +863,20 @@ def apply_classifier_text_regex(classifiers, story, folder_feed_ids=None):
     if not story_content:
         return score
 
+    # apps/analyzer/models.py: Check applicable regex classifiers before stripping HTML so
+    # feeds without text regex classifiers skip HTMLParser over full story bodies.
+    applicable = [
+        classifier
+        for classifier in _applicable_classifiers(classifiers, story["story_feed_id"], folder_feed_ids)
+        if getattr(classifier, "is_regex", False)
+    ]
+    if not applicable:
+        return score
+
     # Strip HTML tags so regex matches visible text, not raw HTML
     story_content = strip_tags(story_content)
 
-    for classifier in _applicable_classifiers(classifiers, story["story_feed_id"], folder_feed_ids):
-        if not getattr(classifier, "is_regex", False):
-            continue
-
+    for classifier in applicable:
         if safe_regex_match(classifier.text, story_content):
             if classifier.score <= -2:
                 return classifier.score
@@ -1463,6 +1476,7 @@ def get_classifiers_for_user(
     classifier_urls=None,
     folder_feed_ids=None,
     classifier_hidden_texts=None,
+    classifier_prompts=None,
 ):
     params = dict(user_id=user.pk)
     if isinstance(feed_id, list):
@@ -1601,7 +1615,9 @@ def get_classifiers_for_user(
     image_prompts_dict = {}
     prompts_scope = {}
     image_prompts_scope = {}
-    if feed_id and not isinstance(feed_id, list):
+    if classifier_prompts is not None:
+        prompts = classifier_prompts
+    elif feed_id and not isinstance(feed_id, list):
         prompts = MClassifierPrompt.objects.filter(user_id=user.pk, feed_id__in=[feed_id, 0])
     else:
         prompts = MClassifierPrompt.objects.filter(user_id=user.pk)
@@ -1724,6 +1740,17 @@ def sort_classifiers_by_feed(
         classifier_texts = sort_by_feed(classifier_texts)
         classifier_urls = sort_by_feed(classifier_urls)
 
+        # apps/analyzer/models.py: Load prompt classifiers once for all feed_ids + global/folder (0)
+        # instead of firing an MClassifierPrompt Mongo query per feed inside get_classifiers_for_user.
+        all_prompts = list(
+            MClassifierPrompt.objects.filter(user_id=user.pk, feed_id__in=list(feed_ids) + [0])
+        )
+        shared_prompts = [p for p in all_prompts if p.feed_id == 0]
+        prompts_by_feed = defaultdict(list)
+        for p in all_prompts:
+            if p.feed_id:
+                prompts_by_feed[p.feed_id].append(p)
+
         for feed_id in feed_ids:
             classifiers[feed_id] = get_classifiers_for_user(
                 user,
@@ -1741,6 +1768,7 @@ def sort_classifiers_by_feed(
                     if hidden_text_filters is not None
                     else []
                 ),
+                classifier_prompts=shared_prompts + prompts_by_feed[feed_id],
             )
 
     return classifiers

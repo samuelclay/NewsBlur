@@ -333,4 +333,9 @@
     <color name="window_light_ripple_dark">#1CFFFFFF</color>
     <color name="window_light_ripple_black">#1FFFFFFF</color>
 
+    <color name="staff_badge_light">#8B7355</color>
+    <color name="staff_badge_sepia">#7A6245</color>
+    <color name="staff_badge_dark">#A89880</color>
+    <color name="staff_badge_black">#A89880</color>
+
 </resources>

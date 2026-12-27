@@ -551,7 +551,10 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
             command.title = [NBLocalization text:@"Mark as Read"];
         }
     } else if (command.action == @selector(chooseMarkRead:)) {
-        NSString *value = [[NSUserDefaults standardUserDefaults] stringForKey:@"default_mark_read_filter"];
+        BOOL isTimeless = [TimelessReadsStore isTimelessFolder:self.appDelegate.storiesCollection.activeFolder];
+        NSString *value = isTimeless
+            ? ([[NSUserDefaults standardUserDefaults] stringForKey:@"timeless_mark_read_filter"] ?: @"selection")
+            : [[NSUserDefaults standardUserDefaults] stringForKey:@"default_mark_read_filter"];
         command.state = [command.propertyList isEqualToString:value];
     }
 }
@@ -884,8 +887,10 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
 - (IBAction)chooseMarkRead:(id)sender {
     UICommand *command = sender;
     NSString *string = command.propertyList;
+    BOOL isTimeless = [TimelessReadsStore isTimelessFolder:self.appDelegate.storiesCollection.activeFolder];
+    NSString *prefKey = isTimeless ? @"timeless_mark_read_filter" : @"default_mark_read_filter";
 
-    [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"default_mark_read_filter"];
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:prefKey];
 }
 
 - (IBAction)openTrainSite:(id)sender {

@@ -83,6 +83,7 @@
 "%@ per folder" = "%@ per map";
 "%@ public comments" = "%@ openbare reacties";
 "%@ queries · Index + open web" = "%@ zoekopdrachten · Index + open web";
+"%@ saves" = "%@ keer opgeslagen";
 "%@ searches" = "%@ zoekopdrachten";
 "%@ set to add" = "%@ ingesteld om toe te voegen";
 "%@ set to keep" = "%@ ingesteld om te behouden";
@@ -142,6 +143,7 @@
 "100 stories" = "100 artikelen";
 "12 color flavors with light and dark variants." = "12 kleurthema's met een lichte en donkere variant.";
 "15 stories" = "15 artikelen";
+"15m+" = "15 min.+";
 "2,000 stories" = "2.000 artikelen";
 "20 stories" = "20 artikelen";
 "2x daily" = "2 keer per dag";
@@ -152,6 +154,7 @@
 "5,000 stories" = "5.000 artikelen";
 "50 / 50 zigzag" = "50 / 50 zigzag";
 "500 stories" = "500 artikelen";
+"5–15m" = "5–15 min.";
 "60 / 40 feature" = "60/40-functie";
 "< 1 min left" = "< 1 min over";
 "< 15/month" = "< 15/maand";
@@ -159,6 +162,7 @@
 "< 5/month" = "< 5/maand";
 "< 60/month" = "< 60/maand";
 "< 90/month" = "< 90/maand";
+"<5m" = "<5m";
 "A clearer, closer sound" = "Een helderder, voller geluid";
 "A few [how many new sites to suggest for each folder: the fewest]" = "Een paar";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "Een benodigde map is na het voorstel hernoemd, verplaatst of verwijderd.";
@@ -168,12 +172,14 @@
 "A proposal is already being made." = "Er wordt al een voorstel gemaakt.";
 "A text classifier on this site uses about %2$@ credits a month." = "Een tekstclassifier op deze site gebruikt ongeveer %2$@ credits per maand.";
 "A text classifier on this site uses less than one credit a month." = "Een tekstclassifier op deze site gebruikt minder dan één credit per maand.";
+"AI & Machine Learning" = "AI en machine learning";
 "AI finds the stories" = "AI vindt de artikelen";
 "AI is looking through your sites" = "AI bekijkt je sites";
 "AI is revising the proposal" = "AI herziet het voorstel";
 "ALL" = "ALLES";
 "About %@ this month at your pace." = "In dit tempo ongeveer %@ deze maand.";
 "About NewsBlur" = "Over NewsBlur";
+"Above" = "Boven";
 "Accent [voice filter]" = "Accent";
 "Accept all" = "Alles accepteren";
 "Account" = "Account";
@@ -273,6 +279,7 @@
 "Analyzing images..." = "Afbeeldingen analyseren...";
 "Animation" = "Animatie";
 "Another folder there already has this name." = "Een andere map daar heeft deze naam al.";
+"Any" = "Alle";
 "Anything the AI should know" = "Wat moet de AI weten?";
 "App Badge" = "Appbadge";
 "App Icon" = "App-pictogram";
@@ -289,10 +296,12 @@
 "Applying it on %@ stopped partway, so some of your folders may have changed." = "Het toepassen op %@ is halverwege gestopt, waardoor sommige mappen mogelijk zijn gewijzigd.";
 "Applying it stopped partway, so some of your folders may have changed." = "Het toepassen is halverwege gestopt. Daardoor zijn sommige mappen misschien gewijzigd.";
 "Applying..." = "Toepassen...";
+"Archive" = "Archief";
 "Arctic Cyan" = "Arctisch cyaan";
 "Are you sure you wish to delete %@?" = "Weet je zeker dat je %@ wilt verwijderen?";
 "Are you sure you wish to mute %@?" = "Weet je zeker dat je %@ wilt dempen?";
 "Arriving %@" = "Wordt geladen %@";
+"Arts, Film & Music" = "Kunst, film en muziek";
 "Ascending" = "Oplopend";
 "Ask" = "Vragen";
 "Ask AI" = "AI vragen";
@@ -308,6 +317,7 @@
 "Authenticating" = "Authenticeren";
 "Author" = "Auteur";
 "Author avatar" = "Avatar van de auteur";
+"Author · Date" = "Auteur · datum";
 "Auto" = "Automatisch";
 "Auto follows system appearance" = "Volgt automatisch de systeemweergave";
 "Auto scroll" = "Automatisch scrollen";
@@ -324,9 +334,11 @@
 "Back to review" = "Terug naar controleren";
 "Back to story titles" = "Terug naar de artikeltitels";
 "Based on your interests" = "Op basis van je interesses";
+"Below" = "Onder";
 "Bento Tile" = "Bento-tegel";
 "Bike touring and long-distance cycling trip reports" = "Fietstochten en reisverslagen van langeafstandsritten";
 "Billed at %1$@¢ each: %2$@." = "Gefactureerd tegen %1$@¢ per stuk: %2$@.";
+"Biology & Nature" = "Biologie en natuur";
 "Black" = "Zwart";
 "Block" = "Blok";
 "Blue unread dot" = "Blauwe stip voor ongelezen";
@@ -349,6 +361,7 @@
 "Broadsheet" = "Broadsheet";
 "Bullets" = "Opsommingstekens";
 "Bundle folder name" = "Naam van bundelmap";
+"Business & Startups" = "Bedrijfsleven en startups";
 "Buttons" = "Knoppen";
 "By %@" = "Door %@";
 "By folder" = "Op map";
@@ -392,6 +405,7 @@
 "Choosing sites for each folder" = "Sites voor elke map kiezen";
 "Cinema hero" = "Bioscoophero";
 "Cinema stack" = "Bioscoopstapel";
+"Cities & Architecture" = "Steden en architectuur";
 "Cities & Transit" = "Steden en openbaar vervoer";
 "Classic frame" = "Klassiek kader";
 "Classic gradient" = "Klassiek kleurverloop";
@@ -406,6 +420,7 @@
 "Clear filters" = "Filters wissen";
 "Clear search" = "Zoekopdracht wissen";
 "Cleared all stories and images!" = "Alle artikelen en afbeeldingen zijn verwijderd!";
+"Climate & Energy" = "Klimaat en energie";
 "Clock" = "Klok";
 "Close" = "Sluiten";
 "Close Original View" = "Oorspronkelijke weergave sluiten";
@@ -429,6 +444,7 @@
 "Compact" = "Compact";
 "Compact media" = "Compacte media";
 "Compact tiles" = "Compacte tegels";
+"Computing & Software" = "Computers en software";
 "Configure" = "Configureren";
 "Confirm mark read" = "Gelezen markeren bevestigen";
 "Connect AI agents with MCP server and CLI" = "Verbind AI-agents met de MCP-server en CLI";
@@ -483,8 +499,11 @@
 "Custom feed title" = "Aangepaste feedtitel";
 "Custom server" = "Aangepaste server";
 "Customize" = "Aanpassen";
+"Customize Header" = "Kop aanpassen";
+"Customize Story" = "Artikel aanpassen";
 "Customize actions…" = "Acties aanpassen…";
 "Customize auto-read by site or folder" = "Automatisch als gelezen markeren per site of map aanpassen";
+"Customize story titles in Style" = "Pas artikeltitels aan bij Stijl";
 "Cycling" = "Fietsen";
 "Daily" = "Dagelijks";
 "Daily Briefing" = "Dagelijkse briefing";
@@ -503,11 +522,13 @@
 "Dashed log" = "Gestreept logboek";
 "Dashed rail" = "Gestreepte lijn";
 "Date" = "Datum";
+"Date · Author" = "Datum · auteur";
 "Dateline" = "Datumregel";
 "Dead sites" = "Inactieve sites";
 "Dead sites it muted are unmuted." = "Inactieve sites die de AI had gedempt, zijn niet meer gedempt.";
 "Dead sites that stopped publishing or keep failing" = "Inactieve sites die niet meer publiceren of steeds fouten geven";
 "Decline all copies" = "Alle kopieën afwijzen";
+"Deep Dives" = "Verdiepende artikelen";
 "Default" = "Standaard";
 "Default browser" = "Standaardbrowser";
 "Delete" = "Verwijderen";
@@ -540,6 +561,7 @@
 "Describe topics, get matching feeds" = "Beschrijf onderwerpen en krijg passende feeds";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Beschrijf wat je wilt lezen en NewsBlur vindt passende feeds";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Feeds beschrijven die je zoekt is een functie van Premium Archive. Upgrade om op beschrijving te zoeken.";
+"Design & Craft" = "Design en ambacht";
 "Digest Stack" = "Digeststapel";
 "Dim" = "Gedimd";
 "Discover" = "Ontdekken";
@@ -571,6 +593,7 @@
 "Drag to change the feed and story list width. Double-tap to reset." = "Sleep om de breedte van de feed- en artikellijst aan te passen. Dubbeltik om te resetten.";
 "Duplex" = "Duplex";
 "Each site starts with a suggested choice." = "Voor elke site is alvast een keuze voorgesteld.";
+"Economics & Finance" = "Economie en financiën";
 "Edge emblem" = "Randembleem";
 "Edge tap" = "Tik op de rand";
 "Edit" = "Bewerken";
@@ -582,13 +605,16 @@
 "Edited Reply" = "Bewerkte reactie";
 "Editorial" = "Redactioneel";
 "Editorial Index" = "Redactionele index";
+"Education & Learning" = "Onderwijs en leren";
 "Elevated" = "Verhoogd";
 "Elevated cards" = "Verhoogde kaarten";
 "Elevated hero" = "Verhoogde hoofdfoto";
 "Email" = "E-mail";
 "Ember Orange" = "Gloeiend oranje";
 "Enabled" = "Ingeschakeld";
+"End" = "Einde";
 "End of feed" = "Einde van de feed";
+"Engineering & Hardware" = "Techniek en hardware";
 "Engineers writing about how large systems fail" = "Ingenieurs die schrijven over hoe grote systemen falen";
 "Enter URL phrase..." = "Voer een URL-frase in...";
 "Enter a custom search query..." = "Voer een aangepaste zoekopdracht in...";
@@ -651,6 +677,7 @@
 "Film Photo" = "Filmcamera";
 "Film photography with notes on cameras and film stocks" = "Analoge fotografie met informatie over camera’s en films";
 "Filter" = "Filteren";
+"Filter by keyword..." = "Filter op trefwoord...";
 "Filter stories by date range" = "Artikelen filteren op datumbereik";
 "Final preview [a view of the review that shows every folder and site as they will be after applying]" = "Eindvoorbeeld";
 "Find %@ in the voice list" = "%@ zoeken in de stemmenlijst";
@@ -704,7 +731,9 @@
 "Font" = "Lettertype";
 "Font..." = "Lettertype...";
 "Font…" = "Lettertype…";
+"Food & Travel" = "Eten en reizen";
 "Footer" = "Voettekst";
+"For You" = "Voor jou";
 "Forgot Password?" = "Wachtwoord vergeten?";
 "Forgot your password?" = "Wachtwoord vergeten?";
 "Forward %@ seconds" = "%@ seconden vooruit";
@@ -730,6 +759,7 @@
 "Full window" = "Volledig venster";
 "Full-screen" = "Volledig scherm";
 "Gallery mat" = "Passe-partout voor galerij";
+"Games & Sports" = "Games en sport";
 "Gazette" = "Krant";
 "Gender [voice filter]" = "Geslacht";
 "General" = "Algemeen";
@@ -756,7 +786,9 @@
 "Grid Height" = "Rasterhoogte";
 "Grid styles" = "Rasterstijlen";
 "Hairline rule" = "Dunne lijn";
+"Header pad" = "Ruimte boven de kop";
 "Headlines" = "Koppen";
+"Health & Medicine" = "Gezondheid en geneeskunde";
 "Height" = "Hoogte";
 "Hero + pairs" = "Uitgelicht + duo’s";
 "Hidden" = "Verborgen";
@@ -765,6 +797,7 @@
 "Hide Reading Footer" = "Leesvoettekst verbergen";
 "Hide Sidebar" = "Zijbalk verbergen";
 "Hide Story Titles" = "Artikeltitels verbergen";
+"Hide Tags" = "Tags verbergen";
 "Hide Text" = "Tekst verbergen";
 "Hide [training level]" = "Verbergen";
 "Hide beats any number of likes:" = "‘Verbergen’ wint van elk aantal ‘Vind ik leuk’-beoordelingen:";
@@ -780,6 +813,7 @@
 "Highlight" = "Markeren";
 "Highlight the paragraph being read" = "Markeer de alinea die wordt voorgelezen";
 "Highlights" = "Hoogtepunten";
+"History & Biography" = "Geschiedenis en biografie";
 "Horizontal" = "Horizontaal";
 "How much emotion" = "Hoeveel emotie";
 "How much to change" = "Hoeveel wil je wijzigen?";
@@ -790,6 +824,7 @@
 "Image Classifier" = "Imageclassifier";
 "Image actions" = "Afbeeldingsacties";
 "Image classifier" = "Afbeeldingsclassifier";
+"Image side" = "Afbeeldingszijde";
 "Images" = "Afbeeldingen";
 "Images from %@ days ago" = "Afbeeldingen van %@ dagen geleden";
 "Images from %@ hours ago" = "Afbeeldingen van %@ uur geleden";
@@ -829,6 +864,7 @@
 "Insta-fetch stories" = "Artikelen direct ophalen";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Schakel thema's automatisch op basis van de helderheid van je scherm, in plaats van de donkere of lichte systeemmodus te volgen. Handig om thema's aan te passen aan het omgevingslicht.";
 "Interactions" = "Interacties";
+"Internet & Digital Culture" = "Internet en digitale cultuur";
 "Into %@, then removed" = "Naar %@, daarna verwijderd";
 "Invalid regex" = "Ongeldige regex";
 "Invalid: %@" = "Ongeldig: %@";
@@ -863,8 +899,6 @@
 "L" = "L";
 "Language" = "Taal";
 "Large" = "Groot";
-"Large Left" = "Groot links";
-"Large Right" = "Groot rechts";
 "Large [text size]" = "Groot";
 "Larger lede" = "Grotere intro";
 "Last used" = "Laatst gebruikt";
@@ -885,14 +919,17 @@
 "Left thumb" = "Linkerduim";
 "Length" = "Lengte";
 "Length & Style" = "Lengte en stijl";
+"Less like this" = "Minder van dit soort artikelen";
 "Less than 1" = "Minder dan 1";
 "Let NewsBlur organize your sites" = "Laat NewsBlur je sites ordenen";
+"Life & Relationships" = "Leven en relaties";
 "Light" = "Licht";
 "Light appearance" = "Lichte weergave";
 "Light spread" = "Lichte spreiding";
 "Light tint" = "Lichte tint";
 "Like" = "Vind ik leuk";
 "Like beats any number of dislikes:" = "Een like weegt zwaarder dan hoeveel dislikes dan ook:";
+"Line space" = "Regelafstand";
 "Linen" = "Linnen";
 "List" = "Lijst";
 "List style" = "Lijststijl";
@@ -935,7 +972,6 @@
 "Login as…" = "Inloggen als…";
 "Login: %@" = "Inloggen: %@";
 "Logout" = "Uitloggen";
-"Long" = "Lang";
 "Long Reads" = "Lange artikelen";
 "Long [preview length]" = "Lang";
 "Long essays about cities, housing and public transit" = "Lange essays over steden, huisvesting en openbaar vervoer";
@@ -945,6 +981,7 @@
 "Long reads for later" = "Lange artikelen voor later";
 "Longer articles worth setting time aside for" = "Langere artikelen die het waard zijn om tijd voor vrij te maken";
 "Lookbook" = "Lookbook";
+"Loose" = "Ruim";
 "Lower music while voice speaks" = "Muziek zachter zetten wanneer de stem spreekt";
 "Magazine" = "Tijdschrift";
 "Magazine styles" = "Tijdschriftstijlen";
@@ -1004,6 +1041,7 @@
 "Match score %@" = "Overeenkomstscore %@";
 "Matched “%@”" = "Komt overeen met ‘%@’";
 "Matches story" = "Komt overeen met artikel";
+"Math & Physics" = "Wiskunde en natuurkunde";
 "Meadow Sage" = "Weidesalie";
 "Medium" = "Gemiddeld";
 "Medium [grid height]" = "Gemiddeld";
@@ -1013,6 +1051,7 @@
 "Merge" = "Samenvoegen";
 "Merge %1$@ into %2$@" = "Voeg %1$@ samen met %2$@";
 "Meter" = "Meter";
+"Middle" = "Midden";
 "Mode" = "Modus";
 "Model" = "Model";
 "Modified" = "Gewijzigd";
@@ -1021,6 +1060,7 @@
 "Monthly limit" = "Maandlimiet";
 "Monthly listening" = "Luistertijd per maand";
 "More credits a month for natural language classifiers" = "Meer credits per maand voor classifiers in natuurlijke taal";
+"More like this" = "Meer zoals dit";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "Meer artikelen nemen meer schijfruimte in beslag, maar hebben verder geen merkbare invloed op de prestaties.";
 "More voices" = "Meer stemmen";
 "Morning" = "Ochtend";
@@ -1142,7 +1182,6 @@
 "No unread stories" = "Geen ongelezen artikelen";
 "No usage billing charges yet." = "Er zijn nog geen kosten voor facturering op basis van gebruik.";
 "No voices match these filters" = "Geen stemmen komen overeen met deze filters";
-"None" = "Geen";
 "None [how many new sites to suggest for each folder: none at all]" = "Geen";
 "None left until %@" = "Niets over tot %@";
 "None of your folders is over %@ now." = "Geen van je mappen overschrijdt nu %@.";
@@ -1239,7 +1278,9 @@
 "Paused" = "Gepauzeerd";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "Percentage van het zichtbare artikel waarover je scrolt met Spatie of Shift-Spatie";
 "Permanently delete account" = "Account definitief verwijderen";
+"Personal Essays" = "Persoonlijke essays";
 "Personal blogs about restoring old houses" = "Persoonlijke blogs over het opknappen van oude huizen";
+"Philosophy & Ideas" = "Filosofie en ideeën";
 "Photo + footer" = "Foto + voettekst";
 "Photo left" = "Foto links";
 "Photo right" = "Foto rechts";
@@ -1271,6 +1312,7 @@
 "Please log in to NewsBlur" = "Log in bij NewsBlur";
 "Plum Berry" = "Pruimenbes";
 "Polaroid" = "Polaroid";
+"Politics & Law" = "Politiek en recht";
 "Positive?" = "Weet je het zeker?";
 "Poster" = "Poster";
 "Poster Block" = "Posterblok";
@@ -1289,7 +1331,6 @@
 "Preset" = "Voorinstelling";
 "Preview" = "Voorbeeld";
 "Preview ended. Premium Archive unlocks full stories" = "De voorvertoning is afgelopen. Premium Archive geeft toegang tot volledige artikelen";
-"Preview images" = "Voorbeeldafbeeldingen";
 "Preview this voice" = "Deze stem beluisteren";
 "Preview · %@ left" = "Voorbeeld · %@ resterend";
 "Preview — not yet subscribed" = "Voorbeeld — nog niet geabonneerd";
@@ -1312,6 +1353,7 @@
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "Voorgesteld";
 "Proposing again replaces the proposal you are reviewing." = "Als je opnieuw een voorstel doet, wordt het voorstel dat je bekijkt vervangen.";
 "Proposing..." = "Voorstel wordt gemaakt...";
+"Psychology & Mind" = "Psychologie en geest";
 "Pullquote" = "Uitgelicht citaat";
 "Put %1$@ inside %2$@" = "Plaats %1$@ in %2$@";
 "Putting the proposal together" = "Het voorstel samenstellen";
@@ -1353,6 +1395,7 @@
 "Reading saved stories by tag is only available to\npremium subscribers" = "Artikelen die per tag zijn opgeslagen lezen is alleen beschikbaar voor\nPremium-abonnees";
 "Reading saved story highlights is only available to\npremium subscribers" = "De highlights van opgeslagen artikelen lezen is alleen beschikbaar voor\nPremium-abonnees";
 "Reads your %@ stories" = "Leest je %@-artikelen voor";
+"Recent searches" = "Recente zoekopdrachten";
 "Recommended for %@" = "Aanbevolen voor %@";
 "Recording..." = "Opnemen...";
 "Reduce motion" = "Beweging verminderen";
@@ -1375,6 +1418,7 @@
 "Release for next story" = "Loslaten voor het volgende artikel";
 "Release for previous story" = "Laat los voor het vorige artikel";
 "Release to cancel" = "Laat los om te annuleren";
+"Religion & Spirituality" = "Religie en spiritualiteit";
 "Reload Sites" = "Sites opnieuw laden";
 "Reloading..." = "Opnieuw laden...";
 "Remove" = "Verwijderen";
@@ -1425,6 +1469,7 @@
 "Revised as you asked: “%@”" = "Aangepast zoals je vroeg: “%@”";
 "Revising..." = "Bezig met aanpassen...";
 "Rich" = "Rijk";
+"Right" = "Rechts";
 "Right Footer" = "Rechtervoettekst";
 "Right footer hidden. Tap to show reading progress." = "Rechtervoettekst verborgen. Tik om de leesvoortgang te tonen.";
 "River of News (reading by folder)" = "Nieuwsstroom (lezen per map)";
@@ -1475,9 +1520,12 @@
 "Scroll to Comments" = "Scroll naar reacties";
 "Scroll to comments" = "Naar de reacties scrollen";
 "Seam pill" = "Naadloze overgang";
+"Search" = "Zoeken";
 "Search YouTube channels..." = "YouTube-kanalen zoeken...";
 "Search again" = "Opnieuw zoeken";
+"Search by description" = "Zoeken op beschrijving";
 "Search by email or username" = "Zoeken op e-mailadres of gebruikersnaam";
+"Search essays by theme, idea..." = "Zoek essays op thema, idee...";
 "Search feeds" = "Feeds zoeken";
 "Search interests and sites" = "Zoek interesses en sites";
 "Search is only available to\npremium subscribers" = "Zoeken is alleen beschikbaar voor\nPremium-abonnees";
@@ -1536,7 +1584,7 @@
 "Sharing" = "Delen";
 "Sharp corners" = "Scherpe hoeken";
 "Shelf" = "Plank";
-"Short" = "Kort";
+"Short Reads" = "Korte artikelen";
 "Short [grid height]" = "Laag";
 "Short [preview length]" = "Kort";
 "Show" = "Tonen";
@@ -1554,6 +1602,7 @@
 "Show Sidebar" = "Zijbalk weergeven";
 "Show Sites" = "Sites tonen";
 "Show Story Titles" = "Artikeltitels tonen";
+"Show Timeless Reads" = "Tijdloze artikelen weergeven";
 "Show Train" = "Tonen: Trainen";
 "Show Widely Read Stories" = "Veelgelezen artikelen weergeven";
 "Show actions" = "Acties weergeven";
@@ -1577,6 +1626,7 @@
 "Show without icons" = "Weergeven zonder pictogrammen";
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Toont een melding met ‘N nieuwe artikelen’ wanneer er artikelen binnenkomen in de geopende feed of map.";
 "Shows the music settings" = "Toont de muziekvoorkeuren";
+"Shuffle" = "Willekeurig";
 "Side thumb" = "Zijduim";
 "Sidebar" = "Zijbalk";
 "Sidecar" = "Zijbalk";
@@ -1619,10 +1669,10 @@
 "Slim stripe" = "Smalle streep";
 "Slower" = "Langzamer";
 "Small" = "Klein";
-"Small Left" = "Klein links";
-"Small Right" = "Klein rechts";
 "Small [text size]" = "Klein";
 "Smoked glass" = "Rookglas";
+"Snug" = "Compact";
+"Society & Institutions" = "Samenleving en instellingen";
 "Soft" = "Zacht";
 "Soft tiles" = "Zachte tegels";
 "Soft tint" = "Zachte tint";
@@ -1642,6 +1692,7 @@
 "Sorting sites into folders" = "Sites in mappen sorteren";
 "Source" = "Bron";
 "Sources" = "Bronnen";
+"Space & Astronomy" = "Ruimte en astronomie";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "Met Spatie en Shift-Spatie scrol je met dit percentage van het zichtbare artikel. Onderaan opent Spatie het volgende ongelezen artikel. Bovenaan opent Shift-Spatie het vorige artikel.";
 "Space scroll amount" = "Scrollafstand met Spatie";
 "Speaker boost" = "Stemversterking";
@@ -1663,6 +1714,7 @@
 "Stale %@" = "Inactief %@";
 "Stale — last story %@" = "Inactief — laatste artikel %@";
 "Standard" = "Standaard";
+"Start" = "Start";
 "Start fresh" = "Opnieuw beginnen";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "Start muziek in de Muziek-app of Spotify; Luisteren leest eroverheen. De bediening van die app verschijnt op het toegangsscherm.";
 "Start reading" = "Begin met lezen";
@@ -1723,7 +1775,6 @@
 "Story settings" = "Artikelinstellingen";
 "Story styles" = "Artikelstijlen";
 "Story title" = "Artikeltitel";
-"Story title preview" = "Voorbeeld van artikeltitel";
 "Story titles" = "Artikeltitels";
 "Story titles layout" = "Indeling van artikeltitels";
 "Story view" = "Artikelweergave";
@@ -1797,6 +1848,8 @@
 "Text from last hour" = "Tekst van het afgelopen uur";
 "Text from yesterday" = "Tekst van gisteren";
 "Text only" = "Alleen tekst";
+"Text previews, image previews, image side, density, and row styles" = "Tekstvoorbeelden, afbeeldingsvoorbeelden, afbeelding aan de zijkant, dichtheid en rijstijlen";
+"Text size" = "Tekstgrootte";
 "Text view" = "Tekstweergave";
 "Text view conveniently extracts the story" = "De tekstweergave haalt het artikel handig op";
 "Texture" = "Textuur";
@@ -1828,6 +1881,7 @@
 "Theme" = "Thema";
 "Theme variant for dark mode" = "Themavariant voor donkere modus";
 "Theme variant for light mode" = "Themavariant voor lichte modus";
+"Themes & Tags" = "Thema’s en tags";
 "Then from %@" = "Daarna uit %@";
 "Then from this list" = "Daarna uit deze lijst";
 "There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add folders." = "De AI had niets om in te delen. Open meer mappen of kies ‘Opnieuw indelen’ om mappen toe te voegen.";
@@ -1861,6 +1915,7 @@
 "Tile cards" = "Tegelkaarten";
 "Time left" = "Resterende tijd";
 "Time left in story" = "Resterende tijd in artikel";
+"Timeless Reads" = "Tijdloze artikelen";
 "Timeline" = "Tijdlijn";
 "Tint" = "Kleurtint";
 "Tinted" = "Getint";
@@ -1886,6 +1941,7 @@
 "Toolbar" = "Werkbalk";
 "Top" = "Boven";
 "Top Level" = "Hoofdniveau";
+"Top Saved" = "Meest opgeslagen";
 "Top banner" = "Bovenste banner";
 "Top color rail" = "Bovenste kleurstrook";
 "Top level" = "Hoofdniveau";
@@ -1994,6 +2050,7 @@
 "Upgrade to Premium Archive" = "Upgraden naar Premium Archive";
 "Upgrade to Premium Archive Extra" = "Upgraden naar Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Upgrade naar Premium Archive voor %@ credits per maand.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Upgrade naar Premium Archive voor semantisch zoeken en een adaptieve rangschikking van Voor jou.";
 "Upgrade to Premium Pro" = "Upgraden naar Premium Pro";
 "Upright serif" = "Rechtopstaand schreeflettertype";
 "Usage billing" = "Betalen op basis van gebruik";
@@ -2066,6 +2123,7 @@
 "Working…" = "Bezig…";
 "Works on any website" = "Werkt op elke website";
 "Write a reply…" = "Schrijf een reactie…";
+"Writing & Literature" = "Schrijven en literatuur";
 "Writing style" = "Schrijfstijl";
 "X feeds" = "X-feeds";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "Voor X-feeds is gebruiksgebaseerde facturering nodig, ongeacht je abonnement. Een account controleren waarop niets nieuws staat is gratis; reacties en retweets tellen niet mee.";

@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-25T23:07:12-05:00</updated>
+  <updated>2026-12-26T22:42:51-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -20,6 +20,150 @@ A new sound of an old instrument.
   
   
 
+  
+  <entry>
+    <title type="html">Timeless Reads: enduring essays from across the web</title>
+    <link href="https://blog.newsblur.com/2026/12/26/timeless-reads/" rel="alternate" type="text/html" title="Timeless Reads: enduring essays from across the web" />
+    <published>2026-12-26T12:00:00-05:00</published>
+    <updated>2026-12-26T12:00:00-05:00</updated>
+    <id>https://blog.newsblur.com/2026/12/26/timeless-reads</id>
+    <content type="html" xml:base="https://blog.newsblur.com/2026/12/26/timeless-reads/">
+      <![CDATA[<p>Most of what moves through an RSS reader is tied to today. That is great for keeping up with the news and your favorite blogs, but sometimes you just want something good to read that wasn’t written this morning. Some of the best essays on the web are five, ten, or twenty years old, sitting quietly on personal sites and small magazines that you only stumble across when someone happens to link to them.</p>
+
+<p>I saw <a href="https://readforever.sdan.io/">ReadForever</a> a little while ago and liked the idea of a stream of enduring essays that adapts to what you actually read. So NewsBlur now has <strong>Timeless Reads</strong>, a new top level folder right below Good Reads with thousands of essays from across the web, organized into 25 topics and ready to read, save, share, train, or listen to like any other story in NewsBlur.</p>
+
+<p><img src="/assets/timeless-reads-hero.png" alt="Timeless Reads open in the NewsBlur web reader in the Light theme, showing the expanded sidebar with Deep Dives, Personal Essays, Short Reads, and 25 colored topics on the left, the filter bar and essay list in the middle, and Henrik Karlsson's essay on Escaping Flatland open on the right" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="where-the-essays-come-from">Where the essays come from</h3>
+
+<p>Timeless Reads pulls from three places: the public essay index at <a href="https://flaneur.sdan.io/">Flaneur</a>, NewsBlur’s own archive of millions of stories that readers have saved again and again over the years, and outbound links shared across those essays.</p>
+
+<p>NewsBlur fetches each essay straight from its original publisher, finds its RSS feed when the site has one so you can subscribe to the writer in a click, and recovers the original publication date from the feed or the article itself. Every essay is then tagged with a one sentence summary, a main topic, subtopics, and a reading time.</p>
+
+<h3 id="browse-by-topic-or-length">Browse by topic or length</h3>
+
+<p>Expand <strong>Timeless Reads</strong> in the sidebar to see three quick views at the top (<strong>Deep Dives</strong>, <strong>Personal Essays</strong>, and <strong>Short Reads</strong>) above 25 topics modeled after library shelves, from Computing &amp; Software and Philosophy &amp; Ideas to Cities &amp; Architecture, Food &amp; Travel, and History &amp; Biography.</p>
+
+<p>At the top of the story list you can switch between <strong>For You</strong>, <strong>Top Saved</strong>, <strong>Shuffle</strong>, and <strong>Unread</strong>, or narrow the list to quick reads under five minutes, medium reads, or long essays over fifteen minutes.</p>
+
+<h3 id="teaching-it-what-you-like">Teaching it what you like</h3>
+
+<p>Every essay opens with a short summary, its reading time and save count, <strong>More like this</strong> and <strong>Less like this</strong> buttons, and the essay’s tags with thumbs up and down controls that match NewsBlur’s trainer.</p>
+
+<p><img src="/assets/timeless-reads-story-band.png" alt="An open Timeless Reads essay showing the summary band, reading time and save count, More like this and Less like this buttons, and clickable topic tags with thumbs up icons" style="width: 85%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>In <strong>For You</strong>, NewsBlur adjusts the stream as you go. Explicit votes and tag clicks nudge it right away, and it also notices what actually holds your attention: essays you spend time reading, scroll through, save, or share pull the stream toward similar writing, while essays you bounce right off of gently push it away.</p>
+
+<p>Open <strong>Themes &amp; Tags</strong> in the filter bar to boost or mute topics directly, or type in any custom interest of your own.</p>
+
+<p><img src="/assets/timeless-reads-filter-bar.png" alt="The Timeless Reads filter bar with the Themes drawer expanded, showing urban planning, Design &amp; Craft, and Cities &amp; Architecture boosted in green alongside starter topic pills and a box to add a custom theme" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="search-by-idea">Search by idea</h3>
+
+<p>The search box at the top of Timeless Reads takes plain descriptions as well as keywords. On Premium Archive and Premium Pro, NewsBlur runs semantic search across the corpus so you can ask for a subject in your own words even when the essay never uses that exact phrase.</p>
+
+<p>Here are nine I tried.</p>
+
+<p><strong>The economics of housing, transit, and infrastructure</strong></p>
+
+<p><img src="/assets/timeless-reads-search-housing.png" alt="Search by description results in Timeless Reads for The economics of housing, transit, and infrastructure, returning The housing theory of everything on Works in Progress Magazine, Governance in Rich Liberal American Cities on Pedestrian Observations, Public Transit is Greener Than It Seems, and The economic geography of a universal basic income on interfluidity" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p><strong>The history of typography, bookbinding, and print design</strong></p>
+
+<p><img src="/assets/timeless-reads-search-typography.png" alt="Search by description results in Timeless Reads for The history of typography, bookbinding, and print design, returning The hardest working font in Manhattan on Aresluna, Butterick's Practical Typography on Cool Tools, Embrace friction by Ky Decker, and Alien on Typeset In The Future" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p><strong>Why distributed systems fail in unexpected ways</strong></p>
+
+<p><img src="/assets/timeless-reads-search-distributed-systems.png" alt="Search by description results in Timeless Reads for Why distributed systems fail in unexpected ways, returning Notes on Distributed Systems for Young Bloods on Something Similar, Redundancy does not imply fault tolerance on the morning paper, How Complex Systems Fail on the morning paper, and Testing distributed systems in Go" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p><strong>Spaced repetition, long term memory, and tools for thought</strong></p>
+
+<p><img src="/assets/timeless-reads-search-memory.png" alt="Search by description results in Timeless Reads for Spaced repetition, long-term memory, and tools for thought, returning Augmenting Long-term Memory by Michael Nielsen, How to write good prompts by Andy Matuschak, Massive input and/or spaced repetition on Nintil, and Tools for Thought by Jzhao" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p><strong>Physics, rockets, and the strange mechanics of spaceflight</strong></p>
+
+<p><img src="/assets/timeless-reads-search-spaceflight.png" alt="Search by description results in Timeless Reads for Physics, rockets, and the strange mechanics of spaceflight, returning Rocket Golf on what if?, How to Avoid Train Wrecks on Wayne Hale's Blog, What's Hard to Understand is Classical Mechanics, Not Quantum Mechanics on Not Even Wrong, and Orbital Speed on what if?" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p><strong>Weird biological evolution, ecosystems, and animal intelligence</strong></p>
+
+<p><img src="/assets/timeless-reads-search-biology.png" alt="Search by description results in Timeless Reads for Weird biological evolution, ecosystems, and animal intelligence, returning All Animal Intelligence Was Shaped by Just Five Leaps in Brain Evolution, The Evolution-Is-Over Fallacy on Overcoming Bias, Design Principles of Biological Circuits on LessWrong, and I should have loved biology by James Somers" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p><strong>Why bureaucracies calcify and how small teams stay inventive</strong></p>
+
+<p><img src="/assets/timeless-reads-search-teams.png" alt="Search by description results in Timeless Reads for Why bureaucracies calcify and how small teams stay inventive, returning A different cluetrain on Charlie's Diary, How and why we built our startup around small teams on build mode, Small tech on Scattered Thoughts, and Minimum Viable Bureaucracy" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p><strong>Building small independent tools on the open web</strong></p>
+
+<p><img src="/assets/timeless-reads-search-open-web.png" alt="Search by description results in Timeless Reads for Building small independent tools on the open web, returning The Magic of Small Databases by Tom Critchlow, Rediscovering the Small Web by Parimal Satyal, Micro Frontends by Martin Fowler, and Extensible Software in the age of LLMs by Jeremy Morrell" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p><strong>Slow living, solitude, and paying attention</strong></p>
+
+<p><img src="/assets/timeless-reads-search-slowness.png" alt="Search by description results in Timeless Reads for Slow living, solitude, and paying attention, returning on slowness, taste, and living well on Isabel Unraveled, slowness as an ideal by Tommy Dixon, being alone, being together and living the life you believe in on starting from nix, and Solitude and Leadership" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="every-platform-and-daily-briefing">Every platform, and Daily Briefing</h3>
+
+<p>Timeless Reads works in the iPhone, iPad, Mac, and Android apps with the same 25 topics, filter bar, search, and More or Less like this controls, plus an iOS home screen widget. Your read history, votes, and boosted topics sync across every device.</p>
+
+<!-- SCREENSHOT: Side-by-side iPhone and Android captures of Timeless Reads (720px wide each, using 
+
+
+
+
+
+<figure class="mobile-release-phone mobile-release-phone--iphone-17">
+  <div class="mobile-release-phone__device">
+    <div class="mobile-release-phone__screen">
+      
+      <img src="/assets/timeless-reads-iphone.png" alt="" loading="lazy">
+      
+    </div>
+  </div>
+</figure>
+ and 
+
+
+
+
+
+<figure class="mobile-release-phone mobile-release-phone--galaxy-s22">
+  <div class="mobile-release-phone__device">
+    <div class="mobile-release-phone__screen">
+      
+      <img src="/assets/android-timeless-reads.png" alt="" loading="lazy">
+      
+    </div>
+  </div>
+</figure>
+) showing the 25-topic sidebar or an open essay with the summary band and topic tags in Light theme -->
+
+<p>You can also turn on a <strong>Timeless Reads</strong> section inside your Daily Briefing preferences if you want a couple of evergreen essays mixed into your daily digest, or hide the folder in Preferences if you’d rather keep your sidebar focused on your own subscriptions.</p>
+
+<h3 id="availability">Availability</h3>
+
+<p>Browsing all 25 topics and three format views, sorting by <strong>Top Saved</strong>, <strong>Shuffle</strong>, or <strong>Unread</strong>, filtering by reading length, keyword search, and subscribing to any essay’s RSS feed are open to every NewsBlur plan, including Free, as well as signed out at <a href="https://www.newsblur.com/timeless">newsblur.com/timeless</a>.</p>
+
+<p><strong>For You</strong> personalized ranking, <strong>semantic search</strong>, and <strong>custom themes &amp; tags</strong> are part of <a href="https://newsblur.com/?next=premium">Premium Archive and Premium Pro</a>.</p>
+
+<p>Timeless Reads is live on the web now and comes to the iPhone, iPad, Mac, and Android apps in their next updates. If a great essay is missing, an old post has the wrong date, or a topic feels miscategorized, tell me on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+]]>
+    </content>
+    
+    
+    
+    <category term="web" />
+    
+    <category term="ios" />
+    
+    <category term="android" />
+    
+    <category term="macos" />
+    
+    
+    <summary type="html">
+      <![CDATA[Most of what moves through an RSS reader is tied to today. That is great for keeping up with the news and your favorite blogs, but sometimes you just want something good to read that wasn’t written this morning. Some of the best essays on the web are five, ten,...]]>
+    </summary>
+    
+  </entry>
   
   <entry>
     <title type="html">Restyle everything: feeds, story titles, and stories</title>
@@ -2092,43 +2236,6 @@ A new sound of an old instrument.
     <summary type="html">
       <![CDATA[I’m announcing two new global feeds: a redesigned Global Shared Stories and a new feed called Good Reads.
 ]]>
-    </summary>
-    
-  </entry>
-  
-  <entry>
-    <title type="html">Custom app icons for iOS, Mac, and Android</title>
-    <link href="https://blog.newsblur.com/2026/05/15/custom-app-icons/" rel="alternate" type="text/html" title="Custom app icons for iOS, Mac, and Android" />
-    <published>2026-05-15T00:00:00-04:00</published>
-    <updated>2026-05-15T00:00:00-04:00</updated>
-    <id>https://blog.newsblur.com/2026/05/15/custom-app-icons</id>
-    <content type="html" xml:base="https://blog.newsblur.com/2026/05/15/custom-app-icons/">
-      <![CDATA[<p>Someone on the forum posted <a href="https://forum.newsblur.com/t/a-long-ish-list-of-ideas-and-bugs/13674/11">a long-ish list of ideas</a>, and one of them was small enough that I built it the same week: let people change the NewsBlur app icon. Your home screen is yours, and an app you open dozens of times a day should look the way you want it to. So premium subscribers can now choose a custom app icon on iOS, Mac, and Android.</p>
-
-<p>There are 12 color flavors: Sunrise Gold, Ember Orange, Coral Rose, Ruby Red, Plum Berry, Lavender Iris, Atlantic Blue, Arctic Cyan, Teal Mint, Meadow Sage, Slate Gray, and Sepia Cocoa. Every flavor comes in a light and a dark variant, so there are 24 icons to pick from. Match a bright home screen, match a dark one, or just pick the color you like best.</p>
-
-<p><img src="/assets/app-icons-preferences.png" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>To change yours, open Preferences and find the App Icon section, then tap Choose Icon. The chooser shows a live preview of every flavor, and the new icon takes effect right away.</p>
-
-<div style="display: flex; gap: 12px; justify-content: center; margin: 24px auto;">
-<img src="/assets/app-icons-ios.png" style="width: 42%;border: 1px solid rgba(0,0,0,0.1);" />
-<img src="/assets/app-icons-android.png" style="width: 42%;border: 1px solid rgba(0,0,0,0.1);" />
-</div>
-
-<p>Custom app icons are available now on the latest iOS, Mac, and Android apps for any premium subscriber. If you have an idea for a flavor that’s missing, or anything else, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-]]>
-    </content>
-    
-    
-    
-    <category term="ios" />
-    
-    <category term="android" />
-    
-    
-    <summary type="html">
-      <![CDATA[Someone on the forum posted a long-ish list of ideas, and one of them was small enough that I built it the same week: let people change the NewsBlur app icon. Your home screen is yours, and an app you open dozens of times a day should look the way...]]>
     </summary>
     
   </entry>

@@ -122,6 +122,17 @@ def load_briefing_stories(request):
         for h, is_read in zip(hash_list, results):
             if is_read:
                 read_hashes.add(h)
+        unread_candidates = [h for h in hash_list if h not in read_hashes]
+        if unread_candidates:
+            from apps.timeless.models import TIMELESS_READ_KEY_PREFIX
+
+            durable_key = f"{TIMELESS_READ_KEY_PREFIX}{user.pk}"
+            durable_pipe = r.pipeline()
+            for h in unread_candidates:
+                durable_pipe.sismember(durable_key, h)
+            for h, is_read in zip(unread_candidates, durable_pipe.execute()):
+                if is_read:
+                    read_hashes.add(h)
 
     briefing_list = []
     for briefing in briefings:
@@ -141,10 +152,11 @@ def load_briefing_stories(request):
 
         curated_stories = []
         if curated_hashes:
-            stories_db = MStory.objects(story_hash__in=curated_hashes).order_by()
-            stories_by_hash = {s.story_hash: s for s in stories_db}
+            from apps.briefing.scoring import fetch_stories_by_hash
 
-            feed_ids = set(s.story_feed_id for s in stories_db)
+            stories_by_hash = fetch_stories_by_hash(curated_hashes)
+
+            feed_ids = set(s.story_feed_id for s in stories_by_hash.values())
             feeds_by_id = {}
             for feed in Feed.objects.filter(pk__in=feed_ids).only("pk", "feed_title", "favicon_color"):
                 feeds_by_id[feed.pk] = feed

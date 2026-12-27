@@ -7054,6 +7054,9 @@ msgstr "feed_id tidak valid"
 msgid "Invalid feed_id."
 msgstr "feed_id tidak valid."
 
+msgid "Invalid feedback value."
+msgstr "Nilai masukan tidak valid."
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "Jalur folder tidak valid. Silakan pilih kembali foldernya."
 
@@ -7373,6 +7376,9 @@ msgstr "Jenis"
 
 msgid "Kind words from daily readers."
 msgstr "Ucapan hangat dari pembaca setia."
+
+msgid "Label is required."
+msgstr "Label wajib diisi."
 
 msgid "Label-based filter rules"
 msgstr "Aturan filter berbasis label"
@@ -10527,6 +10533,9 @@ msgstr "PDF dan EPUB"
 msgid "POST required"
 msgstr "POST diperlukan"
 
+msgid "POST required."
+msgstr "POST diperlukan."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr ""
 "Gulir ke bawah atau ke atas pada artikel, lalu lanjutkan ke artikel belum dibaca berikutnya atau sebelumnya"
@@ -11408,6 +11417,9 @@ msgstr "Masukkan Email<br>ke dalam kotak"
 
 msgid "Query is required"
 msgstr "Kueri wajib diisi"
+
+msgid "Query or clear_all is required."
+msgstr "Query atau clear_all wajib diisi."
 
 msgid "Questions"
 msgstr "Pertanyaan"
@@ -14904,6 +14916,12 @@ msgstr "Tiga gaya penulisan"
 msgid "Tidy"
 msgstr "Rapi"
 
+msgid "Timeless Reads"
+msgstr "Bacaan Abadi"
+
+msgid "Timeless story not found."
+msgstr "Artikel abadi tidak ditemukan."
+
 msgid "Tips"
 msgstr "Tips"
 
@@ -15056,6 +15074,9 @@ msgstr "Tingkat Teratas"
 
 msgid "Top stories"
 msgstr "Artikel teratas"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "Pengarah topik dan minat khusus memerlukan Premium Archive."
 
 msgid "Total Paid"
 msgstr "Total Dibayar"
@@ -18633,6 +18654,9 @@ msgstr "river_order harus bernilai non-negatif"
 msgctxt "abbreviation for seconds"
 msgid "sec"
 msgstr "dtk"
+
+msgid "story_hash is required."
+msgstr "story_hash wajib diisi."
 
 msgid "username"
 msgstr "nama pengguna"

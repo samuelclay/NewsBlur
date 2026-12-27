@@ -647,6 +647,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     storiesCollection.inSearch = NO;
     storiesCollection.searchQuery = nil;
     storiesCollection.savedSearchQuery = nil;
+    if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+        [TimelessReadsStore shared].searchQuery = @"";
+    }
     [self deactivateSearch];
     [self reloadStories];
     return YES;
@@ -674,6 +677,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         storiesCollection.inSearch = NO;
         storiesCollection.searchQuery = nil;
         storiesCollection.savedSearchQuery = nil;
+    }
+    if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+        [TimelessReadsStore shared].searchQuery = storiesCollection.searchQuery ?: @"";
     }
 
     [FeedDetailViewController cancelPreviousPerformRequestsWithTarget:self selector:@selector(reloadStories) object:nil];
@@ -2430,6 +2436,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         storiesCollection.searchQuery = nil;
         storiesCollection.savedSearchQuery = nil;
         [self.searchField setText:@""];
+        [TimelessReadsStore shared].searchQuery = @"";
     }
     [self hideFetchingBanner];
     [appDelegate.cacheImagesOperationQueue cancelAllOperations];
@@ -3063,6 +3070,13 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                             @"%@/reader/read_stories/?page=%d&v=2",
                             self.appDelegate.url,
                             page];
+    } else if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+        return [[TimelessReadsStore shared] requestURLWithBaseURL:self.appDelegate.url
+                                                           folder:storiesCollection.activeFolder
+                                                             page:page
+                                                            order:[storiesCollection activeOrder]
+                                                       readFilter:[storiesCollection activeReadFilter]
+                                                            query:(storiesCollection.inSearch ? storiesCollection.searchQuery : nil)];
     } else if ([storiesCollection.activeFolder hasPrefix:@"trending:"]) {
         NSString *trendingType = [storiesCollection.activeFolder stringByReplacingOccurrencesOfString:@"trending:" withString:@""];
         theFeedDetailURL = [NSString stringWithFormat:
@@ -3829,12 +3843,34 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [self hideFetchingBanner];
     }
 
+    NSInteger initialScanOffset =
+        ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder] && page > 1)
+            ? [[TimelessReadsStore shared] currentScanOffset]
+            : 0;
     NSString *theFeedDetailURL = [self riverRequestURLForPage:page];
     if (page == 1) [self beginNotificationStoryLookupIfNeeded];
 
     NSUInteger requestId = self.fetchRequestId;
     NSInteger feedPage = page;
     StoryFirstPageLoad *firstPageLoad = self.firstPageLoad;
+    [self executeRiverPageRequest:theFeedDetailURL
+                         feedPage:feedPage
+                        requestId:requestId
+                    firstPageLoad:firstPageLoad
+            timelessContinuations:0
+               previousScanOffset:initialScanOffset
+                         callback:callback];
+}
+
+// FeedDetailObjCViewController.m follows bounded empty Timeless unread continuations (has_more=true
+// with an advancing next_scan_offset) before finishFirstPageResponse: marks pageFinished=YES.
+- (void)executeRiverPageRequest:(NSString *)theFeedDetailURL
+                       feedPage:(NSInteger)feedPage
+                      requestId:(NSUInteger)requestId
+                  firstPageLoad:(StoryFirstPageLoad *)firstPageLoad
+          timelessContinuations:(NSInteger)continuations
+             previousScanOffset:(NSInteger)previousScanOffset
+                       callback:(void(^)(void))callback {
     self.currentFetchTask = [appDelegate GETreturningTask:theFeedDetailURL parameters:nil success:^(NSURLSessionTask *task, id responseObject) {
         if (requestId != self.fetchRequestId) {
             NSLog(@"Discarding stale river response (request %lu, current %lu)",
@@ -3842,6 +3878,28 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             return;
         }
         if (firstPageLoad && ![self isCurrentFirstPageLoad:firstPageLoad]) return;
+        if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder] && continuations < 5) {
+            NSInteger nextOffset = [[TimelessReadsStore shared] nextUnreadContinuationOffsetFrom:responseObject
+                                                                                 previousOffset:previousScanOffset];
+            if (nextOffset > 0) {
+                [[TimelessReadsStore shared] updateFromResponse:responseObject];
+                NSString *nextURL = [[TimelessReadsStore shared] requestURLWithBaseURL:self.appDelegate.url
+                                                                                folder:storiesCollection.activeFolder
+                                                                                  page:feedPage
+                                                                                 order:[storiesCollection activeOrder]
+                                                                            readFilter:[storiesCollection activeReadFilter]
+                                                                                 query:(storiesCollection.inSearch ? storiesCollection.searchQuery : nil)
+                                                                    scanOffsetOverride:nextOffset];
+                [self executeRiverPageRequest:nextURL
+                                     feedPage:feedPage
+                                    requestId:requestId
+                                firstPageLoad:firstPageLoad
+                        timelessContinuations:continuations + 1
+                           previousScanOffset:nextOffset
+                                     callback:callback];
+                return;
+            }
+        }
         [self finishFirstPageResponse:responseObject feedPage:feedPage feedId:nil load:firstPageLoad];
         if (callback) {
             callback();
@@ -3876,7 +3934,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             [self informError:@"The server barfed."];
         }
     }];
-    if (page == 1) [self beginOfflineTimer];
+    if (feedPage == 1) [self beginOfflineTimer];
 }
 
 #pragma mark -
@@ -3917,6 +3975,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 }
 
 - (void)finishedLoadingFeed:(NSDictionary *)results feedPage:(NSInteger)feedPage feedId:(NSString *)sentFeedId {
+    if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+        [[TimelessReadsStore shared] updateFromResponse:results];
+    }
     if (self.dashboardIndex >= 0 && !self.isDashboard) {
         return;
     }
@@ -4070,6 +4131,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     if (!storiesCollection.storyCount) {
         if ([results objectForKey:@"message"] && ![[results objectForKey:@"message"] isKindOfClass:[NSNull class]]) {
             BOOL isPremiumNotice = !appDelegate.isPremium &&
+                ![TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder] &&
                 (storiesCollection.searchQuery != nil ||
                  (storiesCollection.isSavedView && (storiesCollection.isHighlightsView || storiesCollection.activeSavedStoryTag != nil)));
             if (isPremiumNotice) {
@@ -4166,6 +4228,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     BOOL premiumRestriction = !appDelegate.isPremium &&
     storiesCollection.isRiverView &&
     !storiesCollection.isDailyBriefing &&
+    ![TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder] &&
     !storiesCollection.isReadView &&
     !storiesCollection.isWidgetView &&
     !storiesCollection.isSocialView &&
@@ -4821,6 +4884,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         BOOL premiumRestriction = !appDelegate.isPremium &&
         storiesCollection.isRiverView &&
         !storiesCollection.isDailyBriefing &&
+        ![TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder] &&
         !storiesCollection.isReadView &&
         !storiesCollection.isWidgetView &&
         !storiesCollection.isSocialView &&
@@ -5490,6 +5554,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             }
         }
     }
+    // FeedDetailObjCViewController.m: Sample outgoing Timeless essay scroll depth before
+    // loadStoryDetailView updates currentPage with the newly selected story.
+    [appDelegate.storyPagesViewController.currentPage recordTimelessScrollDepth];
 
     NSInteger storyIndex = [storiesCollection indexFromLocation:row];
     appDelegate.activeStory = [[storiesCollection activeFeedStories] objectAtIndex:storyIndex];
@@ -5524,7 +5591,41 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     NSString *storyHash = [appDelegate.activeStory objectForKey:@"story_hash"];
     if (storyHash) {
         [[ReadTimeTracker shared] startTrackingWithStoryHash:storyHash];
+        [[TimelessReadsStore shared] startReadingWithStory:appDelegate.activeStory appDelegate:appDelegate];
     }
+}
+
+- (void)reloadTimelessStories {
+    // FeedDetailObjCViewController.m: Synchronize active search state between storiesCollection
+    // (saved/standard searches) and TimelessReadsStore, then reload without calling resetFeedDetail
+    // so changing Timeless sort/reading-time/topic filters refines active search results instead of
+    // clearing them, and fetches via fetchRiverPage: for Timeless river folders.
+    if (storiesCollection.inSearch && storiesCollection.searchQuery.length > 0 &&
+        [TimelessReadsStore shared].searchQuery.length == 0) {
+        [TimelessReadsStore shared].searchQuery = storiesCollection.searchQuery;
+    } else if ([TimelessReadsStore shared].searchQuery.length > 0) {
+        NSString *timelessQuery = [TimelessReadsStore shared].searchQuery;
+        storiesCollection.inSearch = YES;
+        if (![timelessQuery isEqualToString:storiesCollection.searchQuery]) {
+            storiesCollection.searchQuery = timelessQuery;
+            if (![timelessQuery isEqualToString:storiesCollection.savedSearchQuery]) {
+                storiesCollection.savedSearchQuery = nil;
+            }
+            [self.searchField setText:timelessQuery];
+        }
+    }
+    storiesCollection.feedPage = 1;
+    [self reloadStories];
+}
+
+- (void)clearTimelessSearchAndReload {
+    [TimelessReadsStore shared].searchQuery = @"";
+    storiesCollection.inSearch = NO;
+    storiesCollection.searchQuery = nil;
+    storiesCollection.savedSearchQuery = nil;
+    [self.searchField setText:@""];
+    storiesCollection.feedPage = 1;
+    [self reloadStories];
 }
 
 - (void)setTitleForBackButton {
@@ -5541,6 +5642,8 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                 feedTitle = [NBLocalization text:@"Long Reads"];
             } else if ([storiesCollection.activeFolder isEqualToString:@"trending:good_reads"]) {
                 feedTitle = [NBLocalization text:@"Good Reads"];
+            } else if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+                feedTitle = [TimelessReadsStore folderTitleFor:storiesCollection.activeFolder];
             } else if ([storiesCollection.activeFolder isEqualToString:@"dashboard"]) {
                 feedTitle = [NBLocalization text:@"NewsBlur Dashboard"];
             } else if ([storiesCollection.activeFolder isEqualToString:@"everything"]) {
@@ -5873,7 +5976,10 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
         [appDelegate.detailViewController restoreStoryKeyboardFocusIfNeeded];
         //[collectionView selectItemAtIndexPath:self.selectedIndexPath animated:YES scrollPosition:UICollectionViewScrollPositionTop];
     } else if (location == storiesCollection.storyLocationsCount) {
-        if (!appDelegate.isPremium && storiesCollection.isRiverView && !storiesCollection.isDailyBriefing) {
+        if (!appDelegate.isPremium &&
+            storiesCollection.isRiverView &&
+            !storiesCollection.isDailyBriefing &&
+            ![TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
             [appDelegate showPremiumDialog];
         }
     }
@@ -6724,6 +6830,11 @@ finish_height_measurement:
 }
 
 - (NSString *)markReadValue {
+    // FeedDetailObjCViewController.m: Timeless Reads keeps its own mark-read timing preference
+    // (defaulting to selection-only) independent of the global default_mark_read_filter.
+    if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+        return [[NSUserDefaults standardUserDefaults] stringForKey:@"timeless_mark_read_filter"] ?: @"selection";
+    }
     return [[NSUserDefaults standardUserDefaults] stringForKey:@"default_mark_read_filter"];
 }
 
@@ -7593,12 +7704,15 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 
     [viewController startNewSection];
 
-    // Mark story read timing preference (global; no per-site override)
+    // Mark story read timing preference (Timeless Reads uses its own independent override)
     if (!dashboard) {
+        BOOL isTimeless = [TimelessReadsStore isTimelessFolder:appDelegate.storiesCollection.activeFolder];
         NSArray *titles = @[[NBLocalization text:@"On scroll or selection"], [NBLocalization text:@"Only on selection"], [NBLocalization text:@"After 1 second"], [NBLocalization text:@"After 2 seconds"], [NBLocalization text:@"After 3 seconds"], [NBLocalization text:@"After 5 seconds"], [NBLocalization text:@"After 10 seconds"], [NBLocalization text:@"After 30 seconds"], [NBLocalization text:@"After 60 seconds"], [NBLocalization text:@"Manually"]];
         NSArray *values = @[@"scroll", @"selection", @"after1", @"after2", @"after3", @"after5", @"after10", @"after30", @"after60", @"manually"];
+        NSString *prefKey = isTimeless ? @"timeless_mark_read_filter" : @"default_mark_read_filter";
+        NSString *defaultVal = isTimeless ? @"selection" : @"scroll";
 
-        [viewController addTitle:[NBLocalization text:@"Mark story read\u2026"] iconName:@"menu_icn_markread.png" iconColor:UIColorFromRGB(0x95968F) submenuTitles:titles values:values overrideSelectedValue:nil defaultValue:@"scroll" preferenceKey:@"default_mark_read_filter" selectionShouldDismiss:NO handler:^(id selectedValue) {
+        [viewController addTitle:[NBLocalization text:@"Mark story read\u2026"] iconName:@"menu_icn_markread.png" iconColor:UIColorFromRGB(0x95968F) submenuTitles:titles values:values overrideSelectedValue:nil defaultValue:defaultVal preferenceKey:prefKey selectionShouldDismiss:NO handler:^(id selectedValue) {
         }];
     }
 
@@ -8028,6 +8142,8 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         return [NSString stringWithFormat:@"feed:%@", [storiesCollection.activeFeed objectForKey:@"id"]];
     } else if ([storiesCollection.activeFolder isEqualToString:@"everything"]) {
         return @"river:";
+    } else if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+        return storiesCollection.activeFolder;
     } else if ([storiesCollection.activeFolder hasPrefix:@"trending:"]) {
         return storiesCollection.activeFolder;
     } else {

@@ -322,7 +322,7 @@ class ReadingItemFragment :
 
         userId = prefsRepo.getUserDetails().id
         enableHighlights = prefsRepo.getIsPremium() || prefsRepo.getIsArchive()
-        markStoryReadBehavior = prefsRepo.getMarkStoryReadBehavior()
+        markStoryReadBehavior = prefsRepo.getMarkStoryReadBehavior((activity as? Reading)?.fs)
 
         if (markStoryReadBehavior.getDelayMillis() == 0L) {
             sampledQueue = SampledQueue(250, 5)
@@ -389,6 +389,19 @@ class ReadingItemFragment :
         }
 
         return binding.readingScrollview.scrollY.toFloat() / contentHeight
+    }
+
+    fun currentScrollDepth(): Float? {
+        if (!::binding.isInitialized || binding.readingScrollview.childCount == 0) {
+            return null
+        }
+        val contentHeight = binding.readingScrollview.getChildAt(0).measuredHeight
+        val viewportHeight = binding.readingScrollview.height
+        if (contentHeight <= 0 || viewportHeight <= 0) {
+            return null
+        }
+        val scrollable = (contentHeight - viewportHeight).coerceAtLeast(1)
+        return (binding.readingScrollview.scrollY.toFloat() / scrollable.toFloat()).coerceIn(0f, 1f)
     }
 
     private fun captureCurrentScrollPosition(

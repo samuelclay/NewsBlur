@@ -7133,6 +7133,9 @@ msgstr "Ungültige feed_id"
 msgid "Invalid feed_id."
 msgstr "Ungültige feed_id."
 
+msgid "Invalid feedback value."
+msgstr "Ungültiger Feedbackwert."
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "Der Ordnerpfad ist ungültig. Bitte wähle den Ordner erneut aus."
 
@@ -7450,6 +7453,9 @@ msgstr "Art"
 
 msgid "Kind words from daily readers."
 msgstr "Nette Worte von täglichen Leserinnen und Lesern."
+
+msgid "Label is required."
+msgstr "Die Bezeichnung ist erforderlich."
 
 msgid "Label-based filter rules"
 msgstr "Filterregeln auf Basis von Labels"
@@ -10643,6 +10649,9 @@ msgstr "PDF und EPUB"
 msgid "POST required"
 msgstr "POST erforderlich"
 
+msgid "POST required."
+msgstr "POST erforderlich."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr ""
 "Mit den Bild-ab- und Bild-auf-Tasten durch einen Artikel blättern und am Ende zum nächsten oder vorherigen "
@@ -11530,6 +11539,9 @@ msgstr "Gib deine E-Mail-Adresse<br>in das Feld ein"
 
 msgid "Query is required"
 msgstr "Abfrage ist erforderlich"
+
+msgid "Query or clear_all is required."
+msgstr "Query oder clear_all ist erforderlich."
 
 msgid "Questions"
 msgstr "Fragen"
@@ -15076,6 +15088,12 @@ msgstr "Drei Schreibstile"
 msgid "Tidy"
 msgstr "Aufgeräumt"
 
+msgid "Timeless Reads"
+msgstr "Zeitlose Lektüre"
+
+msgid "Timeless story not found."
+msgstr "Zeitloser Artikel nicht gefunden."
+
 msgid "Tips"
 msgstr "Tipps"
 
@@ -15231,6 +15249,9 @@ msgstr "Oberste Ebene"
 
 msgid "Top stories"
 msgstr "Wichtigste Artikel"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "Themensteuerung und eigene Interessen erfordern Premium Archive."
 
 msgid "Total Paid"
 msgstr "Insgesamt bezahlt"
@@ -18842,6 +18863,9 @@ msgstr "river_order darf nicht negativ sein"
 msgctxt "abbreviation for seconds"
 msgid "sec"
 msgstr "Sek."
+
+msgid "story_hash is required."
+msgstr "story_hash ist erforderlich."
 
 msgid "username"
 msgstr "Benutzername"

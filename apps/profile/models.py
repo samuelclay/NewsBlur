@@ -732,6 +732,10 @@ class Profile(models.Model):
         logging.user(self.user, "Deleting %s Stripe IDs." % stripe_ids.count())
         stripe_ids.delete()
 
+        from apps.timeless.models import cleanup_timeless_user_data
+
+        cleanup_timeless_user_data(self.user.pk)
+
         logging.user(self.user, "Deleting user: %s" % self.user)
         self.user.delete()
 

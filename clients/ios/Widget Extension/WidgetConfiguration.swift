@@ -9,6 +9,7 @@ private extension WidgetStorySource {
         case .widelyRead: return LocalizedStringResource("Widely Read Stories")
         case .longReads: return LocalizedStringResource("Long Reads")
         case .goodReads: return LocalizedStringResource("Good Reads")
+        case .timelessReads: return LocalizedStringResource("Timeless Reads")
         }
     }
 }

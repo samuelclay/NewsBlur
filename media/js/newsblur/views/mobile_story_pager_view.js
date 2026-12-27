@@ -120,6 +120,16 @@ NEWSBLUR.Views.MobileStoryPager = Backbone.View.extend({
             story.set('selected', true, { click_on_story_title: true });
         }
         this.render_all_pages();
+        if (NEWSBLUR.timeless_tracker) {
+            if (story.get('timeless')) {
+                NEWSBLUR.timeless_tracker.start_reading(story);
+                if (NEWSBLUR.timeless_tracker.set_mobile_scroller) {
+                    NEWSBLUR.timeless_tracker.set_mobile_scroller(this.pages.current.$el && this.pages.current.$el[0]);
+                }
+            } else if (NEWSBLUR.timeless_tracker.set_mobile_scroller) {
+                NEWSBLUR.timeless_tracker.set_mobile_scroller(null);
+            }
+        }
         this.update_chrome();
         this.load_more_if_near_end();
         this.mobile.sync_page_scroll();
@@ -139,6 +149,12 @@ NEWSBLUR.Views.MobileStoryPager = Backbone.View.extend({
 
     close: function () {
         this.cancel_page_turn();
+        if (NEWSBLUR.timeless_tracker) {
+            if (NEWSBLUR.timeless_tracker.set_mobile_scroller) {
+                NEWSBLUR.timeless_tracker.set_mobile_scroller(null);
+            }
+            NEWSBLUR.timeless_tracker.flush();
+        }
         if (!this.story) return;
         NEWSBLUR.assets.stories.unbind('add', this.stories_added, this);
         this.story.unbind('change:read_status change:starred', this.story_changed, this);
@@ -165,6 +181,12 @@ NEWSBLUR.Views.MobileStoryPager = Backbone.View.extend({
     // Shown while Next unread opens another feed.
     show_loading: function (message) {
         this.cancel_page_turn();
+        if (NEWSBLUR.timeless_tracker) {
+            if (NEWSBLUR.timeless_tracker.set_mobile_scroller) {
+                NEWSBLUR.timeless_tracker.set_mobile_scroller(null);
+            }
+            NEWSBLUR.timeless_tracker.flush();
+        }
         if (this.story) {
             NEWSBLUR.assets.stories.unbind('add', this.stories_added, this);
             this.story.unbind('change:read_status change:starred', this.story_changed, this);
@@ -195,7 +217,10 @@ NEWSBLUR.Views.MobileStoryPager = Backbone.View.extend({
     // because promote_page runs before the arriving story becomes reader.active_story.
     story_view_feed_id: function () {
         var feed_id = NEWSBLUR.reader.active_feed;
-        if (_.string.startsWith(feed_id, 'river:') && this.story) {
+        if (_.isString(feed_id) &&
+            (_.string.startsWith(feed_id, 'river:') ||
+             _.string.startsWith(feed_id, 'trending:') ||
+             _.string.startsWith(feed_id, 'timeless:')) && this.story) {
             feed_id = this.story.get('story_feed_id') || feed_id;
         }
         return feed_id;
@@ -310,6 +335,16 @@ NEWSBLUR.Views.MobileStoryPager = Backbone.View.extend({
             page.story.inline_story_detail_view = view;
             page.story.latest_story_detail_view = view;
             page.is_current = true;
+        }
+        if (NEWSBLUR.timeless_tracker) {
+            if (page.story && page.story.get('timeless')) {
+                NEWSBLUR.timeless_tracker.start_reading(page.story);
+                if (NEWSBLUR.timeless_tracker.set_mobile_scroller) {
+                    NEWSBLUR.timeless_tracker.set_mobile_scroller(page.$el && page.$el[0]);
+                }
+            } else if (NEWSBLUR.timeless_tracker.set_mobile_scroller) {
+                NEWSBLUR.timeless_tracker.set_mobile_scroller(null);
+            }
         }
     },
 

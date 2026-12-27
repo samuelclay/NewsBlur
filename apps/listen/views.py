@@ -166,6 +166,14 @@ def _readable_story(user, story_hash):
     for shared_story in MSharedStory.objects(story_hash=story_hash):
         if _can_read_blurblog(user, shared_story.user_id):
             return shared_story
+    # apps/listen/views.py: Timeless Reads essays are curated public articles that may not exist
+    # in MStory (e.g. Flaneur/backlink ingests or expired RSS items), so allow Listen narration
+    # after standard feed/saved/shared permission checks.
+    from apps.timeless.models import MTimelessStory
+
+    timeless_story = MTimelessStory.objects(story_hash=story_hash, is_active=True).first()
+    if timeless_story:
+        return timeless_story.as_mstory()
     return None
 
 

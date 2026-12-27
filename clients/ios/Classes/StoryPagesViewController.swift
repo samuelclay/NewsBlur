@@ -48,24 +48,35 @@ private extension UserDefaults {
     @objc(default_mark_read_filter) dynamic var markReadPreference: String? {
         string(forKey: "default_mark_read_filter")
     }
+
+    @objc(timeless_mark_read_filter) dynamic var timelessMarkReadPreference: String? {
+        string(forKey: "timeless_mark_read_filter")
+    }
 }
 
 /// Manages story pages, containing the previous, current, and next stories.
 class StoryPagesViewController: StoryPagesObjCViewController {
     private var markReadObservation: NSKeyValueObservation?
+    private var timelessMarkReadObservation: NSKeyValueObservation?
     private var widgetReloadWorkItem: DispatchWorkItem?
     private var backgroundObserver: NSObjectProtocol?
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        markReadObservation = UserDefaults.standard.observe(\.markReadPreference, options: [.old, .new]) { [weak self] _, change in
-            guard (change.oldValue == "manually") != (change.newValue == "manually") else { return }
+        let refreshIfManualToggled: (String?, String?) -> Void = { [weak self] oldValue, newValue in
+            guard (oldValue == "manually") != (newValue == "manually") else { return }
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 for page in [previousPage, currentPage, nextPage] {
                     page?.refreshSideOptions()
                 }
             }
+        }
+        markReadObservation = UserDefaults.standard.observe(\.markReadPreference, options: [.old, .new]) { _, change in
+            refreshIfManualToggled(change.oldValue ?? nil, change.newValue ?? nil)
+        }
+        timelessMarkReadObservation = UserDefaults.standard.observe(\.timelessMarkReadPreference, options: [.old, .new]) { _, change in
+            refreshIfManualToggled(change.oldValue ?? nil, change.newValue ?? nil)
         }
     }
 

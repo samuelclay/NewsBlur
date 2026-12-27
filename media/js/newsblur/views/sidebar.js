@@ -16,6 +16,9 @@ NEWSBLUR.Views.Sidebar = Backbone.View.extend({
         "click .NB-feeds-header-river-well-read": "open_well_read_stories",
         "click .NB-feeds-header-river-long-reads": "open_long_reads_stories",
         "click .NB-feeds-header-river-good-reads": "open_good_reads_stories",
+        "click .NB-feeds-header-river-timeless-reads .NB-feedlist-collapse-icon": "collapse_timeless_stories",
+        "click .NB-feeds-header-river-timeless-reads": "open_timeless_reads_stories",
+        "click .NB-timeless-theme-row": "open_timeless_theme",
         "click .NB-feeds-header-river-dashboard": "show_splash_page",
         "click .NB-feeds-header-archive": "open_archive",
         "click .NB-feeds-header-add-site": "open_add_site",
@@ -299,6 +302,105 @@ NEWSBLUR.Views.Sidebar = Backbone.View.extend({
 
     open_good_reads_stories: function () {
         return NEWSBLUR.reader.open_trending_stories({ 'trending_type': 'good_reads' });
+    },
+
+    open_timeless_reads_stories: function () {
+        return NEWSBLUR.reader.open_timeless_stories({ 'theme': '' });
+    },
+
+    open_timeless_theme: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $row = $(e.currentTarget);
+        var slug = $row.data('slug');
+        var name = $row.data('name');
+        return NEWSBLUR.reader.open_timeless_stories({ 'theme': slug, 'theme_name': name });
+    },
+
+    _is_timeless_collapsed: function () {
+        if (NEWSBLUR.Globals.is_authenticated && _.isArray(NEWSBLUR.Preferences.collapsed_folders)) {
+            return _.contains(NEWSBLUR.Preferences.collapsed_folders, 'timeless');
+        }
+        try {
+            return window.localStorage && window.localStorage.getItem('nb_timeless_collapsed') === '1';
+        } catch (e) {
+            return false;
+        }
+    },
+
+    _set_timeless_collapsed: function (collapsed) {
+        if (!_.isArray(NEWSBLUR.Preferences.collapsed_folders)) {
+            NEWSBLUR.Preferences.collapsed_folders = [];
+        }
+        NEWSBLUR.assets.collapsed_folders('timeless', !!collapsed);
+        try {
+            if (window.localStorage) {
+                window.localStorage.setItem('nb_timeless_collapsed', collapsed ? '1' : '0');
+            }
+        } catch (e) { /* ignore storage errors */ }
+    },
+
+    check_timeless_collapsed: function (options) {
+        options = options || {};
+        var collapsed = this._is_timeless_collapsed();
+        if (collapsed) {
+            this.show_collapsed_timeless(options);
+        } else {
+            NEWSBLUR.reader.$s.$river_timeless_reads_header.removeClass('NB-folder-collapsed');
+        }
+        return collapsed;
+    },
+
+    show_collapsed_timeless: function (options) {
+        options = options || {};
+        var $header = NEWSBLUR.reader.$s.$river_timeless_reads_header;
+        var $folder = this.$('.NB-timeless-folder');
+
+        $header.addClass('NB-folder-collapsed');
+        if (!options.skip_animation) {
+            $header.addClass('NB-feedlist-folder-title-recently-collapsed');
+            $header.one('mouseover', function () {
+                $header.removeClass('NB-feedlist-folder-title-recently-collapsed');
+            });
+        } else {
+            $folder.css({ display: 'none', opacity: 0 });
+        }
+    },
+
+    collapse_timeless_stories: function (e, options) {
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        options = options || {};
+
+        var $header = NEWSBLUR.reader.$s.$river_timeless_reads_header;
+        var $folder = this.$('.NB-timeless-folder');
+
+        if (options.force_collapse || ($folder.length && $folder.eq(0).is(':visible'))) {
+            this._set_timeless_collapsed(true);
+            $header.addClass('NB-folder-collapsed');
+            $folder.stop(true, false).animate({ 'opacity': 0 }, {
+                'queue': false,
+                'duration': options.force_collapse ? 0 : 180,
+                'complete': _.bind(function () {
+                    this.show_collapsed_timeless();
+                    $folder.slideUp({ 'duration': options.force_collapse ? 0 : 240, 'easing': 'easeOutQuart' });
+                }, this)
+            });
+        } else if ($folder.length && !$folder.eq(0).is(':visible')) {
+            this._set_timeless_collapsed(false);
+            $header.removeClass('NB-folder-collapsed');
+            $folder.stop(true, false).css({ 'opacity': 0 }).slideDown({
+                'duration': 220,
+                'easing': 'easeInOutCubic',
+                'complete': function () {
+                    $folder.animate({ 'opacity': 1 }, { 'queue': false, 'duration': 180 });
+                }
+            });
+        }
+
+        return false;
     },
 
     open_archive: function () {

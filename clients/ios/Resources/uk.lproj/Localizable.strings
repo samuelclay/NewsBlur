@@ -83,6 +83,7 @@
 "%@ per folder" = "на папку: %@";
 "%@ public comments" = "%@ публічних коментарів";
 "%@ queries · Index + open web" = "%@ запитів · індекс і відкритий веб";
+"%@ saves" = "%@ збережень";
 "%@ searches" = "%@ пошук";
 "%@ set to add" = "%@ набір для додавання";
 "%@ set to keep" = "%@ набір для збереження";
@@ -142,6 +143,7 @@
 "100 stories" = "100 статей";
 "12 color flavors with light and dark variants." = "12 кольорових тем зі світлими й темними варіантами.";
 "15 stories" = "15 статей";
+"15m+" = "15 хв і більше";
 "2,000 stories" = "2 000 статей";
 "20 stories" = "20 статей";
 "2x daily" = "Двічі на день";
@@ -152,6 +154,7 @@
 "5,000 stories" = "5 000 статей";
 "50 / 50 zigzag" = "Зигзаг 50/50";
 "500 stories" = "500 статей";
+"5–15m" = "5–15 хв";
 "60 / 40 feature" = "Функція 60 / 40";
 "< 1 min left" = "Залишилося < 1 хв";
 "< 15/month" = "< 15/місяць";
@@ -159,6 +162,7 @@
 "< 5/month" = "< 5/місяць";
 "< 60/month" = "< 60/місяць";
 "< 90/month" = "< 90/місяць";
+"<5m" = "<5 хв";
 "A clearer, closer sound" = "Чіткіший і об’ємніший звук";
 "A few [how many new sites to suggest for each folder: the fewest]" = "Кілька";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "Папку, потрібну для цієї дії, перейменували, перемістили або видалили після створення пропозиції.";
@@ -168,12 +172,14 @@
 "A proposal is already being made." = "Пропозиція вже формується.";
 "A text classifier on this site uses about %2$@ credits a month." = "Текстовий класифікатор на цьому сайті використовує приблизно %2$@ кредитів на місяць.";
 "A text classifier on this site uses less than one credit a month." = "Текстовий класифікатор на цьому сайті використовує менше одного кредиту на місяць.";
+"AI & Machine Learning" = "ШІ та машинне навчання";
 "AI finds the stories" = "ШІ знаходить статті";
 "AI is looking through your sites" = "ШІ переглядає ваші сайти";
 "AI is revising the proposal" = "ШІ змінює пропозицію";
 "ALL" = "УСІ";
 "About %@ this month at your pace." = "За нинішнього темпу за цей місяць буде використано близько %@.";
 "About NewsBlur" = "Про NewsBlur";
+"Above" = "Вище";
 "Accent [voice filter]" = "Акцент";
 "Accept all" = "Прийняти все";
 "Account" = "Обліковий запис";
@@ -273,6 +279,7 @@
 "Analyzing images..." = "Аналіз зображень...";
 "Animation" = "Анімація";
 "Another folder there already has this name." = "Там уже є інша папка з такою назвою.";
+"Any" = "Будь-який";
 "Anything the AI should know" = "Що ще варто знати ШІ";
 "App Badge" = "Значок програми";
 "App Icon" = "Іконка застосунку";
@@ -289,10 +296,12 @@
 "Applying it on %@ stopped partway, so some of your folders may have changed." = "Застосування змін до %@ перервалося на півдорозі, тому деякі папки могли змінитися.";
 "Applying it stopped partway, so some of your folders may have changed." = "Застосування зупинилося на півдорозі, тож деякі ваші папки могли змінитися.";
 "Applying..." = "Застосування…";
+"Archive" = "Архів";
 "Arctic Cyan" = "Арктичний блакитний";
 "Are you sure you wish to delete %@?" = "Ви справді хочете видалити %@?";
 "Are you sure you wish to mute %@?" = "Ви справді хочете вимкнути %@?";
 "Arriving %@" = "Надходить %@";
+"Arts, Film & Music" = "Мистецтво, кіно та музика";
 "Ascending" = "За зростанням";
 "Ask" = "Запитати";
 "Ask AI" = "Запитати ШІ";
@@ -308,6 +317,7 @@
 "Authenticating" = "Автентифікація";
 "Author" = "Автор";
 "Author avatar" = "Аватар автора";
+"Author · Date" = "Автор · дата";
 "Auto" = "Автоматично";
 "Auto follows system appearance" = "«Автоматично» відповідає оформленню системи";
 "Auto scroll" = "Автопрокручування";
@@ -324,9 +334,11 @@
 "Back to review" = "Назад до перегляду";
 "Back to story titles" = "Назад до заголовків статей";
 "Based on your interests" = "На основі ваших інтересів";
+"Below" = "Нижче";
 "Bento Tile" = "Плитка Bento";
 "Bike touring and long-distance cycling trip reports" = "Веломандрівки та звіти про далекі велосипедні подорожі";
 "Billed at %1$@¢ each: %2$@." = "Оплачено за тарифом %1$@¢ за кредит: %2$@.";
+"Biology & Nature" = "Біологія та природа";
 "Black" = "Чорна";
 "Block" = "Блок";
 "Blue unread dot" = "Синя крапка непрочитаного";
@@ -349,6 +361,7 @@
 "Broadsheet" = "Широкий формат";
 "Bullets" = "Маркери";
 "Bundle folder name" = "Назва папки добірки";
+"Business & Startups" = "Бізнес і стартапи";
 "Buttons" = "Кнопки";
 "By %@" = "Від %@";
 "By folder" = "За папками";
@@ -392,6 +405,7 @@
 "Choosing sites for each folder" = "Вибір сайтів для кожної папки";
 "Cinema hero" = "Головний банер у кінематографічному стилі";
 "Cinema stack" = "Кінематографічна стопка";
+"Cities & Architecture" = "Міста й архітектура";
 "Cities & Transit" = "Міста й транспорт";
 "Classic frame" = "Класична рамка";
 "Classic gradient" = "Класичний градієнт";
@@ -406,6 +420,7 @@
 "Clear filters" = "Очистити фільтри";
 "Clear search" = "Очистити пошук";
 "Cleared all stories and images!" = "Усі статті й зображення видалено!";
+"Climate & Energy" = "Клімат і енергетика";
 "Clock" = "Годинник";
 "Close" = "Закрити";
 "Close Original View" = "Закрити оригінальний вигляд";
@@ -429,6 +444,7 @@
 "Compact" = "Компактний";
 "Compact media" = "Компактний медіавміст";
 "Compact tiles" = "Компактні плитки";
+"Computing & Software" = "Комп’ютери та програмне забезпечення";
 "Configure" = "Налаштувати";
 "Confirm mark read" = "Підтверджувати позначення як прочитаного";
 "Connect AI agents with MCP server and CLI" = "Підключайте ШІ-агентів через MCP-сервер і CLI";
@@ -483,8 +499,11 @@
 "Custom feed title" = "Власна назва стрічки";
 "Custom server" = "Власний сервер";
 "Customize" = "Налаштувати";
+"Customize Header" = "Налаштувати заголовок";
+"Customize Story" = "Налаштувати статтю";
 "Customize actions…" = "Налаштувати дії…";
 "Customize auto-read by site or folder" = "Налаштувати автоматичне позначення прочитаним для сайтів або папок";
+"Customize story titles in Style" = "Налаштуйте заголовки статей у розділі «Стиль»";
 "Cycling" = "Велоспорт";
 "Daily" = "Щодня";
 "Daily Briefing" = "Щоденний огляд";
@@ -503,11 +522,13 @@
 "Dashed log" = "Пунктирний журнал";
 "Dashed rail" = "Пунктирна смуга";
 "Date" = "Дата";
+"Date · Author" = "Дата · автор";
 "Dateline" = "Датлайн";
 "Dead sites" = "Неактивні сайти";
 "Dead sites it muted are unmuted." = "Неактивні сайти, які було вимкнено, знову ввімкнено.";
 "Dead sites that stopped publishing or keep failing" = "Неактивні сайти, які припинили публікувати або постійно не завантажуються";
 "Decline all copies" = "Відхилити всі копії";
+"Deep Dives" = "Ґрунтовні дослідження";
 "Default" = "За замовчуванням";
 "Default browser" = "Браузер за замовчуванням";
 "Delete" = "Видалити";
@@ -540,6 +561,7 @@
 "Describe topics, get matching feeds" = "Опишіть теми — отримайте відповідні стрічки";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Опишіть, що ви хочете читати, і NewsBlur знайде відповідні стрічки";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Опис стрічок, які вас цікавлять, — це функція Premium Archive. Перейдіть на Premium Archive, щоб шукати за описом.";
+"Design & Craft" = "Дизайн і ремесла";
 "Digest Stack" = "Стек розсилок";
 "Dim" = "Тьмяний";
 "Discover" = "Знайти сайти";
@@ -571,6 +593,7 @@
 "Drag to change the feed and story list width. Double-tap to reset." = "Перетягніть, щоб змінити ширину стрічки та списку статей. Двічі торкніться, щоб скинути налаштування.";
 "Duplex" = "Дуплекс";
 "Each site starts with a suggested choice." = "Для кожного сайту спочатку запропоновано варіант.";
+"Economics & Finance" = "Економіка й фінанси";
 "Edge emblem" = "Емблема Edge";
 "Edge tap" = "Дотик до краю";
 "Edit" = "Редагувати";
@@ -582,13 +605,16 @@
 "Edited Reply" = "Відредагована відповідь";
 "Editorial" = "Редакційний";
 "Editorial Index" = "Редакційний покажчик";
+"Education & Learning" = "Освіта та навчання";
 "Elevated" = "Рельєфний";
 "Elevated cards" = "Підняті картки";
 "Elevated hero" = "Піднятий головний елемент";
 "Email" = "Електронна пошта";
 "Ember Orange" = "Бурштиново-помаранчевий";
 "Enabled" = "Увімкнено";
+"End" = "Кінець";
 "End of feed" = "Кінець стрічки";
+"Engineering & Hardware" = "Інженерія та апаратне забезпечення";
 "Engineers writing about how large systems fail" = "Інженери пишуть про те, як виходять з ладу великі системи";
 "Enter URL phrase..." = "Введіть фразу з URL…";
 "Enter a custom search query..." = "Введіть власний пошуковий запит...";
@@ -651,6 +677,7 @@
 "Film Photo" = "Плівкова фотографія";
 "Film photography with notes on cameras and film stocks" = "Плівкова фотографія з нотатками про камери та фотоплівку";
 "Filter" = "Фільтр";
+"Filter by keyword..." = "Фільтрувати за ключовим словом...";
 "Filter stories by date range" = "Фільтрувати статті за діапазоном дат";
 "Final preview [a view of the review that shows every folder and site as they will be after applying]" = "Підсумковий попередній перегляд";
 "Find %@ in the voice list" = "Знайти %@ у списку голосів";
@@ -704,7 +731,9 @@
 "Font" = "Шрифт";
 "Font..." = "Шрифт...";
 "Font…" = "Шрифт…";
+"Food & Travel" = "Їжа та подорожі";
 "Footer" = "Нижній колонтитул";
+"For You" = "Для вас";
 "Forgot Password?" = "Забули пароль?";
 "Forgot your password?" = "Забули пароль?";
 "Forward %@ seconds" = "Перемотати вперед на %@ секунд";
@@ -730,6 +759,7 @@
 "Full window" = "На все вікно";
 "Full-screen" = "На весь екран";
 "Gallery mat" = "Рамка галереї";
+"Games & Sports" = "Ігри та спорт";
 "Gazette" = "Газета";
 "Gender [voice filter]" = "Стать";
 "General" = "Загальні";
@@ -756,7 +786,9 @@
 "Grid Height" = "Висота сітки";
 "Grid styles" = "Стилі сітки";
 "Hairline rule" = "Тонка лінія";
+"Header pad" = "Відступ заголовка";
 "Headlines" = "Заголовки";
+"Health & Medicine" = "Здоров’я й медицина";
 "Height" = "Висота";
 "Hero + pairs" = "Герой + пари";
 "Hidden" = "Приховано";
@@ -765,6 +797,7 @@
 "Hide Reading Footer" = "Приховати нижній колонтитул читання";
 "Hide Sidebar" = "Сховати бічну панель";
 "Hide Story Titles" = "Приховати заголовки статей";
+"Hide Tags" = "Приховати теги";
 "Hide Text" = "Приховати текст";
 "Hide [training level]" = "Приховати";
 "Hide beats any number of likes:" = "«Приховати» переважає будь-яку кількість оцінок «Подобається»:";
@@ -780,6 +813,7 @@
 "Highlight" = "Виділити";
 "Highlight the paragraph being read" = "Підсвічувати абзац, який читається";
 "Highlights" = "Виділення";
+"History & Biography" = "Історія та біографії";
 "Horizontal" = "Горизонтально";
 "How much emotion" = "Інтенсивність емоцій";
 "How much to change" = "Обсяг змін";
@@ -790,6 +824,7 @@
 "Image Classifier" = "Класифікатор зображень";
 "Image actions" = "Дії із зображеннями";
 "Image classifier" = "Класифікатор зображень";
+"Image side" = "Розташування зображення";
 "Images" = "Зображення";
 "Images from %@ days ago" = "Зображення за %@ днів тому";
 "Images from %@ hours ago" = "Зображення за %@ год тому";
@@ -829,6 +864,7 @@
 "Insta-fetch stories" = "Миттєво завантажити статті";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Замість системного темного чи світлого режиму теми автоматично перемикаються залежно від яскравості екрана. Це зручно, щоб підлаштовувати тему до навколишнього освітлення.";
 "Interactions" = "Взаємодії";
+"Internet & Digital Culture" = "Інтернет і цифрова культура";
 "Into %@, then removed" = "До %@, а потім видалити";
 "Invalid regex" = "Некоректний регулярний вираз";
 "Invalid: %@" = "Недійсне значення: %@";
@@ -863,8 +899,6 @@
 "L" = "L";
 "Language" = "Мова";
 "Large" = "Великий";
-"Large Left" = "Великий ліворуч";
-"Large Right" = "Великий праворуч";
 "Large [text size]" = "Великий";
 "Larger lede" = "Збільшений вступ";
 "Last used" = "Використано востаннє";
@@ -885,14 +919,17 @@
 "Left thumb" = "Лівий повзунок";
 "Length" = "Довжина";
 "Length & Style" = "Довжина й стиль";
+"Less like this" = "Менше схожих";
 "Less than 1" = "Менше ніж 1";
 "Let NewsBlur organize your sites" = "Дозволити NewsBlur впорядкувати ваші сайти";
+"Life & Relationships" = "Життя та стосунки";
 "Light" = "Світла";
 "Light appearance" = "Світле оформлення";
 "Light spread" = "Легкий розкид";
 "Light tint" = "Легке тонування";
 "Like" = "Подобається";
 "Like beats any number of dislikes:" = "Одне «Подобається» переважає будь-яку кількість «Не подобається»:";
+"Line space" = "Міжрядковий інтервал";
 "Linen" = "Льон";
 "List" = "Список";
 "List style" = "Стиль списку";
@@ -935,7 +972,6 @@
 "Login as…" = "Увійти як…";
 "Login: %@" = "Вхід: %@";
 "Logout" = "Вийти";
-"Long" = "Довгий";
 "Long Reads" = "Довгі статті";
 "Long [preview length]" = "Довгий";
 "Long essays about cities, housing and public transit" = "Довгі есе про міста, житло та громадський транспорт";
@@ -945,6 +981,7 @@
 "Long reads for later" = "Довгі статті на потім";
 "Longer articles worth setting time aside for" = "Довші статті, на які варто виділити час";
 "Lookbook" = "Добірка образів";
+"Loose" = "Вільний";
 "Lower music while voice speaks" = "Зменшувати гучність музики під час озвучення";
 "Magazine" = "Журнальний";
 "Magazine styles" = "Стилі журналу";
@@ -1004,6 +1041,7 @@
 "Match score %@" = "Оцінка відповідності %@";
 "Matched “%@”" = "Збіг: «%@»";
 "Matches story" = "Відповідає статті";
+"Math & Physics" = "Математика та фізика";
 "Meadow Sage" = "Лугова шавлія";
 "Medium" = "Середній";
 "Medium [grid height]" = "Середній";
@@ -1013,6 +1051,7 @@
 "Merge" = "Об’єднати";
 "Merge %1$@ into %2$@" = "Об’єднати %1$@ з %2$@";
 "Meter" = "Лічильник";
+"Middle" = "Посередині";
 "Mode" = "Режим";
 "Model" = "Модель";
 "Modified" = "Змінено";
@@ -1021,6 +1060,7 @@
 "Monthly limit" = "Місячний ліміт";
 "Monthly listening" = "Прослуховування за місяць";
 "More credits a month for natural language classifiers" = "Додаткові кредити на місяць для класифікаторів природної мови";
+"More like this" = "Більше схожих";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "Більша кількість статей займає більше місця на диску, але майже не впливає на продуктивність.";
 "More voices" = "Інші голоси";
 "Morning" = "Ранок";
@@ -1142,7 +1182,6 @@
 "No unread stories" = "Немає непрочитаних статей";
 "No usage billing charges yet." = "Списань за використання ще не було.";
 "No voices match these filters" = "Голосів, що відповідають цим фільтрам, немає";
-"None" = "Немає";
 "None [how many new sites to suggest for each folder: none at all]" = "Жодного";
 "None left until %@" = "До %@ нічого не залишилося";
 "None of your folders is over %@ now." = "Жодна з ваших папок тепер не перевищує %@.";
@@ -1239,7 +1278,9 @@
 "Paused" = "Призупинено";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "Відсоток видимої статті, на який прокручує пробіл або Shift+Пробіл";
 "Permanently delete account" = "Назавжди видалити обліковий запис";
+"Personal Essays" = "Особисті есе";
 "Personal blogs about restoring old houses" = "Особисті блоги про відновлення старих будинків";
+"Philosophy & Ideas" = "Філософія та ідеї";
 "Photo + footer" = "Фото + нижній колонтитул";
 "Photo left" = "Фото ліворуч";
 "Photo right" = "Фото праворуч";
@@ -1271,6 +1312,7 @@
 "Please log in to NewsBlur" = "Увійдіть у NewsBlur";
 "Plum Berry" = "Сливово-ягідний";
 "Polaroid" = "Полароїд";
+"Politics & Law" = "Політика та право";
 "Positive?" = "Ви впевнені?";
 "Poster" = "Постер";
 "Poster Block" = "Блок постера";
@@ -1289,7 +1331,6 @@
 "Preset" = "Попередній варіант";
 "Preview" = "Попередній перегляд";
 "Preview ended. Premium Archive unlocks full stories" = "Попередній перегляд завершено. Premium Archive відкриває повний текст статей";
-"Preview images" = "Попередній перегляд зображень";
 "Preview this voice" = "Прослухати цей голос";
 "Preview · %@ left" = "Попереднє прослуховування · залишилося %@";
 "Preview — not yet subscribed" = "Попередній перегляд — ще не підписано";
@@ -1312,6 +1353,7 @@
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "Запропоновано";
 "Proposing again replaces the proposal you are reviewing." = "Якщо створити пропозицію ще раз, вона замінить ту, яку ви переглядаєте.";
 "Proposing..." = "Створення пропозиції…";
+"Psychology & Mind" = "Психологія та свідомість";
 "Pullquote" = "Виноска";
 "Put %1$@ inside %2$@" = "Перемістити %1$@ у %2$@";
 "Putting the proposal together" = "Формування пропозиції";
@@ -1353,6 +1395,7 @@
 "Reading saved stories by tag is only available to\npremium subscribers" = "Читання збережених статей за тегом доступне лише\nпідписникам Premium";
 "Reading saved story highlights is only available to\npremium subscribers" = "Читання фрагментів збережених статей доступне лише\nпідписникам Premium";
 "Reads your %@ stories" = "Читає ваші статті з %@";
+"Recent searches" = "Нещодавні пошукові запити";
 "Recommended for %@" = "Рекомендовано для %@";
 "Recording..." = "Запис…";
 "Reduce motion" = "Зменшити рух";
@@ -1375,6 +1418,7 @@
 "Release for next story" = "Відпустіть, щоб перейти до наступної статті";
 "Release for previous story" = "Відпустіть, щоб перейти до попередньої статті";
 "Release to cancel" = "Відпустіть, щоб скасувати";
+"Religion & Spirituality" = "Релігія та духовність";
 "Reload Sites" = "Перезавантажити сайти";
 "Reloading..." = "Перезавантаження...";
 "Remove" = "Видалити";
@@ -1425,6 +1469,7 @@
 "Revised as you asked: “%@”" = "Змінено за вашим запитом: «%@»";
 "Revising..." = "Перегляд змін…";
 "Rich" = "Насичений";
+"Right" = "Праворуч";
 "Right Footer" = "Правий нижній колонтитул";
 "Right footer hidden. Tap to show reading progress." = "Правий нижній колонтитул приховано. Торкніться, щоб показати прогрес читання.";
 "River of News (reading by folder)" = "Потік новин (читання за папками)";
@@ -1475,9 +1520,12 @@
 "Scroll to Comments" = "Перейти до коментарів";
 "Scroll to comments" = "Прокрутити до коментарів";
 "Seam pill" = "Плашка-роздільник";
+"Search" = "Пошук";
 "Search YouTube channels..." = "Пошук каналів YouTube...";
 "Search again" = "Шукати знову";
+"Search by description" = "Шукати за описом";
 "Search by email or username" = "Шукати за адресою електронної пошти або ім’ям користувача";
+"Search essays by theme, idea..." = "Шукайте есе за темою, ідеєю...";
 "Search feeds" = "Пошук стрічок";
 "Search interests and sites" = "Пошук за інтересами та сайтами";
 "Search is only available to\npremium subscribers" = "Пошук доступний лише\nпередплатникам Premium";
@@ -1536,7 +1584,7 @@
 "Sharing" = "Поширення";
 "Sharp corners" = "Гострі кути";
 "Shelf" = "Полиця";
-"Short" = "Короткий";
+"Short Reads" = "Короткі статті";
 "Short [grid height]" = "Низький";
 "Short [preview length]" = "Короткий";
 "Show" = "Показати";
@@ -1554,6 +1602,7 @@
 "Show Sidebar" = "Показати бічну панель";
 "Show Sites" = "Показати сайти";
 "Show Story Titles" = "Показувати заголовки статей";
+"Show Timeless Reads" = "Показувати позачасові статті";
 "Show Train" = "Показати «Навчити»";
 "Show Widely Read Stories" = "Показувати популярні статті";
 "Show actions" = "Показати дії";
@@ -1577,6 +1626,7 @@
 "Show without icons" = "Показувати без значків";
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Показує бульбашку «N нових статей», коли у відкритій стрічці або папці з’являються нові статті.";
 "Shows the music settings" = "Показує налаштування музики";
+"Shuffle" = "Перемішати";
 "Side thumb" = "Бічний елемент керування";
 "Sidebar" = "Бічна панель";
 "Sidecar" = "Сайдкар";
@@ -1619,10 +1669,10 @@
 "Slim stripe" = "Вузька смуга";
 "Slower" = "Повільніше";
 "Small" = "Малий";
-"Small Left" = "Маленький ліворуч";
-"Small Right" = "Маленький праворуч";
 "Small [text size]" = "Малий";
 "Smoked glass" = "Димчасте скло";
+"Snug" = "Щільний";
+"Society & Institutions" = "Суспільство та інституції";
 "Soft" = "М’який";
 "Soft tiles" = "М’які плитки";
 "Soft tint" = "М’який відтінок";
@@ -1642,6 +1692,7 @@
 "Sorting sites into folders" = "Сортування сайтів за папками";
 "Source" = "Джерело";
 "Sources" = "Джерела";
+"Space & Astronomy" = "Космос і астрономія";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "Пробіл і Shift+Пробіл прокручують видиму статтю на цей відсоток. Унизу пробіл відкриває наступну непрочитану статтю. Угорі Shift+Пробіл відкриває попередню статтю.";
 "Space scroll amount" = "Величина прокручування пробілом";
 "Speaker boost" = "Підсилення голосу";
@@ -1663,6 +1714,7 @@
 "Stale %@" = "Застаріле %@";
 "Stale — last story %@" = "Неактивний — остання стаття %@";
 "Standard" = "Стандартний";
+"Start" = "Почати";
 "Start fresh" = "Почати спочатку";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "Увімкніть музику в застосунку «Музика» або Spotify — «Прослуховування» читатиме поверх неї. Елементи керування цього застосунку відображатимуться на екрані блокування.";
 "Start reading" = "Почати читання";
@@ -1723,7 +1775,6 @@
 "Story settings" = "Налаштування статті";
 "Story styles" = "Стилі статей";
 "Story title" = "Назва статті";
-"Story title preview" = "Попередній перегляд заголовка статті";
 "Story titles" = "Заголовки статей";
 "Story titles layout" = "Макет заголовків статей";
 "Story view" = "Перегляд статті";
@@ -1797,6 +1848,8 @@
 "Text from last hour" = "Текст за останню годину";
 "Text from yesterday" = "Текст за вчора";
 "Text only" = "Лише текст";
+"Text previews, image previews, image side, density, and row styles" = "Попередній перегляд тексту й зображень, зображення збоку, щільність і стилі рядків";
+"Text size" = "Розмір тексту";
 "Text view" = "Текстовий вигляд";
 "Text view conveniently extracts the story" = "Режим перегляду тексту зручно витягує текст статті";
 "Texture" = "Текстура";
@@ -1828,6 +1881,7 @@
 "Theme" = "Тема";
 "Theme variant for dark mode" = "Варіант теми для темного режиму";
 "Theme variant for light mode" = "Варіант теми для світлого режиму";
+"Themes & Tags" = "Теми й теги";
 "Then from %@" = "Потім із %@";
 "Then from this list" = "Потім із цього списку";
 "There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add folders." = "ШІ не знайшов, що впорядкувати. Відкрийте більше папок або виберіть «Реорганізувати», щоб додати папки.";
@@ -1861,6 +1915,7 @@
 "Tile cards" = "Картки-плитки";
 "Time left" = "Залишилося часу";
 "Time left in story" = "Час до кінця статті";
+"Timeless Reads" = "Позачасові статті";
 "Timeline" = "Часова шкала";
 "Tint" = "Відтінок";
 "Tinted" = "З тонуванням";
@@ -1886,6 +1941,7 @@
 "Toolbar" = "Панель інструментів";
 "Top" = "Угорі";
 "Top Level" = "Верхній рівень";
+"Top Saved" = "Найчастіше збережені";
 "Top banner" = "Верхній банер";
 "Top color rail" = "Верхня кольорова смуга";
 "Top level" = "Верхній рівень";
@@ -1994,6 +2050,7 @@
 "Upgrade to Premium Archive" = "Перейдіть на Premium Archive";
 "Upgrade to Premium Archive Extra" = "Перейдіть на Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Перейдіть на Premium Archive за %@ кредитів на місяць.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Перейдіть на Premium Archive, щоб використовувати семантичний пошук і адаптивне ранжування «Для вас».";
 "Upgrade to Premium Pro" = "Перейти на Premium Pro";
 "Upright serif" = "Прямий шрифт із зарубками";
 "Usage billing" = "Оплата за використання";
@@ -2066,6 +2123,7 @@
 "Working…" = "Виконується…";
 "Works on any website" = "Працює на будь-якому сайті";
 "Write a reply…" = "Напишіть відповідь…";
+"Writing & Literature" = "Письменство та література";
 "Writing style" = "Стиль письма";
 "X feeds" = "Стрічки X";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "Для стрічок X потрібна оплата за використання на будь-якому плані. Перевірка облікового запису, де немає нових дописів, безкоштовна; відповіді та ретвіти не враховуються.";

@@ -526,6 +526,12 @@ msgstr[0] "%(count)s reactie"
 msgstr[1] "%(count)s reacties"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s keer opgeslagen"
+msgstr[1] "%(count)s keer opgeslagen"
+
+#, python-format
 msgid "%(count)s saved"
 msgid_plural "%(count)s saved"
 msgstr[0] "%(count)s opgeslagen"
@@ -1377,6 +1383,9 @@ msgstr "10 uur"
 msgid "12-hour"
 msgstr "12-uursnotatie"
 
+msgid "15m+"
+msgstr "15 min+"
+
 msgid "16:10 floating"
 msgstr "16:10 zwevend"
 
@@ -1416,6 +1425,9 @@ msgstr "50/50 zigzag"
 msgid "5× faster feed updates"
 msgstr "5× snellere feedupdates"
 
+msgid "5–15m"
+msgstr "5–15 min"
+
 #, python-format
 msgid "< %(count)s story/month"
 msgid_plural "< %(count)s stories/month"
@@ -1428,6 +1440,9 @@ msgstr "< %(value_1)s/maand"
 
 msgid "< 30 stories/month"
 msgstr "< 30 artikelen/maand"
+
+msgid "<5m"
+msgstr "<5 min"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -1507,6 +1522,9 @@ msgstr "Een tekstclassifier op deze site gebruikt minder dan één credit per ma
 msgid "A to Z"
 msgstr "A tot Z"
 
+msgid "AI & Machine Learning"
+msgstr "AI en machinelearning"
+
 msgid "AI Model"
 msgstr "AI-model"
 
@@ -1535,6 +1553,9 @@ msgstr "API-verzoeken"
 #, python-format
 msgid "About %(cost)s this month at your pace."
 msgstr "Bij je huidige tempo komt dat deze maand neer op ongeveer %(cost)s."
+
+msgid "Above"
+msgstr "Boven"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Zeker. Open de trainer en verwijder eventuele duimpjes omhoog of omlaag om deze opnieuw in te stellen."
@@ -1595,6 +1616,9 @@ msgstr "Bookmarklet voor site toevoegen &amp; artikel delen"
 
 msgid "Add a classifier"
 msgstr "Een classifier toevoegen"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "Een aangepast thema toevoegen (bijv. stedenbouw, handwerk)…"
 
 msgid "Add a forwarding address"
 msgstr "Een doorstuuradres toevoegen"
@@ -1934,6 +1958,9 @@ msgstr "Een andere map daar heeft deze naam al."
 msgid "Any"
 msgstr "Alle"
 
+msgid "Any length"
+msgstr "Elke lengte"
+
 msgid ""
 "Any public web page: Twitter profiles, Reddit threads, GitHub repos, product pages, job boards, government "
 "sites, and more."
@@ -2068,6 +2095,9 @@ msgstr "Scrollafstand met pijltjestoetsen in pixels"
 msgid "Arrows"
 msgstr "Pijlen"
 
+msgid "Arts, Film & Music"
+msgstr "Kunst, film en muziek"
+
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "Gebruik ter herinnering de intelligentieschuifregelaar om een filter te kiezen:"
 
@@ -2175,6 +2205,9 @@ msgstr "Auteursfilters hebben in deze weergave geen artikelen gevonden."
 msgid "Author name"
 msgstr "Naam van de auteur"
 
+msgid "Author · Date"
+msgstr "Auteur · datum"
+
 msgid "Author: "
 msgstr "Auteur: "
 
@@ -2274,6 +2307,9 @@ msgstr "Training starten"
 msgid "Behavior"
 msgstr "Gedrag"
 
+msgid "Below"
+msgstr "Onder"
+
 msgid "Below the story"
 msgstr "Onder het artikel"
 
@@ -2295,6 +2331,9 @@ msgstr "Esc koppelen"
 
 msgid "Bio"
 msgstr "Biografie"
+
+msgid "Biology & Nature"
+msgstr "Biologie en natuur"
 
 msgid "Black ink badge"
 msgstr "Badge met zwarte inkt"
@@ -2362,6 +2401,9 @@ msgstr "Boekrecensies van nieuwe sciencefiction en fantasy"
 
 msgid "Bookmarklet"
 msgstr "Bookmarklet"
+
+msgid "Boosted — click to mute this topic"
+msgstr "Boost gegeven — klik om dit onderwerp te dempen"
 
 msgid "Borderless"
 msgstr "Randloos"
@@ -2459,6 +2501,9 @@ msgstr "Opsomming"
 
 msgid "Bullets"
 msgstr "Opsomming"
+
+msgid "Business & Startups"
+msgstr "Bedrijfsleven en startups"
 
 msgid "Buttons"
 msgstr "Knoppen"
@@ -2715,6 +2760,9 @@ msgstr "Mappictogrammen kiezen"
 msgid "Choosing sites for each folder"
 msgstr "Sites voor elke map kiezen"
 
+msgid "Cities & Architecture"
+msgstr "Steden en architectuur"
+
 msgid ""
 "Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
 "preferences (,)."
@@ -2817,6 +2865,9 @@ msgstr "Klik op het vergrootglas boven je artikelen of druk op / om te zoeken in
 msgid "Click to block"
 msgstr "Klik om te blokkeren"
 
+msgid "Click to boost this topic"
+msgstr "Klik om dit onderwerp een boost te geven"
+
 msgid "Click to rebind shortcut"
 msgstr "Klik om de sneltoets opnieuw toe te wijzen"
 
@@ -2828,6 +2879,9 @@ msgstr "Client-ID"
 
 msgid "Client secret"
 msgstr "Clientgeheim"
+
+msgid "Climate & Energy"
+msgstr "Klimaat en energie"
 
 msgid "Clock"
 msgstr "Klok"
@@ -2901,9 +2955,6 @@ msgstr "Kolommen"
 msgid "Comfortable"
 msgstr "Comfortabel"
 
-msgid "Comfortable spacing: less dense"
-msgstr "Comfortabele afstand: minder dicht op elkaar"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "Opdrachten geven JSON als uitvoer, die je rechtstreeks kunt doorsturen naar jq."
 
@@ -2933,11 +2984,11 @@ msgstr "Compact grootboek"
 msgid "Compact media"
 msgstr "Compacte media"
 
-msgid "Compact spacing: more dense"
-msgstr "Compacte afstand: dichter op elkaar"
-
 msgid "Complete data ownership"
 msgstr "Volledig eigenaarschap over je gegevens"
+
+msgid "Computing & Software"
+msgstr "Computers en software"
 
 msgid "Concentric card"
 msgstr "Concentrische kaart"
@@ -3230,11 +3281,23 @@ msgstr "Aangepast pictogram"
 msgid "Customize"
 msgstr "Aanpassen"
 
+msgid "Customize Header"
+msgstr "Koptekst aanpassen"
+
+msgid "Customize Story"
+msgstr "Artikel aanpassen"
+
 msgid "Customize auto-read by site or folder"
 msgstr "Automatisch als gelezen markeren per site of map aanpassen"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "Briefingsecties en bezorgschema aanpassen"
+
+msgid "Customize in Style →"
+msgstr "Aanpassen in Stijl →"
+
+msgid "Customize story titles in Style →"
+msgstr "Pas artikeltitels aan in Stijl →"
 
 msgid "Customize with Claude Code"
 msgstr "Aanpassen met Claude Code"
@@ -3325,6 +3388,9 @@ msgstr "Gestippelde draad"
 msgid "Date"
 msgstr "Datum"
 
+msgid "Date · Author"
+msgstr "Datum · auteur"
+
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "Datum: %(value_1)s → %(value_2)s"
@@ -3355,6 +3421,9 @@ msgstr "Alle kopieën weigeren"
 
 msgid "Decrease focus level"
 msgstr "Focusniveau verlagen"
+
+msgid "Deep Dives"
+msgstr "Diepgravende artikelen"
 
 msgid "Deep reads the community gave real time to"
 msgstr "Lange artikelen waaraan de community echt tijd heeft besteed"
@@ -3434,6 +3503,9 @@ msgstr "Bezorging"
 msgid "Density"
 msgstr "Dichtheid"
 
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "Dichtheid, lettertypen en rijstijlen vind je in het menu Stijl"
+
 msgid "Describe"
 msgstr "Beschrijven"
 
@@ -3451,6 +3523,9 @@ msgstr "Beschrijf wat je wilt lezen en laat NewsBlur passende feeds vinden"
 
 msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
 msgstr "Feeds beschrijven die je zoekt is een functie van Premium Archive. Upgrade om op beschrijving te zoeken."
+
+msgid "Design & Craft"
+msgstr "Design en ambacht"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3564,12 +3639,6 @@ msgstr "Doe niets bij dubbelklikken"
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "Staat je subreddit er niet bij? Abonneer je direct op naam."
 
-msgid "Don't show a preview, only show the story title"
-msgstr "Geen voorbeeld weergeven, alleen de titel van het artikel"
-
-msgid "Don't show a thumbnail"
-msgstr "Geen miniatuur tonen"
-
 msgid "Don't split folders for their size"
 msgstr "Mappen niet splitsen op basis van hun grootte"
 
@@ -3677,6 +3746,9 @@ msgstr ""
 "Verdien gratis abonnementstijd voor iedereen die zich aanmeldt en een abonnement neemt. De tegoedduur is "
 "afhankelijk van het gekozen abonnement — zonder limiet."
 
+msgid "Economics & Finance"
+msgstr "Economie en financiën"
+
 msgid "Edge emblem"
 msgstr "Randembleem"
 
@@ -3697,6 +3769,9 @@ msgstr "Redactionele artikelen openen op een eigen scherm"
 
 msgid "Education"
 msgstr "Onderwijs"
+
+msgid "Education & Learning"
+msgstr "Onderwijs en leren"
 
 msgid "Email"
 msgstr "E-mail"
@@ -3760,6 +3835,12 @@ msgstr "Sociale functies inschakelen"
 
 msgid "Enable the sites you want"
 msgstr "Schakel de gewenste sites in"
+
+msgid "End"
+msgstr "Einde"
+
+msgid "Engineering & Hardware"
+msgstr "Techniek en hardware"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "Ingenieurs schrijven over hoe grote systemen falen"
@@ -3855,6 +3936,12 @@ msgstr "Nog geekier"
 
 msgid "Evening"
 msgstr "Avond"
+
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "Groene essays en blijvende lange teksten"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr "Tijdloze essays in deze collectie, gerangschikt op blijvend vakmanschap en jouw leesgedrag."
 
 msgid "Every"
 msgstr "Elke"
@@ -4225,6 +4312,9 @@ msgstr "Acties of toetsen filteren…"
 msgid "Filter by date range"
 msgstr "Filteren op datumbereik"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "Filteren op trefwoord (Archief geeft toegang tot semantisch zoeken)…"
+
 msgid "Filter by site or classifier..."
 msgstr "Filteren op site of classifier..."
 
@@ -4482,6 +4572,9 @@ msgstr "Lettertype"
 msgid "Food"
 msgstr "Eten"
 
+msgid "Food & Travel"
+msgstr "Eten en reizen"
+
 msgid "For Chrome & Edge"
 msgstr "Voor Chrome en Edge"
 
@@ -4493,6 +4586,9 @@ msgstr "Voor Mac"
 
 msgid "For Safari on Mac"
 msgstr "Voor Safari op Mac"
+
+msgid "For You"
+msgstr "Voor jou"
 
 msgid "Force all tall stories to have a max height"
 msgstr "Geef alle lange artikelen een maximale hoogte"
@@ -4693,6 +4789,9 @@ msgstr "Galerijpapier"
 
 msgid "Games"
 msgstr "Games"
+
+msgid "Games & Sports"
+msgstr "Games en sport"
 
 msgid "Gaming"
 msgstr "Gamen"
@@ -4927,6 +5026,9 @@ msgstr "Koppen"
 msgid "Health"
 msgstr "Gezondheid"
 
+msgid "Health & Medicine"
+msgstr "Gezondheid en geneeskunde"
+
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
@@ -5023,6 +5125,9 @@ msgstr "Instellingen voor markeringen"
 
 msgid "History"
 msgstr "Geschiedenis"
+
+msgid "History & Biography"
+msgstr "Geschiedenis en biografie"
 
 msgid "Hollow rings"
 msgstr "Holle ringen"
@@ -5122,11 +5227,14 @@ msgstr "Afbeeldingsclassifier"
 msgid "Image must be smaller than 5MB"
 msgstr "De afbeelding moet kleiner zijn dan 5 MB"
 
-msgid "Image preview"
-msgstr "Afbeeldingsvoorbeeld"
-
 msgid "Image prompt"
 msgstr "Afbeeldingsprompt"
+
+msgid "Image side"
+msgstr "Afbeeldingszijde"
+
+msgid "Image size"
+msgstr "Afbeeldingsgrootte"
 
 msgid "Images"
 msgstr "Afbeeldingen"
@@ -5304,6 +5412,9 @@ msgstr "Intelligentietraining"
 
 msgid "Interactions"
 msgstr "Interacties"
+
+msgid "Internet & Digital Culture"
+msgstr "Internet en digitale cultuur"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -5510,18 +5621,6 @@ msgstr "Taal en tijd"
 msgid "Large"
 msgstr "Groot"
 
-msgid "Large image thumbnail on the left"
-msgstr "Grote miniatuurafbeelding links"
-
-msgid "Large image thumbnail on the right"
-msgstr "Grote miniatuurafbeelding rechts"
-
-msgid "Large, left"
-msgstr "Groot, links"
-
-msgid "Large, right"
-msgstr "Groot, rechts"
-
 msgid "Larger lede"
 msgstr "Grotere intro"
 
@@ -5598,6 +5697,9 @@ msgstr "Links uitgelijnd"
 msgid "Length"
 msgstr "Lengte"
 
+msgid "Less like this"
+msgstr "Minder zoals dit"
+
 msgid "Less than 1"
 msgstr "Minder dan 1"
 
@@ -5609,6 +5711,9 @@ msgstr "Aan de slag "
 
 msgid "Let's get some sites to read."
 msgstr "Laten we een paar sites toevoegen om te lezen."
+
+msgid "Life & Relationships"
+msgstr "Leven en relaties"
 
 msgid "Light"
 msgstr "Licht"
@@ -6019,6 +6124,9 @@ msgstr "Overeenkomende artikelen worden verborgen, tenzij er ook een Vind ik leu
 msgid "Matching stories show in Focus"
 msgstr "Overeenkomende artikelen verschijnen in Focus"
 
+msgid "Math & Physics"
+msgstr "Wiskunde en natuurkunde"
+
 msgid "Maximum shortcuts reached for this action. Remove one first."
 msgstr "Maximumaantal sneltoetsen voor deze actie bereikt. Verwijder eerst een sneltoets."
 
@@ -6072,6 +6180,9 @@ msgstr "Meter"
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "Microfoon geblokkeerd - klik op het slotpictogram in de adresbalk van je browser om toegang toe te staan"
 
+msgid "Middle"
+msgstr "Midden"
+
 msgid "Misc"
 msgstr "Diversen"
 
@@ -6110,6 +6221,9 @@ msgstr "Meer credits per maand voor classifiers in natuurlijke taal voor tekst"
 
 msgid "More from Reddit"
 msgstr "Meer van Reddit"
+
+msgid "More like this"
+msgstr "Meer zoals dit"
 
 msgid "More voices"
 msgstr "Meer stemmen"
@@ -6209,6 +6323,9 @@ msgstr "Sites dempen"
 msgid "Mute this site"
 msgstr "Deze site dempen"
 
+msgid "Mute this theme"
+msgstr "Dit thema dempen"
+
 msgid "Muted"
 msgstr "Gedempt"
 
@@ -6224,6 +6341,9 @@ msgstr "Gedempt · dempen wordt opgeheven over %(time)s"
 
 msgid "Muted · unmuting soon"
 msgstr "Gedempt · wordt binnenkort weer ingeschakeld"
+
+msgid "Muted — click to clear"
+msgstr "Gedempt — klik om dempen op te heffen"
 
 msgid "My shared stories are public and anybody can reply to me"
 msgstr "Mijn gedeelde artikelen zijn openbaar en iedereen kan op mij reageren"
@@ -7233,6 +7353,9 @@ msgstr "Optie 4:"
 msgid "Options"
 msgstr "Opties"
 
+msgid "Order"
+msgstr "Volgorde"
+
 msgid "Order: Newest first"
 msgstr "Volgorde: nieuwste eerst"
 
@@ -7377,8 +7500,14 @@ msgstr "Per site"
 msgid "Per-feed notification settings"
 msgstr "Meldingsinstellingen per feed"
 
+msgid "Personal Essays"
+msgstr "Persoonlijke essays"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "Persoonlijke blogs over het restaureren van oude huizen"
+
+msgid "Philosophy & Ideas"
+msgstr "Filosofie en ideeën"
 
 msgid "Photo left"
 msgstr "Foto links"
@@ -7499,6 +7628,9 @@ msgstr "Verwijs het naar een zelfgehoste instantie met --server of de omgevingsv
 
 msgid "Polaroid"
 msgstr "Polaroid"
+
+msgid "Politics & Law"
+msgstr "Politiek en recht"
 
 msgid "Popular"
 msgstr "Populair"
@@ -7653,6 +7785,9 @@ msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stori
 msgstr[0] "Preview van %(seconds)s seconde. Met Premium Archive kun je volledige artikelen ontgrendelen"
 msgstr[1] "Preview van %(seconds)s seconden. Met Premium Archive kun je volledige artikelen ontgrendelen"
 
+msgid "Previews & style"
+msgstr "Voorvertoningen en stijl"
+
 msgid "Previous folder"
 msgstr "Vorige map"
 
@@ -7741,6 +7876,9 @@ msgstr "Voorstel indienen..."
 
 msgid "Protected:"
 msgstr "Beveiligd:"
+
+msgid "Psychology & Mind"
+msgstr "Psychologie en geest"
 
 msgid "Public blurblog sharing"
 msgstr "Openbaar blurblog delen"
@@ -7943,6 +8081,9 @@ msgstr "De highlights van opgeslagen artikelen lezen is een %(link_start)sPremiu
 msgid "Reading saved story..."
 msgstr "Opgeslagen artikel wordt gelezen..."
 
+msgid "Reading time"
+msgstr "Leestijd"
+
 msgid "Reading view"
 msgstr "Leesweergave"
 
@@ -7982,6 +8123,9 @@ msgstr "Meest recent"
 
 msgid "Recent interactions"
 msgstr "Recente interacties"
+
+msgid "Recent searches"
+msgstr "Recente zoekopdrachten"
 
 msgid "Recently added feeds that are gaining subscribers"
 msgstr "Recent toegevoegde feeds die meer abonnees krijgen"
@@ -8089,6 +8233,9 @@ msgstr "Gerelateerde sites boven de artikeltitels"
 msgid "Related stories are only available for premium subscribers."
 msgstr "Gerelateerde artikelen zijn alleen beschikbaar voor Premium-abonnees."
 
+msgid "Religion & Spirituality"
+msgstr "Religie en spiritualiteit"
+
 msgid "Reload NewsBlur"
 msgstr "NewsBlur opnieuw laden"
 
@@ -8114,6 +8261,9 @@ msgstr "Verwijderen uit Hierna afspelen"
 
 msgid "Remove from history"
 msgstr "Uit geschiedenis verwijderen"
+
+msgid "Remove from recent searches"
+msgstr "Uit recente zoekopdrachten verwijderen"
 
 msgid "Remove quote"
 msgstr "Citaat verwijderen"
@@ -8352,9 +8502,6 @@ msgstr "Ronde pillen"
 msgid "Row wash"
 msgstr "Rijaccent"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "Rijen in de zijbalk en de artikellijst"
-
 msgid "Ruled card"
 msgstr "Kaart met lijnen"
 
@@ -8591,6 +8738,9 @@ msgstr "Zoeken en dialoogvensters"
 msgid "Search All Site Stories"
 msgstr "Artikelen van alle sites doorzoeken"
 
+msgid "Search Timeless Reads"
+msgstr "Tijdloze artikelen doorzoeken"
+
 msgid "Search YouTube channels..."
 msgstr "YouTube-kanalen zoeken..."
 
@@ -8606,8 +8756,14 @@ msgstr "Opnieuw zoeken"
 msgid "Search archives..."
 msgstr "Archieven doorzoeken..."
 
+msgid "Search by description"
+msgstr "Zoeken op beschrijving"
+
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "Zoek op naam of trefwoord, of plak een URL..."
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "Zoek essays op thema, idee of vraag…"
 
 msgid "Search everything with: newsblur stories search \"machine learning\""
 msgstr "Doorzoek alles met: newsblur stories search \"machine learning\""
@@ -8980,6 +9136,9 @@ msgstr "Winkelen"
 msgid "Short"
 msgstr "Laag"
 
+msgid "Short Reads"
+msgstr "Korte artikelen"
+
 msgid "Shorten all"
 msgstr "Alles inkorten"
 
@@ -8994,9 +9153,6 @@ msgstr "Weergeven"
 
 msgid "Show Folders"
 msgstr "Mappen tonen"
-
-msgid "Show a preview of the story"
-msgstr "Een voorbeeld van het artikel weergeven"
 
 msgid "Show all animations"
 msgstr "Alle animaties weergeven"
@@ -9068,6 +9224,16 @@ msgstr "Tooltips weergeven"
 msgid "Show unread counts in the window title"
 msgstr "Ongelezen aantallen in de venstertitel weergeven"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr ""
+"Je ziet essays die het meest zijn opgeslagen. Upgrade naar Premium Archive voor een adaptieve rangschikking"
+" van Voor jou en aangepaste themasturing."
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr ""
+"Je ziet overeenkomsten op basis van zoekwoorden. Upgrade naar Premium Archive voor semantisch zoeken en een"
+" adaptieve rangschikking van Voor jou."
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "Artikelen van <b>%(start_date)s</b> tot <b>%(end_date)s</b>"
@@ -9086,6 +9252,9 @@ msgstr "Artikelen van <b>%(date)s</b>"
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "Toont een werkbalkknop met het aantal ongelezen items"
+
+msgid "Shuffle"
+msgstr "Willekeurig afspelen"
 
 msgid "Side thumb"
 msgstr "Miniatuur aan de zijkant"
@@ -9240,18 +9409,6 @@ msgstr "Klein"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Kleine feeds met het snelst groeiende aantal abonnees"
 
-msgid "Small image thumbnail on the left"
-msgstr "Kleine miniatuurafbeelding links"
-
-msgid "Small image thumbnail on the right"
-msgstr "Kleine miniatuurafbeelding rechts"
-
-msgid "Small, left"
-msgstr "Klein, links"
-
-msgid "Small, right"
-msgstr "Klein, rechts"
-
 msgid "Smoked glass"
 msgstr "Rookglas"
 
@@ -9269,6 +9426,9 @@ msgstr "Sociale connecties"
 
 msgid "Social features"
 msgstr "Sociale functies"
+
+msgid "Society & Institutions"
+msgstr "Samenleving en instellingen"
 
 msgid "Soft"
 msgstr "Zacht"
@@ -9360,6 +9520,9 @@ msgstr "Sorteren "
 msgid "Sort By"
 msgstr "Sorteren op"
 
+msgid "Sort essays"
+msgstr "Essays sorteren"
+
 msgid "Sort the river oldest-first or newest-first from the feed options popover."
 msgstr "Sorteer de nieuwsstroom van oud naar nieuw of van nieuw naar oud via het feedoptiesmenu."
 
@@ -9375,6 +9538,9 @@ msgstr "Bron"
 msgid "Source feeds"
 msgstr "Bronfeeds"
 
+msgid "Space & Astronomy"
+msgstr "Ruimte en astronomie"
+
 msgid "Space bar"
 msgstr "Spatiebalk"
 
@@ -9384,8 +9550,8 @@ msgstr "Actie voor de spatiebalk"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "Afstand voor omlaag bladeren met de spatiebalk, als percentage van het scherm"
 
-msgid "Spacing"
-msgstr "Tussenruimte"
+msgid "Spacing & fonts"
+msgstr "Afstand en lettertypen"
 
 msgid "Spanish"
 msgstr "Spaans"
@@ -9509,6 +9675,9 @@ msgstr "Geef het huidige artikel een ster of verwijder de ster"
 
 msgid "Stars"
 msgstr "Sterren"
+
+msgid "Start"
+msgstr "Begin"
 
 msgid "Start Training Site by Site"
 msgstr "Training starten, site voor site"
@@ -9732,9 +9901,6 @@ msgstr "Artikelkaarten openen op een eigen scherm"
 
 msgid "Story clustering"
 msgstr "Artikelen groeperen"
-
-msgid "Story content preview"
-msgstr "Voorbeeld van artikelinhoud"
 
 msgid "Story highlights"
 msgstr "Artikelmarkeringen"
@@ -10083,6 +10249,9 @@ msgstr "Technologie"
 msgid "Temporarily turn off feeds"
 msgstr "Feeds tijdelijk uitschakelen"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr "Tienduizenden blijvende essays en blogs, getagd op thema en afgestemd op wat je aandacht vasthoudt."
+
 msgid "Terminal"
 msgstr "Terminal"
 
@@ -10129,6 +10298,9 @@ msgstr "Tekstfilters hebben geen artikelen in deze weergave gevonden."
 
 msgid "Text only"
 msgstr "Alleen tekst"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "Tekstvoorbeelden, afbeeldingsvoorbeelden, afbeeldingspositie en rijstijlen vind je in het menu Stijl"
 
 msgid "Text size"
 msgstr "Tekstgrootte"
@@ -10339,8 +10511,14 @@ msgstr "Thema: licht"
 msgid "Theme: Sepia"
 msgstr "Thema: sepia"
 
+msgid "Themes"
+msgstr "Thema’s"
+
 msgid "Themes & Customization"
 msgstr "Thema's en aanpassingen"
+
+msgid "Themes & Tags"
+msgstr "Thema’s en tags"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -10603,6 +10781,12 @@ msgstr "Periode"
 msgid "Time: %(value_1)s"
 msgstr "Tijd: %(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "Tijdloze artikelen"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "Tijdloze leestips op NewsBlur"
+
 msgid "Timeline"
 msgstr "Tijdlijn"
 
@@ -10644,9 +10828,6 @@ msgstr "Woordgroepen in titel"
 
 msgid "Title Regex"
 msgstr "Titelregex"
-
-msgid "Title and preview"
-msgstr "Titel en voorproefje"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."
@@ -10757,6 +10938,9 @@ msgstr "Belangrijkste domeinen"
 msgid "Top Level"
 msgstr "Hoofdniveau"
 
+msgid "Top Saved"
+msgstr "Meest opgeslagen"
+
 msgid "Top banner"
 msgstr "Bovenbanner"
 
@@ -10785,6 +10969,9 @@ msgid "Train NewsBlur to show you what you want and hide what you don't. You're 
 msgstr ""
 "Train NewsBlur om te tonen wat je wilt zien en te verbergen wat je niet wilt zien. Jij hebt de controle, "
 "niet een algoritme."
+
+msgid "Train Timeless Reads"
+msgstr "Tijdloze artikelen trainen"
 
 msgid "Train across folders or globally on Premium Archive"
 msgstr "Train op meerdere mappen of globaal met Premium Archive"
@@ -11189,6 +11376,9 @@ msgstr "Upgraden"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "Upgrade naar %(value_1)s"
+
+msgid "Upgrade to Archive"
+msgstr "Upgraden naar Archive"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "Upgrade naar Archive of Pro"
@@ -11667,6 +11857,9 @@ msgstr "Werkt op elke website"
 
 msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "Werkt met socialmediaprofielen, vacaturebanken, productpagina's en meer"
+
+msgid "Writing & Literature"
+msgstr "Schrijven en literatuur"
 
 msgid "Writing style"
 msgstr "Schrijfstijl"

@@ -148,7 +148,7 @@ class FeedsViewController: FeedsObjCViewController {
             guard let native = folders.first(where: { ClassifierFolderPath.serverPath(fromNative: $0) == path }) else { return false }
             folder = native
         } else {
-            guard ["all", "infrequent", "trending:well_read", "trending:long_reads", "trending:good_reads"].contains(source) else { return false }
+            guard ["all", "infrequent", "trending:well_read", "trending:long_reads", "trending:good_reads", "trending:timeless_reads"].contains(source) else { return false }
             folder = source == "all" ? "everything" : source
         }
         guard let section = folders.firstIndex(of: folder) else { return false }

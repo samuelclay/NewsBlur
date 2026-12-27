@@ -119,6 +119,8 @@ class FeedUtils(
             return
         }
 
+        TimelessReadsState.recordStorySaved(storyHash, saved)
+
         NBScope.executeAsyncTask(
             doInBackground = {
                 val ra =
