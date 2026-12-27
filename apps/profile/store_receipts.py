@@ -251,8 +251,13 @@ def save_google_receipt(user, product_id, order_id):
     return ACTIVATED if paid else UNCHANGED
 
 
-def store_plans(user):
-    """The plans of the store payments still running, including any the store hasn't answered for yet."""
+def running_plans(user):
+    """
+    The plans an account is paid up for. A purchase the store hasn't answered for yet counts until it does.
+
+    A payment made anywhere else counts as Premium, whatever it bought. That keeps the account off the
+    free plan, which mutes every site, until setup_premium_history asks Stripe and PayPal for the plan.
+    """
     now = datetime.datetime.now()
     payments = user.payments.filter(payment_provider__in=STORE_PLANS, payment_amount__gt=0).exclude(
         refunded=True
@@ -262,10 +267,16 @@ def store_plans(user):
         if (payment.apple_expires_date or payment.payment_date + datetime.timedelta(days=days)) > now:
             yield STORE_PLANS[payment.payment_provider]
 
+    paid_until = Profile.premium_expire_from_payments(
+        user.payments.exclude(payment_provider__in=STORE_PLANS)
+    )[0]
+    if paid_until and paid_until > now:
+        yield "premium"
+
 
 def restore_plan(profile, plan, expire):
     """Put an account back on the plan it had before an unconfirmed payment, or a better one bought since."""
-    plan = max([plan, *store_plans(profile.user)], key=PLANS.index)
+    plan = max([plan, *running_plans(profile.user)], key=PLANS.index)
     if plan == "free":
         profile.deactivate_premium()
     else:

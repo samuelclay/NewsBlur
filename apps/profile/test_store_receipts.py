@@ -18,7 +18,9 @@ from django.test import TestCase, TransactionTestCase
 from googleapiclient.errors import HttpError
 
 from apps.profile import store_receipts
-from apps.profile.models import PaymentHistory, Profile
+from apps.profile.models import PaymentHistory, Profile, StripeIds
+from apps.reader.models import UserSubscription
+from apps.rss_feeds.models import Feed
 
 DAY = 86400
 PREMIUM, ARCHIVE, PRO = "newsblur_premium_auto_renew_36", "newsblur_premium_archive", "newsblur_premium_pro"
@@ -357,20 +359,30 @@ class Test_UncheckedReceipts(StoreReceiptTestCase):
         self.assertEqual((profile.is_premium, profile.is_premium_trial, profile.is_pro), (True, True, False))
         self.assertEqual(profile.premium_expire, trial_ends)
 
-    def test_a_plan_that_ran_out_long_ago_does_not_come_back(self):
-        self.reader.payments.create(
-            payment_date=datetime.datetime.now() - datetime.timedelta(days=800),
-            payment_amount=99,
-            payment_provider="android-archive",
-            payment_identifier="GPA.9-9-9-9",
-        )
-        self.app_store.is_down = True
-        self.post_ios("999999999999999")
+    def test_a_plan_that_ran_out_does_not_come_back(self):
+        lapsed = {
+            "a yearly plan from the store": ("android-archive", "GPA.9-9-9-9", 99, (800,)),
+            "a monthly plan from the web": ("stripe", None, 29, (240, 210, 180)),
+        }
+        for name, (provider, identifier, amount, days_ago) in lapsed.items():
+            with self.subTest(name):
+                reader = self.create_reader(provider)
+                self.client.force_login(reader)
+                for days in days_ago:
+                    reader.payments.create(
+                        payment_date=datetime.datetime.now() - datetime.timedelta(days=days),
+                        payment_amount=amount,
+                        payment_provider=provider,
+                        payment_identifier=identifier,
+                    )
+                self.app_store.is_down = True
+                self.post_ios("999999999999999")
+                self.assertEqual(self.plan(reader), "premium")
 
-        self.app_store.is_down = False
-        self.recheck()
+                self.app_store.is_down = False
+                self.recheck()
 
-        self.assertIsNone(self.plan())
+                self.assertIsNone(self.plan(reader))
 
     def test_a_real_purchase_outlasts_an_unconfirmed_one(self):
         """The real one can come first or second, and by itself or while the store is still down."""
@@ -409,6 +421,37 @@ class Test_UncheckedReceipts(StoreReceiptTestCase):
         self.app_store.is_down = False
         self.recheck()
         self.assertEqual(self.plan(), "archive")
+
+    def test_a_plan_bought_on_the_web_keeps_its_muted_sites_muted(self):
+        for name, is_active in (("read", True), ("muted", False)):
+            feed = Feed.objects.create(
+                feed_address="https://%s.test/rss" % name, feed_link="https://%s.test" % name, feed_title=name
+            )
+            UserSubscription.objects.create(user=self.reader, feed=feed, active=is_active)
+        self.app_store.is_down = True
+        self.post_ios("999999999999991", PRO)
+        self.app_store.is_down = False
+        UserSubscription.objects.filter(feed__feed_title="muted").update(active=False)
+
+        # Buying Archive with Stripe, as its webhooks record it
+        Profile.objects.filter(user=self.reader).update(stripe_id="cus_1")
+        StripeIds.objects.create(user=self.reader, stripe_id="cus_1")
+        now = datetime.datetime.now()
+        PaymentHistory.objects.create(
+            user=self.reader, payment_date=now, payment_amount=99, payment_provider="stripe"
+        )
+        plan = SimpleNamespace(id=Profile.plan_to_stripe_price("archive"), active=True)
+        subscription = SimpleNamespace(plan=plan, cancel_at=None)
+        with patch.object(Profile, "retrieve_stripe_ids"), patch(
+            "stripe.Customer.retrieve", return_value=SimpleNamespace(id="cus_1")
+        ), patch("stripe.Charge.list", return_value=SimpleNamespace(data=[])), patch(
+            "stripe.Subscription.list", return_value=SimpleNamespace(data=[subscription])
+        ):
+            self.recheck()
+
+        self.assertEqual(self.plan(), "archive")
+        active = UserSubscription.objects.filter(user=self.reader, active=True)
+        self.assertEqual([sub.feed.feed_title for sub in active], ["read"])
 
     def test_app_review_can_buy_each_plan_in_turn(self):
         for number, (product, plan) in enumerate(((PREMIUM, "premium"), (ARCHIVE, "archive"), (PRO, "pro"))):
@@ -480,16 +523,16 @@ class Test_OverlappingRechecks(StoreReceiptMixin, TransactionTestCase):
         self.app_store.is_down = False
 
         other = threading.Thread(target=self.settle, args=("999999999999992",))
-        store_plans = store_receipts.store_plans
+        running_plans = store_receipts.running_plans
 
         def read_plans_while_the_other_server_works(user):
-            plans = list(store_plans(user))
+            plans = list(running_plans(user))
             if threading.current_thread() is not other and not other.ident:
                 other.start()
                 other.join(timeout=2)
             return plans
 
-        with patch("apps.profile.store_receipts.store_plans", read_plans_while_the_other_server_works):
+        with patch("apps.profile.store_receipts.running_plans", read_plans_while_the_other_server_works):
             store_receipts.recheck_payment(PaymentHistory.objects.get(payment_identifier="999999999999991"))
             other.join(timeout=20)
 
