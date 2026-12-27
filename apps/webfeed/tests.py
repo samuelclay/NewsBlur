@@ -4,6 +4,7 @@ import ipaddress
 from unittest.mock import MagicMock, patch
 
 import httpx
+from billiard.exceptions import SoftTimeLimitExceeded
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.test.client import Client, RequestFactory
@@ -497,6 +498,26 @@ class Test_WebFeedAnalyzeRedirectsRealFeeds(TestCase):
 class Test_AnalyzeWebFeedPageModel(TestCase):
     def setUp(self):
         self.user = User.objects.create_user("webfeed_model_tester", "wf-model@example.com", "test")
+
+    @patch("apps.statistics.rtrending_webfeeds.RTrendingWebFeed.record_analysis_result")
+    @patch("apps.webfeed.tasks.fetch_page_html", side_effect=SoftTimeLimitExceeded())
+    @patch("apps.webfeed.tasks.redis.Redis")
+    def test_a_page_too_slow_to_fetch_tells_the_reader_it_timed_out(
+        self, mock_redis, mock_fetch, mock_record_result
+    ):
+        """The task's time limit can run out while the page is still being fetched, before the
+        model is involved. The error handler crashed there, so the reader waited on a page that
+        never answered."""
+        from apps.webfeed.tasks import AnalyzeWebFeedPage
+
+        result = AnalyzeWebFeedPage(self.user.pk, "https://example.com/slow", request_id="slow")
+
+        self.assertEqual(result["code"], -1)
+        channel, message = mock_redis.return_value.publish.call_args.args
+        event = json.decode(message.split(":", 1)[1])
+        self.assertEqual((channel, event["type"], event["request_id"]), (self.user.username, "error", "slow"))
+        self.assertEqual(event["error"], "Analysis timed out. Please try again.")
+        mock_record_result.assert_called_once_with(success=False)
 
     @patch("apps.statistics.rtrending_webfeeds.RTrendingWebFeed.record_analysis_result")
     @patch("apps.webfeed.tasks.LLMCostTracker")

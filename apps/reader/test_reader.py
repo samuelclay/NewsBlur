@@ -122,6 +122,26 @@ class Test_Reader(TransactionTestCase):
             content["folders"], [{"Tech": [1, 4, 5, {"Deep Tech": [6, 7]}]}, 2, 3, 8, 9, {"Blogs": [8, 9]}, 1]
         )
 
+    def test_unread_counts_ignore_ids_that_are_not_feeds(self):
+        """Clients send the name of the open view ("add-site") or a missing id ("None") as a feed
+        id. Those match no feed: they must not fail the request, hide the feeds asked for
+        alongside them, or turn into a recount of every subscription."""
+        self.client.login(username="conesus", password="test")
+        UserSubscription.objects.filter(user__username="conesus").update(active=True)
+
+        for url_name, send in (("refresh-feeds", self.client.post), ("feed-unread-count", self.client.get)):
+            for not_a_feed in ("add-site", "None"):
+                with self.subTest(url_name=url_name, not_a_feed=not_a_feed):
+                    alone = json.decode(send(reverse(url_name), {"feed_id": not_a_feed}).content)
+                    self.assertEqual(alone["feeds"], {})
+                    mixed = json.decode(send(reverse(url_name), {"feed_id": ["1", not_a_feed]}).content)
+                    self.assertEqual(list(mixed["feeds"]), ["1"])
+
+        # Naming no feed at all, or a river, still refreshes every subscription.
+        for everything in ({}, {"feed_id": "river:Tech"}):
+            refreshed = json.decode(self.client.post(reverse("refresh-feeds"), everything).content)
+            self.assertGreater(len(refreshed["feeds"]), 1)
+
     def test_delete_feed(self):
         self.client.login(username="conesus", password="test")
         response = self.client.get(reverse("load-feeds"))
