@@ -8,7 +8,13 @@ from django.db.models import Count
 from django.template.loader import render_to_string
 from django.utils.translation import gettext, gettext_lazy, ngettext
 
-from apps.profile.models import MGiftCode, MSentEmail, Profile, RNewUserQueue
+from apps.profile.models import (
+    MGiftCode,
+    MSentEmail,
+    PaymentHistory,
+    Profile,
+    RNewUserQueue,
+)
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.social.models import MActivity, MInteraction, MSocialServices
 from newsblur_web.celeryapp import app
@@ -387,6 +393,16 @@ def EmailFeedLimitNotifications():
         logging.user(
             user, f"~BB~FM~SBSent feed limit notification: {feed_count:,} feeds, deadline: {deadline_date}"
         )
+
+
+@app.task(name="recheck-store-receipts")
+def RecheckStoreReceipts():
+    """Settle payments that turned on a plan while Apple or Google couldn't be asked, and test purchases."""
+    from apps.profile.store_receipts import recheck_payment
+
+    payments = PaymentHistory.objects.filter(plan_before_check__isnull=False, user__isnull=False)
+    for payment in payments.select_related("user"):
+        recheck_payment(payment)
 
 
 @app.task(name="refund-unredeemed-gifts")

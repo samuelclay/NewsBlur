@@ -6,6 +6,10 @@
     - ../env_vars/base.yml
 
   tasks:
+    - name: Install App Store credentials on the servers that run scheduled tasks
+      when: "'htask-work' in inventory_hostname"
+      include_tasks: tasks/app_store_credentials.yml
+
     - name: Update Sentry release
       connection: local
       run_once: yes
