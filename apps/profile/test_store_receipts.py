@@ -1,6 +1,7 @@
 import base64
 import datetime
 import json
+import threading
 import time
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -12,10 +13,12 @@ from appstoreserverlibrary.models.JWSTransactionDecodedPayload import (
     JWSTransactionDecodedPayload,
 )
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.db import connection
+from django.test import TestCase, TransactionTestCase
 from googleapiclient.errors import HttpError
 
-from apps.profile.models import Profile
+from apps.profile import store_receipts
+from apps.profile.models import PaymentHistory, Profile
 
 DAY = 86400
 PREMIUM, ARCHIVE, PRO = "newsblur_premium_auto_renew_36", "newsblur_premium_archive", "newsblur_premium_pro"
@@ -118,7 +121,7 @@ class FakePlayStore:
         return service
 
 
-class StoreReceiptTestCase(TestCase):
+class StoreReceiptMixin:
     def setUp(self):
         self.app_store = FakeAppStore()
         self.play_store = FakePlayStore()
@@ -169,6 +172,10 @@ class StoreReceiptTestCase(TestCase):
         from apps.profile.tasks import RecheckStoreReceipts
 
         RecheckStoreReceipts()
+
+
+class StoreReceiptTestCase(StoreReceiptMixin, TestCase):
+    pass
 
 
 class Test_AppleReceipts(StoreReceiptTestCase):
@@ -388,6 +395,21 @@ class Test_UncheckedReceipts(StoreReceiptTestCase):
                     expires = Profile.objects.get(user=reader).premium_expire
                     self.assertEqual((expires - datetime.datetime.now()).days, 199)
 
+    def test_a_real_upgrade_survives_a_made_up_purchase_settled_before_it(self):
+        self.app_store.sell("230000000000001", ARCHIVE, days_left=200)
+        self.app_store.is_down = self.play_store.is_down = True
+        self.post_android("GPA.1-2-3-4", PLAY_PREMIUM)
+        self.post_ios("230000000000001", ARCHIVE)
+        self.assertEqual(self.plan(), "archive")
+
+        self.play_store.is_down = False
+        self.recheck()
+        self.assertEqual(self.plan(), "archive")
+
+        self.app_store.is_down = False
+        self.recheck()
+        self.assertEqual(self.plan(), "archive")
+
     def test_app_review_can_buy_each_plan_in_turn(self):
         for number, (product, plan) in enumerate(((PREMIUM, "premium"), (ARCHIVE, "archive"), (PRO, "pro"))):
             bought = self.app_store.sell(
@@ -439,6 +461,54 @@ class Test_UncheckedReceipts(StoreReceiptTestCase):
             Profile.objects.get(user=self.reader).refund_prorated_store_payment_for_provider_switch()
 
         refund.assert_not_called()
+
+
+class Test_OverlappingRechecks(StoreReceiptMixin, TransactionTestCase):
+    """Three servers run RecheckStoreReceipts (apps/profile/tasks.py) at the same moment."""
+
+    def settle(self, identifier):
+        try:
+            store_receipts.recheck_payment(PaymentHistory.objects.get(payment_identifier=identifier))
+        finally:
+            connection.close()
+
+    def test_two_rejected_purchases_settled_at_once_leave_no_plan(self):
+        self.app_store.is_down = True
+        self.post_ios("999999999999991", PREMIUM)
+        self.post_ios("999999999999992", ARCHIVE)
+        self.assertEqual(self.plan(), "archive")
+        self.app_store.is_down = False
+
+        other = threading.Thread(target=self.settle, args=("999999999999992",))
+        store_plans = store_receipts.store_plans
+
+        def read_plans_while_the_other_server_works(user):
+            plans = list(store_plans(user))
+            if threading.current_thread() is not other and not other.ident:
+                other.start()
+                other.join(timeout=2)
+            return plans
+
+        with patch("apps.profile.store_receipts.store_plans", read_plans_while_the_other_server_works):
+            store_receipts.recheck_payment(PaymentHistory.objects.get(payment_identifier="999999999999991"))
+            other.join(timeout=20)
+
+        self.assertFalse(other.is_alive())
+        self.assertFalse(self.reader.payments.exists())
+        self.assertIsNone(self.plan())
+
+    def test_a_slower_server_leaves_a_settled_account_alone(self):
+        self.app_store.is_down = True
+        self.post_ios("999999999999991", PREMIUM)
+        self.app_store.is_down = False
+        slower_servers_copy = PaymentHistory.objects.get()
+        self.recheck()
+        self.assertIsNone(self.plan())
+        Profile.objects.filter(user=self.reader).update(is_premium=True, is_archive=True)
+
+        store_receipts.recheck_payment(slower_servers_copy)
+
+        self.assertEqual(self.plan(), "archive")
 
 
 class Test_GoogleReceipts(StoreReceiptTestCase):

@@ -11,6 +11,7 @@ from collections import namedtuple
 import dateutil.parser
 from appstoreserverlibrary.models.Environment import Environment
 from django.conf import settings
+from django.db import transaction
 from django.db.models import Q
 from google.auth.exceptions import GoogleAuthError
 from googleapiclient.errors import HttpError
@@ -251,11 +252,11 @@ def save_google_receipt(user, product_id, order_id):
 
 
 def store_plans(user):
-    """The plans of the settled store payments that are still running."""
+    """The plans of the store payments still running, including any the store hasn't answered for yet."""
     now = datetime.datetime.now()
-    payments = user.payments.filter(
-        plan_before_check__isnull=True, payment_provider__in=STORE_PLANS, payment_amount__gt=0
-    ).exclude(refunded=True)
+    payments = user.payments.filter(payment_provider__in=STORE_PLANS, payment_amount__gt=0).exclude(
+        refunded=True
+    )
     for payment in payments:
         days = 31 if payment.payment_provider == "ios-pro-subscription" else 365
         if (payment.apple_expires_date or payment.payment_date + datetime.timedelta(days=days)) > now:
@@ -284,8 +285,6 @@ def restore_plan(profile, plan, expire):
             "premium_expire",
         ]
     )
-    # Moves the expiration to the end of what is paid for, and asks Stripe and PayPal for their plans
-    profile.setup_premium_history()
 
 
 def recheck_payment(payment):
@@ -308,34 +307,44 @@ def recheck_payment(payment):
         provider = Profile.android_payment(check.product_id)[0]
         owners = google_owners(identifier, check.purchase_token, except_payment=payment)
 
-    # Every beat server runs this task, so only the one that settles the payment here goes on
-    unsettled = PaymentHistory.objects.filter(pk=payment.pk, plan_before_check__isnull=False)
-    profile = user.profile
-    if (
+    is_confirmed = (
         check.answer == CONFIRMED
         and provider == payment.payment_provider
         and not is_paying_for_another_account(user, owners)
-    ):
-        if not unsettled.update(plan_before_check=None, expire_before_check=None, **confirmed):
+    )
+    # Every beat server runs this task, and the reader may be buying something right now. The lock
+    # keeps the plan written here in step with the payments it was worked out from.
+    with transaction.atomic():
+        profile = Profile.objects.select_for_update().get(user=user)
+        unsettled = PaymentHistory.objects.filter(pk=payment.pk, plan_before_check__isnull=False)
+        if is_confirmed:
+            settled = unsettled.update(plan_before_check=None, expire_before_check=None, **confirmed)
+        else:
+            settled = unsettled.delete()[0]
+        if not settled:
             return
-        if is_apple:
+        user = profile.user
+        if not is_confirmed:
+            restore_plan(profile, payment.plan_before_check, payment.expire_before_check)
+        elif is_apple:
             # Swaps the year the payment was assumed to buy for the period Apple sold
             profile.premium_expire = payment.expire_before_check
             profile.save(update_fields=["premium_expire"])
-            profile.setup_premium_history()
-        else:
-            store_google_token(user, identifier, check)
+
+    if is_confirmed and not is_apple:
+        store_google_token(user, identifier, check)
+    else:
+        # Moves the expiration to the end of what is paid for, and asks Stripe and PayPal for their plans
+        profile.setup_premium_history()
+    if is_confirmed:
         logging.user(user, "~BM~FB%s confirmed: %s" % (payment.payment_provider, identifier))
         return
 
-    if not unsettled.delete()[0]:
-        return
     logging.user(
         user,
         "~BM~FR%s not confirmed, back to %s: %s (%s)"
         % (payment.payment_provider, payment.plan_before_check, identifier, check.answer),
     )
-    restore_plan(profile, payment.plan_before_check, payment.expire_before_check)
     if check.answer == CONFIRMED and is_apple:
         record_apple_purchase(user, check.transaction)
     elif check.answer == CONFIRMED:
