@@ -102,6 +102,21 @@ public class UIUtils {
     }
 
     @Nullable
+    public static int[] decodeImageBounds(@Nullable File f) {
+        try {
+            if (f == null || !f.exists()) return null;
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
+            if (opts.outWidth <= 0 || opts.outHeight <= 0) return null;
+            return new int[]{opts.outWidth, opts.outHeight};
+        } catch (Throwable t) {
+            android.util.Log.e(UIUtils.class.getName(), "couldn't sniff image bounds", t);
+            return null;
+        }
+    }
+
+    @Nullable
     public static Bitmap decodeImage(File f, int maxDim) {
         try {
             // not only can cache misses occur, users can delete files, the system can clean up

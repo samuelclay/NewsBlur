@@ -475,7 +475,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             site_border: this.feed && this.feed.get('favicon_border'),
             header_dates: this.model.header_dates(),
             reading_minutes: this.model.reading_minutes(),
-            lead_image: this.safe_lead_image_url(this.model.image_url(0)),
+            lead_image: this.initial_lead_image_url(),
             title: this.make_story_title(),
             authors_score: this.classifiers &&
                 this.classifiers.authors[this.model.get('story_authors')],
@@ -514,6 +514,11 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         return link.replace(/^[a-z]+:\/\//i, '').replace(/^www\./i, '').split(/[\/?#]/)[0];
     },
 
+    // story_detail_view.js: minimum original pixel dimensions required before a story image can
+    // be promoted into a Story Detail hero header (Overlap, Cover, Card, Split Hero, Front, Longform).
+    MIN_LEAD_IMAGE_WIDTH: 250,
+    MIN_LEAD_IMAGE_HEIGHT: 120,
+
     // story_detail_view.js: allow only http(s) or single-slash root-relative URLs for header lead
     // image links and the in-app photo lightbox.
     safe_lead_image_url: function (url) {
@@ -524,44 +529,194 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         return '';
     },
 
-    // story_detail_view.js: the story's own copy of the image a header style draws as its lead
-    // is marked, so headers.css can leave it out of the text instead of showing it twice, and
-    // its alt text is reused as the focusable link's accessible name and lightbox caption.
-    mark_lead_image: function () {
-        if (this.lead_observer) this.lead_observer.disconnect();
-        var lead = this.safe_lead_image_url(this.model.image_url(0));
-        this._lead_image_alt = '';
-        if (!lead) return;
-        var $inline = this.$('.NB-feed-story-content img').filter(function () {
-            return this.getAttribute('src') == lead;
-        }).first();
-        if ($inline.length) {
-            $inline.addClass('NB-feed-story-lead-copy');
-            this._lead_image_alt = String($inline.attr('alt') || '').trim();
-        }
-        var $links = this.$('.NB-feed-story-lead').attr('aria-label', this._lead_image_alt || gettext('Open lead image'));
-        var header = this.$('.NB-feed-story-header')[0];
-        if (!header) return;
+    is_qualifying_lead_image: function (width, height) {
+        return Number(width) >= this.MIN_LEAD_IMAGE_WIDTH &&
+            Number(height) >= this.MIN_LEAD_IMAGE_HEIGHT;
+    },
 
-        // headers.css uses a background, which doesn't report load errors. Reuse the article's
-        // image when possible, otherwise only check the URL when a photo header is on screen.
-        var missing = function () {
+    css_lead_image_url: function (url) {
+        return 'url("' + String(url || '').replace(/[\\"'() \r\n]/g, function (ch) {
+            return '%' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0');
+        }) + '")';
+    },
+
+    // story_detail_view.js: return deduplicated safe hero candidates in API order, preserving the
+    // raw URL alongside the resolved HTTPS URL so inline <img> elements still match.
+    lead_image_candidates: function () {
+        var candidates = [];
+        var seen = {};
+        var raw_urls = this.model && typeof this.model.get === 'function' ? this.model.get('image_urls') : null;
+        if (Array.isArray(raw_urls) && raw_urls.length) {
+            for (var i = 0; i < raw_urls.length; i++) {
+                var raw = String(raw_urls[i] || '').trim();
+                var resolved = this.safe_lead_image_url(
+                    typeof this.model.image_url === 'function' ? this.model.image_url(i) : raw
+                );
+                if (!resolved || seen[resolved]) continue;
+                seen[resolved] = true;
+                candidates.push({ url: resolved, raw: raw });
+            }
+        } else if (this.model && typeof this.model.image_url === 'function') {
+            var first = this.safe_lead_image_url(this.model.image_url(0));
+            if (first) candidates.push({ url: first, raw: first });
+        }
+        return candidates;
+    },
+
+    initial_lead_image_url: function () {
+        var candidates = this.lead_image_candidates();
+        return candidates.length ? candidates[0].url : '';
+    },
+
+    find_inline_lead_image: function (candidate) {
+        return this.$('.NB-feed-story-content img').filter(function () {
+            var attr_src = this.getAttribute('src') || '';
+            return attr_src === candidate.url ||
+                this.src === candidate.url ||
+                (candidate.raw && (attr_src === candidate.raw || this.src === candidate.raw));
+        }).first();
+    },
+
+    // story_detail_view.js: validate candidate lead images against intrinsic pixel dimensions
+    // (250x120 minimum) and load health. If candidate #0 is too small or fails, unmark its inline
+    // copy so it stays visible in the story body, try the next qualifying image, or fall back to
+    // the no-image header when no candidate qualifies.
+    mark_lead_image: function () {
+        this._lead_check_generation = (this._lead_check_generation || 0) + 1;
+        var generation = this._lead_check_generation;
+        if (this.lead_observer) {
+            this.lead_observer.disconnect();
+            this.lead_observer = null;
+        }
+        this.$('.NB-feed-story-content img')
+            .off('load.lead error.lead')
+            .removeClass('NB-feed-story-lead-copy');
+        this._lead_image_url = '';
+        this._lead_image_alt = '';
+
+        var header = this.$('.NB-feed-story-header')[0];
+        var $links = this.$('.NB-feed-story-lead');
+        var candidates = this.lead_image_candidates();
+        if (!header) return;
+        if (!candidates.length) {
             header.classList.remove('NB-has-lead');
             header.style.removeProperty('--sd-lead');
-        };
-        if ($inline.length && !$inline.is('[srcset], [loading="lazy"]')) {
-            $inline.off('error.lead').one('error.lead', missing);
-            if ($inline[0].complete && !$inline[0].naturalWidth) missing();
-        } else if (window.IntersectionObserver) {
-            this.lead_observer = new IntersectionObserver(function (entries, observer) {
-                if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
-                observer.disconnect();
-                var image = new Image();
-                image.onerror = missing;
-                image.src = lead;
-            });
-            $links.each((i, link) => this.lead_observer.observe(link));
+            return;
         }
+
+        var self = this;
+        var clear_lead = function () {
+            if (generation !== self._lead_check_generation) return;
+            self._lead_image_url = '';
+            self._lead_image_alt = '';
+            self.$('.NB-feed-story-content img.NB-feed-story-lead-copy').removeClass('NB-feed-story-lead-copy');
+            header.classList.remove('NB-has-lead');
+            header.style.removeProperty('--sd-lead');
+            $links.removeAttr('href').attr('aria-label', gettext('Open lead image'));
+        };
+
+        var apply_lead = function (candidate, $inline) {
+            if (generation !== self._lead_check_generation) return;
+            self.$('.NB-feed-story-content img.NB-feed-story-lead-copy').removeClass('NB-feed-story-lead-copy');
+            self._lead_image_url = candidate.url;
+            self._lead_image_alt = '';
+            if ($inline && $inline.length) {
+                $inline.addClass('NB-feed-story-lead-copy');
+                self._lead_image_alt = String($inline.attr('alt') || '').trim();
+            }
+            header.classList.add('NB-has-lead');
+            header.style.setProperty('--sd-lead', self.css_lead_image_url(candidate.url));
+            $links.attr('href', candidate.url)
+                .attr('aria-label', self._lead_image_alt || gettext('Open lead image'));
+        };
+
+        var reject_and_advance = function ($inline, next_index) {
+            if (generation !== self._lead_check_generation) return;
+            if ($inline && $inline.length) {
+                $inline.removeClass('NB-feed-story-lead-copy');
+            }
+            clear_lead();
+            try_candidate(next_index);
+        };
+
+        var try_candidate = function (index) {
+            if (generation !== self._lead_check_generation) return;
+            if (index >= candidates.length) {
+                clear_lead();
+                return;
+            }
+            var candidate = candidates[index];
+            var $inline = self.find_inline_lead_image(candidate);
+
+            // headers.css uses a background, which doesn't report load errors or dimensions. Reuse
+            // the article's image when possible, otherwise probe with an Image object (deferred via
+            // IntersectionObserver for candidate #0 so non-hero layouts don't fetch unused URLs).
+            if ($inline.length && !$inline.is('[srcset], [loading="lazy"]')) {
+                var img = $inline[0];
+                if (img.complete) {
+                    if (self.is_qualifying_lead_image(img.naturalWidth, img.naturalHeight)) {
+                        apply_lead(candidate, $inline);
+                    } else {
+                        reject_and_advance($inline, index + 1);
+                    }
+                    return;
+                }
+                if (index === 0) {
+                    apply_lead(candidate, $inline);
+                }
+                $inline.off('load.lead error.lead')
+                    .one('load.lead', function () {
+                        if (generation !== self._lead_check_generation) return;
+                        $inline.off('error.lead');
+                        if (self.is_qualifying_lead_image(img.naturalWidth, img.naturalHeight)) {
+                            apply_lead(candidate, $inline);
+                        } else {
+                            reject_and_advance($inline, index + 1);
+                        }
+                    })
+                    .one('error.lead', function () {
+                        if (generation !== self._lead_check_generation) return;
+                        $inline.off('load.lead');
+                        reject_and_advance($inline, index + 1);
+                    });
+                return;
+            }
+
+            if (index === 0) {
+                apply_lead(candidate, $inline);
+            }
+            var probe_candidate = function () {
+                if (generation !== self._lead_check_generation) return;
+                var image = new Image();
+                image.onload = function () {
+                    if (generation !== self._lead_check_generation) return;
+                    if (self.is_qualifying_lead_image(image.naturalWidth, image.naturalHeight)) {
+                        apply_lead(candidate, $inline);
+                    } else {
+                        reject_and_advance($inline, index + 1);
+                    }
+                };
+                image.onerror = function () {
+                    if (generation !== self._lead_check_generation) return;
+                    reject_and_advance($inline, index + 1);
+                };
+                image.src = candidate.url;
+            };
+
+            if (index === 0 && typeof window !== 'undefined' && window.IntersectionObserver && $links.length) {
+                self.lead_observer = new IntersectionObserver(function (entries, observer) {
+                    if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+                    observer.disconnect();
+                    if (self.lead_observer === observer) self.lead_observer = null;
+                    probe_candidate();
+                });
+                $links.each(function (i, link) { self.lead_observer.observe(link); });
+            } else {
+                probe_candidate();
+            }
+        };
+
+        try_candidate(0);
     },
 
     // story.css enlarges the first paragraph with text, skipping empty and image-only paragraphs.
@@ -616,7 +771,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     // (css/reader/story_detail/headers.css), so clicking or activating the header's image opens a
     // lightweight in-app photo lightbox; modifier/middle clicks on the link open natively.
     open_lead_image: function (e) {
-        var lead = this.safe_lead_image_url(this.model.image_url(0));
+        var header = this.$('.NB-feed-story-header')[0];
+        if (header && !header.classList.contains('NB-has-lead')) return;
+        var lead = this.safe_lead_image_url(this._lead_image_url || this.model.image_url(0));
         if (!lead) return;
         if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.which === 2 || e.button === 1)) {
             if ($(e.target).closest('a.NB-feed-story-lead').length) {
@@ -1366,7 +1523,11 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this._header_scroll_frame = null;
         if (this.sideoptions_observer) this.sideoptions_observer.disconnect();
         if (this.header_scroll_observer) this.header_scroll_observer.disconnect();
-        if (this.lead_observer) this.lead_observer.disconnect();
+        this._lead_check_generation = (this._lead_check_generation || 0) + 1;
+        if (this.lead_observer) {
+            this.lead_observer.disconnect();
+            this.lead_observer = null;
+        }
         NEWSBLUR.motion.unwatch_parts(this.el);
         if (this._cluster_title_views) {
             _.each(this._cluster_title_views, function (view) { view.remove(); });

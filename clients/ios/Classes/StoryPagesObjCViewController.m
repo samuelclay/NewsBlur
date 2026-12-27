@@ -1432,20 +1432,29 @@
     }
 
     // StoryPagesObjCViewController.m rechecks after native bar changes: UIKit can synchronously switch to tiled Feeds and hide the reader during those calls.
+    // Before StoryPages enters the window (cold compact push), fall back to the presenting navigation controller's
+    // safeAreaInsets so scrollView lays out at the exact vertical-bar width from frame 0.
+    UIEdgeInsets verticalInsets = self.view.window != nil
+        ? self.view.safeAreaInsets
+        : (self.navigationController ?: (self.isPhoneOrCompact ? appDelegate.feedsNavigationController : nil)).viewIfLoaded.safeAreaInsets;
     for (NSLayoutConstraint *constraint in self.view.constraints) {
         if ([self hasHiddenReaderAncestor]) break;
         if (constraint.firstItem != self.scrollView || constraint.secondItem != self.view) continue;
-        if (constraint.firstAttribute == NSLayoutAttributeLeading) constraint.constant = vertical ? self.view.safeAreaInsets.left : 0;
-        if (constraint.firstAttribute == NSLayoutAttributeTrailing) constraint.constant = vertical ? -self.view.safeAreaInsets.right : 0;
+        if (constraint.firstAttribute == NSLayoutAttributeLeading) constraint.constant = vertical ? verticalInsets.left : 0;
+        if (constraint.firstAttribute == NSLayoutAttributeTrailing) constraint.constant = vertical ? -verticalInsets.right : 0;
     }
     BOOL needsAppearanceUpdate = changed;
     BOOL transparentHeader = vertical || (self.isPhone && !self.isPhoneOrCompact);
     if (ownsNavigationChrome && transparentHeader && !needsAppearanceUpdate) {
         // StoryPagesObjCViewController.m repairs a sibling's shared-bar theme without rebuilding transparent appearances on every layout.
         UINavigationBar *bar = navigation.navigationBar;
-        needsAppearanceUpdate = bar.backgroundColor && CGColorGetAlpha(bar.backgroundColor.CGColor) > 0;
-        NSArray<UINavigationBarAppearance *> *appearances = @[bar.standardAppearance,
-            bar.scrollEdgeAppearance ?: bar.standardAppearance, bar.compactAppearance ?: bar.standardAppearance];
+        id<UIViewControllerTransitionCoordinator> transition = self.transitionCoordinator ?: navigation.transitionCoordinator;
+        BOOL checkItemOnly = transition != nil && self.isPhoneOrCompact && owner == self && owner.navigationItem.standardAppearance != nil;
+        needsAppearanceUpdate = !checkItemOnly && bar.backgroundColor && CGColorGetAlpha(bar.backgroundColor.CGColor) > 0;
+        UINavigationBarAppearance *std = checkItemOnly ? owner.navigationItem.standardAppearance : bar.standardAppearance;
+        UINavigationBarAppearance *scrollEdge = checkItemOnly ? (owner.navigationItem.scrollEdgeAppearance ?: std) : (bar.scrollEdgeAppearance ?: std);
+        UINavigationBarAppearance *compact = checkItemOnly ? (owner.navigationItem.compactAppearance ?: std) : (bar.compactAppearance ?: std);
+        NSArray<UINavigationBarAppearance *> *appearances = @[std, scrollEdge, compact];
         for (UINavigationBarAppearance *appearance in appearances) {
             if (appearance.backgroundEffect || appearance.backgroundImage || appearance.shadowImage ||
                 (appearance.backgroundColor && CGColorGetAlpha(appearance.backgroundColor.CGColor) > 0) ||
@@ -1883,7 +1892,8 @@
             CGFloat readerTop = CGRectGetMinY([self.view convertRect:self.view.bounds toView:window]);
             return MAX(0, protectedTop - readerTop);
         }
-        return self.view.safeAreaInsets.top;
+        UIWindow *presentingWindow = (self.navigationController ?: (self.isPhoneOrCompact ? appDelegate.feedsNavigationController : nil)).viewIfLoaded.window;
+        return presentingWindow ? presentingWindow.safeAreaInsets.top : self.view.safeAreaInsets.top;
     }
     if (!self.isPhoneOrCompact) {
         return 0;
@@ -2812,10 +2822,34 @@
         appearance.titleTextAttributes = [UINavigationBar appearance].titleTextAttributes;
         
         if (!transparentHeader) self.horizontalReaderNavigationAppearance = [appearance copy];
-        navigation.navigationBar.standardAppearance = appearance;
-        navigation.navigationBar.scrollEdgeAppearance = appearance;
-        navigation.navigationBar.compactAppearance = appearance;
-        if (@available(iOS 15.0, *)) navigation.navigationBar.compactScrollEdgeAppearance = appearance;
+        if (self.isPhoneOrCompact && owner == self) {
+            // StoryPagesObjCViewController.m assigns its own navigationItem appearance so UIKit cross-fades cleanly
+            // with FeedDetail during interactive swipe-back instead of flashing an opaque bar over the header.
+            owner.navigationItem.standardAppearance = appearance;
+            owner.navigationItem.scrollEdgeAppearance = appearance;
+            owner.navigationItem.compactAppearance = appearance;
+            if (@available(iOS 15.0, *)) owner.navigationItem.compactScrollEdgeAppearance = appearance;
+        }
+        id<UIViewControllerTransitionCoordinator> transition = self.transitionCoordinator ?: navigation.transitionCoordinator;
+        BOOL deferSharedBarUpdate = transition != nil && self.isPhoneOrCompact && owner == self;
+        void (^applySharedBar)(UINavigationBar *) = ^(UINavigationBar *targetBar) {
+            targetBar.standardAppearance = appearance;
+            targetBar.scrollEdgeAppearance = appearance;
+            targetBar.compactAppearance = appearance;
+            if (@available(iOS 15.0, *)) targetBar.compactScrollEdgeAppearance = appearance;
+        };
+        if (deferSharedBarUpdate) {
+            __weak typeof(self) weakSelf = self;
+            [transition animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+                __strong typeof(weakSelf) strongSelf = weakSelf;
+                if (!strongSelf || context.isCancelled || strongSelf.navigationController.topViewController != strongSelf) {
+                    return;
+                }
+                applySharedBar(strongSelf.navigationController.navigationBar);
+            }];
+        } else {
+            applySharedBar(navigation.navigationBar);
+        }
     }
 }
 
@@ -3628,7 +3662,11 @@
 }
 
 - (void)cancelPendingStoryPresentationWithoutRedraw {
-    if (ReaderPerformance.recordsUITestPresentation && self.pendingPresentationPage) NSLog(@"[ReaderPresentation] cancel page=%p hash=%@ fetch=%lu currentFetch=%lu", self.pendingPresentationPage, self.pendingPresentationHash, (unsigned long)self.pendingPresentationFetch, (unsigned long)appDelegate.feedDetailViewController.fetchRequestId);
+    [self clearPendingStoryPresentationCancellingFade:YES];
+}
+
+- (void)clearPendingStoryPresentationCancellingFade:(BOOL)cancelFade {
+    if (ReaderPerformance.recordsUITestPresentation && self.pendingPresentationPage) NSLog(@"[ReaderPresentation] %@ page=%p hash=%@ fetch=%lu currentFetch=%lu", cancelFade ? @"cancel" : @"clear", self.pendingPresentationPage, self.pendingPresentationHash, (unsigned long)self.pendingPresentationFetch, (unsigned long)appDelegate.feedDetailViewController.fetchRequestId);
     [self restoreStorySelectionViews];
     StoryDetailViewController *page = self.pendingPresentationPage;
     NSString *pendingHash = self.pendingPresentationHash;
@@ -3649,16 +3687,18 @@
     self.deferredSelectionRedraws = nil;
     [self.storySelectionRedrawCover removeFromSuperview];
     self.storySelectionRedrawCover = nil;
-    BOOL preserveVisibleEarlyPage = openedEarly &&
-        page == currentPage &&
-        self.viewIfLoaded.window != nil &&
-        pendingHash.length > 0 &&
-        [page.activeStoryId isEqualToString:pendingHash];
-    if (preserveVisibleEarlyPage) {
-        // StoryPagesObjCViewController.m keeps an already-pushed visible early article readable instead of hiding its webView.
-        [page cancelStoryPresentationFadePreservingStory];
-    } else {
-        [page cancelStoryPresentationFade];
+    if (cancelFade) {
+        BOOL preserveVisibleEarlyPage = openedEarly &&
+            page == currentPage &&
+            self.viewIfLoaded.window != nil &&
+            pendingHash.length > 0 &&
+            [page.activeStoryId isEqualToString:pendingHash];
+        if (preserveVisibleEarlyPage) {
+            // StoryPagesObjCViewController.m keeps an already-pushed visible early article readable instead of hiding its webView.
+            [page cancelStoryPresentationFadePreservingStory];
+        } else {
+            [page cancelStoryPresentationFade];
+        }
     }
     [page finishStoryPresentation];
     [intermediate finishStoryPresentation];
@@ -3690,6 +3730,7 @@
     UINavigationController *compactNav = appDelegate.feedsNavigationController;
     if (self.isPhoneOrCompact && self.isViewLoaded && self.view.window == nil && compactNav.view.bounds.size.width > 0) {
         self.view.frame = compactNav.view.bounds;
+        [self updateReaderToolbarPresentation];
         [self.view setNeedsLayout];
         [self.view layoutIfNeeded];
     }
@@ -3743,6 +3784,7 @@
     UINavigationController *navigation = appDelegate.feedsNavigationController;
     if (self.isPhoneOrCompact && self.view.window == nil && navigation.view.bounds.size.width > 0) {
         self.view.frame = navigation.view.bounds;
+        [self updateReaderToolbarPresentation];
         [self.view setNeedsLayout];
         [self.view layoutIfNeeded];
     }
@@ -3771,6 +3813,21 @@
         }
     }
     if (!page) page = distantSelection ? (forward ? previousPage : nextPage) : nextPage;
+    BOOL needsDocument = !page.hasStory || ![page.activeStoryId isEqualToString:hash];
+    if (openImmediately && !needsDocument && [page isPaintedForPresentationAtViewportSize:viewport]) {
+        // StoryPagesObjCViewController.m pushes an already-painted article directly at full opacity without blanking
+        // or re-fading it, so re-opening the current story or a preloaded neighbor slides in with zero blank frames.
+        page.pageIndex = pageIndex;
+        [page setActiveStoryAtIndex:index];
+        [page drawFeedGradient];
+        [page refreshHeader];
+        [page refreshSideOptions];
+        [self promotePreparedPage:page location:pageIndex];
+        [page updateContentInsetForNavigationBarAlpha:self.navigationBarFadeAlpha maintainVisualPosition:NO force:YES];
+        [page updateFeedTitleGradientPosition];
+        if (completion) completion(pageIndex);
+        return;
+    }
     self.pendingPresentationPage = page;
     self.pendingPresentationHash = hash;
     self.pendingPresentationCollection = appDelegate.storiesCollection;
@@ -3802,7 +3859,6 @@
         [intermediate updateContentInsetForNavigationBarAlpha:self.navigationBarFadeAlpha maintainVisualPosition:NO force:YES];
         [intermediate prepareCurrentStoryForPresentation];
     }
-    BOOL needsDocument = !page.hasStory || ![page.activeStoryId isEqualToString:hash];
     if (ReaderPerformance.recordsUITestPresentation) NSLog(@"[ReaderPresentation] prepare hash=%@ page=%p has=%d needs=%d viewport=%@ fetch=%lu source=%@", hash, page, page.hasStory, needsDocument, NSStringFromCGSize(viewport), (unsigned long)self.pendingPresentationFetch, self.pendingPresentationSource);
     page.pageIndex = pageIndex;
     if (needsDocument) {
@@ -4005,11 +4061,21 @@
     NSString *hash = self.pendingPresentationHash;
     NSInteger location = hash.length ? [appDelegate.storiesCollection locationOfStoryId:hash] : -1;
     UINavigationController *navigation = appDelegate.feedsNavigationController;
+    UIViewController *topController = navigation.topViewController;
+    // StoryPagesObjCViewController.m matches storyDetailReadyForPresentation: so an early-opened compact reader
+    // completes its fade instead of cancelling into an abrupt alpha 0 -> 1 snap.
+    BOOL readerIsActiveTop = self.pendingPresentationOpenedEarly &&
+        self.viewIfLoaded.window != nil &&
+        topController != nil &&
+        (topController == appDelegate.detailViewController || topController == self);
+    BOOL sourceMismatch = self.isPhoneOrCompact &&
+        self.pendingPresentationSource != navigation.visibleViewController &&
+        !readerIsActiveTop;
     BOOL obsolete = !page || self.pendingPresentationCollection != appDelegate.storiesCollection ||
         self.pendingPresentationFetch != appDelegate.feedDetailViewController.fetchRequestId ||
         ![hash isEqualToString:page.activeStoryId] ||
         (callCompletion && ![hash isEqualToString:appDelegate.activeStory[@"story_hash"]]) ||
-        (self.isPhoneOrCompact && self.pendingPresentationSource != navigation.visibleViewController);
+        sourceMismatch;
     if (obsolete || location < 0) {
         [self cancelPendingStoryPresentation];
         return;
@@ -4024,7 +4090,8 @@
     NSMutableDictionary<NSString *, StoryDetailViewController *> *deferredRedraws = self.deferredSelectionRedraws;
     BOOL openedEarly = self.pendingPresentationOpenedEarly;
     [page finishStoryPresentation];
-    [self cancelPendingStoryPresentationWithoutRedraw];
+    // StoryPagesObjCViewController.m clears pending presentation bookkeeping without removing the entrance fade just started above.
+    [self clearPendingStoryPresentationCancellingFade:NO];
     [self promotePreparedPage:page location:location];
     // StoryPagesObjCViewController.m excludes the invisible preparation interval from article reading time.
     if (openedEarly && callCompletion) [[ReadTimeTracker shared] startTrackingWithStoryHash:hash];

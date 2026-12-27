@@ -4,8 +4,11 @@ from django.conf import settings
 from django.shortcuts import render
 from django.views import View
 
+from utils.analytics_degradation import no_analytics_metrics, skip_when_analytics_down
+
 
 class TasksCodes(View):
+    @skip_when_analytics_down(default=no_analytics_metrics)
     def get(self, request):
         data = dict((("_%s" % s["_id"], s["feeds"]) for s in self.stats))
         chart_name = "task_codes"

@@ -36,7 +36,7 @@ class StoryLeadImageView
                 invalidateOutline()
             }
 
-        var onLoaded: ((Boolean) -> Unit)? = null
+        var onLoaded: ((loaded: Boolean, sourceWidth: Int, sourceHeight: Int) -> Unit)? = null
 
         init {
             scaleType = ScaleType.CENTER_CROP
@@ -65,14 +65,26 @@ class StoryLeadImageView
             setMeasuredDimension(width, height)
         }
 
-        override fun setImageBitmap(bitmap: Bitmap?) {
+        fun setImageBitmap(
+            bitmap: Bitmap?,
+            sourceWidth: Int,
+            sourceHeight: Int,
+        ) {
             super.setImageBitmap(bitmap)
-            onLoaded?.invoke(bitmap != null)
+            if (bitmap != null) {
+                onLoaded?.invoke(true, sourceWidth, sourceHeight)
+            } else {
+                onLoaded?.invoke(false, 0, 0)
+            }
+        }
+
+        override fun setImageBitmap(bitmap: Bitmap?) {
+            setImageBitmap(bitmap, bitmap?.width ?: 0, bitmap?.height ?: 0)
         }
 
         // ImageLoader.java sets its placeholder resource when an image cannot be had.
         override fun setImageResource(resId: Int) {
             super.setImageResource(resId)
-            onLoaded?.invoke(false)
+            onLoaded?.invoke(false, 0, 0)
         }
     }

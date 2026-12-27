@@ -94,4 +94,51 @@ assert.equal(context.NB_open_story_image({ ...image, currentSrc: 'data:image/png
 assert.equal(context.NB_open_story_image({ ...image, currentSrc: 'https://appassets.androidplatform.net/images/123.png' }), true);
 context.window.NewsBlurImages = undefined;
 assert.equal(context.NB_open_story_image(image), false, 'Older WebViews retain their existing image/link behavior');
-console.log('PASS: image source selection, linked-thumbnail navigation, document generations, protected icons, and invalid images');
+
+// Verify NB_mark_lead_image clears stale lead marks when ReadingStoryHeader.kt falls back to
+// a later candidate or drops to a no-image header after rejecting a <250x120 image.
+{
+    const make_img = (src) => {
+        const classes = new Set();
+        return {
+            src,
+            getAttribute: (name) => (name === 'src' ? src : null),
+            classList: {
+                add: (c) => classes.add(c),
+                remove: (c) => classes.delete(c),
+                contains: (c) => classes.has(c),
+            },
+        };
+    };
+    const tiny = make_img('https://example.com/avatar.png');
+    const hero = make_img('https://example.com/hero.jpg');
+    let lead_attr = 'https://example.com/avatar.png';
+    const lead_ctx = vm.createContext({
+        URL,
+        document: {
+            body: { getAttribute: (name) => (name === 'data-nb-lead' ? lead_attr : null) },
+            querySelectorAll: (sel) => (sel === '.NB-story img' ? [tiny, hero] : []),
+        },
+    });
+    const canonical_start = script.indexOf('var NB_IMAGE_RESIZE_PARAMS');
+    const metadata_start = script.indexOf('function NB_lead_image_metadata');
+    vm.runInContext(script.slice(canonical_start, metadata_start), lead_ctx);
+
+    lead_ctx.NB_mark_lead_image();
+    assert.equal(tiny.classList.contains('NB-feed-story-lead-copy'), true);
+    assert.equal(hero.classList.contains('NB-feed-story-lead-copy'), false);
+
+    // Promote candidate #1: #0 must be unmarked so it stays visible inline.
+    lead_attr = 'https://example.com/hero.jpg';
+    lead_ctx.NB_mark_lead_image();
+    assert.equal(tiny.classList.contains('NB-feed-story-lead-copy'), false);
+    assert.equal(hero.classList.contains('NB-feed-story-lead-copy'), true);
+
+    // Fall back to no-image header: every image must be visible inline.
+    lead_attr = null;
+    lead_ctx.NB_mark_lead_image();
+    assert.equal(tiny.classList.contains('NB-feed-story-lead-copy'), false);
+    assert.equal(hero.classList.contains('NB-feed-story-lead-copy'), false);
+}
+
+console.log('PASS: image source selection, linked-thumbnail navigation, document generations, protected icons, lead fallback marks, and invalid images');

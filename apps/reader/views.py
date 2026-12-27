@@ -204,6 +204,17 @@ def int_feed_ids(feed_ids):
     return parsed_feed_ids
 
 
+def countable_feed_ids(feed_ids):
+    """
+    Keep the feed id parameters that UserSubscription.feeds_with_updated_counts can count.
+
+    Clients also send the name of the open view ("add-site") or a missing id ("None"), which
+    match no feed and fail the query. Rivers and saved views stay, because
+    feeds_with_updated_counts in apps/reader/models.py answers those with every subscription.
+    """
+    return [feed_id for feed_id in feed_ids if feed_id.isdecimal() or feed_id.startswith(("river", "saved"))]
+
+
 def adjust_read_filter_for_date_range(
     read_filter, date_filter_start_utc, date_filter_end_start_utc, unread_cutoff
 ):
@@ -1028,17 +1039,19 @@ def refresh_feeds(request):
     feed_ids = get_post.getlist("feed_id") or get_post.getlist("feed_id[]")
     check_fetch_status = get_post.get("check_fetch_status")
     favicons_fetching = get_post.getlist("favicons_fetching") or get_post.getlist("favicons_fetching[]")
+    # reader/views.py: Decided before ids are dropped, so naming only unusable ids doesn't refresh everything.
+    refresh_all = not any(feed_ids)
     social_feed_ids = [feed_id for feed_id in feed_ids if "social:" in feed_id]
-    feed_ids = list(set(feed_ids) - set(social_feed_ids))
+    feed_ids = countable_feed_ids(set(feed_ids) - set(social_feed_ids))
 
     feeds = {}
-    if feed_ids or (not social_feed_ids and not feed_ids):
+    if feed_ids or refresh_all:
         feeds = UserSubscription.feeds_with_updated_counts(
             user, feed_ids=feed_ids, check_fetch_status=check_fetch_status
         )
     checkpoint1 = datetime.datetime.now()
     social_feeds = {}
-    if social_feed_ids or (not social_feed_ids and not feed_ids):
+    if social_feed_ids or refresh_all:
         social_feeds = MSocialSubscription.feeds_with_updated_counts(user, social_feed_ids=social_feed_ids)
     checkpoint2 = datetime.datetime.now()
 
@@ -1122,7 +1135,7 @@ def feed_unread_count(request):
 
     force = request.GET.get("force", False)
     social_feed_ids = [feed_id for feed_id in feed_ids if "social:" in feed_id]
-    feed_ids = list(set(feed_ids) - set(social_feed_ids))
+    feed_ids = countable_feed_ids(set(feed_ids) - set(social_feed_ids))
 
     feeds = {}
     if feed_ids:

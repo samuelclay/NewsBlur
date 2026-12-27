@@ -9862,6 +9862,15 @@
         },
 
         force_feed_refresh: function (feed_id, new_feed_id) {
+            if (!feed_id && this.flags['add_site_view']) {
+                // reader.js: open_add_site sets active_feed to 'add-site', which is a view and not a
+                // feed. Refresh every feed, which includes a site just added, and leave the view open.
+                this.force_feeds_refresh(function () {
+                    NEWSBLUR.reader.check_feed_fetch_progress();
+                }, true, null, NEWSBLUR.app.taskbar_info.show_stories_error);
+                return;
+            }
+
             feed_id = feed_id || this.active_feed;
             new_feed_id = _.isNumber(new_feed_id) && new_feed_id || feed_id;
             console.log(["force_feed_refresh", feed_id, new_feed_id]);

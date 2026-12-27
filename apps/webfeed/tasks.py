@@ -7,10 +7,13 @@ from urllib.parse import urljoin
 
 import redis
 import requests
+from celery.exceptions import SoftTimeLimitExceeded
 from django.conf import settings
 from django.contrib.auth.models import User
 from lxml import html as lxml_html
 
+from apps.ask_ai.credits import report_out_of_credits
+from apps.ask_ai.providers import LLM_EXCEPTIONS
 from apps.rss_feeds.text_importer import is_blocked_response
 from apps.statistics.rscrapingbee import RScrapingBee
 from newsblur_web.celeryapp import app
@@ -374,6 +377,20 @@ def AnalyzeWebFeedPage(user_id, url, request_id=None, story_hint=None):
     user = None
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
 
+    def fail(error_msg, log_msg):
+        """Tell the reader why the analysis stopped, and record that it failed."""
+        if publish_event:
+            publish_event("error", {"error": error_msg})
+        if user:
+            logging.user(user, f"~BB~FWWeb Feed: ~FR~SB{log_msg}")
+        try:
+            from apps.statistics.rtrending_webfeeds import RTrendingWebFeed
+
+            RTrendingWebFeed.record_analysis_result(success=False)
+        except Exception:
+            pass
+        return {"code": -1, "message": error_msg}
+
     try:
         user = User.objects.get(pk=user_id)
         username = user.username
@@ -442,7 +459,6 @@ def AnalyzeWebFeedPage(user_id, url, request_id=None, story_hint=None):
         # extract rather than by the model's self-reported confidence order.
         from apps.ask_ai.providers import (
             DEFAULT_WEBFEED_MODEL,
-            LLM_EXCEPTIONS,
             get_briefing_model_config,
             get_briefing_provider,
         )
@@ -589,30 +605,16 @@ def AnalyzeWebFeedPage(user_id, url, request_id=None, story_hint=None):
             "duration": time.time() - start_time,
         }
 
-    except LLM_EXCEPTIONS as e:
-        error_msg = f"AI analysis error: {str(e)}"
-        if publish_event:
-            publish_event("error", {"error": error_msg})
-        if user:
-            logging.user(user, f"~BB~FWWeb Feed: ~FR~SBLLM error~SN~FW - {e}")
-        try:
-            from apps.statistics.rtrending_webfeeds import RTrendingWebFeed
+    except SoftTimeLimitExceeded:
+        # webfeed/tasks.py: The same words add_site_view.js shows when it gives up waiting.
+        return fail(
+            "Analysis timed out. Please try again.",
+            f"Timed out~SN~FW after ~SB{time.time() - start_time:.2f}s~SN on ~SB{url}~SN",
+        )
 
-            RTrendingWebFeed.record_analysis_result(success=False)
-        except Exception:
-            pass
-        return {"code": -1, "message": error_msg}
+    except LLM_EXCEPTIONS as e:
+        report_out_of_credits(e, "Web feed analysis")
+        return fail(f"AI analysis error: {str(e)}", f"LLM error~SN~FW - {e}")
 
     except Exception as e:
-        error_msg = f"Unexpected error: {str(e)}"
-        if publish_event:
-            publish_event("error", {"error": error_msg})
-        if user:
-            logging.user(user, f"~BB~FWWeb Feed: ~FR~SBUnexpected error~SN~FW - {e}")
-        try:
-            from apps.statistics.rtrending_webfeeds import RTrendingWebFeed
-
-            RTrendingWebFeed.record_analysis_result(success=False)
-        except Exception:
-            pass
-        return {"code": -1, "message": error_msg}
+        return fail(f"Unexpected error: {str(e)}", f"Unexpected error~SN~FW - {e}")

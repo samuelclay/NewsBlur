@@ -2941,3 +2941,414 @@ import UIKit
     override func viewDidLayoutSubviews() {}
     override func viewSafeAreaInsetsDidChange() {}
 }
+
+@MainActor final class Test_DuoClosedStoryTransitions: XCTestCase {
+    private func prepareClosedDuoStack() async throws -> (app: NewsBlurAppDelegate, navigation: UINavigationController, stories: FeedDetailViewController, pages: StoryPagesViewController, window: UIWindow) {
+        guard #available(iOS 27.1, *) else {
+            throw XCTSkip("Duo closed vertical bar requires iOS 27.1+")
+        }
+        let app = try XCTUnwrap(UIApplication.shared.delegate as? NewsBlurAppDelegate)
+        let feeds = try XCTUnwrap(app.feedsViewController)
+        let navigation = try XCTUnwrap(feeds.navigationController)
+        guard Utilities.usesSystemVerticalBar(navigation.traitCollection),
+              app.detailViewController?.isPhoneOrCompact == true else {
+            throw XCTSkip("Run on a closed iPhone Duo simulator with verticalBarEdge")
+        }
+        let stories = try XCTUnwrap(app.feedDetailViewController)
+        let pages = try XCTUnwrap(app.storyPagesViewController)
+        let window = try XCTUnwrap(feeds.view.window ?? navigation.view.window ?? app.window)
+
+        for _ in 0..<40 {
+            if let presenter = app.loginViewController?.presentingViewController ?? window.rootViewController?.presentedViewController {
+                presenter.dismiss(animated: false)
+                break
+            }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        app.loginViewController?.presentingViewController?.dismiss(animated: false)
+        window.rootViewController?.presentedViewController?.dismiss(animated: false)
+        navigation.presentedViewController?.dismiss(animated: false)
+
+        app.showFeedsList(animated: false)
+        try await Task.sleep(nanoseconds: 150_000_000)
+
+        let feedId = "99001"
+        let feedDict: [AnyHashable: Any] = [
+            "id": feedId,
+            "feed_title": "X",
+            "favicon_color": "333333",
+            "favicon_fade": "222222",
+            "favicon_border": "444444",
+            "favicon_text_color": "white",
+        ]
+        if app.dictFeeds == nil {
+            app.dictFeeds = NSMutableDictionary()
+        }
+        app.dictFeeds[feedId] = feedDict
+
+        let collection = app.storiesCollection!
+        collection.isRiverView = false
+        collection.isSocialView = false
+        collection.isSocialRiverView = false
+        collection.isSavedView = false
+        collection.isReadView = false
+        collection.activeFolder = nil
+        collection.activeFeed = feedDict
+        collection.feedPage = 1
+
+        var feedStories: [NSMutableDictionary] = []
+        var locations: [NSNumber] = []
+        var locationIds: [String] = []
+        for idx in 0..<18 {
+            let hash = "\(feedId):story-\(idx)"
+            let body = "<p>Paragraph one for story \(idx) testing smooth closed Duo transitions with realistic content length and layout.</p><p>Paragraph two keeps the document tall enough to measure scroll position and feed bar geometry accurately.</p>"
+            let story: NSMutableDictionary = [
+                "id": "story-\(idx)",
+                "story_hash": hash,
+                "story_feed_id": feedId,
+                "story_title": "Story \(idx): long realistic headline that wraps across multiple lines in the closed Duo story titles list",
+                "story_content": body,
+                "story_authors": "sign0ll (@signull)",
+                "story_timestamp": 1766590000 - idx * 3600,
+                "read_status": 0,
+                "story_permalink": "https://example.com/story/\(idx)",
+            ]
+            feedStories.append(story)
+            locations.append(NSNumber(value: idx))
+            locationIds.append(hash)
+        }
+        collection.activeFeedStories = feedStories
+        collection.activeFeedStoryLocations = NSMutableArray(array: locations)
+        collection.activeFeedStoryLocationIds = NSMutableArray(array: locationIds)
+        collection.storyLocationsCount = Int32(feedStories.count)
+        collection.storyCount = Int32(feedStories.count)
+        app.activeStory = nil
+
+        stories.loadViewIfNeeded()
+        stories.pageFinished = true
+        pages.loadViewIfNeeded()
+        pages.resetPages()
+        if !navigation.viewControllers.contains(stories) {
+            navigation.pushViewController(stories, animated: false)
+        } else {
+            navigation.popToViewController(stories, animated: false)
+        }
+        stories.reload()
+        window.layoutIfNeeded()
+        try await Task.sleep(nanoseconds: 350_000_000)
+        window.layoutIfNeeded()
+        return (app, navigation, stories, pages, window)
+    }
+
+    func test_closedDuoPopFromStoryDetailDoesNotBumpStoryTitlesOrShiftOutgoingHeader() async throws {
+        let (app, navigation, stories, pages, window) = try await prepareClosedDuoStack()
+        defer { app.showFeedsList(animated: false) }
+
+        let table = try XCTUnwrap(stories.storyTitlesTable)
+        // Test both scrolled-down (like the video) and at-top states across repeated cycles.
+        for scrolled in [true, false] {
+            if scrolled {
+                let topOffset = -table.adjustedContentInset.top
+                table.setContentOffset(CGPoint(x: 0, y: topOffset + 48), animated: false)
+            } else {
+                table.setContentOffset(CGPoint(x: 0, y: -table.adjustedContentInset.top), animated: false)
+            }
+            window.layoutIfNeeded()
+            try await Task.sleep(nanoseconds: 200_000_000)
+
+            let anchorPath = IndexPath(row: 2, section: 0)
+            let baselineCellY = table.convert(table.rectForRow(at: anchorPath), to: window).minY
+            let baselineOffsetY = table.contentOffset.y
+            let baselineAdjustedTop = table.adjustedContentInset.top
+            let baselineAdditionalTop = stories.additionalSafeAreaInsets.top
+            let baselineBarMinY = navigation.navigationBar.convert(navigation.navigationBar.bounds, to: window).minY
+            print("DUO_TRANSITION_BASELINE scrolled=\(scrolled) cellY=\(baselineCellY) offsetY=\(baselineOffsetY) adjTop=\(baselineAdjustedTop) addTop=\(baselineAdditionalTop) barY=\(baselineBarMinY)")
+
+            // Push Story Detail via the real row selection path.
+            stories.loadStory(atRow: 2)
+            let pushDeadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+            while Date() < pushDeadline {
+                if navigation.topViewController === pages &&
+                    navigation.transitionCoordinator == nil &&
+                    pages.currentPage.hasStory &&
+                    !pages.currentPage.webView.isHidden &&
+                    pages.currentPage.webView.alpha > 0.99 {
+                    break
+                }
+                try await Task.sleep(nanoseconds: 25_000_000)
+            }
+            try await Task.sleep(nanoseconds: 250_000_000)
+            XCTAssertTrue(navigation.topViewController === pages, "Story Detail must be on top before pop")
+
+            let page = try XCTUnwrap(pages.currentPage)
+            let gradientBeforePopY = page.feedTitleGradient?.convert(page.feedTitleGradient.bounds, to: window).minY ?? -1
+            let webOffsetBeforePopY = page.webView.scrollView.contentOffset.y
+            let webAdjTopBeforePop = page.webView.scrollView.adjustedContentInset.top
+            print("DUO_DETAIL_BEFORE_POP scrolled=\(scrolled) gradY=\(gradientBeforePopY) webOffsetY=\(webOffsetBeforePopY) webAdjTop=\(webAdjTopBeforePop) storiesAddTop=\(stories.additionalSafeAreaInsets.top) storiesTableOffset=\(table.contentOffset.y) storiesTableAdjTop=\(table.adjustedContentInset.top)")
+
+            // Pop back to Story Titles with animation and sample every ~16ms through settle.
+            navigation.popViewController(animated: true)
+            var samples: [(ms: Int, cellY: CGFloat, viewY: CGFloat, tableY: CGFloat, safeTop: CGFloat, offsetY: CGFloat, adjTop: CGFloat, addTop: CGFloat, barY: CGFloat, barH: CGFloat, gradY: CGFloat, webOffY: CGFloat, inTrans: Bool)] = []
+            let start = Date()
+            while Date().timeIntervalSince(start) < 1.0 {
+                let ms = Int(Date().timeIntervalSince(start) * 1000)
+                let cellY = table.convert(table.rectForRow(at: anchorPath), to: window).minY
+                let viewY = stories.view.convert(stories.view.bounds, to: window).minY
+                let tableY = table.convert(table.bounds, to: window).minY
+                let barRect = navigation.navigationBar.convert(navigation.navigationBar.bounds, to: window)
+                let gradY = page.feedTitleGradient?.convert(page.feedTitleGradient.bounds, to: window).minY ?? -1
+                samples.append((ms, cellY, viewY, tableY, stories.view.safeAreaInsets.top, table.contentOffset.y, table.adjustedContentInset.top, stories.additionalSafeAreaInsets.top, barRect.minY, barRect.height, gradY, page.webView.scrollView.contentOffset.y, navigation.transitionCoordinator != nil))
+                try await Task.sleep(nanoseconds: 16_000_000)
+            }
+
+            for s in samples where s.ms <= 650 && (s.ms % 96 < 18 || abs(s.cellY - baselineCellY) > 1.5) {
+                print("DUO_POP_SAMPLE scrolled=\(scrolled) t=\(s.ms)ms inTrans=\(s.inTrans) cellY=\(String(format: "%.1f", s.cellY)) viewY=\(String(format: "%.1f", s.viewY)) tableY=\(String(format: "%.1f", s.tableY)) safeTop=\(String(format: "%.1f", s.safeTop)) offsetY=\(String(format: "%.1f", s.offsetY)) adjTop=\(String(format: "%.1f", s.adjTop)) addTop=\(String(format: "%.1f", s.addTop)) barY=\(String(format: "%.1f", s.barY)) barH=\(String(format: "%.1f", s.barH))")
+            }
+
+            let cellYs = samples.map(\.cellY)
+            let minCellY = cellYs.min() ?? baselineCellY
+            let maxCellY = cellYs.max() ?? baselineCellY
+            let finalCellY = cellYs.last ?? baselineCellY
+            print("DUO_POP_SUMMARY scrolled=\(scrolled) baseline=\(baselineCellY) min=\(minCellY) max=\(maxCellY) final=\(finalCellY) span=\(maxCellY - minCellY)")
+
+            XCTAssertLessThanOrEqual(maxCellY - minCellY, 1.5,
+                                     "Story Titles bumped vertically during/after pop (scrolled=\(scrolled), baseline=\(baselineCellY), min=\(minCellY), max=\(maxCellY), final=\(finalCellY))")
+            XCTAssertEqual(finalCellY, baselineCellY, accuracy: 1.5,
+                           "Story Titles must return to its exact pre-push vertical position (scrolled=\(scrolled))")
+
+            let inTransGradYs = samples.filter(\.inTrans).map(\.gradY).filter { $0 > -500 }
+            if let minGrad = inTransGradYs.min(), gradientBeforePopY >= 0 {
+                XCTAssertEqual(minGrad, gradientBeforePopY, accuracy: 2.0,
+                               "Outgoing Story Detail header must not jump upward during pop (scrolled=\(scrolled), before=\(gradientBeforePopY), min=\(minGrad))")
+            }
+        }
+    }
+
+    func test_closedDuoInteractivePopPreservesOutgoingTransparentHeaderAndStoryTitlesGeometry() async throws {
+        let (app, navigation, stories, pages, window) = try await prepareClosedDuoStack()
+        let previousDelegate = navigation.delegate
+        defer {
+            navigation.delegate = previousDelegate
+            app.showFeedsList(animated: false)
+        }
+
+        let table = try XCTUnwrap(stories.storyTitlesTable)
+        table.setContentOffset(CGPoint(x: 0, y: -table.adjustedContentInset.top + 48), animated: false)
+        window.layoutIfNeeded()
+        try await Task.sleep(nanoseconds: 200_000_000)
+
+        let anchorPath = IndexPath(row: 2, section: 0)
+        let baselineCellY = table.convert(table.rectForRow(at: anchorPath), to: window).minY
+
+        stories.loadStory(atRow: 2)
+        let pushDeadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+        while Date() < pushDeadline {
+            if navigation.topViewController === pages &&
+                navigation.transitionCoordinator == nil &&
+                pages.currentPage.hasStory &&
+                !pages.currentPage.webView.isHidden &&
+                pages.currentPage.webView.alpha > 0.99 {
+                break
+            }
+            try await Task.sleep(nanoseconds: 25_000_000)
+        }
+        try await Task.sleep(nanoseconds: 250_000_000)
+        XCTAssertTrue(navigation.topViewController === pages)
+
+        let transition = DuoInteractivePopDriver()
+        navigation.delegate = transition
+        for cancelled in [true, false] {
+            transition.driver = UIPercentDrivenInteractiveTransition()
+            navigation.popViewController(animated: true)
+            transition.driver?.update(0.25)
+            try await Task.sleep(nanoseconds: 80_000_000)
+
+            let bar = navigation.navigationBar
+            let sharedBarAlpha = bar.standardAppearance.backgroundColor?.cgColor.alpha ?? 0
+            let pagesItemAlpha = pages.navigationItem.standardAppearance?.backgroundColor?.cgColor.alpha ?? 0
+            let storiesItemAlpha = stories.navigationItem.standardAppearance?.backgroundColor?.cgColor.alpha ?? 0
+            let midSwipeCellY = table.convert(table.rectForRow(at: anchorPath), to: window).minY
+            print("DUO_INTERACTIVE_POP cancelled=\(cancelled) sharedBarAlpha=\(sharedBarAlpha) pagesItemAlpha=\(pagesItemAlpha) storiesItemAlpha=\(storiesItemAlpha) baselineCellY=\(baselineCellY) midSwipeCellY=\(midSwipeCellY)")
+
+            XCTAssertEqual(sharedBarAlpha, 0, accuracy: 0.01,
+                           "FeedDetail.updateTheme must not snap an opaque slab onto the shared navigationBar during interactive swipe-back (cancelled=\(cancelled))")
+            XCTAssertEqual(pagesItemAlpha, 0, accuracy: 0.01,
+                           "StoryPages must keep its transparent navigationItem appearance during interactive swipe-back")
+            XCTAssertGreaterThan(storiesItemAlpha, 0.99,
+                                 "FeedDetail must configure its opaque navigationItem appearance for native cross-fade")
+            XCTAssertEqual(midSwipeCellY, baselineCellY, accuracy: 1.5,
+                           "Story Titles rows revealed beneath interactive swipe-back must already sit at their exact resting Y")
+
+            if cancelled { transition.driver?.cancel() } else { transition.driver?.finish() }
+            let settleDeadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+            while Date() < settleDeadline, navigation.transitionCoordinator != nil {
+                try await Task.sleep(nanoseconds: 20_000_000)
+            }
+            try await Task.sleep(nanoseconds: 150_000_000)
+            if cancelled {
+                XCTAssertTrue(navigation.topViewController === pages)
+                XCTAssertEqual(bar.standardAppearance.backgroundColor?.cgColor.alpha ?? 0, 0, accuracy: 0.01,
+                               "Cancelling interactive swipe-back must leave StoryPages's transparent shared bar intact")
+            } else {
+                XCTAssertTrue(navigation.topViewController === stories)
+                XCTAssertGreaterThan(bar.standardAppearance.backgroundColor?.cgColor.alpha ?? 0, 0.99,
+                                     "Completing interactive swipe-back must sync FeedDetail's opaque appearance onto the shared bar")
+                let finalCellY = table.convert(table.rectForRow(at: anchorPath), to: window).minY
+                XCTAssertEqual(finalCellY, baselineCellY, accuracy: 1.5,
+                               "Story Titles must not bump vertically when interactive swipe-back completes")
+            }
+        }
+    }
+
+    func test_closedDuoPushToStoryDetailTransitionsSmoothlyWithoutBlankSlideOrAbruptDraw() async throws {
+        let (app, navigation, stories, pages, window) = try await prepareClosedDuoStack()
+        defer { app.showFeedsList(animated: false) }
+
+        // StoryTitlesHeaderBarLayoutTests.swift verifies cold open (row 2), reopen (row 2), preloaded neighbor (row 3), and distant fresh open (row 8).
+        let cycles: [(cycle: Int, row: Int, expectPrepainted: Bool)] = [
+            (1, 2, false),
+            (2, 2, true),
+            (3, 3, true),
+            (4, 8, false),
+        ]
+        for spec in cycles {
+            let cycle = spec.cycle
+            stories.loadStory(atRow: spec.row)
+
+            var samples: [(ms: Int, topIsPages: Bool, inTrans: Bool, pagePresX: CGFloat, webHidden: Bool, webAlpha: CGFloat, webPresAlpha: CGFloat, webW: CGFloat, scrollW: CGFloat, gradW: CGFloat, gradY: CGFloat, hasStory: Bool)] = []
+            let start = Date()
+            let sampleDeadline = start.addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+            var settledAt: Date?
+            while Date() < sampleDeadline {
+                let now = Date()
+                let ms = Int(now.timeIntervalSince(start) * 1000)
+                let topIsPages = navigation.topViewController === pages
+                let inTrans = navigation.transitionCoordinator != nil
+                let pagePresX = pages.view.layer.presentation()?.convert(pages.view.bounds, to: window.layer).minX ?? pages.view.convert(pages.view.bounds, to: window).minX
+                let cur = pages.currentPage
+                let webHidden = cur?.webView.isHidden ?? true
+                let webAlpha = cur?.webView.alpha ?? 0
+                let webPresAlpha = CGFloat(cur?.webView.layer.presentation()?.opacity ?? Float(webAlpha))
+                let webW = cur?.webView.bounds.width ?? 0
+                let scrollW = pages.scrollView.bounds.width
+                let gradRect = cur?.feedTitleGradient?.convert(cur?.feedTitleGradient.bounds ?? .zero, to: window) ?? .zero
+                samples.append((ms, topIsPages, inTrans, pagePresX, webHidden, webAlpha, webPresAlpha, webW, scrollW, gradRect.width, gradRect.minY, cur?.hasStory ?? false))
+                let isSettled = topIsPages && !inTrans && !webHidden && webAlpha > 0.99 && webPresAlpha > 0.99 && ms > 100
+                if isSettled {
+                    if settledAt == nil { settledAt = now }
+                    if let settledAt, now.timeIntervalSince(settledAt) >= 0.15 { break }
+                } else {
+                    settledAt = nil
+                }
+                try await Task.sleep(nanoseconds: 16_000_000)
+            }
+
+            let finalScrollW = pages.scrollView.bounds.width
+            for s in samples where s.ms <= 800 && (s.ms % 48 < 18 || s.inTrans) {
+                print("DUO_PUSH_SAMPLE cycle=\(cycle) row=\(spec.row) t=\(s.ms)ms top=\(s.topIsPages) inTrans=\(s.inTrans) presX=\(String(format: "%.1f", s.pagePresX)) hidden=\(s.webHidden) alpha=\(String(format: "%.2f", s.webAlpha)) presAlpha=\(String(format: "%.2f", s.webPresAlpha)) webW=\(String(format: "%.1f", s.webW)) scrollW=\(String(format: "%.1f", s.scrollW)) gradW=\(String(format: "%.1f", s.gradW)) gradY=\(String(format: "%.1f", s.gradY)) has=\(s.hasStory)")
+            }
+
+            let duringPush = samples.filter { $0.topIsPages && $0.inTrans }
+            let firstVisibleAfterPush = samples.first { $0.topIsPages && !$0.webHidden && $0.webAlpha > 0.5 }
+            let pushStartMs = duringPush.first?.ms ?? 100
+            let pushEndedSample = samples.first { $0.topIsPages && !$0.inTrans && $0.ms >= pushStartMs }
+            print("DUO_PUSH_SUMMARY cycle=\(cycle) row=\(spec.row) finalScrollW=\(finalScrollW) duringPushCount=\(duringPush.count) firstVisibleMs=\(firstVisibleAfterPush?.ms ?? -1) pushEndedMs=\(pushEndedSample?.ms ?? -1)")
+
+            // 1. Viewport width during push must already match final vertical-bar width (no late width shrink).
+            for s in duringPush where s.webW > 0 {
+                XCTAssertEqual(s.webW, finalScrollW, accuracy: 1.5,
+                               "Cycle \(cycle) row \(spec.row): WebView must be laid out at final vertical-bar width during push, not full screen width (t=\(s.ms)ms, webW=\(s.webW), final=\(finalScrollW))")
+            }
+            // 2. Story content must never snap abruptly from alpha 0 -> 1 in a single frame without fading.
+            let intermediateFadeSamples = samples.filter { $0.topIsPages && !$0.webHidden && $0.webPresAlpha > 0.05 && $0.webPresAlpha < 0.95 }
+            let blankSlidingSamples = duringPush.filter { $0.pagePresX < window.bounds.width - 20 && ($0.webHidden || $0.webPresAlpha < 0.05) }
+            print("DUO_PUSH_SMOOTHNESS cycle=\(cycle) row=\(spec.row) blankSlidingCount=\(blankSlidingSamples.count) intermediateFadeCount=\(intermediateFadeSamples.count)")
+
+            if let pushEnd = pushEndedSample, let firstVis = firstVisibleAfterPush {
+                XCTAssertLessThanOrEqual(firstVis.ms, pushEnd.ms,
+                                         "Cycle \(cycle) row \(spec.row): Story Detail must already be painted/visible before the push transition finishes (firstVisible=\(firstVis.ms)ms, pushEnded=\(pushEnd.ms)ms)")
+            } else {
+                XCTFail("Cycle \(cycle) row \(spec.row): Story Detail never became visible after push")
+            }
+
+            if spec.expectPrepainted {
+                // Re-opening the same story or an already-preloaded neighbor must slide in already painted with zero blank frames.
+                XCTAssertEqual(blankSlidingSamples.count, 0,
+                               "Cycle \(cycle) row \(spec.row): Preloaded story must slide in smoothly already painted, not blank for \(blankSlidingSamples.count) frames")
+            } else {
+                // Fresh stories may fade in smoothly as WebKit paints, or arrive already painted, but must NEVER snap 0 -> 1 in a single frame.
+                let snappedWithoutFade = !blankSlidingSamples.isEmpty && intermediateFadeSamples.isEmpty
+                XCTAssertFalse(snappedWithoutFade,
+                               "Cycle \(cycle) row \(spec.row): Story Detail slid in blank (\(blankSlidingSamples.count) frames) and then abruptly snapped to full opacity without fading")
+            }
+
+            // Wait briefly for neighbor preloading before popping back so cycle 3 tests a genuinely preloaded neighbor.
+            if cycle == 2 {
+                let neighborDeadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+                while Date() < neighborDeadline {
+                    if let next = pages.nextPage, next.hasStory && !next.webView.isHidden { break }
+                    try await Task.sleep(nanoseconds: 25_000_000)
+                }
+            }
+
+            // Pop back to Story Titles for the next cycle.
+            navigation.popViewController(animated: true)
+            let popDeadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+            while Date() < popDeadline {
+                if navigation.topViewController === stories && navigation.transitionCoordinator == nil { break }
+                try await Task.sleep(nanoseconds: 25_000_000)
+            }
+            try await Task.sleep(nanoseconds: 250_000_000)
+        }
+
+        // StoryTitlesHeaderBarLayoutTests.swift verifies popping all the way back to Feeds still clears the departed article.
+        stories.loadStory(atRow: 2)
+        let reopenDeadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+        while Date() < reopenDeadline {
+            if navigation.topViewController === pages &&
+                navigation.transitionCoordinator == nil &&
+                pages.currentPage.hasStory &&
+                !pages.currentPage.webView.isHidden {
+                break
+            }
+            try await Task.sleep(nanoseconds: 25_000_000)
+        }
+        XCTAssertTrue(pages.currentPage.hasStory)
+        navigation.popViewController(animated: false)
+        window.layoutIfNeeded()
+        XCTAssertTrue(navigation.topViewController === stories)
+        XCTAssertTrue(pages.currentPage.hasStory,
+                      "Popping back to Story Titles in the same feed must retain the painted article")
+
+        // Pushing and popping directly to Feeds (root) must still clear the departed article.
+        navigation.pushViewController(pages, animated: false)
+        window.layoutIfNeeded()
+        navigation.popToRootViewController(animated: false)
+        window.layoutIfNeeded()
+        XCTAssertFalse(pages.currentPage.hasStory,
+                       "Popping all the way back to Feeds must still clear the departed article")
+    }
+}
+
+@MainActor private final class DuoInteractivePopDriver: NSObject, UINavigationControllerDelegate, UIViewControllerAnimatedTransitioning {
+    var driver: UIPercentDrivenInteractiveTransition?
+    func navigationController(_ navigationController: UINavigationController,
+                              animationControllerFor operation: UINavigationController.Operation,
+                              from fromVC: UIViewController, to toVC: UIViewController) -> UIViewControllerAnimatedTransitioning? { self }
+    func navigationController(_ navigationController: UINavigationController,
+                              interactionControllerFor animationController: UIViewControllerAnimatedTransitioning) -> UIViewControllerInteractiveTransitioning? { driver }
+    func transitionDuration(using transitionContext: UIViewControllerContextTransitioning?) -> TimeInterval { 0.4 }
+    func animateTransition(using context: UIViewControllerContextTransitioning) {
+        guard let from = context.view(forKey: .from), let to = context.view(forKey: .to),
+              let target = context.viewController(forKey: .to) else { context.completeTransition(false); return }
+        context.containerView.insertSubview(to, belowSubview: from)
+        to.frame = context.finalFrame(for: target)
+        UIView.animate(withDuration: transitionDuration(using: context), animations: {
+            from.transform = CGAffineTransform(translationX: from.bounds.width, y: 0)
+        }, completion: { _ in
+            from.transform = .identity
+            context.completeTransition(!context.transitionWasCancelled)
+        })
+    }
+}

@@ -59,14 +59,19 @@ final class StoryHeaderLayout: NSObject {
             background.getRed(&red, green: &green, blue: &blue, alpha: nil)
             style += "--sd-dark-site: rgb(\(Int(red * 255)), \(Int(green * 255)), \(Int(blue * 255)));"
         }
-        let lead = StoryHeaderLayout.leadImageURL(story: story)
+        let candidates = StoryHeaderLayout.leadImageCandidates(story: story)
+        let lead = candidates.first
         var attributes = ""
         if let lead {
-            // storyDetailView.js newsblurMarkLeadImage finds the story's own copy of the image by either address,
-            // and uses data-lead-label as the localized fallback accessible name when the image has no alt text.
+            // storyDetailView.js newsblurMarkLeadImage validates intrinsic dimensions (250x120 minimum),
+            // finds the story's own copy of the image by either address, falls back to later candidates
+            // in data-lead-candidates if too small or broken, and uses data-lead-label as the fallback name.
             style += "--sd-lead: url(&quot;\(escape(StoryHeaderLayout.cssURL(lead.drawn)))&quot;);"
             attributes += " data-lead=\"\(escape(lead.drawn))\" data-lead-source=\"\(escape(lead.named))\""
                 + " data-lead-label=\"\(escape(NBLocalization.text("Open lead image")))\""
+            if !candidates.isEmpty {
+                attributes += " data-lead-candidates=\"\(escape(StoryHeaderLayout.leadImageCandidatesJSON(candidates)))\""
+            }
         }
         if !style.isEmpty {
             attributes += " style=\"\(style)\""
@@ -268,18 +273,51 @@ final class StoryHeaderLayout: NSObject {
 
     // MARK: - Lead image
 
-    /// The story's first image, which a layout can draw as its lead (stories.js image_url): the address the
+    /// Minimum original pixel dimensions required before an image is used as a Story Detail hero
+    /// (Overlap, Cover, Card, Split Hero, Front, Longform).
+    static let minLeadImageWidth = 250
+    static let minLeadImageHeight = 120
+
+    /// Deduplicated safe candidate images from `story["image_urls"]` in API order: the address the story
+    /// names each image by, and the one the header draws (upgraded via `secure_image_urls` for plain http).
+    static func leadImageCandidates(story: [AnyHashable: Any]) -> [(named: String, drawn: String)] {
+        guard let rawURLs = story["image_urls"] as? [Any], !rawURLs.isEmpty else { return [] }
+        let secureMap = story["secure_image_urls"] as? [AnyHashable: Any]
+        var seen = Set<String>()
+        var candidates: [(named: String, drawn: String)] = []
+        for item in rawURLs {
+            guard let raw = (item as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+                continue
+            }
+            var drawn = raw
+            if drawn.hasPrefix("http://"), let secure = secureMap?[raw] as? String, !secure.isEmpty {
+                drawn = secure
+            }
+            guard let scheme = URL(string: drawn)?.scheme?.lowercased(), ["http", "https", "file"].contains(scheme) else {
+                continue
+            }
+            if seen.insert(drawn).inserted {
+                candidates.append((named: raw, drawn: drawn))
+            }
+        }
+        return candidates
+    }
+
+    /// Serializes candidate `[drawn, named]` pairs for `.NB-header[data-lead-candidates]`.
+    static func leadImageCandidatesJSON(_ candidates: [(named: String, drawn: String)]) -> String {
+        let pairs = candidates.map { [$0.drawn, $0.named] }
+        guard let data = try? JSONSerialization.data(withJSONObject: pairs, options: [.withoutEscapingSlashes]),
+              let json = String(data: data, encoding: .utf8) else {
+            return "[]"
+        }
+        return json
+    }
+
+    /// The story's first valid image, which a layout can draw as its lead (stories.js image_url): the address the
     /// story names it by, and the one the header draws. A plain http address is drawn from its secure copy,
     /// since the story page is served as https.
     static func leadImageURL(story: [AnyHashable: Any]) -> (named: String, drawn: String)? {
-        guard let first = (story["image_urls"] as? [Any])?.first as? String, !first.isEmpty else { return nil }
-        var url = first
-        if url.hasPrefix("http://"), let secure = (story["secure_image_urls"] as? [AnyHashable: Any])?[url] as? String,
-           !secure.isEmpty {
-            url = secure
-        }
-        guard let scheme = URL(string: url)?.scheme?.lowercased(), ["http", "https", "file"].contains(scheme) else { return nil }
-        return (named: first, drawn: url)
+        leadImageCandidates(story: story).first
     }
 
     /// An address safe inside url("...") in a style attribute that is also sent through a JavaScript string

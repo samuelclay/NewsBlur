@@ -186,10 +186,52 @@ object StoryHeaderFacts {
 
     private const val YOUTUBE_THUMBNAIL = "https://img.youtube.com/vi/"
 
+    /** Minimum original pixel dimensions required before an image is used as a Story Detail hero. */
+    const val MIN_LEAD_IMAGE_WIDTH = 250
+    const val MIN_LEAD_IMAGE_HEIGHT = 120
+
+    /** Whether an image's intrinsic pixel dimensions qualify for a Story Detail hero header. */
+    fun isQualifyingLeadSize(
+        width: Int,
+        height: Int,
+    ): Boolean = width >= MIN_LEAD_IMAGE_WIDTH && height >= MIN_LEAD_IMAGE_HEIGHT
+
     /**
      * The story's lead image: the first image of the story, which domain/Story.java keeps as its thumbnail.
      * A video's poster stands in as the thumbnail of a story with no image of its own, and is no lead image:
      * the header would show it above the very video it was taken from.
      */
     fun leadImage(thumbnailUrl: String?): String? = thumbnailUrl?.takeIf { it.isNotBlank() && !it.startsWith(YOUTUBE_THUMBNAIL) }
+
+    /**
+     * Ordered deduplicated hero candidates for a story, starting with its resolved [thumbnailUrl] and
+     * continuing through [imageUrls] so ReadingStoryHeader.kt can skip images below 250x120 or broken ones.
+     */
+    fun leadImages(
+        thumbnailUrl: String?,
+        imageUrls: List<String>? = null,
+    ): List<String> {
+        val candidates = LinkedHashSet<String>()
+        val primary = leadImage(thumbnailUrl)
+        if (primary != null) {
+            candidates.add(primary)
+        }
+        if (!imageUrls.isNullOrEmpty()) {
+            imageUrls.forEachIndexed { index, raw ->
+                val candidate = leadImage(raw) ?: return@forEachIndexed
+                // Story.guessStoryThumbnailURL derives thumbnailUrl from imageUrls[0] (upgrading http://
+                // via secure_image_urls), so don't probe imageUrls[0] twice under its plain http URL.
+                if (
+                    index == 0 &&
+                    primary != null &&
+                    candidate.startsWith("http://", ignoreCase = true) &&
+                    primary.startsWith("https://", ignoreCase = true)
+                ) {
+                    return@forEachIndexed
+                }
+                candidates.add(candidate)
+            }
+        }
+        return candidates.toList()
+    }
 }
