@@ -1333,36 +1333,50 @@ class MTimelessStory(mongo.Document):
             moved += 1
 
         if hash_map:
-            # apps/timeless/models.py: Keep user votes and seen history aligned with migrated hashes.
+            # apps/timeless/models.py: Use atomic field-level updates so concurrent votes or
+            # telemetry on unrelated essays are never clobbered by a snapshot rewrite.
             prof_coll = MTimelessUserProfile._get_collection()
             old_hashes = list(hash_map.keys())
             for prof in prof_coll.find(
                 {"$or": [{"voted_hashes": {"$in": old_hashes}}, {"seen_hashes": {"$in": old_hashes}}]},
-                {"user_id": 1, "votes": 1, "voted_hashes": 1, "seen_hashes": 1},
+                {"_id": 1, "votes": 1, "seen_hashes": 1},
             ):
                 renew_merge_feeds_locks()
-                votes = dict(prof.get("votes") or {})
-                changed = False
+                prof_id = prof["_id"]
+                votes = prof.get("votes") or {}
+                seen_set = set(prof.get("seen_hashes") or [])
                 for old_h, new_h in hash_map.items():
                     if old_h in votes:
-                        val = votes.pop(old_h)
-                        votes.setdefault(new_h, val)
-                        changed = True
-                seen = list(prof.get("seen_hashes") or [])
-                new_seen = list(dict.fromkeys(hash_map.get(h, h) for h in seen))
-                if new_seen != seen:
-                    changed = True
-                if changed:
-                    prof_coll.update_one(
-                        {"_id": prof["_id"]},
-                        {
-                            "$set": {
-                                "votes": votes,
-                                "voted_hashes": list(votes.keys()),
-                                "seen_hashes": new_seen[-MAX_SEEN_HASHES:],
-                            }
-                        },
-                    )
+                        val = votes[old_h]
+                        prof_coll.update_one(
+                            {
+                                "_id": prof_id,
+                                f"votes.{old_h}": {"$exists": True},
+                                f"votes.{new_h}": {"$exists": False},
+                            },
+                            {"$set": {f"votes.{new_h}": val}},
+                        )
+                        prof_coll.update_one(
+                            {"_id": prof_id, f"votes.{old_h}": {"$exists": True}},
+                            {"$unset": {f"votes.{old_h}": ""}},
+                        )
+                        prof_coll.update_one(
+                            {"_id": prof_id, f"votes.{new_h}": {"$exists": True}},
+                            {"$addToSet": {"voted_hashes": new_h}},
+                        )
+                        prof_coll.update_one(
+                            {"_id": prof_id},
+                            {"$pull": {"voted_hashes": old_h}},
+                        )
+                    if old_h in seen_set:
+                        prof_coll.update_one(
+                            {"_id": prof_id, "seen_hashes": old_h},
+                            {"$addToSet": {"seen_hashes": new_h}},
+                        )
+                        prof_coll.update_one(
+                            {"_id": prof_id, "seen_hashes": old_h},
+                            {"$pull": {"seen_hashes": old_h}},
+                        )
 
             try:
                 r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
@@ -1384,8 +1398,8 @@ class MTimelessStory(mongo.Document):
                 uid_list = sorted(candidate_uids)
                 hash_pairs = list(hash_map.items())
                 old_hash_list = [old_h for old_h, _ in hash_pairs]
-                # apps/timeless/models.py: Use SMISMEMBER (one command per key instead of one per hash)
-                # and skip RS: checks for users with no TLRS: key so large merges stay cheap on redis-story.
+                # apps/timeless/models.py: Use EXISTS to skip missing TLRS: keys while still
+                # checking RS: via SMISMEMBER (one command per key) for every candidate user.
                 for start in range(0, len(uid_list), 200):
                     renew_merge_feeds_locks()
                     chunk_uids = uid_list[start : start + 200]
@@ -1393,32 +1407,37 @@ class MTimelessStory(mongo.Document):
                     for uid in chunk_uids:
                         exists_pipe.exists(f"{TIMELESS_READ_KEY_PREFIX}{uid}")
                     exists_flags = exists_pipe.execute()
-                    active_uids = [uid for uid, exists in zip(chunk_uids, exists_flags) if exists]
-                    if not active_uids:
-                        continue
+                    tlrs_uids = {uid for uid, exists in zip(chunk_uids, exists_flags) if exists}
 
                     for h_start in range(0, len(old_hash_list), 500):
                         h_slice = old_hash_list[h_start : h_start + 500]
                         check_pipe = r.pipeline()
-                        for uid in active_uids:
-                            check_pipe.smismember(f"{TIMELESS_READ_KEY_PREFIX}{uid}", h_slice)
+                        for uid in chunk_uids:
+                            if uid in tlrs_uids:
+                                check_pipe.smismember(f"{TIMELESS_READ_KEY_PREFIX}{uid}", h_slice)
                             check_pipe.smismember(f"RS:{uid}", h_slice)
                         results = check_pipe.execute()
                         write_pipe = r.pipeline()
                         has_writes = False
-                        for u_idx, uid in enumerate(active_uids):
-                            tlrs_flags = results[u_idx * 2]
-                            rs_flags = results[u_idx * 2 + 1]
+                        res_idx = 0
+                        for uid in chunk_uids:
+                            if uid in tlrs_uids:
+                                tlrs_flags = results[res_idx]
+                                res_idx += 1
+                            else:
+                                tlrs_flags = None
+                            rs_flags = results[res_idx]
+                            res_idx += 1
                             tlrs_add = []
                             tlrs_rem = []
                             rs_add = []
                             rs_rem = []
-                            for old_h, in_tlrs, in_rs in zip(h_slice, tlrs_flags, rs_flags):
+                            for idx_h, old_h in enumerate(h_slice):
                                 new_h = hash_map[old_h]
-                                if in_tlrs:
+                                if tlrs_flags is not None and tlrs_flags[idx_h]:
                                     tlrs_add.append(new_h)
                                     tlrs_rem.append(old_h)
-                                if in_rs:
+                                if rs_flags[idx_h]:
                                     rs_add.append(new_h)
                                     rs_rem.append(old_h)
                             if tlrs_add:

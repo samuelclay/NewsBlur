@@ -156,6 +156,7 @@ object TimelessReadsState {
     private val storyMetaCache = ConcurrentHashMap<String, StoryMeta>()
     private val loadedStoryHashes = java.util.Collections.synchronizedList(mutableListOf<String>())
     private val accountGeneration = java.util.concurrent.atomic.AtomicLong(0L)
+    private val activeResponseGeneration = ThreadLocal<Long?>()
     @Volatile
     private var nextScanOffset: Int = 0
     @Volatile
@@ -166,6 +167,21 @@ object TimelessReadsState {
     private var userSelectedSort: Boolean = false
     private val _metaVersion = MutableStateFlow(0)
     val metaVersion: StateFlow<Int> = _metaVersion.asStateFlow()
+
+    fun currentAccountGeneration(): Long = accountGeneration.get()
+
+    fun <T> withStoriesResponseGeneration(
+        expectedGeneration: Long,
+        block: () -> T,
+    ): T {
+        val previous = activeResponseGeneration.get()
+        activeResponseGeneration.set(expectedGeneration)
+        return try {
+            block()
+        } finally {
+            activeResponseGeneration.set(previous)
+        }
+    }
 
     /**
      * TimelessReadsState.kt: Clear account-specific recent searches, custom interests, cached
@@ -365,7 +381,12 @@ object TimelessReadsState {
      * Captures per-story timeless metadata and top-level profile/tier fields directly from the raw
      * /timeless/stories JSON response inside StoriesResponseTypeAdapter.kt.
      */
-    fun captureFromStoriesResponse(root: JsonObject) {
+    fun captureFromStoriesResponse(
+        root: JsonObject,
+        expectedGeneration: Long? = null,
+    ) {
+        val requiredGen = expectedGeneration ?: activeResponseGeneration.get()
+        if (requiredGen != null && accountGeneration.get() != requiredGen) return
         val hasTimelessTopLevel =
             root.has("archive_required") ||
                 root.has("profile") ||

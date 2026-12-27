@@ -151,6 +151,7 @@ class StoryApiImpl(
             // StoryApiImpl.kt routes Timeless Reads directly to /timeless/stories with theme, sort, reading time, and tag filters.
             // Follow bounded empty unread continuations (has_more=true + advancing next_scan_offset)
             // before returning so SyncService.kt does not mark the feed set prematurely exhausted.
+            val requestGeneration = TimelessReadsState.currentAccountGeneration()
             val timelessUrl = APIConstants.buildUrl(APIConstants.PATH_TIMELESS_STORIES)
             if (pageNumber <= 1) {
                 TimelessReadsState.clearLoadedHashes()
@@ -161,9 +162,16 @@ class StoryApiImpl(
                     timelessUrl,
                     buildTimelessStoryParams(fs, pageNumber, order, filter, currentCursor),
                 )
-            var parsed = response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
+            if (TimelessReadsState.currentAccountGeneration() != requestGeneration) {
+                return null
+            }
+            var parsed =
+                TimelessReadsState.withStoriesResponseGeneration(requestGeneration) {
+                    response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
+                }
             var continuations = 0
             while (
+                TimelessReadsState.currentAccountGeneration() == requestGeneration &&
                 !response.isError &&
                 parsed != null &&
                 parsed.stories.isNullOrEmpty() &&
@@ -179,7 +187,16 @@ class StoryApiImpl(
                         timelessUrl,
                         buildTimelessStoryParams(fs, pageNumber, order, filter, currentCursor),
                     )
-                parsed = response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
+                if (TimelessReadsState.currentAccountGeneration() != requestGeneration) {
+                    return null
+                }
+                parsed =
+                    TimelessReadsState.withStoriesResponseGeneration(requestGeneration) {
+                        response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
+                    }
+            }
+            if (TimelessReadsState.currentAccountGeneration() != requestGeneration) {
+                return null
             }
             if (parsed?.stories != null) {
                 val hashes = parsed.stories.mapNotNull { it?.storyHash }

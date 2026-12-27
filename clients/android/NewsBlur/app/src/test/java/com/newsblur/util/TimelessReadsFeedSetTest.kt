@@ -745,6 +745,16 @@ class TimelessReadsFeedSetTest {
                 assertTrue(TimelessReadsState.profile.value.mutedThemes.isEmpty())
                 assertFalse(TimelessReadsState.profile.value.isArchive)
                 assertNull(TimelessReadsState.getStoryMeta("42:abc123"))
+
+                // A late /timeless/stories response from the old generation must also be dropped.
+                val oldGen = TimelessReadsState.currentAccountGeneration()
+                TimelessReadsState.resetForAccountChange()
+                TimelessReadsState.withStoriesResponseGeneration(oldGen) {
+                    TimelessReadsState.captureFromStoriesResponse(JsonParser.parseString(seed).asJsonObject)
+                }
+                assertTrue(TimelessReadsState.profile.value.recentSearches.isEmpty())
+                assertTrue(TimelessReadsState.profile.value.customInterests.isEmpty())
+                assertNull(TimelessReadsState.getStoryMeta("42:abc123"))
             } finally {
                 TimelessReadsState.resetForAccountChange()
             }

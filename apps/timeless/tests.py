@@ -5227,6 +5227,14 @@ class Test_TimelessReviewHardening(TimelessTestBase):
         self.addCleanup(lambda: r_story.srem(tlrs_key, old_hash, expected_new_hash))
         self.addCleanup(lambda: r_story.srem(rs_key, old_hash, expected_new_hash))
 
+        # Also verify a Timeless profile user with ONLY RS:<uid> (no TLRS:<uid> key) still migrates RS:.
+        MTimelessUserProfile.get_or_create(self.user.pk)
+        rs_only_key = f"RS:{self.user.pk}"
+        tlrs_only_key = f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}"
+        r_story.delete(tlrs_only_key)
+        r_story.sadd(rs_only_key, old_hash)
+        self.addCleanup(lambda: r_story.srem(rs_only_key, old_hash, expected_new_hash))
+
         with (
             patch("apps.timeless.search.SearchTimelessStory.delete_story", return_value=True) as mock_del,
             patch("apps.timeless.search.SearchTimelessStory.index_story", return_value=True) as mock_idx,
@@ -5251,6 +5259,8 @@ class Test_TimelessReviewHardening(TimelessTestBase):
         self.assertFalse(r_story.sismember(tlrs_key, old_hash))
         self.assertTrue(r_story.sismember(rs_key, expected_new_hash))
         self.assertFalse(r_story.sismember(rs_key, old_hash))
+        self.assertTrue(r_story.sismember(rs_only_key, expected_new_hash))
+        self.assertFalse(r_story.sismember(rs_only_key, old_hash))
 
     def test_switch_feed_preserves_unrelated_essay_on_hash_collision(self):
         orig_feed = Feed.objects.create(

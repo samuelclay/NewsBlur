@@ -17,6 +17,7 @@ import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -136,6 +137,69 @@ class Test_StoryApiTimelessContinuations {
             assertEquals(1, capturedValues.size)
             val encoded = capturedValues[0].asFormEncodedRequestBody().utf8()
             assertFalse(encoded.contains("query="))
+        }
+
+    @Test
+    fun test_get_stories_drops_stale_timeless_response_after_account_reset() =
+        runTest {
+            TimelessReadsState.resetForAccountChange()
+            try {
+                val networkClient = mockk<NetworkClient>()
+                val staleJson =
+                    """
+                    {
+                      "is_archive": true,
+                      "archive_required": false,
+                      "recent_searches": [{"query": "private old search"}],
+                      "profile": {"custom_interests": ["old secret interest"]},
+                      "stories": [
+                        {
+                          "story_hash": "888:stale1",
+                          "story_feed_id": "888",
+                          "timeless": {"theme": "ai", "theme_name": "AI & Machine Learning", "reading_minutes": 10}
+                        }
+                      ]
+                    }
+                    """.trimIndent()
+                val staleResponse =
+                    mockk<APIResponse> {
+                        every { isError } returns false
+                        every { getResponse(any(), StoriesResponse::class.java) } answers {
+                            TimelessReadsState.captureFromStoriesResponse(JsonParser.parseString(staleJson).asJsonObject)
+                            StoriesResponse().apply {
+                                stories =
+                                    arrayOf(
+                                        Story().apply {
+                                            storyHash = "888:stale1"
+                                            feedId = "888"
+                                        },
+                                    )
+                            }
+                        }
+                    }
+                coEvery { networkClient.get(any<String>(), any<ValueMultimap>()) } answers {
+                    // Simulate logout / Login As while the /timeless/stories request is in flight.
+                    TimelessReadsState.resetForAccountChange()
+                    staleResponse
+                }
+
+                val result =
+                    StoryApiImpl(Gson(), networkClient).getStories(
+                        fs = FeedSet.timelessReads(),
+                        pageNumber = 1,
+                        order = StoryOrder.NEWEST,
+                        filter = ReadFilter.UNREAD,
+                        infrequentCutoff = 0,
+                    )
+
+                assertNull(result)
+                assertTrue(TimelessReadsState.profile.value.recentSearches.isEmpty())
+                assertTrue(TimelessReadsState.profile.value.customInterests.isEmpty())
+                assertNull(TimelessReadsState.getStoryMeta("888:stale1"))
+                assertTrue(TimelessReadsState.snapshotLoadedHashes().isEmpty())
+            } finally {
+                TimelessReadsState.resetForAccountChange()
+            }
         }
 
     private fun okhttp3.RequestBody.utf8(): String =
