@@ -155,6 +155,7 @@ object TimelessReadsState {
 
     private val storyMetaCache = ConcurrentHashMap<String, StoryMeta>()
     private val loadedStoryHashes = java.util.Collections.synchronizedList(mutableListOf<String>())
+    private val accountGeneration = java.util.concurrent.atomic.AtomicLong(0L)
     @Volatile
     private var nextScanOffset: Int = 0
     @Volatile
@@ -165,6 +166,22 @@ object TimelessReadsState {
     private var userSelectedSort: Boolean = false
     private val _metaVersion = MutableStateFlow(0)
     val metaVersion: StateFlow<Int> = _metaVersion.asStateFlow()
+
+    /**
+     * TimelessReadsState.kt: Clear account-specific recent searches, custom interests, cached
+     * story metadata, and pagination cursors when logging out or switching accounts via Login As.
+     */
+    @JvmStatic
+    fun resetForAccountChange() {
+        accountGeneration.incrementAndGet()
+        clearLoadedHashes()
+        storyMetaCache.clear()
+        sortInitialized = false
+        userSelectedSort = false
+        _filters.value = FilterState()
+        _profile.value = ProfileState()
+        _metaVersion.value += 1
+    }
 
     @JvmStatic
     fun requiresPremiumForStorySearch(
@@ -261,11 +278,7 @@ object TimelessReadsState {
     }
 
     internal fun resetForTests() {
-        clearLoadedHashes()
-        sortInitialized = false
-        userSelectedSort = false
-        _filters.value = FilterState()
-        _profile.value = ProfileState()
+        resetForAccountChange()
     }
 
     fun setReadingTime(bucket: String) {
@@ -418,6 +431,7 @@ object TimelessReadsState {
     ): Boolean {
         val trimmed = query?.trim().orEmpty()
         if (!clearAll && trimmed.isEmpty()) return false
+        val generation = accountGeneration.get()
         val previous = _profile.value
         val optimistic =
             if (clearAll) {
@@ -439,6 +453,7 @@ object TimelessReadsState {
             runCatching {
                 networkClient.post(APIConstants.buildUrl(APIConstants.PATH_TIMELESS_SEARCH_HISTORY_DELETE), params)
             }
+        if (accountGeneration.get() != generation) return false
         val response = result.getOrNull()
         val body = response?.responseBody
         val root =
@@ -534,6 +549,7 @@ object TimelessReadsState {
         action: String,
         label: String,
     ): Boolean {
+        val generation = accountGeneration.get()
         val trimmed = label.trim()
         val current = _profile.value
         val boosted = current.boostedThemes.toMutableList()
@@ -608,6 +624,7 @@ object TimelessReadsState {
             runCatching {
                 networkClient.post(APIConstants.buildUrl(APIConstants.PATH_TIMELESS_INTERESTS), params)
             }
+        if (accountGeneration.get() != generation) return false
         val response = result.getOrNull()
         val body = response?.responseBody
         val root =

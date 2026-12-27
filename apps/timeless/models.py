@@ -360,6 +360,29 @@ def persist_timeless_read_hashes(user_id, story_hashes, r=None):
     pipe.execute()
 
 
+def backfill_timeless_read_users(r=None, batch_size=500):
+    """One-time Redis scan populating TL:read_users:v1 from pre-existing TLRS:<user_id> keys."""
+    r_story = r or redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+    prefix = TIMELESS_READ_KEY_PREFIX
+    added = 0
+    batch = []
+    for raw_key in r_story.scan_iter(match=f"{prefix}*", count=batch_size):
+        key_str = raw_key.decode("utf-8", errors="ignore") if isinstance(raw_key, bytes) else str(raw_key)
+        if not key_str.startswith(prefix):
+            continue
+        uid_str = key_str[len(prefix) :]
+        if uid_str.isdigit():
+            batch.append(uid_str)
+            if len(batch) >= batch_size:
+                r_story.sadd(TIMELESS_READ_USERS_KEY, *batch)
+                added += len(batch)
+                batch = []
+    if batch:
+        r_story.sadd(TIMELESS_READ_USERS_KEY, *batch)
+        added += len(batch)
+    return added
+
+
 def get_read_timeless_story_hashes(user_id, story_hashes, r=None):
     """Return the set of `story_hashes` marked read in RS:{user_id} or durable TLRS:{user_id}."""
     if not user_id or not story_hashes:
@@ -1360,37 +1383,56 @@ class MTimelessStory(mongo.Document):
 
                 uid_list = sorted(candidate_uids)
                 hash_pairs = list(hash_map.items())
+                old_hash_list = [old_h for old_h, _ in hash_pairs]
+                # apps/timeless/models.py: Use SMISMEMBER (one command per key instead of one per hash)
+                # and skip RS: checks for users with no TLRS: key so large merges stay cheap on redis-story.
                 for start in range(0, len(uid_list), 200):
                     renew_merge_feeds_locks()
                     chunk_uids = uid_list[start : start + 200]
-                    check_pipe = r.pipeline()
+                    exists_pipe = r.pipeline()
                     for uid in chunk_uids:
-                        tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{uid}"
-                        rs_key = f"RS:{uid}"
-                        for old_h, _ in hash_pairs:
-                            check_pipe.sismember(tlrs_key, old_h)
-                            check_pipe.sismember(rs_key, old_h)
-                    flags = check_pipe.execute()
-                    write_pipe = r.pipeline()
-                    has_writes = False
-                    idx = 0
-                    for uid in chunk_uids:
-                        tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{uid}"
-                        rs_key = f"RS:{uid}"
-                        for old_h, new_h in hash_pairs:
-                            in_tlrs = bool(flags[idx])
-                            in_rs = bool(flags[idx + 1])
-                            idx += 2
-                            if in_tlrs:
-                                write_pipe.sadd(tlrs_key, new_h)
-                                write_pipe.srem(tlrs_key, old_h)
+                        exists_pipe.exists(f"{TIMELESS_READ_KEY_PREFIX}{uid}")
+                    exists_flags = exists_pipe.execute()
+                    active_uids = [uid for uid, exists in zip(chunk_uids, exists_flags) if exists]
+                    if not active_uids:
+                        continue
+
+                    for h_start in range(0, len(old_hash_list), 500):
+                        h_slice = old_hash_list[h_start : h_start + 500]
+                        check_pipe = r.pipeline()
+                        for uid in active_uids:
+                            check_pipe.smismember(f"{TIMELESS_READ_KEY_PREFIX}{uid}", h_slice)
+                            check_pipe.smismember(f"RS:{uid}", h_slice)
+                        results = check_pipe.execute()
+                        write_pipe = r.pipeline()
+                        has_writes = False
+                        for u_idx, uid in enumerate(active_uids):
+                            tlrs_flags = results[u_idx * 2]
+                            rs_flags = results[u_idx * 2 + 1]
+                            tlrs_add = []
+                            tlrs_rem = []
+                            rs_add = []
+                            rs_rem = []
+                            for old_h, in_tlrs, in_rs in zip(h_slice, tlrs_flags, rs_flags):
+                                new_h = hash_map[old_h]
+                                if in_tlrs:
+                                    tlrs_add.append(new_h)
+                                    tlrs_rem.append(old_h)
+                                if in_rs:
+                                    rs_add.append(new_h)
+                                    rs_rem.append(old_h)
+                            if tlrs_add:
+                                tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{uid}"
+                                write_pipe.sadd(tlrs_key, *tlrs_add)
+                                write_pipe.srem(tlrs_key, *tlrs_rem)
                                 has_writes = True
-                            if in_rs:
-                                write_pipe.sadd(rs_key, new_h)
-                                write_pipe.srem(rs_key, old_h)
+                            if rs_add:
+                                rs_key = f"RS:{uid}"
+                                write_pipe.sadd(rs_key, *rs_add)
+                                write_pipe.srem(rs_key, *rs_rem)
                                 has_writes = True
-                    if has_writes:
-                        write_pipe.execute()
+                        if has_writes:
+                            write_pipe.execute()
                 r.delete(TIMELESS_FEED_IDS_CACHE_KEY)
             except Exception:
                 pass

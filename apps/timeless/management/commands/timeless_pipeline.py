@@ -10,6 +10,7 @@ Subcommands:
   poll_batches    Apply completed Anthropic Message Batch jobs to MongoDB
   embed           Generate OpenAI text-embedding-3-small 256-d + 64-d taste_z vectors
   index           Push active MTimelessStory docs into Elasticsearch
+  backfill_read_users Populate TL:read_users:v1 from pre-existing TLRS:<user_id> Redis keys
   fit_value_model Refit global ridge V(x) value model from dwell telemetry
   seed_dev        Fetch + tag/fallback-seed a rich dev corpus across all 8 themes
 """
@@ -28,7 +29,7 @@ from apps.timeless.ingest import (
     sync_flaneur_index,
     sync_newsblur_evergreen,
 )
-from apps.timeless.models import MTimelessStory, MTimelessValueModel
+from apps.timeless.models import MTimelessStory, MTimelessValueModel, backfill_timeless_read_users
 from apps.timeless.ranker import FLOW_VERSION, fit_ridge_value_model, project_embedding_to_z
 from apps.timeless.search import SearchTimelessStory
 
@@ -51,6 +52,7 @@ class Command(BaseCommand):
                 "poll_batches",
                 "embed",
                 "index",
+                "backfill_read_users",
                 "fit_value_model",
                 "seed_dev",
             ],
@@ -192,6 +194,10 @@ class Command(BaseCommand):
                     story.save()
                     count += 1
             self.stdout.write(f"index: indexed {count} stories")
+
+        elif stage == "backfill_read_users":
+            added = backfill_timeless_read_users(batch_size=options["batch_size"])
+            self.stdout.write(f"backfill_read_users: indexed {added} users into TL:read_users:v1")
 
         elif stage == "fit_value_model":
             stories = [

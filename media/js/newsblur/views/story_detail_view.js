@@ -588,9 +588,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             this.lead_observer.disconnect();
             this.lead_observer = null;
         }
-        this.$('.NB-feed-story-content img')
-            .off('load.lead error.lead')
-            .removeClass('NB-feed-story-lead-copy');
+        var $lead_imgs = this.$('.NB-feed-story-content img');
+        if ($lead_imgs && $lead_imgs.off) {
+            $lead_imgs.off('load.lead error.lead').removeClass('NB-feed-story-lead-copy');
+        }
         this._lead_image_url = '';
         this._lead_image_alt = '';
 

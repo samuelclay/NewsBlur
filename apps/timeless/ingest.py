@@ -447,9 +447,10 @@ def _merge_existing_candidate(
         changed = True
     if changed:
         existing.sync_derived_fields()
-        if saves_changed:
-            # apps/timeless/ingest.py: Clear indexed_at when saves_count increases so
-            # SyncTimelessCorpus updates Top Saved ordering in Elasticsearch.
+        if saves_changed and existing.is_active:
+            # apps/timeless/ingest.py: Clear indexed_at only on active essays when saves_count
+            # increases so SyncTimelessCorpus updates Top Saved ordering without erasing pending
+            # deletions on deactivated essays.
             existing.indexed_at = None
         existing.save()
     return existing, False

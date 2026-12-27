@@ -689,4 +689,64 @@ class TimelessReadsFeedSetTest {
             TimelessReadsState.resetForTests()
         }
     }
+
+    @Test
+    fun resetForAccountChangeClearsPrivateStateAndDiscardsInFlightMutations() =
+        runTest {
+            try {
+                TimelessReadsState.resetForAccountChange()
+                val seed =
+                    """
+                    {
+                      "is_archive": true,
+                      "archive_required": false,
+                      "recent_searches": [{"query": "private search"}],
+                      "profile": {
+                        "boosted_themes": ["Cities"],
+                        "muted_themes": ["Sports"],
+                        "custom_interests": ["urbanism"]
+                      },
+                      "stories": [
+                        {
+                          "story_hash": "42:abc123",
+                          "timeless": {
+                            "theme": "cities",
+                            "theme_name": "Cities",
+                            "reading_minutes": 9,
+                            "saves_count": 30,
+                            "hook": "How cities grow.",
+                            "vote": 1
+                          }
+                        }
+                      ]
+                    }
+                    """.trimIndent()
+                TimelessReadsState.captureFromStoriesResponse(JsonParser.parseString(seed).asJsonObject)
+                assertEquals(listOf("private search"), TimelessReadsState.profile.value.recentSearches)
+                assertEquals(listOf("urbanism"), TimelessReadsState.profile.value.customInterests)
+                assertEquals("cities", TimelessReadsState.getStoryMeta("42:abc123")?.theme)
+
+                // Simulate logout/Login As happening while an old delete request is in flight.
+                val staleClient = mockk<NetworkClient>()
+                val staleResponse =
+                    mockk<APIResponse> {
+                        every { isError } returns false
+                        every { responseBody } returns """{"code":1,"recent_searches":[{"query":"leaked search"}]}"""
+                    }
+                coEvery { staleClient.post(any(), any<ValueMultimap>()) } answers {
+                    TimelessReadsState.resetForAccountChange()
+                    staleResponse
+                }
+
+                assertFalse(TimelessReadsState.deleteSearchHistory(staleClient, query = "private search"))
+                assertTrue(TimelessReadsState.profile.value.recentSearches.isEmpty())
+                assertTrue(TimelessReadsState.profile.value.customInterests.isEmpty())
+                assertTrue(TimelessReadsState.profile.value.boostedThemes.isEmpty())
+                assertTrue(TimelessReadsState.profile.value.mutedThemes.isEmpty())
+                assertFalse(TimelessReadsState.profile.value.isArchive)
+                assertNull(TimelessReadsState.getStoryMeta("42:abc123"))
+            } finally {
+                TimelessReadsState.resetForAccountChange()
+            }
+        }
 }

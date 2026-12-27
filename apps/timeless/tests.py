@@ -1399,6 +1399,9 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             flaneur_saves=10,
         )
         self.assertTrue(created)
+        doc.fetch_status = "fetched"
+        doc.set_sanitized_content("<p>" + ("Enduring essay prose. " * 60) + "</p>")
+        doc.sync_derived_fields()
         doc.indexed_at = datetime.datetime.utcnow()
         doc.save()
 
@@ -3930,6 +3933,9 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         # (b) discover the 6th essay, and (c) bump newsblur_saves + clear indexed_at for ES reindex.
         first_doc = MTimelessStory.objects(story_permalink=permalinks[0]).first()
         first_doc.story_hash = "999999:flaneurhash"
+        first_doc.fetch_status = "fetched"
+        first_doc.set_sanitized_content("<p>" + ("Enduring essay prose. " * 60) + "</p>")
+        first_doc.sync_derived_fields()
         first_doc.indexed_at = datetime.datetime.utcnow()
         first_doc.save()
         extra_save = MStarredStory(
@@ -5310,3 +5316,44 @@ class Test_TimelessReviewHardening(TimelessTestBase):
             {d.story_permalink for d in docs},
             {"https://survivor-col.example/essays/alpha", "https://dup-col.example/essays/beta"},
         )
+
+    def test_merge_existing_candidate_preserves_indexed_at_on_inactive_stories(self):
+        inactive = self.make_story("inactive-saves-1", title="Deactivated Essay", saves=10)
+        inactive.junk_score = 0.95
+        inactive.sync_derived_fields()
+        self.assertFalse(inactive.is_active)
+        inactive.indexed_at = datetime.datetime(2026, 1, 1, 12, 0, 0)
+        inactive.save()
+
+        updated, created = upsert_timeless_candidate(
+            url=inactive.story_permalink,
+            title=inactive.story_title,
+            source="flaneur",
+            flaneur_saves=55,
+        )
+        self.assertFalse(created)
+        updated.reload()
+        self.assertEqual(updated.flaneur_saves, 55)
+        self.assertIsNotNone(updated.indexed_at)
+
+    def test_backfill_timeless_read_users_populates_registry_from_tlrs_keys(self):
+        import redis
+        from django.conf import settings
+
+        from apps.timeless.models import (
+            TIMELESS_READ_KEY_PREFIX,
+            TIMELESS_READ_USERS_KEY,
+            backfill_timeless_read_users,
+        )
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        uid = self.archive_user.pk
+        tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{uid}"
+        r_story.sadd(tlrs_key, "10:predeploy")
+        r_story.srem(TIMELESS_READ_USERS_KEY, str(uid))
+        self.addCleanup(lambda: r_story.delete(tlrs_key))
+        self.addCleanup(lambda: r_story.srem(TIMELESS_READ_USERS_KEY, str(uid)))
+
+        added = backfill_timeless_read_users(r=r_story)
+        self.assertGreaterEqual(added, 1)
+        self.assertTrue(r_story.sismember(TIMELESS_READ_USERS_KEY, str(uid)))

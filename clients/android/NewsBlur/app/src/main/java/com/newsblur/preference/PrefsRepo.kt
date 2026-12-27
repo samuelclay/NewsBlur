@@ -43,6 +43,7 @@ import com.newsblur.util.Font
 import com.newsblur.util.GestureAction
 import com.newsblur.util.LanguageSettings
 import com.newsblur.util.ListOrderFilter
+import com.newsblur.util.TimelessReadsState
 import com.newsblur.util.MarkAllReadConfirmation
 import com.newsblur.util.MarkStoryReadBehavior
 import com.newsblur.util.NotificationUtils
@@ -225,6 +226,7 @@ class PrefsRepo(
         // PrefsRepo.kt stops Listen first so the signed-out account's story stops playing and its notification goes.
         ListenManager.from(context).stopForAccountChange()
         RealtimeUpdates.from(context).stopForAccountChange()
+        TimelessReadsState.resetForAccountChange()
         SyncService.stop(context)
         syncServiceState.clearState()
 
@@ -273,6 +275,7 @@ class PrefsRepo(
         // The previous account's story mustn't keep playing, or report its listening, as the new one.
         ListenManager.from(context).stopForAccountChange()
         RealtimeUpdates.from(context).stopForAccountChange()
+        TimelessReadsState.resetForAccountChange()
         // wipe the prefs store except for the cookie and login keys since we need to
         // authenticate further API calls
         val keys: MutableSet<String> = HashSet(prefs.all.keys)
