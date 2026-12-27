@@ -19,6 +19,7 @@ from urllib.parse import unquote_plus
 
 import redis
 from django.conf import settings
+from django.urls import Resolver404, resolve
 from prometheus_client import Counter
 
 # Prometheus metrics - low cardinality (safe for high-volume scraping)
@@ -703,7 +704,8 @@ class AttackDetector:
     Detect malicious payloads in request query strings, POST bodies, and paths.
 
     Auto-bans IPs for 24 hours on first detection. Subsequent requests from
-    banned IPs are rejected immediately without payload inspection.
+    banned IPs are rejected immediately without payload inspection, except on the
+    pages in SIGN_IN_ROUTES.
 
     An IP that requests a trap is banned for good. DOWNTIME.md shows how to look up and lift a ban.
     NETWORK_BAN_THRESHOLD banned IPs in one network within a day ban the whole network for 24 hours.
@@ -712,6 +714,7 @@ class AttackDetector:
     - atk:ban:{ip or network} -> TEMPORARY_BAN with TTL, or PERMANENT_BAN without one
     - atk:log:{ip} -> hash with attack details (for investigation)
     - atk:recent:{network} -> sorted set of the IPs banned in a network, by time (TTL: 24 hours)
+    - atk:signin:{ip}:{minute} -> requests a banned IP made to SIGN_IN_ROUTES (TTL: 2 minutes)
     """
 
     KEY_PREFIX = "atk"
@@ -738,6 +741,38 @@ class AttackDetector:
     )
     # Any other dotfile is a trap too: /.env.save, /.git/config, /.aws/credentials
     TRAP_DOTFILE = re.compile(r"^/\.(?!well-known)[a-z]", re.IGNORECASE)
+
+    # What a banned address can still load, by URL name. Many people can share one address, and a
+    # signed-in reader is never banned, so this lets the others there sign in: the home page and its
+    # text, each way to log in or sign up, and a password reset with the link it emails.
+    SIGN_IN_ROUTES = frozenset(
+        (
+            "index",
+            "welcome",
+            "welcome-page",
+            "javascript-catalog",
+            "flipped-stylesheet",
+            "login",
+            "signup",
+            "welcome-login",
+            "welcome-signup",
+            "api-login",
+            "api-signup",
+            "social-start",
+            "social-apple",
+            "social-apple-callback",
+            "social-google-callback",
+            "social-complete",
+            "web-social-start",
+            "web-social-callback",
+            "web-social-finish",
+            "web-social-continue",
+            "profile-forgot-password",
+            "autologin",
+        )
+    )
+    # Signing in takes a few of these requests, and guessing passwords takes thousands
+    SIGN_IN_REQUESTS_PER_MINUTE = 30
 
     # Proxies, containers and load balancers. Banning a shared internal address blocks many users.
     INTERNAL_NETWORKS = tuple(
@@ -859,6 +894,26 @@ class AttackDetector:
         except redis.RedisError:
             return None
         return own_ban or network_ban
+
+    def is_sign_in(self, request):
+        """Return whether a request is for a page in SIGN_IN_ROUTES, and not somebody's blurblog."""
+        from apps.reader.views import ALLOWED_SUBDOMAINS
+
+        subdomain = getattr(request, "subdomain", None)
+        if subdomain and subdomain not in ALLOWED_SUBDOMAINS:
+            return False
+        try:
+            return resolve(request.path_info).url_name in self.SIGN_IN_ROUTES
+        except Resolver404:
+            return False
+
+    def count_sign_in(self, ip):
+        """Count a banned IP's request to a sign-in page. Returns whether it is within the limit."""
+        key = f"{self.KEY_PREFIX}:signin:{ip}:{int(time.time() // 60)}"
+        pipe = self.redis.pipeline()
+        pipe.incr(key)
+        pipe.expire(key, 120)
+        return pipe.execute()[0] <= self.SIGN_IN_REQUESTS_PER_MINUTE
 
     def ban_ip(self, ip, attack_type, payload_sample, request, permanent=False):
         """

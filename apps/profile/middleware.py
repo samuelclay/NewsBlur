@@ -725,6 +725,7 @@ class AttackBanMiddleware:
     Detect malicious payloads (JNDI/Log4Shell, XSS, SQLi, path traversal, null bytes)
     in query strings, POST bodies, and URL paths. Auto-bans offending IPs for 24 hours.
     Requesting a trap, a path only a scanner asks for, bans the IP for good.
+    A banned IP can still load the sign-in pages, a limited number of times a minute.
 
     Banned IPs are checked first (fast Redis MGET) before payload inspection.
     Placed after AuthenticationMiddleware so request.user is available for logging.
@@ -788,7 +789,10 @@ class AttackBanMiddleware:
         # A trap makes a temporary ban permanent, so only a permanent one goes ahead of it.
         ban = self.detector.get_ban(ip)
         is_trap = self.detector.is_trap(request)
-        if ban and not (is_trap and ban != self.detector.PERMANENT_BAN):
+        is_refused = ban and not (is_trap and ban != self.detector.PERMANENT_BAN)
+        if is_refused and self.detector.is_sign_in(request):
+            is_refused = not self.detector.count_sign_in(ip)
+        if is_refused:
             ATTACK_BANNED_CHECK_TOTAL.inc()
             logging.user(
                 request,

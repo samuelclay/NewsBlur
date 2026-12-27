@@ -71,11 +71,17 @@ class Test_Traps(TestCase):
         for key in self.detector.redis.scan_iter("%s:*" % AttackDetector.KEY_PREFIX, count=5000):
             self.detector.redis.delete(key)
 
-    def _status(self, address, path="/", client=None, query=None, **headers):
+    def _status(self, address, path="/about", client=None, query=None, host="www.newsblur.com", **headers):
         response = (client or self.client).get(
-            path, query or {}, HTTP_HOST="www.newsblur.com", HTTP_X_FORWARDED_FOR=address, **headers
+            path, query or {}, HTTP_HOST=host, HTTP_X_FORWARDED_FOR=address, **headers
         )
         return response.status_code
+
+    def _sign_in(self, address, path, **credentials):
+        """Return a client that posted its credentials from an address, and the response it got."""
+        client = Client(HTTP_USER_AGENT="Mozilla/5.0")
+        response = client.post(path, credentials, HTTP_HOST="www.newsblur.com", HTTP_X_FORWARDED_FOR=address)
+        return client, response
 
     def _signed_in(self):
         User.objects.create_user(username="reader", password="password")
@@ -119,6 +125,59 @@ class Test_Traps(TestCase):
 
         self._status(self.SCANNER, "/.git/config")
         self.assertEqual(self._status(self.SCANNER, "/reader/feeds", client=reader), 200)
+
+    def test_a_reader_at_a_banned_address_can_still_sign_in(self):
+        user = User.objects.create_user(username="reader", password="password")
+        self._status(self.SCANNER, "/.git/config")
+
+        for path in (
+            "/",
+            "/account/login",
+            "/account/signup",
+            "/account/social/continue",
+            "/folder_rss/forgot_password",
+            "/jsi18n/en/0123456789abcdef/",
+        ):
+            with self.subTest(path=path):
+                self.assertNotEqual(self._status(self.SCANNER, path), 403)
+
+        ways_in = {
+            "/reader/login": {"login-username": "reader", "login-password": "password"},
+            "/account/login": {"username": "reader", "password": "password", "next": "/"},
+            "/api/login": {"username": "reader", "password": "password"},
+            "/reader/autologin/reader/%s" % user.profile.secret_token: {},
+        }
+        for path, credentials in ways_in.items():
+            with self.subTest(path=path):
+                reader, _ = self._sign_in(self.SCANNER, path, **credentials)
+                self.assertEqual(self._status(self.SCANNER, "/reader/feeds", client=reader), 200)
+
+        self.assertEqual(self._status(self.SCANNER, "/reader/feeds"), 403)
+        self.assertEqual(self._status(self.SCANNER, "/", host="reader.newsblur.com"), 403)
+
+    def test_an_attack_on_a_sign_in_page_is_refused_at_a_banned_address(self):
+        self._status(self.SCANNER, "/.git/config")
+
+        self.assertEqual(self._status(self.SCANNER, "/account/login", query=self.ATTACK), 403)
+        self.assertEqual(self._seconds_left(self.SCANNER), -1)
+
+    def test_a_banned_address_cannot_keep_guessing_passwords(self):
+        User.objects.create_user(username="reader", password="password")
+        for address in (self.SCANNER, self.STRANGER):
+            self._status(address, "/.git/config")
+        minute = 60 * (int(time.time()) // 60)
+        with patch.object(AttackDetector, "SIGN_IN_REQUESTS_PER_MINUTE", 3), patch(
+            "utils.ip_rate_tracker.time.time", return_value=minute
+        ) as clock:
+            answers = [
+                self._sign_in(self.SCANNER, "/api/login", username="reader", password="wrong")[1].status_code
+                for _ in range(4)
+            ]
+            self.assertEqual(answers, [200, 200, 200, 403])
+            self.assertEqual(self._status(self.STRANGER, "/account/login"), 200)
+
+            clock.return_value = minute + 60
+            self.assertEqual(self._status(self.SCANNER, "/account/login"), 200)
 
     def test_our_own_servers_are_never_banned(self):
         with NamedTemporaryFile("w", suffix=".txt") as addresses:
