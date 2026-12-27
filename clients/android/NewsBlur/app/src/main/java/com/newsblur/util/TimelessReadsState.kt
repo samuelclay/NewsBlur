@@ -587,13 +587,28 @@ object TimelessReadsState {
             return true
         }
         // TimelessReadsState.kt: Restore the prior thumb state on error/offline unless a newer
-        // vote for this story has already superseded this request.
+        // vote for this story has already superseded this request. If full story metadata arrived
+        // while the POST was in flight, clear only userVote instead of discarding the metadata.
         if (feedbackSeqByHash[storyHash] == seq) {
             if (previousMeta != null) {
                 setLocalVote(storyHash, previousVote)
             } else {
-                storyMetaCache.remove(storyHash)
-                _metaVersion.value += 1
+                val currentMeta = storyMetaCache[storyHash]
+                val isEmptyStub =
+                    currentMeta != null &&
+                        currentMeta.theme.isEmpty() &&
+                        currentMeta.themeName.isEmpty() &&
+                        currentMeta.readingMinutes == 0 &&
+                        currentMeta.saveCount == 0 &&
+                        currentMeta.hook.isEmpty() &&
+                        currentMeta.styleTags.isEmpty() &&
+                        currentMeta.subtopics.isEmpty()
+                if (isEmptyStub) {
+                    storyMetaCache.remove(storyHash)
+                    _metaVersion.value += 1
+                } else if (currentMeta != null) {
+                    setLocalVote(storyHash, 0)
+                }
             }
         }
         return false
