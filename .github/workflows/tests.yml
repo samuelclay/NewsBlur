@@ -9,9 +9,9 @@ on:
       - main
 
 jobs:
-  test:
+  node-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
@@ -172,6 +172,18 @@ jobs:
       - name: Test Margin story detail header layout
         run: node --test node/tests/story_detail_margin_header.test.js
 
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [core, team]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -249,16 +261,35 @@ jobs:
           # Django fails to DROP the test DB because lingering connections (from Sentry SDK
           # name resolution failures) keep it open. The CI container is ephemeral anyway.
           #
+          # Split Django tests across two parallel shards (core apps + top-level apps/test*.py,
+          # and apps.team) so every shard finishes comfortably inside the 39-minute hang dump.
+          #
           # -v 2 prints each test name as it starts, and PYTHONUNBUFFERED=1 flushes each line
           # immediately so a hang tells us exactly which test is stuck.
           #
           # `timeout --signal=ABRT 2340` sends SIGABRT at 39 min (before the 40-min step deadline);
           # -X faulthandler catches it and dumps a Python traceback of every thread before exit,
           # pinpointing the hang line. Without this the step just gets killed with no info.
+          if [ "${{ matrix.shard }}" = "team" ]; then
+            TARGETS="apps.team"
+          else
+            TARGETS=$(docker compose -f docker-compose.yml -f docker-compose.ci.yml exec -T newsblur_web python3 -c '
+          from pathlib import Path
+          root = Path("apps")
+          targets = sorted("apps." + p.stem for p in root.glob("test*.py"))
+          targets += sorted(
+              "apps." + p.name
+              for p in root.iterdir()
+              if p.is_dir() and (p / "__init__.py").exists() and p.name != "team"
+          )
+          print(" ".join(targets))
+          ')
+          fi
+          echo "Running shard ${{ matrix.shard }}: $TARGETS"
           docker compose -f docker-compose.yml -f docker-compose.ci.yml exec -T \
             -e PYTHONUNBUFFERED=1 \
             newsblur_web \
-            timeout --signal=ABRT 2340 python3 -X faulthandler manage.py test apps --noinput -v 2 --failfast --keepdb
+            timeout --signal=ABRT 2340 python3 -X faulthandler manage.py test $TARGETS --noinput -v 2 --failfast --keepdb
         timeout-minutes: 40
 
       - name: Show logs on failure
