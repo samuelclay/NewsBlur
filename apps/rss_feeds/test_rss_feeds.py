@@ -6535,6 +6535,88 @@ class Test_MergeKeepsTheBranchWithTheReaders(TransactionTestCase):
         self.assertEqual(self.real.feed_address, "https://news.example.com/rss")
         self.assertEqual(UserSubscription.objects.filter(feed=self.real).count(), self.real_readers + 1)
 
+    def test_a_feed_that_is_its_own_parent_takes_its_readers_back_from_a_new_copy(self):
+        """Hundreds of old feeds on production have branch_from_feed pointing at themselves.
+        Read as a private branch, Astral Codex Ten lost a merge to an empty copy someone had
+        just added: its readers moved to the copy, and its stories were next to be deleted
+        when the merge crashed. Every retry starts from that state, so it has to end with the
+        readers, the stories and the saves back on the real feed."""
+        from apps.rss_feeds.models import MStarredStory, merge_feeds
+
+        Feed.objects.filter(pk=self.real.pk).update(branch_from_feed=self.real, num_subscribers=20)
+        Feed.objects.filter(pk=self.copy.pk).update(num_subscribers=0)
+        UserSubscription.objects.filter(feed=self.real).update(feed=self.copy)
+        now = datetime.datetime.utcnow()
+        story = dict(story_title="Archived", story_permalink="https://news.example.com/1", story_date=now)
+        MStory(story_feed_id=self.real.pk, story_guid="archived", **story).save()
+        MStarredStory(
+            user_id=self.readers[0].pk,
+            story_feed_id=self.real.pk,
+            story_guid="archived",
+            starred_date=now,
+            **story,
+        ).save()
+        both = [self.real.pk, self.copy.pk]
+        self.addCleanup(lambda: MStory.objects(story_feed_id__in=both).delete())
+        self.addCleanup(lambda: MStarredStory.objects(story_feed_id__in=both).delete())
+
+        survivor_id = merge_feeds(self.real.pk, self.copy.pk)
+
+        self.assertEqual(survivor_id, self.real.pk)
+        self.assertFalse(Feed.objects.filter(pk=self.copy.pk).exists())
+        self.assertEqual(UserSubscription.objects.filter(feed=self.real).count(), self.real_readers + 1)
+        self.assertEqual(MStory.objects(story_feed_id=self.real.pk).count(), 1)
+        self.assertEqual(MStarredStory.objects(story_feed_id=self.real.pk).count(), 1)
+        self.real.refresh_from_db()
+        self.assertIsNone(self.real.branch_from_feed_id)
+
+    def test_an_inverted_branch_keeps_its_readers_when_its_parent_is_its_own_parent(self):
+        """A copy that is its own parent is no more a branch than one with no parent, so the
+        popular feed stuck underneath it still has to win their merge."""
+        from apps.rss_feeds.models import merge_feeds_orientation
+
+        Feed.objects.filter(pk=self.copy.pk).update(branch_from_feed=self.copy)
+        self.copy.refresh_from_db()
+
+        for pair in ((self.real, self.copy), (self.copy, self.real)):
+            original, duplicate, _, _, _, _ = merge_feeds_orientation(*pair)
+            self.assertEqual((original.pk, duplicate.pk), (self.real.pk, self.copy.pk))
+
+
+class Test_SavedStoriesOutgrowMongoSort(TestCase):
+    """Mongo refuses to sort more than 32MB in memory. Saved stories carry their full text, so a
+    popular feed's worth passes that, and a merge that walked them in the model's default order
+    failed every time it was retried (feed 8074248, 954 saved stories)."""
+
+    old_feed_id, new_feed_id = 990000201, 990000202
+
+    def test_a_feed_with_more_than_32mb_of_saved_stories_moves(self):
+        from apps.rss_feeds.models import MStarredStory
+
+        collection = MStarredStory._get_collection()
+        self.addCleanup(
+            collection.delete_many, {"story_feed_id": {"$in": [self.old_feed_id, self.new_feed_id]}}
+        )
+        for number in range(4):
+            collection.insert_one(
+                {
+                    "user_id": 990000200 + number,
+                    "story_feed_id": self.old_feed_id,
+                    "story_guid": "oversized-%s" % number,
+                    "story_title": "Oversized %s" % number,
+                    "starred_date": datetime.datetime.utcnow(),
+                    "original_text_z": b"x" * (9 * 1024 * 1024),
+                }
+            )
+
+        MStarredStory.switch_feed(self.new_feed_id, self.old_feed_id)
+
+        moved = list(collection.find({"story_feed_id": self.new_feed_id}, {"story_hash": 1}))
+        self.assertEqual(len(moved), 4)
+        for story in moved:
+            self.assertTrue(story["story_hash"].startswith("%s:" % self.new_feed_id))
+        self.assertEqual(collection.count_documents({"story_feed_id": self.old_feed_id}), 0)
+
 
 class Test_YouTubeFavicons(TestCase):
     """Tests for YouTube favicon lookup and caching."""
