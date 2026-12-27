@@ -59,6 +59,13 @@
         return !!coarse_pointer && height > 0 && height <= MAX_LANDSCAPE_HEIGHT;
     }
 
+    // mobile_utils.js: opt-out gate so tablet and mobile-browser users who prefer the multi-pane
+    // desktop layout (mobile_layout = 'desktop') stay out of NB-mobile mode.
+    function should_use_mobile_layout(matches_media_query, is_anonymous, mobile_layout_pref) {
+        if (!matches_media_query || is_anonymous) return false;
+        return mobile_layout_pref !== 'desktop';
+    }
+
     // First path segments of the Backbone routes that open a story list or Add + Discover
     // (media/js/newsblur/common/router.js). Everything else, including the bare root and
     // /welcome, lands on the feed list.
@@ -204,6 +211,7 @@
         mobile_story_layout: mobile_story_layout,
         should_save_mobile_layout: should_save_mobile_layout,
         is_phone_viewport: is_phone_viewport,
+        should_use_mobile_layout: should_use_mobile_layout,
         screen_for_path: screen_for_path,
         read_history_state: read_history_state,
         make_history_state: make_history_state,

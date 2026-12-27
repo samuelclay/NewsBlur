@@ -224,3 +224,56 @@ test('Preferences replaces obsolete spacing/preview controls with Style links an
     assert.equal(reloaded, 3, 'Clearing order overrides reloads active feed');
     assert.equal(view_switched, 1, 'Clearing view overrides refreshes story view');
 });
+
+test('Preferences exposes the mobile_layout toggle and applies it immediately via app.mobile.check_mode(true)', () => {
+    const src = fs.readFileSync(path.join(__dirname, '../../media/js/newsblur/reader/reader_preferences.js'), 'utf8');
+    assert.match(src, /make_cards\('mobile_layout'/);
+
+    const check_mode_calls = [];
+    const noop = () => {};
+    const element = {
+        text: () => element,
+        addClass: () => element,
+        removeClass: () => element,
+        toggleClass: () => element,
+        each: () => element,
+    };
+    const context = {
+        NEWSBLUR: {
+            Modal: function () {},
+            Globals: { is_premium: true, is_archive: true },
+            Preferences: { mobile_layout: 'desktop' },
+            reader: {
+                switch_feed_view_unread_view: noop, apply_story_styling: noop, apply_tipsy_titles: noop,
+                adjust_for_narrow_window: noop, add_body_classes: noop, check_and_load_ssl: noop,
+                force_feeds_refresh: noop, clear_realtime_new_stories: noop,
+            },
+            app: {
+                mobile: { check_mode: (immediate) => check_mode_calls.push(immediate) },
+                story_list: { show_stories_preference_in_feed_view: noop },
+                sidebar_header: { count: noop },
+                feed_list: { make_feeds: noop, make_social_feeds: noop, toggle_filter_feeds: noop },
+            },
+            utils: { hide_tip: noop },
+        },
+        _: {
+            extend: Object.assign, bind: (fn, self) => fn.bind(self),
+            each: (object, fn) => Object.keys(object).forEach(key => fn(object[key], key)),
+            keys: Object.keys,
+            isEqual: (a, b) => a === b, isEmpty: object => Object.keys(object).length === 0,
+            isNumber: value => typeof value === 'number',
+            any: (list, fn) => list.some(fn),
+        },
+        $: Object.assign(() => element, { extend: Object.assign }),
+        gettext: text => text,
+        window: { location: { reload: noop } },
+        clearTimeout: noop,
+        setTimeout: noop,
+    };
+    vm.runInNewContext(src, context);
+    const dialog = Object.create(context.NEWSBLUR.ReaderPreferences.prototype);
+    dialog.$modal = element;
+
+    dialog.apply_saved_preferences({ mobile_layout: 'desktop' });
+    assert.deepEqual(check_mode_calls, [true], 'Changing mobile_layout triggers immediate mobile mode re-evaluation');
+});

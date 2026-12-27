@@ -67,12 +67,12 @@ body:is(.NB-fl-list-mail, .NB-fl-list-dots, .NB-fl-list-spine, .NB-fl-list-termi
     /* Keep the contrast between read and unread sites at each tone. The default
      * dark setting still uses 50% and 92% of the theme's ink. */
     color: color-mix(in srgb, var(--fl-unread-ink, var(--fl-tone-black)) calc(54% + 46% * var(--fl-has)), transparent);
-
-    body.NB-fl-scolor-lighter & { --fl-unread-ink: var(--fl-tone-lighter); }
-    body.NB-fl-scolor-light & { --fl-unread-ink: var(--fl-tone-light); }
-    body.NB-fl-scolor-gray & { --fl-unread-ink: var(--fl-tone-gray); }
-    body.NB-fl-scolor-black & { --fl-unread-ink: var(--fl-ink); }
 }
+
+body.NB-fl-scolor-lighter:is(.NB-fl-list-mail, .NB-fl-list-dots, .NB-fl-list-spine, .NB-fl-list-terminal, .NB-fl-list-index, .NB-fl-list-meter) .NB-sidebar .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title { --fl-unread-ink: var(--fl-tone-lighter); }
+body.NB-fl-scolor-light:is(.NB-fl-list-mail, .NB-fl-list-dots, .NB-fl-list-spine, .NB-fl-list-terminal, .NB-fl-list-index, .NB-fl-list-meter) .NB-sidebar .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title { --fl-unread-ink: var(--fl-tone-light); }
+body.NB-fl-scolor-gray:is(.NB-fl-list-mail, .NB-fl-list-dots, .NB-fl-list-spine, .NB-fl-list-terminal, .NB-fl-list-index, .NB-fl-list-meter) .NB-sidebar .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title { --fl-unread-ink: var(--fl-tone-gray); }
+body.NB-fl-scolor-black:is(.NB-fl-list-mail, .NB-fl-list-dots, .NB-fl-list-spine, .NB-fl-list-terminal, .NB-fl-list-index, .NB-fl-list-meter) .NB-sidebar .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title { --fl-unread-ink: var(--fl-ink); }
 
 /* ---- Shared: hide folder icons only when explicitly turned off (fl_foldericons: off) ----
  * The arrow that opens a folder's menu takes the icon's place on hover in reader.css. With no icon
@@ -293,10 +293,6 @@ body.NB-fl-list-dots.NB-fl-variant-ring.NB-fl-counts-square .NB-sidebar .NB-feed
 body.NB-fl-list-ledger:not(.NB-fl-counts-hidden) .NB-sidebar .NB-feedlist {
     --fl-column: calc(52px * var(--fl-count-scale, 1));
 
-    body:is(.NB-feedlist-size-l, .NB-feedlist-size-xl) & {
-        --fl-column: calc(60px * var(--fl-count-scale, 1));
-    }
-
     /* Ledger's absolute column needs space for the badge scale in feed_list_options.css. */
     .feed {
         min-height: calc(20px * var(--fl-count-scale, 1));
@@ -339,6 +335,10 @@ body.NB-fl-list-ledger:not(.NB-fl-counts-hidden) .NB-sidebar .NB-feedlist {
         color: var(--fl-tone-lighter);
         opacity: calc(1 - var(--fl-has));
     }
+}
+
+body.NB-fl-list-ledger:not(.NB-fl-counts-hidden):is(.NB-feedlist-size-l, .NB-feedlist-size-xl) .NB-sidebar .NB-feedlist {
+    --fl-column: calc(60px * var(--fl-count-scale, 1));
 }
 
 :is(.unread_view_neutral, .unread_view_negative) :is(body.NB-fl-list-ledger .NB-sidebar .NB-feedlist) :is(.feed, .folder_title) .unread_neutral .unread_count_positive,
@@ -402,11 +402,6 @@ body.NB-fl-list-terminal .NB-sidebar {
         letter-spacing: 0;
     }
 
-    body.NB-fl-ssize-m & .NB-feedlist .feed .feed_title,
-    body.NB-fl-fsize-m & .NB-feedlist .folder_title .folder_title_text {
-        font-size: .94em;
-    }
-
     .NB-feedlist .folder_title_text > span::after {
         content: "/";
         opacity: .5;
@@ -423,11 +418,16 @@ body.NB-fl-list-terminal .NB-sidebar {
         content: "]";
         margin-left: -1ch;
     }
+}
 
-    /* Trim the padding from feed_list_options.css when three counts also have brackets. */
-    body.NB-fl-counts-round & .NB-feedlist .feed.unread_positive.unread_neutral.unread_negative .unread_count {
-        padding-inline: 2px;
-    }
+body.NB-fl-list-terminal.NB-fl-ssize-m .NB-sidebar .NB-feedlist .feed .feed_title,
+body.NB-fl-list-terminal.NB-fl-fsize-m .NB-sidebar .NB-feedlist .folder_title .folder_title_text {
+    font-size: .94em;
+}
+
+/* Trim the padding from feed_list_options.css when three counts also have brackets. */
+body.NB-fl-list-terminal.NB-fl-counts-round .NB-sidebar .NB-feedlist .feed.unread_positive.unread_neutral.unread_negative .unread_count {
+    padding-inline: 2px;
 }
 
 body.NB-fl-list-terminal.NB-fl-variant-plain .NB-sidebar .NB-feedlist .unread_count_full::before,
@@ -493,10 +493,6 @@ body.NB-fl-list-index #feed_list {
         text-overflow: ellipsis;
     }
 
-    body.NB-fl-lines-two & .feed:not(.NB-empty) .feed_title {
-        white-space: normal;
-    }
-
     & .feed:not(.NB-empty) .feed_counts,
     & .feed:not(.NB-empty) .NB-feed-exception-icon,
     & .feed:not(.NB-empty) .NB-feed-unfetched-icon {
@@ -507,6 +503,10 @@ body.NB-fl-list-index #feed_list {
         margin-top: 0;
         font-family: "Palatino Linotype", "Palatino", Georgia, serif;
     }
+}
+
+body.NB-fl-list-index.NB-fl-lines-two #feed_list .feed:not(.NB-empty) .feed_title {
+    white-space: normal;
 }
 
 body.NB-fl-list-index:not(.NB-fl-foldericons-off) #feed_list {
@@ -719,22 +719,6 @@ body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not
         border-bottom-width: 0;
     }
 
-    body.NB-fl-counts-hidden & .NB-feed-unread-line:not(:empty) {
-        display: block;
-        padding: 0 30px 6px 46px;
-        font-size: .86em;
-        line-height: 1.35;
-        color: var(--fl-tone-light);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    body.NB-fl-favicons-off & .feed_title,
-    body.NB-fl-favicons-off & .NB-feed-unread-line:not(:empty) {
-        padding-left: 10px;
-    }
-
     .NB-feed-unread-line > span {
         display: none;
     }
@@ -749,7 +733,6 @@ body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not
     }
 
     /* With a badge, saved tag or search there is no second line. */
-    body:not(.NB-fl-counts-hidden) & .feed_title,
     .feed_title:has(+ .NB-feed-unread-line:empty),
     .feed_title:not(:has(+ .NB-feed-unread-line)) {
         padding-top: 9px;
@@ -773,6 +756,27 @@ body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not
     }
 }
 
+body.NB-fl-list-large.NB-fl-counts-hidden .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not(.NB-empty) .NB-feed-unread-line:not(:empty) {
+    display: block;
+    padding: 0 30px 6px 46px;
+    font-size: .86em;
+    line-height: 1.35;
+    color: var(--fl-tone-light);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.NB-fl-list-large.NB-fl-favicons-off .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not(.NB-empty) .feed_title,
+body.NB-fl-list-large.NB-fl-favicons-off .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not(.NB-empty) .NB-feed-unread-line:not(:empty) {
+    padding-left: 10px;
+}
+
+body.NB-fl-list-large:not(.NB-fl-counts-hidden) .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not(.NB-empty) .feed_title {
+    padding-top: 9px;
+    border-bottom-width: 9px;
+}
+
 .unread_view_positive :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed:not(.NB-empty) .NB-feed-unread-line > span,
 .unread_view_negative :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed:not(.NB-empty) .NB-feed-unread-line > span,
 .unread_view_starred :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed:not(.NB-empty) .NB-feed-unread-line > span {
@@ -788,14 +792,12 @@ body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not
     display: inline;
 }
 
-body.NB-fl-list-large.NB-feedlist-density-compact .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not(.NB-empty) {
-    body.NB-fl-counts-hidden & .feed_title {
-        padding-top: 4px;
-    }
+body.NB-fl-list-large.NB-feedlist-density-compact .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not(.NB-empty) .NB-feed-unread-line:not(:empty) {
+    padding-bottom: 4px;
+}
 
-    .NB-feed-unread-line:not(:empty) {
-        padding-bottom: 4px;
-    }
+body.NB-fl-list-large.NB-feedlist-density-compact.NB-fl-counts-hidden .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not(.NB-empty) .feed_title {
+    padding-top: 4px;
 }
 
 body.NB-fl-list-large.NB-fl-variant-solid-icons .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not(.NB-empty) .feed_favicon:not(.NB-feed-icon-colored) {

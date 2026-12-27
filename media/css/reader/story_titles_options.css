@@ -119,7 +119,7 @@ body:is(.NB-reduce-motion, .NB-no-animations) :is(#story_titles, .NB-story-title
 
 /* Keep both compact and expanded sources on the same background. A separate
  * read surface from darkmode.css would make the dimmer text look brighter. */
-body #story_titles .NB-story-cluster-sources > :is(.NB-story-title.NB-story-title-cluster, .NB-story-cluster-source) {
+#story_titles .NB-story-cluster-sources > :is(.NB-story-title.NB-story-title-cluster, .NB-story-cluster-source) {
     --st-ink: #22211f;
     body.NB-dark & { --st-ink: #e9e7e0; }
     body.NB-sepia & { --st-ink: #2b2318; }
@@ -155,7 +155,7 @@ body #story_titles .NB-story-cluster-sources > :is(.NB-story-title.NB-story-titl
     }
 }
 
-body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
+:is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
 
     /* Defaults for the three text controls in appearance_popover.js. */
     --st-ink-now: var(--st-tone-black);
@@ -285,10 +285,6 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     body:is(.NB-st-image-square, .NB-st-image-wide):where(:not(.NB-st-row-timeline, .NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner, .NB-st-row-duplex)) &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-image-h: var(--st-image-w);
 
-        body.NB-st-image-wide & {
-            --st-image-h: calc(var(--st-image-w) * 0.66);
-        }
-
         & .NB-storytitles-story-image-container {
             align-self: start;
         }
@@ -296,6 +292,10 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         & .NB-storytitles-story-image {
             min-height: 0;
         }
+    }
+
+    body.NB-st-image-wide:where(:not(.NB-st-row-timeline, .NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner, .NB-st-row-duplex)) &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+        --st-image-h: calc(var(--st-image-w) * 0.66);
     }
 }
 
@@ -375,14 +375,6 @@ body.NB-st-place-split:not(.NB-st-site-off):where(:not(.NB-st-row-wire, .NB-st-r
         "dot preview image"
         "dot byline image";
 
-    body:is(.NB-image-preview-small-left, .NB-image-preview-large-left) & {
-        --st-areas:
-            "image dot feed"
-            "image dot title"
-            "image dot preview"
-            "image dot byline";
-    }
-
     & .NB-storytitles-byline {
         display: contents;
         container-type: normal;
@@ -416,10 +408,21 @@ body.NB-st-place-split:not(.NB-st-site-off):where(:not(.NB-st-row-wire, .NB-st-r
 
     /* Bottom row starts with Author (or Date when Author is off/empty): no leading middot. */
     & .NB-storytitles-author::before,
-    &:not(:has(.NB-storytitles-author:not(:empty))) .story_date::before,
-    body.NB-st-author-off & .story_date::before {
+    &:not(:has(.NB-storytitles-author:not(:empty))) .story_date::before {
         content: none;
     }
+}
+
+body.NB-st-place-split:not(.NB-st-site-off):is(.NB-image-preview-small-left, .NB-image-preview-large-left):where(:not(.NB-st-row-wire, .NB-st-row-timeline, .NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner, .NB-st-row-duplex)) :is(#story_titles, .NB-story-titles) .NB-story-title.NB-is-river:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+    --st-areas:
+        "image dot feed"
+        "image dot title"
+        "image dot preview"
+        "image dot byline";
+}
+
+body.NB-st-place-split.NB-st-author-off:not(.NB-st-site-off):where(:not(.NB-st-row-wire, .NB-st-row-timeline, .NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner, .NB-st-row-duplex)) :is(#story_titles, .NB-story-titles) .NB-story-title.NB-is-river:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) .story_date::before {
+    content: none;
 }
 
 /* ---- Pieces a reader can turn off (Split and List only) ---- */
@@ -504,16 +507,18 @@ body.NB-st-order-date-author:not(.NB-st-meta-time):not(.NB-st-row-dateline):not(
     /* In single-feed or site-off combined bylines, Date leads with no middot and Author takes
      * the separator whenever Date is visible. */
     &.NB-is-single-feed .story_date::before,
-    &:not(:has(.NB-story-feed)) .story_date::before,
-    body.NB-st-site-off & .story_date::before {
+    &:not(:has(.NB-story-feed)) .story_date::before {
         content: none;
     }
+}
 
-    body:not(.NB-st-time-off) &.NB-is-single-feed .NB-storytitles-author:not(:empty)::before,
-    body:not(.NB-st-time-off) &:not(:has(.NB-story-feed)) .NB-storytitles-author:not(:empty)::before,
-    body.NB-st-site-off:not(.NB-st-time-off) & .NB-storytitles-author:not(:empty)::before {
-        content: var(--st-sep, "\00B7");
-    }
+body.NB-st-order-date-author.NB-st-site-off:not(.NB-st-meta-time):not(.NB-st-row-dateline):not(.NB-st-row-wire) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) .story_date::before {
+    content: none;
+}
+
+body.NB-st-order-date-author:not(.NB-st-meta-time):not(.NB-st-row-dateline):not(.NB-st-row-wire):not(.NB-st-time-off) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list):is(.NB-is-single-feed, :not(:has(.NB-story-feed))) .NB-storytitles-author:not(:empty)::before,
+body.NB-st-order-date-author.NB-st-site-off:not(.NB-st-meta-time):not(.NB-st-row-dateline):not(.NB-st-row-wire):not(.NB-st-time-off) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) .NB-storytitles-author:not(:empty)::before {
+    content: var(--st-sep, "\00B7");
 }
 
 body.NB-st-place-split.NB-st-order-date-author:not(.NB-st-site-off):not(.NB-st-meta-time):where(:not(.NB-st-row-wire, .NB-st-row-timeline, .NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner, .NB-st-row-duplex)) :is(#story_titles, .NB-story-titles) .NB-story-title.NB-is-river:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
@@ -525,10 +530,10 @@ body.NB-st-place-split.NB-st-order-date-author:not(.NB-st-site-off):not(.NB-st-m
     & .story_date::before {
         content: none;
     }
+}
 
-    body:not(.NB-st-time-off) & .NB-storytitles-author:not(:empty)::before {
-        content: var(--st-sep, "\00B7");
-    }
+body.NB-st-place-split.NB-st-order-date-author:not(.NB-st-site-off):not(.NB-st-meta-time):not(.NB-st-time-off):where(:not(.NB-st-row-wire, .NB-st-row-timeline, .NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner, .NB-st-row-duplex)) :is(#story_titles, .NB-story-titles) .NB-story-title.NB-is-river:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) .NB-storytitles-author:not(:empty)::before {
+    content: var(--st-sep, "\00B7");
 }
 
 /* ---- Column width and alignment (List and Split Top/Bottom, desktop only) ----

@@ -1079,6 +1079,11 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             NEWSBLUR.Appearance.linear_pref('image_preview', pref_layout) :
             NEWSBLUR.assets.preference('image_preview')) || 'none';
         var show_image = image_pref && image_pref !== 'none';
+        // story_title_view.js: honor the active linear Preview setting for expanded cluster rows.
+        var preview_pref = NEWSBLUR.Appearance ?
+            NEWSBLUR.Appearance.linear_pref('show_content_preview', pref_layout) :
+            NEWSBLUR.assets.preference('show_content_preview');
+        var show_cluster_preview = !!preview_pref && preview_pref !== 'title' && preview_pref !== 'none';
 
         var $container = $('<div class="NB-story-cluster-sources"></div>');
         cluster_stories = _.sortBy(cluster_stories, function (cs) {
@@ -1131,7 +1136,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 }
 
                 var content_preview = '';
-                if (cs.story_content) {
+                if (show_cluster_preview && cs.story_content) {
                     content_preview = cs.story_content
                         .replace(/<p(>| [^>]+>)/ig, '\n\n')
                         .replace(/(<br(\s*\/)?>\s*){3,}/igm, '\n\n')

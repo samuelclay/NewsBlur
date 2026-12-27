@@ -417,25 +417,25 @@ body:is(.NB-sg-height-short, .NB-sg-height-medium, .NB-sg-height-tall) #story_ti
     & > a.story_title {
         min-height: min-content;
     }
+}
 
-    body:is(.NB-sg-card-cover, .NB-sg-card-glass) & {
-        aspect-ratio: auto;
-    }
+body:is(.NB-sg-height-short, .NB-sg-height-medium, .NB-sg-height-tall):is(.NB-sg-card-cover, .NB-sg-card-glass) #story_titles.NB-layout-grid .NB-story-title.NB-story-title-grid {
+    aspect-ratio: auto;
+}
 
-    body:not(.NB-sg-card-bento, .NB-sg-card-glass, .NB-sg-card-cover, .NB-sg-aspect-none) &.NB-has-image {
-        --sg-photo-row: minmax(58px, 1fr);
-        --sg-preview-row: auto;
+body:is(.NB-sg-height-short, .NB-sg-height-medium, .NB-sg-height-tall):not(.NB-sg-card-bento, .NB-sg-card-glass, .NB-sg-card-cover, .NB-sg-aspect-none) #story_titles.NB-layout-grid .NB-story-title.NB-story-title-grid.NB-has-image {
+    --sg-photo-row: minmax(58px, 1fr);
+    --sg-preview-row: auto;
 
-        & .NB-sg-media {
-            aspect-ratio: auto;
-            align-self: stretch;
-        }
-    }
-
-    body:is(.NB-sg-card-borderless, .NB-sg-card-gallery) &.NB-no-image .NB-sg-fallback {
+    & .NB-sg-media {
         aspect-ratio: auto;
         align-self: stretch;
     }
+}
+
+body:is(.NB-sg-height-short, .NB-sg-height-medium, .NB-sg-height-tall):is(.NB-sg-card-borderless, .NB-sg-card-gallery) #story_titles.NB-layout-grid .NB-story-title.NB-story-title-grid.NB-no-image .NB-sg-fallback {
+    aspect-ratio: auto;
+    align-self: stretch;
 }
 
 /* Remove legacy 8px edge bars completely. */
@@ -564,31 +564,29 @@ body.NB-sg-bar-spine:not(.NB-sg-card-bento):not(.NB-sg-card-gazette):not(.NB-sg-
 
 /* Cards without tracks for an accent pin it to the card edge or to the title's
  * grid area. An unassigned track would otherwise add an empty column or row. */
-body:is(.NB-sg-card-bento, .NB-sg-card-gazette, .NB-sg-card-folio, .NB-sg-card-ledger, .NB-sg-card-terminal, .NB-sg-card-poster, .NB-sg-card-cover, .NB-sg-card-glass, .NB-sg-card-gallery) #story_titles.NB-layout-grid .NB-story-title-grid {
-    & .NB-sg-spine {
-        grid-area: auto;
-        position: absolute;
-        inset-block: 12px;
-        inset-inline-start: 3px;
-        margin: 0;
-        z-index: 3;
-    }
+body:is(.NB-sg-card-bento, .NB-sg-card-gazette, .NB-sg-card-folio, .NB-sg-card-ledger, .NB-sg-card-terminal, .NB-sg-card-poster, .NB-sg-card-cover, .NB-sg-card-glass, .NB-sg-card-gallery) #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-spine {
+    grid-area: auto;
+    position: absolute;
+    inset-block: 12px;
+    inset-inline-start: 3px;
+    margin: 0;
+    z-index: 3;
+}
 
-    body:not(.NB-sg-card-bento, .NB-sg-card-ledger) & .NB-sg-head-bar {
-        grid-area: title;
-        position: absolute;
-        inset-block: 2px;
-        inset-inline-start: -9px;
-        margin: 0;
-        z-index: 3;
-    }
+body:is(.NB-sg-card-gazette, .NB-sg-card-folio, .NB-sg-card-terminal, .NB-sg-card-poster, .NB-sg-card-cover, .NB-sg-card-glass, .NB-sg-card-gallery) #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-head-bar {
+    grid-area: title;
+    position: absolute;
+    inset-block: 2px;
+    inset-inline-start: -9px;
+    margin: 0;
+    z-index: 3;
+}
 
-    body:not(.NB-sg-card-bento, .NB-sg-card-ledger, .NB-sg-card-poster) & .NB-sg-rail {
-        grid-area: auto;
-        position: absolute;
-        inset: 0 0 auto;
-        z-index: 3;
-    }
+body:is(.NB-sg-card-gazette, .NB-sg-card-folio, .NB-sg-card-terminal, .NB-sg-card-cover, .NB-sg-card-glass, .NB-sg-card-gallery) #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-rail {
+    grid-area: auto;
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 3;
 }
 
 body.NB-sg-card-gazette:is(.NB-sg-bar-inset, .NB-sg-bar-spine) #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title {
@@ -1074,10 +1072,13 @@ body:is(.NB-sg-card-folio, .NB-sg-card-ledger, .NB-sg-card-poster, .NB-sg-card-g
     border-top: none;
     margin-top: 6px !important;
 
-    body.NB-sg-author-off &,
     &:has(.NB-storytitles-author:empty) {
         display: none !important;
     }
+}
+
+body.NB-sg-author-off:is(.NB-sg-card-folio, .NB-sg-card-ledger, .NB-sg-card-poster, .NB-sg-card-glass, .NB-sg-card-gallery) #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-grid-bottom.NB-sg-foot {
+    display: none !important;
 }
 
 body #story_titles.NB-layout-grid .NB-story-title-grid .story_date {

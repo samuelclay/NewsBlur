@@ -20045,6 +20045,12 @@ h5.NB-classifier-section-header {
     filter: hue-rotate(320deg) saturate(17.5);
 }
 
+.NB-menu-manage .NB-menu-manage-mobile-layout .NB-menu-manage-image {
+    background: transparent url('/media/embed/icons/nouns/layout-split.svg') no-repeat center center;
+    background-size: 16px;
+    opacity: 0.72;
+}
+
 .NB-menu-manage .NB-menu-manage-theme .NB-menu-manage-image {
     background: transparent url("/media/embed/icons/nouns/menu-theme.svg") no-repeat center center;
     background-size: 18px;

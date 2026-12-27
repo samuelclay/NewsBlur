@@ -578,6 +578,17 @@ body.NB-mobile .NB-mobile-icon-layout-grid {
     mask-image: url('/media/img/icons/nouns/layout-grid.svg');
 }
 
+body.NB-mobile .NB-mobile-icon-layout-desktop {
+    -webkit-mask-image: url('/media/img/icons/nouns/layout-split.svg');
+    mask-image: url('/media/img/icons/nouns/layout-split.svg');
+}
+
+body.NB-mobile .NB-mobile-layout-menu-divider {
+    height: 1px;
+    margin: 6px 20px;
+    background-color: var(--nb-mobile-bar-border);
+}
+
 /* mobile.css: the story list's layout menu (views/mobile_layout_popover.js), a bottom sheet. */
 body.NB-mobile .NB-mobile-layout-menu {
     padding: 4px 0 calc(8px + var(--nb-mobile-safe-bottom));

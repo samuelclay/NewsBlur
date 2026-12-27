@@ -1788,12 +1788,14 @@ NEWSBLUR.Appearance = {
         if (setting.inherit && (value === undefined || value === null || value === '')) {
             value = NEWSBLUR.Preferences[setting.inherit];
         }
-        // appearance_popover.js: preserve legacy Preferences -> Feeds hide-preview / hide-image
+        // appearance_popover.js: preserve legacy and Split/List hide-preview / hide-image
         // choices in Magazine and Grid until the reader explicitly customizes those views.
         if ((setting.pref == 'sm_preview' || setting.pref == 'sg_preview') && (value === undefined || value === null || value === '')) {
-            var legacy_preview = NEWSBLUR.Preferences.show_content_preview;
-            if (legacy_preview === 'title' || legacy_preview === 0 || legacy_preview === '0' ||
-                legacy_preview === false || legacy_preview === 'false') {
+            var is_hidden_preview = function (v) {
+                return v === 'title' || v === 'none' || v === 0 || v === '0' || v === false || v === 'false';
+            };
+            if (is_hidden_preview(NEWSBLUR.Preferences.show_content_preview) ||
+                is_hidden_preview(NEWSBLUR.Preferences.ss_content_preview)) {
                 return 'title';
             }
         }
@@ -1871,12 +1873,21 @@ NEWSBLUR.Appearance = {
         if (setting.own && typeof value === 'number') value = String(value);
         if (setting.own && !_.contains(setting.values, value)) return setting.def;
         if (setting.pref == 'show_content_preview') {
+            // appearance_popover.js: base.html seeds show_content_preview with boolean true.
+            // Until List/Mobile writes an explicit string choice, follow Split when Split hides previews.
+            if (value === undefined || value === null || value === '' || value === true) {
+                var split_preview = NEWSBLUR.Preferences.ss_content_preview;
+                if (split_preview === 'title' || split_preview === 'none' || split_preview === 0 || split_preview === '0' ||
+                    split_preview === false || split_preview === 'false') {
+                    return 'title';
+                }
+            }
             if (value === true || value === 1 || value === '1' || value === 'true') return 'medium';
-            if (value === false || value === 0 || value === '0' || value === 'false' || !value) return 'title';
+            if (value === false || value === 0 || value === '0' || value === 'false' || value === 'none' || !value) return 'title';
         }
         if (setting.pref == 'ss_content_preview') {
             if (value === true || value === 1 || value === '1' || value === 'true') return 'medium';
-            if (value === false || value === 0 || value === '0' || value === 'false') return 'title';
+            if (value === false || value === 0 || value === '0' || value === 'false' || value === 'none') return 'title';
         }
         if (setting.pref == 'image_preview' && !value) return 'none';
         if (setting.pref == 'ss_image_preview' && value === false) return 'none';
@@ -2030,7 +2041,11 @@ NEWSBLUR.Appearance = {
             NEWSBLUR.StoryOptionsPopover.prototype[setting.update](value);
             return;
         }
-        this.pin_inherited(pref);
+        // appearance_popover.js: do not pin the old default preview onto unset Split/Magazine/Grid
+        // when the reader explicitly changes Preview in List or Mobile Web.
+        if (pref != 'show_content_preview') {
+            this.pin_inherited(pref);
+        }
         this.pin_carried_over(pref);
         if (pref == 'fl_list') {
             this.choose_feed_layout(value);
@@ -2097,7 +2112,9 @@ NEWSBLUR.Appearance = {
         }
         if (area_name == 'titles') {
             _.each(['show_content_preview', 'image_preview', 'list_style'], function (pref) {
-                if (pref in changed) self.pin_inherited(pref);
+                if (pref in changed && !(pref == 'show_content_preview' && changed[pref] == 'title')) {
+                    self.pin_inherited(pref);
+                }
             });
         }
         if (area_name == 'detail' && 'sd_bar' in changed) {
@@ -2230,7 +2247,9 @@ NEWSBLUR.Appearance = {
         });
         if (area_name == 'titles') {
             _.each(['show_content_preview', 'image_preview', 'list_style'], function (pref) {
-                if (pref in changed) self.pin_inherited(pref);
+                if (pref in changed && !(pref == 'show_content_preview' && changed[pref] == 'title')) {
+                    self.pin_inherited(pref);
+                }
             });
         }
         if (area_name == 'detail' && 'sd_bar' in changed) {
@@ -2277,7 +2296,9 @@ NEWSBLUR.Appearance = {
             });
             if (area_name == 'titles') {
                 _.each(['show_content_preview', 'image_preview', 'list_style'], function (pref) {
-                    if (pref in changed) self.pin_inherited(pref);
+                    if (pref in changed && !(pref == 'show_content_preview' && changed[pref] == 'title')) {
+                        self.pin_inherited(pref);
+                    }
                 });
             }
             if (area_name == 'detail' && 'sd_bar' in changed) {

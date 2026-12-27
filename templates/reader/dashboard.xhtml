@@ -45,8 +45,10 @@
 {% block splash_top %}{% endblock splash_top %}
 
 {% block header %}
-  {% if user.is_authenticated %}{# dashboard.xhtml: a phone hides the page until media/js/newsblur/views/mobile_layout_view.js lays out its screens, so the desktop layout never flashes. The query matches common/mobile_utils.js MEDIA_QUERY. #}
+  {% if user.is_authenticated %}
+  {% if preferences.mobile_layout != "desktop" %}{# dashboard.xhtml: a phone hides the page until media/js/newsblur/views/mobile_layout_view.js lays out its screens, so the desktop layout never flashes. The query matches common/mobile_utils.js MEDIA_QUERY. #}
   <script>(function(){try{if(window.matchMedia&&window.matchMedia('(max-width: 768px), (pointer: coarse) and (max-height: 500px)').matches){document.body.classList.add('NB-mobile-booting');setTimeout(function(){document.body.classList.remove('NB-mobile-booting')},6000)}}catch(e){}})()</script>
+  {% endif %}
   {# dashboard.xhtml: set the theme classes before first paint the way media/js/newsblur/common/assetmodel.js theme() resolves them. base.html only knows the system setting, which would flash dark over a sepia or light reader and plain dark over a gray one. #}
   <script>(function(){try{var t="{{ preferences.theme|default:'auto'|escapejs }}";if(t=='auto'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?("{{ preferences.theme_dark|escapejs }}"=='gray'?'gray':'dark'):("{{ preferences.theme_light|escapejs }}"=='sepia'?'sepia':'light')}var c=document.body.classList;c.toggle('NB-dark',t=='dark'||t=='gray');c.toggle('NB-gray',t=='gray');c.toggle('NB-sepia',t=='sepia')}catch(e){}})()</script>
   {% endif %}
