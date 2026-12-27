@@ -865,6 +865,7 @@ class MTimelessStory(mongo.Document):
     tagged_at = mongo.DateTimeField()
     embedded_at = mongo.DateTimeField()
     indexed_at = mongo.DateTimeField()
+    pending_es_delete_hashes = mongo.ListField(mongo.StringField(max_length=64))
     is_active = mongo.BooleanField(default=True)
     created_at = mongo.DateTimeField(default=datetime.datetime.utcnow)
     updated_at = mongo.DateTimeField(default=datetime.datetime.utcnow)
@@ -881,6 +882,7 @@ class MTimelessStory(mongo.Document):
             ("is_active", "style_tags", "-saves_count"),
             ("is_active", "reading_minutes", "-saves_count"),
             ("is_active", "indexed_at"),
+            {"fields": ["pending_es_delete_hashes"], "sparse": True},
             "site_domain",
             ("fetch_status", "-saves_count", "-inbound_links"),
             ("fetch_status", "tagged_at", "-saves_count"),
@@ -1258,6 +1260,11 @@ class MTimelessStory(mongo.Document):
         )
         hash_map = {}
         moved = 0
+        es_healthy = True
+
+        def _merge_pending_deletes(*groups, active_hash=None):
+            return list(dict.fromkeys(h for group in groups for h in (group or ()) if h and h != active_hash))
+
         for story in stories:
             renew_merge_feeds_locks()
             old_hash = story.story_hash
@@ -1293,6 +1300,14 @@ class MTimelessStory(mongo.Document):
                     survivor.sync_derived_fields()
                     if survivor.is_active:
                         survivor.indexed_at = None
+                    # apps/timeless/models.py: Persist old_hash before deleting the duplicate doc so an
+                    # ES outage or mid-merge crash still leaves a durable retry marker for cleanup.
+                    survivor.pending_es_delete_hashes = _merge_pending_deletes(
+                        survivor.pending_es_delete_hashes,
+                        story.pending_es_delete_hashes,
+                        [old_hash],
+                        active_hash=survivor.story_hash,
+                    )
                     survivor.save()
                     story.delete()
                     target = survivor
@@ -1314,6 +1329,9 @@ class MTimelessStory(mongo.Document):
                     story.story_hash = new_hash
                     if story.is_active:
                         story.indexed_at = None
+                    story.pending_es_delete_hashes = _merge_pending_deletes(
+                        story.pending_es_delete_hashes, [old_hash], active_hash=new_hash
+                    )
                     story.save()
                     target = story
             else:
@@ -1321,15 +1339,30 @@ class MTimelessStory(mongo.Document):
                 story.story_hash = new_hash
                 if story.is_active:
                     story.indexed_at = None
+                story.pending_es_delete_hashes = _merge_pending_deletes(
+                    story.pending_es_delete_hashes, [old_hash], active_hash=new_hash
+                )
                 story.save()
                 target = story
 
             if old_hash and old_hash != new_hash:
                 hash_map[old_hash] = new_hash
-                SearchTimelessStory.delete_story(old_hash)
-            if target.is_active and SearchTimelessStory.index_story(target):
-                target.indexed_at = datetime.datetime.utcnow()
-                target.save()
+                if es_healthy:
+                    if SearchTimelessStory.delete_story(old_hash):
+                        cls._get_collection().update_one(
+                            {"_id": target.pk},
+                            {"$pull": {"pending_es_delete_hashes": old_hash}},
+                        )
+                    else:
+                        es_healthy = False
+            if es_healthy and target.is_active:
+                if SearchTimelessStory.index_story(target):
+                    cls._get_collection().update_one(
+                        {"_id": target.pk},
+                        {"$set": {"indexed_at": datetime.datetime.utcnow()}},
+                    )
+                else:
+                    es_healthy = False
             moved += 1
 
         if hash_map:

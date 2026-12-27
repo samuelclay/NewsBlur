@@ -5367,3 +5367,69 @@ class Test_TimelessReviewHardening(TimelessTestBase):
         added = backfill_timeless_read_users(r=r_story)
         self.assertGreaterEqual(added, 1)
         self.assertTrue(r_story.sismember(TIMELESS_READ_USERS_KEY, str(uid)))
+
+    def test_switch_feed_retains_failed_es_deletions_for_retry_cleanup(self):
+        from apps.timeless.tasks import _remove_inactive_from_search
+
+        orig_feed = Feed.objects.create(
+            feed_address="https://survivor-es.example/feed.xml",
+            feed_link="https://survivor-es.example",
+            feed_title="Survivor ES Feed",
+            active_subscribers=50,
+            num_subscribers=50,
+        )
+        dup_feed = Feed.objects.create(
+            feed_address="https://dup-es.example/feed.xml",
+            feed_link="https://dup-es.example",
+            feed_title="Dup ES Feed",
+            active_subscribers=5,
+            num_subscribers=5,
+        )
+        s1 = self.make_story("es-outage-1", title="First Merged Essay", saves=30)
+        s2 = self.make_story("es-outage-2", title="Second Merged Essay", saves=25)
+        old_hash_1 = MStory.feed_guid_hash_unsaved(dup_feed.pk, "es-guid-1")
+        old_hash_2 = MStory.feed_guid_hash_unsaved(dup_feed.pk, "es-guid-2")
+        for s, old_h, guid in ((s1, old_hash_1, "es-guid-1"), (s2, old_hash_2, "es-guid-2")):
+            s.story_feed_id = dup_feed.pk
+            s.story_guid = guid
+            s.story_hash = old_h
+            s.indexed_at = datetime.datetime(2026, 1, 1, 12, 0, 0)
+            s.save()
+
+        # Simulate an ES outage during feed merge: first delete fails, loop short-circuits,
+        # and BOTH old hashes are durably retained on their migrated Mongo docs.
+        with (
+            patch("apps.timeless.search.SearchTimelessStory.delete_story", return_value=False) as mock_del,
+            patch("apps.timeless.search.SearchTimelessStory.index_story", return_value=True) as mock_idx,
+        ):
+            moved = MTimelessStory.switch_feed(orig_feed.pk, dup_feed.pk)
+
+        self.assertEqual(moved, 2)
+        self.assertEqual(mock_del.call_count, 1)
+        mock_idx.assert_not_called()
+        s1.reload()
+        s2.reload()
+        self.assertIn(old_hash_1, s1.pending_es_delete_hashes)
+        self.assertIn(old_hash_2, s2.pending_es_delete_hashes)
+        self.assertIsNone(s1.indexed_at)
+        self.assertIsNone(s2.indexed_at)
+
+        # When ES is still down during periodic cleanup, pending hashes stay intact and bail on first error.
+        with patch("apps.timeless.search.SearchTimelessStory.delete_story", return_value=False) as mock_fail:
+            removed = _remove_inactive_from_search(limit=500)
+        self.assertEqual(removed, 0)
+        self.assertEqual(mock_fail.call_count, 1)
+        s1.reload()
+        s2.reload()
+        self.assertIn(old_hash_1, s1.pending_es_delete_hashes)
+        self.assertIn(old_hash_2, s2.pending_es_delete_hashes)
+
+        # Once ES recovers, _remove_inactive_from_search() drains both stale hashes and clears them.
+        with patch("apps.timeless.search.SearchTimelessStory.delete_story", return_value=True) as mock_ok:
+            removed = _remove_inactive_from_search(limit=500)
+        self.assertEqual(removed, 2)
+        self.assertEqual({call.args[0] for call in mock_ok.call_args_list}, {old_hash_1, old_hash_2})
+        s1.reload()
+        s2.reload()
+        self.assertEqual(s1.pending_es_delete_hashes, [])
+        self.assertEqual(s2.pending_es_delete_hashes, [])

@@ -7,19 +7,42 @@ from utils import log as logging
 
 
 def _remove_inactive_from_search(limit=500):
-    """Delete deactivated essays still carrying an ES indexed_at, stopping on the first ES failure."""
+    """Delete deactivated and post-merge stale essays from ES, stopping on the first ES failure."""
     from apps.timeless.models import MTimelessStory
     from apps.timeless.search import SearchTimelessStory
 
+    coll = MTimelessStory._get_collection()
     removed = 0
     for story in MTimelessStory.objects(is_active=False, indexed_at__ne=None).limit(limit):
         # apps/timeless/tasks.py: Bail out on the first failed delete so an ES outage never
         # loops 500 client timeouts and stalls cron_queue; the next run retries the remainder.
         if not SearchTimelessStory.delete_story(story.story_hash):
-            break
-        story.indexed_at = None
-        story.save()
+            return removed
+        coll.update_one(
+            {"_id": story.pk},
+            {"$unset": {"indexed_at": ""}, "$pull": {"pending_es_delete_hashes": story.story_hash}},
+        )
         removed += 1
+
+    if removed >= limit:
+        return removed
+
+    remaining = limit - removed
+    for story in MTimelessStory.objects(__raw__={"pending_es_delete_hashes": {"$gt": ""}}).limit(remaining):
+        for stale_hash in list(story.pending_es_delete_hashes or []):
+            if removed >= limit:
+                return removed
+            if not stale_hash or stale_hash == story.story_hash:
+                coll.update_one({"_id": story.pk}, {"$pull": {"pending_es_delete_hashes": stale_hash}})
+                continue
+            # apps/timeless/tasks.py: Never delete an ES doc if another active essay now owns this hash.
+            if MTimelessStory.objects(story_hash=stale_hash, is_active=True).only("id").first():
+                coll.update_one({"_id": story.pk}, {"$pull": {"pending_es_delete_hashes": stale_hash}})
+                continue
+            if not SearchTimelessStory.delete_story(stale_hash):
+                return removed
+            coll.update_one({"_id": story.pk}, {"$pull": {"pending_es_delete_hashes": stale_hash}})
+            removed += 1
     return removed
 
 
