@@ -64,6 +64,25 @@ print(tracker.get_counts('203.0.113.7'))                                   # one
 
 Signed-out page loads past `IP_RATE_LIMIT_ANONYMOUS_PER_MINUTE` are refused with a 429 and logged as `BLOCKED ... Rate Limit`. Other signed-out requests past it are logged as `WOULD BLOCK` and served until `IP_RATE_LIMITING_ANONYMOUS_ENABLED` is turned on. Grafana graphs both under "Rate Limited Requests" and "Requests Counted by Kind". `IP_RATE_LIMITING_ENABLED` turns all refusing off.
 
+## Banned Addresses
+
+`AttackBanMiddleware` in `apps/profile/middleware.py` answers a banned address with a 403 and logs `BLOCKED ... Banned attacker`. Signed-in readers and our own servers are never banned. There are three bans, all kept by `AttackDetector` in `utils/ip_rate_tracker.py`:
+
+- An attack in a query, path or body bans the address for 24 hours.
+- A request for a trap (`TRAP_PATHS`, or any dotfile such as `/.git/config`) bans the address for good.
+- Five banned addresses in one /24 within a day ban the whole /24 for 24 hours.
+
+A permanent ban can outlast whoever earned it, since home and mobile addresses change hands. When a reader can't load the site or log in and sees `{"error": "Forbidden"}`, look up their address and lift the ban, which also lifts any ban on its network:
+
+```bash
+./utils/ssh_hz.sh -n happ-web-01 "docker exec newsblur_web python manage.py shell -c \"
+from utils.ip_rate_tracker import AttackDetector
+detector = AttackDetector()
+print(detector.get_ban('203.0.113.7'), detector.get_ban_details('203.0.113.7'))
+detector.unban('203.0.113.7')
+\""
+```
+
 ## Continuous External Monitoring
 
 To prove the site is up/down over an extended period:

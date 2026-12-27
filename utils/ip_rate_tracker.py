@@ -12,6 +12,7 @@ See apps/profile/middleware.py for middleware integration.
 import datetime
 import ipaddress
 import json
+import os
 import re
 import time
 from urllib.parse import unquote_plus
@@ -704,12 +705,49 @@ class AttackDetector:
     Auto-bans IPs for 24 hours on first detection. Subsequent requests from
     banned IPs are rejected immediately without payload inspection.
 
+    An IP that requests a trap is banned for good. DOWNTIME.md shows how to look up and lift a ban.
+    NETWORK_BAN_THRESHOLD banned IPs in one network within a day ban the whole network for 24 hours.
+
     Redis keys (db 3, REDIS_STATISTICS_POOL):
-    - atk:ban:{ip} -> "1" with TTL (banned IP marker)
+    - atk:ban:{ip or network} -> TEMPORARY_BAN with TTL, or PERMANENT_BAN without one
     - atk:log:{ip} -> hash with attack details (for investigation)
+    - atk:recent:{network} -> sorted set of the IPs banned in a network, by time (TTL: 24 hours)
     """
 
+    KEY_PREFIX = "atk"
     BAN_TTL_SECONDS = 86400  # 24 hours
+    TEMPORARY_BAN = "1"
+    PERMANENT_BAN = "permanent"
+    NETWORK_BAN_THRESHOLD = 5
+
+    # Traps: the start of paths that nothing on NewsBlur serves or links to, so only a scanner asks
+    # for them. A ban from one never expires, so leave out anything a browser, feed reader or crawler
+    # might try, such as /wp-json or /autodiscover, and disallow each one in media/robots.txt.
+    TRAP_PATHS = (
+        "/_dbcheck",  # Served database checks until December 2026; only our source mentions it
+        "/actuator",
+        "/boaform",
+        "/boafrm",
+        "/cgi-bin/",
+        "/etc/",
+        "/latest/meta-data",
+        "/phpmyadmin",
+        "/solr/",
+        "/vendor/phpunit",
+        "/wp-config",
+    )
+    # Any other dotfile is a trap too: /.env.save, /.git/config, /.aws/credentials
+    TRAP_DOTFILE = re.compile(r"^/\.(?!well-known)[a-z]", re.IGNORECASE)
+
+    # Proxies, containers and load balancers. Banning a shared internal address blocks many users.
+    INTERNAL_NETWORKS = tuple(
+        ipaddress.ip_network(network)
+        for network in ("10.0.0.0/8", "127.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "::1/128")
+    ) + (SHARED_ADDRESS_SPACE,)
+
+    # Our own servers, which ansible/roles/web/tasks/main.yml writes out on every app server. They
+    # fetch blurblog feeds and story images from the public site, at addresses readers can choose.
+    OWN_SERVERS_PATH = os.path.join(settings.NEWSBLUR_DIR, "apps/api/ip_addresses.txt")
 
     # Content types where POST body should be scanned (text-based only).
     # Multipart uploads (file uploads) are skipped to avoid buffering large files.
@@ -749,6 +787,7 @@ class AttackDetector:
 
     def __init__(self):
         self._redis = None
+        self._own_servers = None
         # Compile all patterns into a single regex for fast matching, plus keep
         # individual type regexes for classification
         self._type_patterns = {}
@@ -768,34 +807,113 @@ class AttackDetector:
     def get_ip(self, request):
         return client_address(request)
 
-    def is_banned(self, ip):
-        """Check if an IP is currently banned. Fast Redis GET."""
+    @property
+    def own_servers(self):
+        if self._own_servers is None:
+            try:
+                with open(self.OWN_SERVERS_PATH) as addresses:
+                    self._own_servers = {
+                        ipaddress.ip_address(line.strip()) for line in addresses if line.strip()
+                    }
+            except FileNotFoundError:
+                self._own_servers = set()  # Only app servers have the list
+        return self._own_servers
+
+    def is_exempt(self, ip):
+        """Whether an address is one of ours, or not an address at all, and so is never banned."""
         try:
-            return bool(self.redis.get(f"atk:ban:{ip}"))
-        except Exception:
+            address = ipaddress.ip_address(ip)
+        except ValueError:
+            return True
+        return address in self.own_servers or any(address in network for network in self.INTERNAL_NETWORKS)
+
+    def is_trap(self, request):
+        """
+        Whether a request asks for a trap of its own accord.
+
+        A story, email or web page can point an image or a link at a trap to get its readers banned.
+        Browsers say when another page led to a request, and the NewsBlur apps load story images
+        themselves, so those requests spring nothing. A scanner can pretend to be either, and then
+        only goes without this ban.
+        """
+        path = request.path.lower()
+        if not (path.startswith(self.TRAP_PATHS) or self.TRAP_DOTFILE.match(path)):
             return False
+        return (
+            request.META.get("HTTP_SEC_FETCH_SITE", "none") == "none"
+            and not request.META.get("HTTP_REFERER")
+            and "newsblur" not in request.META.get("HTTP_USER_AGENT", "").lower()
+        )
 
-    def ban_ip(self, ip, attack_type, payload_sample, request):
-        """Ban an IP and store attack details for investigation."""
-        pipe = self.redis.pipeline()
+    def get_network(self, ip):
+        """The network banned along with an address: its /24, or its /64 for IPv6."""
+        prefix = 24 if ipaddress.ip_address(ip).version == 4 else 64
+        return str(ipaddress.ip_network(f"{ip}/{prefix}", strict=False))
 
-        # Set ban marker with TTL
-        ban_key = f"atk:ban:{ip}"
-        pipe.set(ban_key, "1", ex=self.BAN_TTL_SECONDS)
+    def get_ban(self, ip):
+        """Return TEMPORARY_BAN or PERMANENT_BAN if an IP or its network is banned, or None. One Redis MGET."""
+        try:
+            own_ban, network_ban = self.redis.mget(
+                f"{self.KEY_PREFIX}:ban:{ip}", f"{self.KEY_PREFIX}:ban:{self.get_network(ip)}"
+            )
+        except redis.RedisError:
+            return None
+        return own_ban or network_ban
 
-        # Store attack log for investigation
-        log_key = f"atk:log:{ip}"
+    def ban_ip(self, ip, attack_type, payload_sample, request, permanent=False):
+        """
+        Ban an IP and store attack details for investigation.
+
+        Returns its network if that is now banned too, or None.
+        """
+        ban_key = f"{self.KEY_PREFIX}:ban:{ip}"
+        if permanent:
+            self.redis.set(ban_key, self.PERMANENT_BAN)
+        elif not self.redis.set(ban_key, self.TEMPORARY_BAN, ex=self.BAN_TTL_SECONDS, nx=True):
+            return None  # Another request got here first, and its ban may be permanent
+
+        now = time.time()
+        network = self.get_network(ip)
+        log_key = f"{self.KEY_PREFIX}:log:{ip}"
+        recent_key = f"{self.KEY_PREFIX}:recent:{network}"
         log_data = {
             "attack_type": attack_type,
             "payload_sample": payload_sample[:500],
             "path": request.path[:200],
             "user_agent": request.META.get("HTTP_USER_AGENT", "")[:200],
-            "banned_at": str(int(time.time())),
+            "banned_at": str(int(now)),
         }
-        pipe.hset(log_key, mapping=log_data)
-        pipe.expire(log_key, self.BAN_TTL_SECONDS)
 
-        pipe.execute()
+        pipe = self.redis.pipeline()
+        pipe.hset(log_key, mapping=log_data)
+        if permanent:
+            pipe.persist(log_key)
+        else:
+            pipe.expire(log_key, self.BAN_TTL_SECONDS)
+        pipe.zadd(recent_key, {ip: now})
+        pipe.zremrangebyscore(recent_key, "-inf", now - self.BAN_TTL_SECONDS)
+        pipe.expire(recent_key, self.BAN_TTL_SECONDS)
+        pipe.zcard(recent_key)
+        banned_in_network = pipe.execute()[-1]
+
+        if banned_in_network < self.NETWORK_BAN_THRESHOLD:
+            return None
+        self.redis.set(f"{self.KEY_PREFIX}:ban:{network}", self.TEMPORARY_BAN, ex=self.BAN_TTL_SECONDS)
+        return network
+
+    def get_ban_details(self, ip):
+        """Return what an IP was banned for, or an empty dict."""
+        return self.redis.hgetall(f"{self.KEY_PREFIX}:log:{ip}")
+
+    def unban(self, ip):
+        """Lift the ban on an IP, along with any ban on its network."""
+        network = self.get_network(ip)
+        self.redis.delete(
+            f"{self.KEY_PREFIX}:ban:{ip}",
+            f"{self.KEY_PREFIX}:log:{ip}",
+            f"{self.KEY_PREFIX}:ban:{network}",
+            f"{self.KEY_PREFIX}:recent:{network}",
+        )
 
     def classify_attack(self, payload):
         """Return the attack type if payload matches, or None."""

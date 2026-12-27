@@ -2241,6 +2241,7 @@ def ios_subscription_status(request):
     return {"code": 1}
 
 
+@staff_member_required
 def trigger_error(request):
     logging.user(request.user, "~BR~FW~SBTriggering divison by zero")
     division_by_zero = 1 / 0
