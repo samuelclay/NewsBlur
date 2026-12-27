@@ -636,6 +636,307 @@ def sample_boltzmann(eligible, tau=0.25, max_k=5, explore_eps=0.05, scores=None,
     return {"item": draw_set[picked_idx], "prob": round(_clamp(probs[picked_idx], 1e-5, 1.0), 5)}
 
 
+def _precompute_flow_affinities(
+    trace, y, candidates, decoded_vecs, interest_vecs=None, mute_vecs=None, taste_z=None
+):
+    """Vectorized LogSumExp pull + asymmetric push + short-term MMR for all candidates at once."""
+    cids = []
+    vecs = []
+    for p in candidates:
+        pid = p["id"]
+        v = decoded_vecs.get(pid)
+        if v is not None:
+            cids.append(pid)
+            vecs.append(v)
+    if not vecs:
+        return {}
+
+    mat = np.vstack(vecs).astype(np.float32)
+    mu = mat.mean(axis=0)
+    centered = mat - mu
+    norms = np.sqrt(np.einsum("ij,ij->i", centered, centered))
+    valid_mask = norms > 1e-4
+    if not np.any(valid_mask):
+        return {}
+
+    valid_cids = [c for c, ok in zip(cids, valid_mask) if ok]
+    cand_unit_mat = centered[valid_mask] / norms[valid_mask, np.newaxis]
+
+    pos_vecs = []
+    pos_weights = []
+    neg_vecs = []
+    neg_weights = []
+    rec_vecs = []
+    rec_weights = []
+    n = len(trace)
+    prev_l = None
+
+    for i, t in enumerate(trace):
+        v = _to_vec(t.get("z_vec") if t.get("z_vec") is not None else t.get("taste_z") or t.get("z"))
+        raw = t.get("dwell_ms") if t.get("dwell_ms") is not None else t.get("linger_ms")
+        cur_l = _log_dwell_seconds(raw, SIGNAL_CAP_MS) if raw is not None else None
+        dv = (cur_l - prev_l) if (cur_l is not None and prev_l is not None) else 0.0
+        if cur_l is not None:
+            prev_l = cur_l
+        if v is None:
+            continue
+        cu = _center_unit(v, mu)
+        if cu is None:
+            continue
+        age = n - 1 - i
+        if age < 2:
+            rec_vecs.append(cu)
+            rec_weights.append(1.0 if age == 0 else 0.6)
+        if y[i] > 0.05:
+            vel_boost = 1.0 + 0.30 * math.tanh(dv)
+            pos_vecs.append(cu)
+            pos_weights.append(y[i] * math.exp(-0.18 * age) * vel_boost)
+        elif y[i] < -0.25:
+            neg_vecs.append(cu)
+            neg_weights.append(abs(y[i]) * math.exp(-0.12 * age))
+
+    tv = _to_vec(taste_z)
+    if tv is not None:
+        cu = _center_unit(tv, mu)
+        if cu is not None:
+            pos_vecs.append(cu)
+            pos_weights.append(0.55 * math.exp(-0.20 * n))
+
+    for raw in interest_vecs or []:
+        v = _to_vec(raw)
+        if v is None:
+            continue
+        cu = _center_unit(v, mu)
+        if cu is not None:
+            pos_vecs.append(cu)
+            pos_weights.append(1.65)
+
+    for raw in mute_vecs or []:
+        v = _to_vec(raw)
+        if v is None:
+            continue
+        cu = _center_unit(v, mu)
+        if cu is not None:
+            neg_vecs.append(cu)
+            neg_weights.append(1.9)
+
+    if not pos_vecs and not neg_vecs and not rec_vecs:
+        return {}
+
+    m = len(valid_cids)
+    pulls = np.zeros(m, dtype=np.float64)
+    if pos_vecs:
+        w_pos = np.asarray(pos_weights, dtype=np.float64)
+        den = float(w_pos.sum())
+        if den > 0.0:
+            dots = (cand_unit_mat @ np.vstack(pos_vecs).astype(np.float32).T).astype(np.float64)
+            max_d = dots.max(axis=1, keepdims=True)
+            num = (np.exp(LSE_BETA * (dots - max_d)) * w_pos).sum(axis=1)
+            positive = num > 0.0
+            pulls[positive] = max_d[positive, 0] + np.log(num[positive] / den) / LSE_BETA
+
+    pushes = np.zeros(m, dtype=np.float64)
+    if neg_vecs:
+        w_neg = np.asarray(neg_weights, dtype=np.float64)
+        dots = (cand_unit_mat @ np.vstack(neg_vecs).astype(np.float32).T).astype(np.float64)
+        excess = np.maximum(0.0, dots - PUSH_TAU) * w_neg
+        pushes = excess.max(axis=1)
+
+    mmrs = np.zeros(m, dtype=np.float64)
+    if rec_vecs:
+        w_rec = np.asarray(rec_weights, dtype=np.float64)
+        dots = (cand_unit_mat @ np.vstack(rec_vecs).astype(np.float32).T).astype(np.float64)
+        excess = np.maximum(0.0, dots - MMR_TAU) * w_rec
+        mmrs = excess.max(axis=1)
+
+    return {cid: (float(pulls[i]), float(pushes[i]), float(mmrs[i])) for i, cid in enumerate(valid_cids)}
+
+
+def _precompute_candidate_invariants(
+    candidates,
+    trace,
+    value_model=None,
+    interest_vecs=None,
+    mute_vecs=None,
+    boosted_labels=None,
+    muted_labels=None,
+    taste_z=None,
+    prior_weight=12.0,
+):
+    """Precompute all candidate-invariant ranker terms once before slate selection loops.
+
+    apps/timeless/ranker.py: Eliminates repeated base64 decoding, numpy dot products,
+    ridge V(x) projections, label set construction, and title normalization inside
+    rank_slates()'s per-pick loop.
+    """
+    boosted_set = {s.lower() for s in (boosted_labels or [])}
+    muted_set = {s.lower() for s in (muted_labels or [])}
+
+    sig = continuous_signals(trace)
+    n = sig["n"]
+    y = sig["y"]
+    fstate = flow_state(y)
+    boredom = fstate["boredom"]
+
+    pos_t, neg_t = {}, {}
+    pos_r, neg_r, cnt_r = {}, {}, {}
+    for i, item in enumerate(trace):
+        topic = item.get("topic_id") if item.get("topic_id") is not None else item.get("topic")
+        region = item.get("region_id") if item.get("region_id") is not None else item.get("region")
+        yi = y[i]
+        if region is not None:
+            cnt_r[region] = cnt_r.get(region, 0) + 1
+            if yi >= 0:
+                pos_r[region] = pos_r.get(region, 0.0) + yi
+            else:
+                neg_r[region] = neg_r.get(region, 0.0) - yi
+        if topic is not None:
+            if yi >= 0:
+                pos_t[topic] = pos_t.get(topic, 0.0) + yi
+            else:
+                neg_t[topic] = neg_t.get(topic, 0.0) - yi
+
+    decoded_vecs = {}
+    for p in candidates:
+        v = p.get("z_vec") if p.get("z_vec") is not None else decode_z(p.get("z"))
+        if v is not None:
+            decoded_vecs[p["id"]] = v
+
+    aff_map = _precompute_flow_affinities(
+        trace,
+        y,
+        candidates,
+        decoded_vecs,
+        interest_vecs=interest_vecs,
+        mute_vecs=mute_vecs,
+        taste_z=taste_z,
+    )
+    has_explicit = bool(interest_vecs or mute_vecs or boosted_set or muted_set)
+    base_pull_w = 1.25 if has_explicit else 0.74
+    pull_w_exploit = base_pull_w * (0.75 + 0.45 * (1.0 - boredom))
+    pull_w_explore = 0.35
+    flow_nov_w = NOV_WEIGHT + 0.30 * boredom
+
+    # Vectorize ridge value model V(x) across all candidates in a single matrix multiply.
+    has_value_model = bool(
+        value_model
+        and int(value_model.get("n") or 0) >= 10
+        and value_model.get("w")
+        and len(value_model.get("w")) == VAL_DIM
+    )
+    learned_by_id = {}
+    if has_value_model and candidates:
+        X = np.zeros((len(candidates), VAL_DIM), dtype=np.float32)
+        X[:, 0] = 1.0
+        for idx, p in enumerate(candidates):
+            X[idx, 1] = math.log1p(max(0.0, float(p.get("saves") or 0.0))) / 5.0
+            X[idx, 2] = math.log1p(max(0.0, float(p.get("minutes") or 1.0))) / 4.0
+            X[idx, 3] = math.log1p(max(0.0, float(p.get("chars") or 600.0))) / 7.0
+            z = decoded_vecs.get(p["id"])
+            if z is not None:
+                X[idx, VAL_SCALARS:] = z
+        w_arr = np.asarray(value_model["w"], dtype=np.float32)
+        dots = X @ w_arr
+        se = value_model.get("se")
+        if se and len(se) == VAL_DIM:
+            se_arr = np.asarray(se, dtype=np.float32)
+            scaled = X * se_arr
+            prior_stds = np.clip(np.sqrt(np.maximum(0.0, np.einsum("ij,ij->i", scaled, scaled))), 0.01, 0.35)
+        else:
+            prior_stds = np.full(len(candidates), 0.08, dtype=np.float32)
+        for idx, p in enumerate(candidates):
+            mean = _clamp(float(dots[idx]), 0.05, 0.95)
+            dn = max(0.0, float(p.get("dwell_n") or 0.0))
+            ds = max(0.0, float(p.get("dwell_sum") or 0.0))
+            post = (VALUE_PRIOR_M0 * mean + ds) / (VALUE_PRIOR_M0 + dn)
+            std = float(prior_stds[idx]) / math.sqrt(1.0 + dn / 1.5)
+            learned_by_id[p["id"]] = (post, std)
+
+    trace_ref_minutes = int(trace[-1].get("minutes") or 0) or None if n > 0 else None
+
+    prepared = []
+    for page in candidates:
+        pid = page["id"]
+        prior = float(page.get("prior", 0.08))
+        shown = max(0.0, float(page.get("shown") or 0.0))
+        liked_count = max(0.0, float(page.get("liked") or 0.0))
+        rate = (prior_weight * prior + liked_count) / (prior_weight + shown)
+        saves = max(0.0, float(page.get("saves") or 0.0))
+        save_factor = 1.0 + SAVES_BOOST * math.log1p(saves)
+
+        junk_val = _clamp(float(page.get("junk") or 0.0), 0.0, 1.0)
+        junk_mult = max(0.35, 1.0 - JUNK_WEIGHT * junk_val)
+
+        region = page.get("region", 0)
+        topic = page.get("topic", 0)
+        pr = pos_r.get(region, 0.0)
+        nr = neg_r.get(region, 0.0)
+        reg_prob = (1.0 + pr) / (2.0 + pr + nr)
+        pt = pos_t.get(topic, 0.0)
+        nt = neg_t.get(topic, 0.0)
+        taste_mult = (2.0 * (REGION_WEIGHT * reg_prob + pt)) / (REGION_WEIGHT + pt + nt)
+
+        sat = cnt_r.get(region, 0) / float(n + 2)
+        nov_mult = 1.0 + flow_nov_w * (1.0 - sat)
+
+        label_mult = 1.0
+        if boosted_set or muted_set:
+            page_labels = {
+                str(x).lower()
+                for x in (
+                    [page.get("theme", "")]
+                    + list(page.get("subtopics") or [])
+                    + list(page.get("style_tags") or [])
+                )
+                if x
+            }
+            if boosted_set and (page_labels & boosted_set):
+                label_mult *= 1.85
+            if muted_set and (page_labels & muted_set):
+                label_mult *= 0.15
+
+        pull, push, mmr = aff_map.get(pid, (0.0, 0.0, 0.0))
+        aff_exploit = math.exp(_clamp(pull_w_exploit * pull - 1.25 * push - 0.90 * mmr, -8.0, 8.0))
+        aff_explore = math.exp(_clamp(pull_w_explore * pull - 1.25 * push - 0.90 * mmr, -8.0, 8.0))
+
+        soft_taste = math.pow(max(0.2, taste_mult), 0.5)
+        evergreen_mult = 0.75 + 0.5 * _clamp(float(page.get("evergreen", 0.7)), 0.0, 1.0)
+        common_mult = junk_mult * soft_taste * nov_mult * label_mult * evergreen_mult
+
+        sat_support = min(1.0, math.log1p(saves) / LOG1P_10)
+        learned = learned_by_id.get(pid)
+        if learned is not None:
+            post, std = learned
+            v_eff_exploit = _clamp(post - FLOW_PESS_C * std, 0.05, 0.95)
+            val_mult_exploit = math.exp(
+                _clamp(FLOW_VAL_W * (v_eff_exploit - 0.5) + FLOW_OOD_W * (sat_support - 1.0), -8.0, 8.0)
+            )
+            exploit_base = val_mult_exploit * common_mult * aff_exploit
+            explore_prefix = common_mult * aff_explore
+        else:
+            val_mult_static = rate * save_factor * (0.5 + dwell_quality(page))
+            exploit_base = val_mult_static * common_mult * aff_exploit
+            explore_prefix = val_mult_static * common_mult * aff_explore
+
+        prepared.append(
+            {
+                "id": pid,
+                "page": page,
+                "site": page.get("site", ""),
+                "region": region,
+                "topic": topic,
+                "minutes": int(page.get("minutes") or 0),
+                "norm_title": norm_title(page.get("title")),
+                "exploit_base": exploit_base,
+                "explore_prefix": explore_prefix,
+                "learned": learned,
+                "sat_support": sat_support,
+            }
+        )
+
+    return prepared, fstate["explore_eps"], trace_ref_minutes
+
+
 def rank_slates(
     candidates,
     count=12,
@@ -658,15 +959,25 @@ def rank_slates(
     seen_titles = set()
     seen_sites = {}
 
-    remaining = []
+    initial_remaining = []
     for p in candidates:
         pid = p.get("id")
         if not pid or pid in seen_ids:
             continue
-        remaining.append(p)
+        initial_remaining.append(p)
+    if not initial_remaining or count <= 0:
+        return []
 
-    sig = continuous_signals(trace)
-    slot_eps = flow_state(sig["y"])["explore_eps"]
+    remaining, slot_eps, trace_ref_minutes = _precompute_candidate_invariants(
+        initial_remaining,
+        trace=trace,
+        value_model=value_model,
+        interest_vecs=interest_vecs,
+        mute_vecs=mute_vecs,
+        boosted_labels=boosted_labels,
+        muted_labels=muted_labels,
+        taste_z=taste_z,
+    )
 
     chosen = []
     slate_count = 0
@@ -685,24 +996,35 @@ def rank_slates(
             slate_topics = set()
 
         is_explore = bool(serendipity and slate_count == 3)
-        scored = score_candidates(
-            remaining,
-            trace=trace,
-            seen_sites=seen_sites,
-            value_model=value_model,
-            explore_slot=is_explore,
-            interest_vecs=interest_vecs,
-            mute_vecs=mute_vecs,
-            boosted_labels=boosted_labels,
-            muted_labels=muted_labels,
-            taste_z=taste_z,
-            prev_minutes=prev_minutes,
-            short_streak=short_streak,
-            noise_scale=noise_scale,
-            rng=rng,
-        )
-        score_map = {item["page"]["id"]: item["base_score"] for item in scored}
-        ordered = [item["page"] for item in scored]
+        ref_minutes = prev_minutes if prev_minutes is not None else trace_ref_minutes
+        scored = []
+        for entry in remaining:
+            fatigue = 1.0 / (1.0 + SITE_FATIGUE * seen_sites.get(entry["site"], 0))
+            pace_mult = length_pacing(entry["minutes"], ref_minutes, short_streak)
+            if is_explore:
+                learned = entry["learned"]
+                if learned is not None:
+                    post, std = learned
+                    u_draw = abs(rng.gauss(0.0, 1.0)) if noise_scale > 0 else 1.0
+                    v_eff = _clamp(post + FLOW_OPT_C * std * u_draw, 0.05, 0.98)
+                    val_mult = math.exp(
+                        _clamp(
+                            FLOW_VAL_W * (v_eff - 0.5) + FLOW_OOD_W * (entry["sat_support"] - 1.0),
+                            -8.0,
+                            8.0,
+                        )
+                    )
+                    base_score = entry["explore_prefix"] * val_mult * pace_mult * fatigue
+                else:
+                    base_score = entry["explore_prefix"] * pace_mult * fatigue
+            else:
+                base_score = entry["exploit_base"] * pace_mult * fatigue
+            jitter = 1.0 + noise_scale * (rng.random() - 0.5) * 2.0 if noise_scale > 0 else 1.0
+            scored.append((base_score * jitter, base_score, entry))
+
+        scored.sort(key=lambda item: item[0], reverse=True)
+        score_map = {entry["id"]: base_score for _, base_score, entry in scored}
+        ordered = [entry["page"] for _, _, entry in scored]
 
         if is_explore:
             buckets = [
@@ -746,8 +1068,9 @@ def rank_slates(
         if not draw:
             break
         picked = draw["item"]
+        picked_id = picked["id"]
         picked_out = dict(picked)
-        picked_out["_score"] = round(score_map.get(picked["id"], 0.0), 5)
+        picked_out["_score"] = round(score_map.get(picked_id, 0.0), 5)
         picked_out["_prob"] = draw["prob"]
         chosen.append(picked_out)
 
@@ -755,7 +1078,7 @@ def rank_slates(
         picked_title = norm_title(picked.get("title"))
         if picked_title:
             seen_titles.add(picked_title)
-        seen_ids.add(picked["id"])
+        seen_ids.add(picked_id)
         site = picked.get("site", "")
         seen_sites[site] = seen_sites.get(site, 0) + 1
         slate_sites.add(site)
@@ -768,10 +1091,10 @@ def rank_slates(
         slate_count += 1
 
         remaining = [
-            p
-            for p in remaining
-            if p["id"] not in seen_ids
-            and (not norm_title(p.get("title")) or norm_title(p.get("title")) not in seen_titles)
+            entry
+            for entry in remaining
+            if entry["id"] != picked_id
+            and (not entry["norm_title"] or entry["norm_title"] not in seen_titles)
         ]
 
     return chosen

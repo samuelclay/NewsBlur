@@ -68,7 +68,12 @@ from apps.timeless.ranker import (
     update_taste_z,
 )
 from apps.timeless.search import SEARCH_EXCLUDE_CAP, SearchTimelessStory
-from apps.timeless.taxonomy import FORMAT_BY_SLUG, READING_TIME_BUCKETS, STARTER_PILLS, normalize_theme
+from apps.timeless.taxonomy import (
+    FORMAT_BY_SLUG,
+    READING_TIME_BUCKETS,
+    STARTER_PILLS,
+    normalize_theme,
+)
 from utils import json_functions as json
 from utils import log as logging
 from utils.story_functions import (
@@ -156,7 +161,8 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
     unsub_feeds = []
     for fid in unsub_feed_ids:
         if fid in all_feeds_by_id:
-            canon = all_feeds_by_id[fid].canonical(include_favicon=False)
+            # apps/timeless/views.py: Skip per-feed similar_feeds M2M queries; Timeless story lists never show them.
+            canon = all_feeds_by_id[fid].canonical(include_favicon=False, include_similar=False)
             if canon.get("feed_title"):
                 canon["feed_title"] = sanitize_plain_text(canon["feed_title"])
             unsub_feeds.append(canon)
@@ -625,13 +631,11 @@ def load_timeless_stories_payload(request, default_sort=None):
                 break
         scanned_raw_end = raw_offset
 
-    stories_by_hash = (
-        {s.story_hash: s for s in MTimelessStory.objects(story_hash__in=candidate_hashes, is_active=True)}
-        if candidate_hashes
-        else {}
-    )
-    ordered_candidates = [stories_by_hash[h] for h in candidate_hashes if h in stories_by_hash]
-
+    # apps/timeless/views.py: Two-phase candidate loading avoids pulling megabytes of compressed
+    # essay HTML and 256-d ES vectors for all ~96 candidates when only <=12 stories are returned.
+    ordered_candidate_count = 0
+    selected_hashes = None
+    selected_objs = []
     pool_payload = []
     if effective_for_you:
         value_model_doc = MTimelessValueModel.objects(version=FLOW_VERSION).first()
@@ -640,12 +644,12 @@ def load_timeless_stories_payload(request, default_sort=None):
         mute_vecs = list((profile.muted_vectors or {}).values()) if profile else []
         seen_for_rank = set(retrieval_exclude)
 
-        def _rank_candidates(docs, count, seen_ids, rng=None):
-            if not docs or count <= 0:
+        def _rank_candidates(ranker_dicts, count, seen_ids, rng=None):
+            if not ranker_dicts or count <= 0:
                 return []
-            by_hash = {s.story_hash: s for s in docs}
+            by_hash = {d["story_hash"]: d for d in ranker_dicts}
             ranked_items = rank_slates(
-                [s.to_ranker_dict() for s in docs],
+                ranker_dicts,
                 count=count,
                 trace=(profile.recent_trace or []) if profile else [],
                 value_model=value_model,
@@ -677,14 +681,11 @@ def load_timeless_stories_payload(request, default_sort=None):
                 chunk_hashes = raw_chunk[:effective_chunk_size]
                 if not chunk_hashes:
                     return [], has_next
-                docs_by_hash = {
-                    s.story_hash: s
-                    for s in MTimelessStory.objects(story_hash__in=chunk_hashes, is_active=True)
-                }
-                docs = [docs_by_hash[h] for h in chunk_hashes if h in docs_by_hash]
+                dicts_by_hash = MTimelessStory.fetch_ranker_dicts(chunk_hashes)
+                docs = [dicts_by_hash[h] for h in chunk_hashes if h in dicts_by_hash]
                 return docs, has_next
 
-            selected_objs = []
+            selected_dicts = []
             pool_docs = []
             has_more = False
             if effective_exclude:
@@ -693,16 +694,16 @@ def load_timeless_stories_payload(request, default_sort=None):
                 max_for_you_hops = 8
                 for _ in range(max_for_you_hops):
                     chunk_docs, chunk_has_next = _load_for_you_chunk(c_idx)
-                    eligible = [s for s in chunk_docs if s.story_hash not in excluded_now]
+                    eligible = [d for d in chunk_docs if d["story_hash"] not in excluded_now]
                     if eligible:
                         if not pool_docs:
                             pool_docs = eligible
-                        needed = limit - len(selected_objs)
+                        needed = limit - len(selected_dicts)
                         take = _rank_candidates(eligible, count=needed, seen_ids=excluded_now)
-                        selected_objs.extend(take)
-                        excluded_now.update(s.story_hash for s in take)
+                        selected_dicts.extend(take)
+                        excluded_now.update(d["story_hash"] for d in take)
                         leftover_in_chunk = len(eligible) > len(take)
-                        if len(selected_objs) >= limit:
+                        if len(selected_dicts) >= limit:
                             has_more = leftover_in_chunk or chunk_has_next
                             if has_more:
                                 next_scan_offset = (
@@ -736,11 +737,11 @@ def load_timeless_stories_payload(request, default_sort=None):
                     if not pool_docs and ranked_chunk:
                         pool_docs = ranked_chunk
                     if c_offset < len(ranked_chunk):
-                        needed = limit - len(selected_objs)
+                        needed = limit - len(selected_dicts)
                         take = ranked_chunk[c_offset : c_offset + needed]
-                        selected_objs.extend(take)
+                        selected_dicts.extend(take)
                         c_offset += len(take)
-                        if len(selected_objs) >= limit or not has_scan_cursor:
+                        if len(selected_dicts) >= limit or not has_scan_cursor:
                             has_more = (c_offset < len(ranked_chunk)) or chunk_has_next
                             if has_more:
                                 next_scan_offset = (
@@ -761,43 +762,52 @@ def load_timeless_stories_payload(request, default_sort=None):
                     c_offset = 0
                     has_more = True
                     next_scan_offset = c_idx * effective_chunk_size
-            pool_payload = [s.to_ranker_dict() for s in pool_docs[:40]]
+            selected_hashes = [d["story_hash"] for d in selected_dicts]
+            pool_payload = pool_docs[:40]
         elif filter_unread and effective_exclude:
             # Unread stateful For You: rank eligible unseen essays inside the current unread window
             # [scan_offset .. scanned_raw_end), advancing next_scan_offset to scanned_raw_end once
             # the window is drained so bounded native exclusions never revisit earlier unread pools.
-            eligible = [s for s in ordered_candidates if s.story_hash not in seen_for_rank]
-            selected_objs = _rank_candidates(eligible, count=limit, seen_ids=seen_for_rank)
-            leftover = len(eligible) > len(selected_objs)
+            dicts_by_hash = MTimelessStory.fetch_ranker_dicts(candidate_hashes)
+            ordered_ranker_dicts = [dicts_by_hash[h] for h in candidate_hashes if h in dicts_by_hash]
+            ordered_candidate_count = len(ordered_ranker_dicts)
+            eligible = [d for d in ordered_ranker_dicts if d["story_hash"] not in seen_for_rank]
+            selected_dicts = _rank_candidates(eligible, count=limit, seen_ids=seen_for_rank)
+            selected_hashes = [d["story_hash"] for d in selected_dicts]
+            leftover = len(eligible) > len(selected_dicts)
             has_more = leftover or not exhausted_corpus
             if has_more:
                 next_scan_offset = window_start_raw_offset if leftover else scanned_raw_end
-            pool_payload = [s.to_ranker_dict() for s in eligible[:40]]
+            pool_payload = eligible[:40]
         else:
             # Stateless Unread + For You (including Page 1 before clients accumulate exclude_hashes):
             # rank the current <=96-story unread window with a deterministic daily per-window seed,
             # advance across windows on deep stateless pages, and emit next_scan_offset so both
             # stateful clients (page 2+ with exclude_hashes) and cursor callers stay aligned.
+            dicts_by_hash = MTimelessStory.fetch_ranker_dicts(candidate_hashes)
+            ordered_ranker_dicts = [dicts_by_hash[h] for h in candidate_hashes if h in dicts_by_hash]
+            ordered_candidate_count = len(ordered_ranker_dicts)
             day_key = datetime.datetime.utcnow().strftime("%Y-%m-%d")
             seed = (
                 f"{auth_user.pk if is_authenticated else 'anon'}:{day_key}:"
                 f"{theme_slug}:{format_slug}:{reading_time}:u{unread_window_idx}"
             )
-            ranked_objs = _rank_candidates(
-                ordered_candidates,
-                count=len(ordered_candidates),
+            ranked_dicts = _rank_candidates(
+                ordered_ranker_dicts,
+                count=len(ordered_ranker_dicts),
                 seen_ids=seen_for_rank,
                 rng=random.Random(seed),
             )
-            selected_objs = ranked_objs[unread_window_offset : unread_window_offset + limit]
-            window_remaining = len(ranked_objs) > (unread_window_offset + len(selected_objs))
+            selected_dicts = ranked_dicts[unread_window_offset : unread_window_offset + limit]
+            selected_hashes = [d["story_hash"] for d in selected_dicts]
+            window_remaining = len(ranked_dicts) > (unread_window_offset + len(selected_dicts))
             if not has_scan_cursor and (offset + limit) >= max_stateless_unread_offset:
                 has_more = False
             else:
                 has_more = window_remaining or not exhausted_corpus
             if has_more:
                 next_scan_offset = window_start_raw_offset if window_remaining else scanned_raw_end
-            pool_payload = [s.to_ranker_dict() for s in ordered_candidates[:40]]
+            pool_payload = ordered_ranker_dicts[:40]
     elif effective_sort == "shuffle":
         if chunked_shuffle:
             # apps/timeless/views.py: Partition Shuffle into deterministic limit-aligned chunks
@@ -816,33 +826,30 @@ def load_timeless_stories_payload(request, default_sort=None):
                 chunk_hashes = raw_chunk[:effective_chunk_size]
                 if not chunk_hashes:
                     return [], has_next
-                docs_by_hash = {
-                    s.story_hash: s
-                    for s in MTimelessStory.objects(story_hash__in=chunk_hashes, is_active=True)
-                }
-                docs = [docs_by_hash[h] for h in chunk_hashes if h in docs_by_hash]
+                active_set = MTimelessStory.fetch_active_hashes(chunk_hashes)
+                active_hashes = [h for h in chunk_hashes if h in active_set]
                 seed = (
                     f"{auth_user.pk if is_authenticated else 'anon'}:{shuffle_seed}:"
                     f"{theme_slug}:{format_slug}:{reading_time}:c{c_idx}"
                 )
-                random.Random(seed).shuffle(docs)
-                return docs, has_next
+                random.Random(seed).shuffle(active_hashes)
+                return active_hashes, has_next
 
-            selected_objs = []
+            selected_hashes = []
             has_more = False
             max_chunk_hops = 4
             if effective_exclude:
                 c_idx = (scan_offset // effective_chunk_size) if has_scan_cursor else shuffle_chunk_idx
                 seen_this_page = set(effective_exclude)
                 for _ in range(max_chunk_hops):
-                    chunk_docs, chunk_has_next = _load_shuffled_chunk(c_idx)
-                    remaining = [s for s in chunk_docs if s.story_hash not in seen_this_page]
-                    needed = limit - len(selected_objs)
+                    chunk_hashes_shuffled, chunk_has_next = _load_shuffled_chunk(c_idx)
+                    remaining = [h for h in chunk_hashes_shuffled if h not in seen_this_page]
+                    needed = limit - len(selected_hashes)
                     take = remaining[:needed]
-                    selected_objs.extend(take)
-                    seen_this_page.update(s.story_hash for s in take)
+                    selected_hashes.extend(take)
+                    seen_this_page.update(take)
                     leftover_in_chunk = len(remaining) > len(take)
-                    if len(selected_objs) >= limit:
+                    if len(selected_hashes) >= limit:
                         has_more = leftover_in_chunk or chunk_has_next
                         if has_more:
                             next_scan_offset = (
@@ -861,21 +868,21 @@ def load_timeless_stories_payload(request, default_sort=None):
                 c_idx = (scan_offset // effective_chunk_size) if has_scan_cursor else shuffle_chunk_idx
                 c_offset = (scan_offset % effective_chunk_size) if has_scan_cursor else shuffle_chunk_offset
                 for _ in range(max_chunk_hops):
-                    chunk_docs, chunk_has_next = _load_shuffled_chunk(c_idx)
-                    if c_offset < len(chunk_docs):
-                        needed = limit - len(selected_objs)
-                        take = chunk_docs[c_offset : c_offset + needed]
-                        selected_objs.extend(take)
+                    chunk_hashes_shuffled, chunk_has_next = _load_shuffled_chunk(c_idx)
+                    if c_offset < len(chunk_hashes_shuffled):
+                        needed = limit - len(selected_hashes)
+                        take = chunk_hashes_shuffled[c_offset : c_offset + needed]
+                        selected_hashes.extend(take)
                         c_offset += len(take)
-                        if len(selected_objs) >= limit or not has_scan_cursor:
+                        if len(selected_hashes) >= limit or not has_scan_cursor:
                             # Without scan_offset, stop after a partial chunk instead of spilling into
                             # c_idx + 1 so stateless page=N+1 callers do not repeat spilled items;
                             # cursor callers (web/iOS/Android) pass scan_offset and backfill smoothly.
-                            has_more = (c_offset < len(chunk_docs)) or chunk_has_next
+                            has_more = (c_offset < len(chunk_hashes_shuffled)) or chunk_has_next
                             if has_more:
                                 next_scan_offset = (
                                     c_idx * effective_chunk_size + c_offset
-                                    if c_offset < len(chunk_docs)
+                                    if c_offset < len(chunk_hashes_shuffled)
                                     else (c_idx + 1) * effective_chunk_size
                                 )
                             break
@@ -900,7 +907,10 @@ def load_timeless_stories_payload(request, default_sort=None):
             # Stateless Unread + Shuffle (including Page 1 before clients accumulate exclude_hashes):
             # shuffle the current <=96-story unread window with a deterministic seed, advance across
             # windows on deep pages, and emit next_scan_offset so cursor/native clients stay aligned.
-            shuffled = list(ordered_candidates)
+            active_set = MTimelessStory.fetch_active_hashes(candidate_hashes)
+            ordered_active_hashes = [h for h in candidate_hashes if h in active_set]
+            ordered_candidate_count = len(ordered_active_hashes)
+            shuffled = list(ordered_active_hashes)
             day_key = datetime.datetime.utcnow().strftime("%Y-%m-%d")
             shuffle_seed = (params.get("shuffle_seed") or "").strip() or day_key
             seed = (
@@ -908,8 +918,8 @@ def load_timeless_stories_payload(request, default_sort=None):
                 f"{theme_slug}:{format_slug}:{reading_time}:u{unread_window_idx}"
             )
             random.Random(seed).shuffle(shuffled)
-            selected_objs = shuffled[unread_window_offset : unread_window_offset + limit]
-            window_remaining = len(shuffled) > (unread_window_offset + len(selected_objs))
+            selected_hashes = shuffled[unread_window_offset : unread_window_offset + limit]
+            window_remaining = len(shuffled) > (unread_window_offset + len(selected_hashes))
             if not has_scan_cursor and (offset + limit) >= max_stateless_unread_offset:
                 has_more = False
             else:
@@ -921,7 +931,10 @@ def load_timeless_stories_payload(request, default_sort=None):
             # window [scan_offset .. scanned_raw_end), advancing next_scan_offset to scanned_raw_end
             # once the window is drained so bounded native exclusions (120/200) advance through
             # the full unread corpus without repeating earlier windows.
-            eligible = [s for s in ordered_candidates if s.story_hash not in effective_exclude]
+            active_set = MTimelessStory.fetch_active_hashes(candidate_hashes)
+            ordered_active_hashes = [h for h in candidate_hashes if h in active_set]
+            ordered_candidate_count = len(ordered_active_hashes)
+            eligible = [h for h in ordered_active_hashes if h not in effective_exclude]
             shuffled = list(eligible)
             day_key = datetime.datetime.utcnow().strftime("%Y-%m-%d")
             shuffle_seed = (params.get("shuffle_seed") or "").strip() or day_key
@@ -930,12 +943,14 @@ def load_timeless_stories_payload(request, default_sort=None):
                 f"{theme_slug}:{format_slug}:{reading_time}:s{scan_offset}"
             )
             random.Random(seed).shuffle(shuffled)
-            selected_objs = shuffled[:limit]
-            leftover = len(eligible) > len(selected_objs)
+            selected_hashes = shuffled[:limit]
+            leftover = len(eligible) > len(selected_hashes)
             has_more = leftover or not exhausted_corpus
             if has_more:
                 next_scan_offset = window_start_raw_offset if leftover else scanned_raw_end
     else:
+        ordered_candidates = MTimelessStory.fetch_full_stories(candidate_hashes)
+        ordered_candidate_count = len(ordered_candidates)
         selected_objs = ordered_candidates[:limit]
         has_more = len(ordered_candidates) > limit or (
             (filter_unread or bool(overflow_exclude)) and not exhausted_corpus
@@ -946,13 +961,16 @@ def load_timeless_stories_payload(request, default_sort=None):
             else:
                 next_scan_offset = scanned_raw_end
 
+    if selected_hashes is not None:
+        selected_objs = MTimelessStory.fetch_full_stories(selected_hashes)
+
     if (
         (filter_unread or overflow_exclude)
         and ranked_sort
         and next_scan_offset is None
         and not exhausted_corpus
         and len(candidate_hashes) < target_count
-        and (stateless_ranked_offset + len(selected_objs)) >= len(ordered_candidates)
+        and (stateless_ranked_offset + len(selected_objs)) >= ordered_candidate_count
     ):
         has_more = True
         next_scan_offset = scanned_raw_end
@@ -1075,8 +1093,10 @@ def load_timeless_single_feed_payload(request, feed, offset=0, limit=12):
                     ]
                 objs = ordered_starred[offset : offset + limit + 1]
     else:
-        qs = MTimelessStory.objects(story_feed_id=feed.pk, is_active=True).order_by(
-            "-saves_count", "-story_date"
+        qs = (
+            MTimelessStory.objects(story_feed_id=feed.pk, is_active=True)
+            .exclude("content_vector")
+            .order_by("-saves_count", "-story_date")
         )
         if query_text or filter_unread:
             needle = query_text.lower()

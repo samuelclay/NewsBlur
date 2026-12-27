@@ -979,6 +979,94 @@ class MTimelessStory(mongo.Document):
         story._timeless_projection = True
         return story
 
+    RANKER_PROJECTION = {
+        "_id": 0,
+        "story_hash": 1,
+        "story_title": 1,
+        "site_domain": 1,
+        "theme": 1,
+        "subtopics": 1,
+        "style_tags": 1,
+        "reading_minutes": 1,
+        "opening_chars": 1,
+        "saves_count": 1,
+        "topic_id": 1,
+        "region_id": 1,
+        "cluster_id": 1,
+        "taste_z": 1,
+        "junk_score": 1,
+        "evergreen_score": 1,
+        "prior_score": 1,
+        "shown_count": 1,
+        "liked_count": 1,
+        "dwell_n": 1,
+        "dwell_sum": 1,
+    }
+
+    @classmethod
+    def ranker_dict_from_raw(cls, doc):
+        """Build a ranker metadata dict directly from a projected MongoDB document."""
+        topic_id = int(doc.get("topic_id") or 0)
+        return {
+            "id": doc["story_hash"],
+            "story_hash": doc["story_hash"],
+            "title": doc.get("story_title") or "",
+            "site": doc.get("site_domain") or "",
+            "theme": doc.get("theme") or "society",
+            "subtopics": list(doc.get("subtopics") or []),
+            "style_tags": list(doc.get("style_tags") or []),
+            "minutes": int(doc.get("reading_minutes") or 1),
+            "chars": int(doc.get("opening_chars") or 600),
+            "saves": int(doc.get("saves_count") or 0),
+            "topic": topic_id,
+            "region": int(doc.get("region_id") or 0),
+            "cluster": int(doc.get("cluster_id") or topic_id or 0),
+            "z": doc.get("taste_z") or "",
+            "junk": float(doc.get("junk_score") or 0.0),
+            "evergreen": float(doc.get("evergreen_score") or 0.7),
+            "prior": float(doc.get("prior_score") or 0.08),
+            "shown": int(doc.get("shown_count") or 0),
+            "liked": int(doc.get("liked_count") or 0),
+            "dwell_n": int(doc.get("dwell_n") or 0),
+            "dwell_sum": float(doc.get("dwell_sum") or 0.0),
+        }
+
+    @classmethod
+    def fetch_ranker_dicts(cls, story_hashes):
+        """Fetch only ranking metadata fields for active hashes (skips essay HTML and 256-d vectors)."""
+        hashes = list(story_hashes or [])
+        if not hashes:
+            return {}
+        cursor = cls._get_collection().find(
+            {"story_hash": {"$in": hashes}, "is_active": True},
+            cls.RANKER_PROJECTION,
+        )
+        return {doc["story_hash"]: cls.ranker_dict_from_raw(doc) for doc in cursor if doc.get("story_hash")}
+
+    @classmethod
+    def fetch_active_hashes(cls, story_hashes):
+        """Return the subset of `story_hashes` currently active without loading document bodies."""
+        hashes = list(story_hashes or [])
+        if not hashes:
+            return set()
+        cursor = cls._get_collection().find(
+            {"story_hash": {"$in": hashes}, "is_active": True},
+            {"_id": 0, "story_hash": 1},
+        )
+        return {doc["story_hash"] for doc in cursor if doc.get("story_hash")}
+
+    @classmethod
+    def fetch_full_stories(cls, story_hashes):
+        """Hydrate full MTimelessStory docs in input order, excluding unused 256-d ES vectors."""
+        hashes = list(story_hashes or [])
+        if not hashes:
+            return []
+        by_hash = {
+            s.story_hash: s
+            for s in cls.objects(story_hash__in=hashes, is_active=True).exclude("content_vector")
+        }
+        return [by_hash[h] for h in hashes if h in by_hash]
+
     def to_ranker_dict(self):
         """Lightweight metadata dict consumed by apps/timeless/ranker.py and web pool reranking."""
         return {

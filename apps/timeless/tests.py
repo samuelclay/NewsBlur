@@ -2145,6 +2145,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             story_date=datetime.datetime.utcnow(),
         )
         shared_one.save()
+        self.addCleanup(shared_one.delete)
         shared_two = MSharedStory(
             user_id=other_user.pk,
             story_feed_id=self.feed.pk,
@@ -2154,6 +2155,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             story_date=datetime.datetime.utcnow(),
         )
         shared_two.save()
+        self.addCleanup(shared_two.delete)
         shared_hash = shared_one.story_hash
         self.assertEqual(shared_two.story_hash, shared_hash)
         timeless_only = self.make_story("timeless-with-dup-share", title="Timeless Alongside Duplicate Share")
@@ -3446,7 +3448,10 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         from django.conf import settings
 
         from apps.reader.models import RUserStory, UserSubscription
-        from apps.timeless.models import TIMELESS_READ_KEY_PREFIX, filter_unread_story_hashes
+        from apps.timeless.models import (
+            TIMELESS_READ_KEY_PREFIX,
+            filter_unread_story_hashes,
+        )
 
         pub_feed = Feed.objects.create(
             feed_address="https://subtrim.example/rss.xml",
@@ -3846,7 +3851,10 @@ class Test_TimelessReviewGuards(TimelessTestBase):
 
         from apps.reader.models import RUserStory, UserSubscription
         from apps.rss_feeds.models import MStory
-        from apps.timeless.models import TIMELESS_READ_KEY_PREFIX, filter_unread_story_hashes
+        from apps.timeless.models import (
+            TIMELESS_READ_KEY_PREFIX,
+            filter_unread_story_hashes,
+        )
 
         pub_feed = Feed.objects.create(
             feed_address="https://bulk-unread.example/rss.xml",
@@ -4019,7 +4027,10 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         from apps.briefing.scoring import fetch_stories_by_hash
         from apps.reader.models import RUserStory
         from apps.rss_feeds.models import MStory
-        from apps.timeless.models import TIMELESS_FEED_IDS_CACHE_KEY, TIMELESS_FEED_IDS_LOCK_KEY
+        from apps.timeless.models import (
+            TIMELESS_FEED_IDS_CACHE_KEY,
+            TIMELESS_FEED_IDS_LOCK_KEY,
+        )
 
         r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         r_story.delete(TIMELESS_FEED_IDS_CACHE_KEY, TIMELESS_FEED_IDS_LOCK_KEY)
@@ -4374,7 +4385,11 @@ class Test_TimelessReviewGuards(TimelessTestBase):
 
         from apps.reader.models import RUserStory, UserSubscription
         from apps.rss_feeds.models import MStory
-        from apps.timeless.models import TIMELESS_READ_KEY_PREFIX, MTimelessStory, filter_unread_story_hashes
+        from apps.timeless.models import (
+            TIMELESS_READ_KEY_PREFIX,
+            MTimelessStory,
+            filter_unread_story_hashes,
+        )
         from apps.timeless.views import _enrich_stories_for_user
 
         pub_feed = Feed.objects.create(
@@ -4484,7 +4499,11 @@ class Test_TimelessReviewGuards(TimelessTestBase):
 
         from apps.reader.models import UserSubscription
         from apps.rss_feeds.models import MStory
-        from apps.timeless.models import TIMELESS_FEED_IDS_CACHE_KEY, TIMELESS_READ_KEY_PREFIX, MTimelessStory
+        from apps.timeless.models import (
+            TIMELESS_FEED_IDS_CACHE_KEY,
+            TIMELESS_READ_KEY_PREFIX,
+            MTimelessStory,
+        )
 
         ordinary_feed = Feed.objects.create(
             feed_address="https://ordinary-trim.example/rss",
@@ -5217,7 +5236,10 @@ class Test_TimelessReviewHardening(TimelessTestBase):
         import redis
         from django.conf import settings
 
-        from apps.timeless.models import TIMELESS_READ_KEY_PREFIX, persist_timeless_read_hashes
+        from apps.timeless.models import (
+            TIMELESS_READ_KEY_PREFIX,
+            persist_timeless_read_hashes,
+        )
 
         r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{self.archive_user.pk}"
@@ -5433,3 +5455,103 @@ class Test_TimelessReviewHardening(TimelessTestBase):
         s2.reload()
         self.assertEqual(s1.pending_es_delete_hashes, [])
         self.assertEqual(s2.pending_es_delete_hashes, [])
+
+    def test_vectorized_rank_slates_matches_score_candidates_with_value_model_and_affinity(self):
+        import numpy as np
+
+        from apps.timeless.ranker import VAL_DIM, encode_z
+
+        rng_vec = np.random.RandomState(42)
+        vecs = [encode_z(rng_vec.normal(size=64).astype(np.float32)) for _ in range(8)]
+        cands = []
+        for idx, z in enumerate(vecs[:6]):
+            cands.append(
+                {
+                    "id": f"100:{idx:06d}",
+                    "story_hash": f"100:{idx:06d}",
+                    "title": f"Essay {idx}",
+                    "site": f"site-{idx}.example",
+                    "theme": "ai" if idx % 2 == 0 else "history",
+                    "subtopics": ["Systems"] if idx == 0 else ["Other"],
+                    "style_tags": ["Deep Dive"],
+                    "minutes": 4 + idx * 3,
+                    "chars": 1200 + idx * 400,
+                    "saves": 10 + idx * 5,
+                    "topic": idx + 1,
+                    "region": (idx % 3) + 1,
+                    "cluster": idx + 1,
+                    "z": z,
+                    "junk": 0.05 * idx,
+                    "evergreen": 0.85,
+                    "prior": 0.1,
+                    "shown": 3,
+                    "liked": 1,
+                    "dwell_n": idx,
+                    "dwell_sum": idx * 0.65,
+                }
+            )
+        trace = [
+            {"id": "100:prev1", "topic": 1, "region": 1, "z": vecs[0], "vote": 1, "minutes": 8},
+            {"id": "100:prev2", "topic": 2, "region": 2, "z": vecs[1], "vote": -1, "minutes": 15},
+        ]
+        value_model = {
+            "version": "flow-v1",
+            "n": 40,
+            "w": [0.5] + [0.05] * (VAL_DIM - 1),
+            "se": [0.04] * VAL_DIM,
+        }
+        kwargs = {
+            "trace": trace,
+            "value_model": value_model,
+            "interest_vecs": [vecs[6]],
+            "mute_vecs": [vecs[7]],
+            "boosted_labels": ["Systems"],
+            "muted_labels": ["history"],
+            "taste_z": vecs[0],
+        }
+        expected = score_candidates(cands, explore_slot=False, noise_scale=0.0, **kwargs)
+        picked = rank_slates(cands, count=4, serendipity=True, noise_scale=0.0, **kwargs)
+        self.assertEqual(len(picked), 4)
+        self.assertEqual(picked[0]["id"], expected[0]["page"]["id"])
+        self.assertAlmostEqual(picked[0]["_score"], round(expected[0]["base_score"], 5), places=4)
+
+    def test_fetch_ranker_dicts_matches_to_ranker_dict_and_views_skip_similar_feeds(self):
+        story = self.make_story(
+            "proj-parity",
+            title="Projection Parity Essay",
+            saves=42,
+            theme="computing",
+        )
+        story.subtopics = ["Compilers", "Systems"]
+        story.style_tags = ["Deep Dive"]
+        story.reading_minutes = 14
+        story.opening_chars = 950
+        story.taste_z = "AAAA"
+        story.content_vector = [0.1] * 256
+        story.save()
+
+        projected = MTimelessStory.fetch_ranker_dicts([story.story_hash])
+        self.assertIn(story.story_hash, projected)
+        self.assertEqual(projected[story.story_hash], story.to_ranker_dict())
+
+        # Verify load_timeless_stories_payload returns hydrated HTML bodies while skipping similar_feeds queries.
+        orig_canonical = Feed.canonical
+        similar_flags = []
+
+        def _spy_canonical(feed_self, *args, **kwargs):
+            similar_flags.append(kwargs.get("include_similar", True))
+            return orig_canonical(feed_self, *args, **kwargs)
+
+        self.client.force_login(self.archive_user)
+        with (
+            patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None),
+            patch.object(Feed, "canonical", _spy_canonical),
+        ):
+            resp = self.client.get("/timeless/stories?sort=for_you&theme=computing")
+        self.assertEqual(resp.status_code, 200)
+        payload = resp.json()
+        matched = [s for s in payload["stories"] if s["story_hash"] == story.story_hash]
+        self.assertEqual(len(matched), 1)
+        self.assertTrue(matched[0]["story_content"])
+        self.assertTrue(similar_flags)
+        self.assertTrue(all(flag is False for flag in similar_flags))
