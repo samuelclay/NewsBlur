@@ -19,13 +19,7 @@ from mongoengine.context_managers import switch_db
 
 from apps.analyzer import ai_credits
 from apps.analyzer.models import MClassifierPrompt
-from apps.analyzer.test_ai_credits import (
-    DEC_10,
-    JAN_1,
-    FakeStripeInvoices,
-    at,
-    isolate_ai_credits,
-)
+from apps.analyzer.test_ai_credits import DEC_10, JAN_1, FakeStripeInvoices, at, isolate_ai_credits
 from apps.analyzer.test_jev import FakeJev, NoWaitTime, fake_jev
 from apps.analyzer.views import TEST_PROMPT_DAILY_LIMIT, _test_prompt_count_key
 from apps.monitor.models import MLLMCost
@@ -561,6 +555,7 @@ class Test_TeamCredits(TeamProMixin, TestCase):
                 "is_usage_billing": (credits["is_usage_billing"], canonical["is_usage_billing"]),
                 "monthly_limit": (credits["monthly_limit"], canonical["usage_billing_limit"]),
                 "is_managed_by_team_owner": credits["is_managed_by_team_owner"],
+                "can_manage_usage_billing": credits["can_manage_usage_billing"],
                 "upgrade_credits": credits["upgrade_credits"],
                 "charges": len(history["invoices"]),
             }
@@ -585,14 +580,25 @@ class Test_TeamCredits(TeamProMixin, TestCase):
         self.assertEqual(
             seen_by,
             {
-                "owner": dict(team, is_managed_by_team_owner=False, lists_x_feed_sites=True),
-                "member": dict(team, is_managed_by_team_owner=False, lists_x_feed_sites=False),
+                "owner": dict(
+                    team,
+                    is_managed_by_team_owner=False,
+                    can_manage_usage_billing=True,
+                    lists_x_feed_sites=True,
+                ),
+                "member": dict(
+                    team,
+                    is_managed_by_team_owner=True,
+                    can_manage_usage_billing=True,
+                    lists_x_feed_sites=False,
+                ),
                 "outsider": dict(
                     used=0.3,
                     included=10,
                     is_usage_billing=(False, False),
                     monthly_limit=(None, None),
                     is_managed_by_team_owner=False,
+                    can_manage_usage_billing=True,
                     upgrade_credits=100,
                     charges=0,
                     lists_x_feed_sites=True,

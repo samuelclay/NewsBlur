@@ -55,6 +55,7 @@ class LoginForm(forms.Form):
     def __init__(self, *args, **kwargs):
         # forms.py: a sign in from one of the apps, whose refusal also says where the app keeps single sign-on.
         self.from_app = kwargs.pop("from_app", False)
+        self.request = kwargs.pop("request", None)
         self.user_cache = None
         # forms.py: the closed account whose right password was typed, for the door to offer "Email me my sites"
         # (apps/team/sso_recovery.py closed_sites_key); None for every other refusal.
@@ -110,6 +111,23 @@ class LoginForm(forms.Form):
             if refusal is not None:
                 self.user_cache = None
                 raise forms.ValidationError(refusal.message(app=self.from_app))
+            from apps.team import auth_security
+
+            totp_code = (
+                self.data.get("totp_code")
+                or self.data.get("two_factor_code")
+                or self.data.get("otp")
+                or self.data.get("login-totp_code")
+            )
+            sec_refusal = auth_security.check_sign_in_security(
+                self.user_cache,
+                request=self.request,
+                method="password",
+                totp_code=totp_code,
+            )
+            if sec_refusal is not None:
+                self.user_cache = None
+                raise forms.ValidationError(sec_refusal.message(app=self.from_app))
         elif username and not user:
             raise forms.ValidationError(_("That username is not registered. Please try again."))
 
@@ -159,6 +177,7 @@ class SignupForm(forms.Form):
         # forms.py: a signup from one of the apps (apps/api/views.py), whose refusal also says where the app keeps
         # single sign-on, as LoginForm's does.
         self.from_app = kwargs.pop("from_app", False)
+        self.request = kwargs.pop("request", None)
         # forms.py: the existing account clean proved by its password, which save signs in.
         self.proven_user = None
         super(SignupForm, self).__init__(*args, **kwargs)
@@ -219,6 +238,13 @@ class SignupForm(forms.Form):
             refusal = sso_policy.sign_in_refusal(user_auth, "password")
             if refusal is not None:
                 raise forms.ValidationError(refusal.message(app=self.from_app))
+            from apps.team import auth_security
+
+            sec_refusal = auth_security.check_sign_in_security(
+                user_auth, request=self.request, method="password"
+            )
+            if sec_refusal is not None:
+                raise forms.ValidationError(sec_refusal.message(app=self.from_app))
             self.proven_user = user_auth
 
         return self.cleaned_data

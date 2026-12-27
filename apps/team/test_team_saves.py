@@ -16,11 +16,7 @@ from apps.team.models import TeamFolder, TeamMember
 from apps.team.saves import SavedStories
 from apps.team.sites import remove_team_site
 from apps.team.test_marking import MarkingMixin
-from apps.team.test_team_extras_cost import (
-    FEED_ENTRY_TITLE,
-    ExtrasIdsMixin,
-    ExtrasRecordingMixin,
-)
+from apps.team.test_team_extras_cost import FEED_ENTRY_TITLE, ExtrasIdsMixin, ExtrasRecordingMixin
 from utils import json_functions as json
 
 EVERYONE = {"owner", "marta", "rosa", "tomas"}
@@ -1237,11 +1233,21 @@ class Test_TeamSaveSharedNotes(TeamSavesMixin, TestCase):
         answer = self.reader_get(self.marta, "starred_stories")
         self.assertEqual(answer["team_former_readers"][str(self.tomas.pk)], self.tomas.username)
 
-        # Clearing the note clears team_notes_by.
+        # Clearing the note clears team_notes_by while preserving existing tags and highlights.
         self.save_story(self.marta, fair, user_notes="")
         answer = self.reader_get(self.marta, "starred_stories")
         story = next(s for s in answer["stories"] if s["story_hash"] == fair.story_hash)
         self.assertNotIn("team_notes_by", story)
+        self.assertEqual(sorted(story["user_tags"]), ["port", "verified"])
+        self.assertEqual(story["highlights"], ["Harbor fair"])
+
+        # Posting only a new note keeps existing tags and highlights intact.
+        self.save_story(self.rosa, fair, user_notes="Follow-up note only.")
+        answer = self.reader_get(self.marta, "starred_stories")
+        story = next(s for s in answer["stories"] if s["story_hash"] == fair.story_hash)
+        self.assertEqual(story["user_notes"], "Follow-up note only.")
+        self.assertEqual(sorted(story["user_tags"]), ["port", "verified"])
+        self.assertEqual(story["highlights"], ["Harbor fair"])
 
         # Owner's own personal save never carries team_notes_by.
         self.save_story(self.owner, forecast, user_notes="My private weather note.")

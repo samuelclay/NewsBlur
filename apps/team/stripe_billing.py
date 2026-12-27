@@ -8,6 +8,7 @@ month already paid for, through a Stripe subscription schedule."""
 
 import datetime
 import math
+import time
 from typing import NamedTuple, Optional
 
 import stripe
@@ -17,20 +18,9 @@ from django.db import transaction
 from apps.profile.models import PaymentHistory, Profile
 from apps.profile.tasks import EmailStaffNotification
 from apps.team import months, rates
-from apps.team.billing import (
-    end_team_now,
-    end_team_switched_down,
-    finish_switch_down,
-    record_team_payment,
-)
+from apps.team.billing import end_team_now, end_team_switched_down, finish_switch_down, record_team_payment
 from apps.team.grants import STRIPE_ENDED_STATUSES
-from apps.team.models import (
-    Team,
-    TeamCharge,
-    TeamMember,
-    TeamRateAgreement,
-    TeamShareRefund,
-)
+from apps.team.models import Team, TeamCharge, TeamMember, TeamRateAgreement, TeamShareRefund
 from apps.team.month_bill import invoice_subscription
 from apps.team.payments import all_invoice_lines, charge_invoice, record_team_charge
 from apps.team.tasks import StopRenewalsMadeBefore
@@ -998,22 +988,33 @@ def _ends_own_plan(team_subscription, subscriptions, paid_at):
 
 def _paid_period(subscription):
     """("paid", the end of the period paid for, the latest invoice) while the subscription is active and its
-    latest invoice is paid. Stripe starts a renewal's period before charging it, and a renewal it couldn't charge
-    is past due, so neither counts. ("reversed", None, the invoice) when the latest invoice's charge was refunded
-    in full or disputed, and (None, None, None) otherwise."""
-    if subscription.get("status") != "active" or not subscription.get("latest_invoice"):
+    latest invoice is paid (or is an open `send_invoice` Net-terms invoice still before its `due_date`).
+    Stripe starts a renewal's period before charging it, and a renewal it couldn't charge is past due, so
+    neither counts. ("reversed", None, the invoice) when the latest invoice's charge was refunded in full
+    or disputed, and (None, None, None) otherwise."""
+    if _stripe_field(subscription, "status") != "active" or not _stripe_field(subscription, "latest_invoice"):
         return None, None, None
-    invoice = stripe.Invoice.retrieve(subscription["latest_invoice"], expand=["charge"])
-    if invoice.get("status") != "paid":
-        return None, None, None
-    charge = invoice.get("charge")
-    if charge and (charge.get("refunded") or charge.get("disputed")):
+    invoice = stripe.Invoice.retrieve(_stripe_field(subscription, "latest_invoice"), expand=["charge"])
+    status = _stripe_field(invoice, "status")
+    if status != "paid":
+        due_date = _stripe_field(invoice, "due_date")
+        is_open_net_invoice = (
+            status == "open"
+            and _stripe_field(invoice, "collection_method") == "send_invoice"
+            and due_date
+            and due_date > time.time()
+        )
+        if not is_open_net_invoice:
+            return None, None, None
+    charge = _stripe_field(invoice, "charge")
+    if charge and (_stripe_field(charge, "refunded") or _stripe_field(charge, "disputed")):
         return "reversed", None, invoice
-    period_end = subscription.get("current_period_end")
+    period_end = _stripe_field(subscription, "current_period_end")
     if not period_end:
         # stripe_billing.py: newer Stripe API versions keep the period on each subscription item.
-        items = (subscription.get("items") or {}).get("data") or []
-        period_end = items[0].get("current_period_end") if items else None
+        items_obj = _stripe_field(subscription, "items")
+        items = _stripe_field(items_obj, "data") or []
+        period_end = _stripe_field(items[0], "current_period_end") if items else None
     if not period_end:
         return None, None, None
     return "paid", datetime.datetime.fromtimestamp(period_end), invoice

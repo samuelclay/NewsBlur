@@ -11,12 +11,7 @@ from django.test.client import Client
 from django.urls import resolve, reverse
 
 from apps.profile.models import Profile
-from apps.reader.models import (
-    RUserStory,
-    RUserUnreadStory,
-    UserSubscription,
-    UserSubscriptionFolders,
-)
+from apps.reader.models import RUserStory, RUserUnreadStory, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
 from utils import json_functions as json
@@ -403,6 +398,34 @@ class Test_Reader(TransactionTestCase):
                 response = self.client.post(reverse("save-feed-chooser"), data)
                 self.assertTrue(subs.filter(feed_id=1, active=True).exists())
                 self.assertEqual(response.json()["code"], -1)
+
+    def test_feed_chooser_stale_ids_preserve_teammate_personal_sites_when_team_site_active(self):
+        """A teammate with an active team site and only unknown chooser IDs keeps their personal sites active."""
+        from apps.team.grants import activate_team
+        from apps.team.models import Team, TeamFeed, TeamFolder, TeamMember
+
+        owner = User.objects.create_user(username="chooser_team_owner", password="test")
+        Profile.objects.filter(user=owner).update(is_premium=True, is_pro=True)
+        member = User.objects.get(username="conesus")
+        team = Team.objects.create(name="Chooser Desk", slug="chooser-desk", owner=owner, plan=Team.PLAN_TEAM)
+        activate_team(team)
+        TeamMember.objects.get_or_create(
+            team=team,
+            user=member,
+            defaults={"role": TeamMember.ROLE_MEMBER, "status": TeamMember.STATUS_ACTIVE},
+        )
+        folder = TeamFolder.objects.create(team=team, title="Desk")
+        team_feed = Feed.objects.get(pk=2)
+        TeamFeed.objects.create(team=team, team_folder=folder, feed=team_feed)
+        UserSubscription.objects.get_or_create(user=owner, feed=team_feed, defaults={"active": True})
+        subs = UserSubscription.objects.filter(user=member)
+        subs.filter(feed_id__in=[1, 2]).update(active=True)
+
+        self.client.force_login(member)
+        response = self.client.post(reverse("save-feed-chooser"), {"approved_feeds": ["999999"]})
+        self.assertEqual(response.json()["code"], -1)
+        self.assertTrue(subs.filter(feed_id=1, active=True).exists())
+        self.assertTrue(subs.filter(feed_id=2, active=True).exists())
 
     def test_save_feed_chooser_approve_all(self):
         """Test save_feed_chooser with approve_all parameter."""

@@ -28,13 +28,7 @@ from django.core.mail import mail_admins
 from django.db import transaction
 from django.db.models import Q
 from django.db.models.aggregates import Sum
-from django.http import (
-    Http404,
-    HttpResponse,
-    HttpResponseForbidden,
-    HttpResponseRedirect,
-    JsonResponse,
-)
+from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy
@@ -63,10 +57,7 @@ from apps.profile.forms import (
     RedeemCodeForm,
     StripePlusPaymentForm,
 )
-from apps.profile.keyboard_shortcuts import (
-    normalize_keyboard_shortcuts,
-    normalize_preset,
-)
+from apps.profile.keyboard_shortcuts import normalize_keyboard_shortcuts, normalize_preset
 from apps.profile.models import (
     GooglePlayIds,
     MDeletedUser,
@@ -85,13 +76,7 @@ from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFol
 from apps.relevance import forgetting
 from apps.relevance.signals import note_saves_and_shares
 from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
-from apps.social.models import (
-    MActivity,
-    MSharedStory,
-    MSocialProfile,
-    MSocialServices,
-    MSocialSubscription,
-)
+from apps.social.models import MActivity, MSharedStory, MSocialProfile, MSocialServices, MSocialSubscription
 from apps.team import sso_policy, sso_recovery
 from apps.team.client_billing import next_invoice_terms
 from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
@@ -100,12 +85,7 @@ from apps.team.payments import receipt_amount, team_receipt
 from apps.team.renewals import refunded_sale_user
 from apps.team.saves import own_saves, saved_stories
 from apps.team.sites import owned_team_site
-from apps.team.stripe_billing import (
-    TEAM_PLANS,
-    switch_team_plan,
-    team_checkout,
-    team_purchase_refusal,
-)
+from apps.team.stripe_billing import TEAM_PLANS, switch_team_plan, team_checkout, team_purchase_refusal
 from apps.team.view_settings import team_view_settings
 from utils import json_functions as json
 from utils import log as logging
@@ -249,7 +229,7 @@ def login(request):
     form = LoginForm()
 
     if request.method == "POST":
-        form = LoginForm(data=request.POST)
+        form = LoginForm(data=request.POST, request=request)
         if form.is_valid():
             sign_in(request, form.get_user(), "password")
             logging.user(form.get_user(), "~FG~BBOAuth Login~FW")
@@ -1350,10 +1330,7 @@ def save_ios_receipt(request):
 def _save_signed_ios_purchase(request, signed_transaction):
     """views.py: a purchase posted as the transaction StoreKit signed, verified as Apple's before it changes anything
     (apps/profile/apple_notifications.py process_apple_purchase)."""
-    from appstoreserverlibrary.signed_data_verifier import (
-        VerificationException,
-        VerificationStatus,
-    )
+    from appstoreserverlibrary.signed_data_verifier import VerificationException, VerificationStatus
 
     from apps.profile.apple_notifications import process_apple_purchase
 
@@ -1646,26 +1623,49 @@ def stripe_checkout(request):
 
     if plan == "change_stripe":
         stripe_customer_id = request.user.profile.stripe_id
-        if request.POST.get("team_billing") or not stripe_customer_id:
-            from apps.team.models import Team, TeamMember
+        portal_kwargs = {
+            "return_url": "https://%s%s?next=payments" % (domain, reverse("index")),
+        }
+        if is_true(request.POST.get("team_billing", False)):
+            from apps.team.models import Team, TeamActivity, TeamMember
 
             membership = TeamMember.active_membership(request.user)
             if (
-                membership
-                and membership.team.status == Team.STATUS_ACTIVE
-                and membership.team.billing_provider == Team.PROVIDER_STRIPE
-                and membership.team.owner_id
+                not membership
+                or membership.team.status != Team.STATUS_ACTIVE
+                or membership.team.billing_provider != Team.PROVIDER_STRIPE
+                or not membership.team.owner_id
             ):
-                owner_stripe_id = (
-                    Profile.objects.filter(user_id=membership.team.owner_id)
-                    .values_list("stripe_id", flat=True)
-                    .first()
+                return HttpResponseRedirect(reverse("index") + "?next=payments")
+            owner_stripe_id = (
+                Profile.objects.filter(user_id=membership.team.owner_id)
+                .values_list("stripe_id", flat=True)
+                .first()
+            )
+            if not owner_stripe_id:
+                return HttpResponseRedirect(reverse("index") + "?next=payments")
+            stripe_customer_id = owner_stripe_id
+            # views.py: scope non-owner teammate portal sessions to the team subscription alone so
+            # teammates cannot view or modify the owner's personal subscriptions, cards, or invoices.
+            if membership.team.owner_id != request.user.pk:
+                team_sub_id = (membership.team.billing_reference or "").strip()
+                if not team_sub_id.startswith("sub_"):
+                    return HttpResponseRedirect(reverse("index") + "?next=payments")
+                portal_kwargs["flow_data"] = {
+                    "type": "subscription_update",
+                    "subscription_update": {"subscription": team_sub_id},
+                }
+                TeamActivity.log(
+                    membership.team,
+                    request.user,
+                    "billing_portal_opened",
+                    subscription_id=team_sub_id,
                 )
-                if owner_stripe_id:
-                    stripe_customer_id = owner_stripe_id
+        if not stripe_customer_id:
+            return HttpResponseRedirect(reverse("index") + "?next=payments")
         checkout_session = stripe.billing_portal.Session.create(
             customer=stripe_customer_id,
-            return_url="https://%s%s?next=payments" % (domain, reverse("index")),
+            **portal_kwargs,
         )
         return HttpResponseRedirect(checkout_session.url, status=303)
 
@@ -2037,7 +2037,7 @@ def save_usage_billing_limit(request):
 
     if not limit_str:
         profile.usage_billing_limit = None
-        profile.save()
+        profile.save(update_fields=["usage_billing_limit"])
         logging.user(request, "~BC~FBCleared AI credit monthly limit")
         return {
             "code": 1,
@@ -2055,7 +2055,7 @@ def save_usage_billing_limit(request):
         return {"code": -1, "message": gettext("Limit cannot exceed $10,000")}
 
     profile.usage_billing_limit = limit.quantize(Decimal("0.01"))
-    profile.save()
+    profile.save(update_fields=["usage_billing_limit"])
     logging.user(request, "~BC~FBSet AI credit monthly limit to $%.2f" % limit)
     return {
         "code": 1,
@@ -2684,10 +2684,7 @@ def email_optout_token(request, username, secret):
 @require_POST
 @json.json_view
 def ios_subscription_status(request):
-    from appstoreserverlibrary.signed_data_verifier import (
-        VerificationException,
-        VerificationStatus,
-    )
+    from appstoreserverlibrary.signed_data_verifier import VerificationException, VerificationStatus
 
     from apps.profile.apple_notifications import process_apple_notification
 

@@ -608,10 +608,37 @@ class Team(models.Model):
         automatically granted when the invitee joins (Step 23)."""
         # models.py: apps/team/tasks.py imports apps/team/grants.py, which imports apps.profile, which imports
         # this module.
+        from apps.team.folders import TeamFolderTree, sees
         from apps.team.tasks import SendTeamInviteEmail
 
-        pre_folders = sorted({int(f) for f in (folder_ids or ()) if str(f).isdigit()}) or None
-        pre_groups = sorted({int(g) for g in (group_ids or ()) if str(g).isdigit()}) or None
+        raw_folders = sorted({int(f) for f in (folder_ids or ()) if str(f).isdigit()})
+        raw_groups = sorted({int(g) for g in (group_ids or ()) if str(g).isdigit()})
+        if raw_folders or raw_groups:
+            tree = TeamFolderTree(self)
+            actor_id = actor.pk if actor else None
+            visible_fids = {
+                fid
+                for fid in tree.folders
+                if actor_id is None or sees(tree.effective_audience(fid), actor_id)
+            }
+            pre_folders = [fid for fid in raw_folders if fid in visible_fids] or None
+            if raw_groups:
+                team_groups = list(
+                    TeamGroup.objects.filter(team_id=self.pk, pk__in=raw_groups).values_list("pk", flat=True)
+                )
+                group_fids = {}
+                for gid, fid in TeamGroupFolder.objects.filter(group_id__in=team_groups).values_list(
+                    "group_id", "team_folder_id"
+                ):
+                    group_fids.setdefault(gid, set()).add(fid)
+                pre_groups = [
+                    gid for gid in team_groups if group_fids.get(gid, set()).issubset(visible_fids)
+                ] or None
+            else:
+                pre_groups = None
+        else:
+            pre_folders = None
+            pre_groups = None
 
         with transaction.atomic():
             team = self.lock()
@@ -1581,6 +1608,7 @@ class TeamFolderMember(models.Model):
     team_folder = models.ForeignKey(TeamFolder, related_name="people", on_delete=models.CASCADE)
     user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
     kind = models.CharField(max_length=16, choices=KIND_CHOICES)
+    granted_by_group_id = models.IntegerField(null=True, blank=True)
     created_date = models.DateTimeField(default=datetime.datetime.now)
 
     class Meta:
@@ -2562,6 +2590,7 @@ class TeamFolderAskHistory(models.Model):
     answer_html = models.TextField(blank=True, default="")
     answer_text = models.TextField(blank=True, default="")
     citations = models.JSONField(default=list)
+    source_feed_ids = models.JSONField(null=True, blank=True)
     story_count = models.IntegerField(default=0)
     model = models.CharField(max_length=64, blank=True, default="")
     used_byok = models.BooleanField(default=False)
@@ -2811,6 +2840,8 @@ class TeamPurchaseOrder(models.Model):
     po_number = models.CharField(max_length=80, blank=True, default="")
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_REQUESTED)
     amount_cents = models.IntegerField(default=0)
+    base_rate_cents = models.IntegerField(null=True, blank=True)
+    teammate_rate_cents = models.IntegerField(null=True, blank=True)
     currency = models.CharField(max_length=8, default="usd")
     seat_count = models.PositiveIntegerField(default=1)
     billing_months = models.PositiveSmallIntegerField(default=1)

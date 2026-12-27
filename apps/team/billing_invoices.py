@@ -62,9 +62,13 @@ def _stripe_ready():
     return bool(getattr(settings, "STRIPE_SECRET", None))
 
 
-def _sync_profile_to_stripe(team):
+def _sync_profile_to_stripe(team, actor_is_owner=False):
     """Best-effort sync of legal name, billing email, PO custom field, and card/invoice collection_method
-    to the owner's Stripe Customer and team subscription. Returns True if Stripe accepted the sync."""
+    to the owner's Stripe Customer and team subscription. Only the team owner mutates the owner's Stripe
+    Customer or switches the live subscription's collection_method, so teammates editing NewsBlur billing
+    details cannot redirect the owner's personal receipts or disable automatic card renewal."""
+    if not actor_is_owner:
+        return False
     stripe_id = _owner_stripe_id(team)
     if not stripe_id or not _stripe_ready():
         return False
@@ -76,10 +80,30 @@ def _sync_profile_to_stripe(team):
             cust_params["name"] = team.billing_company_name
         if team.billing_email:
             cust_params["email"] = team.billing_email
-        custom_fields = []
+        existing_fields = []
+        try:
+            customer = stripe.Customer.retrieve(stripe_id)
+            inv_settings = (
+                customer.get("invoice_settings")
+                if isinstance(customer, dict)
+                else getattr(customer, "invoice_settings", None)
+            )
+            raw_fields = (
+                inv_settings.get("custom_fields")
+                if isinstance(inv_settings, dict)
+                else getattr(inv_settings, "custom_fields", None)
+            )
+            existing_fields = [
+                {"name": f["name"], "value": f["value"]}
+                for f in (raw_fields or [])
+                if isinstance(f, dict) and f.get("name") and f.get("name") != "PO Number"
+            ]
+        except Exception:
+            existing_fields = []
+        custom_fields = list(existing_fields)
         if team.billing_po_number:
             custom_fields.append({"name": "PO Number", "value": team.billing_po_number[:30]})
-        cust_params["invoice_settings"] = {"custom_fields": custom_fields or ""}
+        cust_params["invoice_settings"] = {"custom_fields": custom_fields[:4] or ""}
         stripe.Customer.modify(stripe_id, **cust_params)
         synced = True
     except Exception as exc:
@@ -292,6 +316,11 @@ def save_billing_profile(member, payload):
         team = Team.objects.select_for_update().get(pk=member.team_id)
         if team.status != Team.STATUS_ACTIVE:
             return None, False, "team_inactive"
+        actor_is_owner = team.owner_id == member.user_id
+        current_method = team.billing_method or BILLING_METHOD_CARD
+        if not actor_is_owner and method != current_method:
+            return None, False, "owner_only"
+        old_email = team.billing_email or ""
         team.billing_company_name = company_name or None
         team.billing_email = billing_email or None
         team.billing_address = billing_address or None
@@ -310,17 +339,23 @@ def save_billing_profile(member, payload):
                 "billing_notes",
             ]
         )
+        activity_details = {
+            "method": method,
+            "po_number": po_number,
+            "net_days": net_days,
+        }
+        if (billing_email or "") != old_email:
+            activity_details["old_email"] = old_email
+            activity_details["new_email"] = billing_email or ""
         TeamActivity.log(
             team,
             member.user,
             "billing_profile_changed",
-            method=method,
-            po_number=po_number,
-            net_days=net_days,
+            **activity_details,
         )
 
     member.team = team
-    stripe_synced = _sync_profile_to_stripe(team)
+    stripe_synced = _sync_profile_to_stripe(team, actor_is_owner=actor_is_owner)
     return serialize_billing_profile(team), stripe_synced, None
 
 
@@ -477,7 +512,7 @@ def create_purchase_order(member, payload):
         if TeamPurchaseOrder.objects.filter(team_id=team.pk).count() >= MAX_PO_PER_TEAM:
             return None, "too_many_purchase_orders"
 
-        amount_cents, _ = estimate_po_amount_cents(team, seat_count, billing_months)
+        amount_cents, plan_rates = estimate_po_amount_cents(team, seat_count, billing_months)
         seq = TeamPurchaseOrder.objects.filter(team_id=team.pk).count() + 1
         invoice_number = "NB-PO-%d-%04d" % (team.pk, seq)
         while TeamPurchaseOrder.objects.filter(invoice_number=invoice_number).exists():
@@ -499,6 +534,8 @@ def create_purchase_order(member, payload):
             po_number=po_number or (team.billing_po_number or ""),
             status=TeamPurchaseOrder.STATUS_REQUESTED,
             amount_cents=amount_cents,
+            base_rate_cents=plan_rates.base_cents,
+            teammate_rate_cents=plan_rates.teammate_cents,
             currency=CURRENCY,
             seat_count=seat_count,
             billing_months=billing_months,
@@ -539,16 +576,19 @@ def create_purchase_order(member, payload):
             amount_cents=po.amount_cents,
         )
 
-    stripe_inv_id, hosted_url, new_status = _try_create_stripe_invoice(team, po)
-    if stripe_inv_id:
-        TeamPurchaseOrder.objects.filter(pk=po.pk).update(
-            stripe_invoice_id=stripe_inv_id,
-            stripe_hosted_url=hosted_url,
-            status=new_status,
-        )
-        po.stripe_invoice_id = stripe_inv_id
-        po.stripe_hosted_url = hosted_url
-        po.status = new_status
+    # billing_invoices.py: only the team owner auto-issues live Stripe invoices on the owner's customer;
+    # teammate PO requests remain in `requested` state for the owner or staff to issue.
+    if team.owner_id == member.user_id:
+        stripe_inv_id, hosted_url, new_status = _try_create_stripe_invoice(team, po)
+        if stripe_inv_id:
+            TeamPurchaseOrder.objects.filter(pk=po.pk).update(
+                stripe_invoice_id=stripe_inv_id,
+                stripe_hosted_url=hosted_url,
+                status=new_status,
+            )
+            po.stripe_invoice_id = stripe_inv_id
+            po.stripe_hosted_url = hosted_url
+            po.status = new_status
 
     try:
         EmailStaffNotification.delay(
@@ -617,23 +657,86 @@ def void_purchase_order(member, po_id):
     return None
 
 
+def handle_po_invoice_paid(invoice):
+    """Apply a paid Stripe PO invoice (`metadata.newsblur_po_id`) to its TeamPurchaseOrder and Team.
+
+    Returns True when the invoice carried `newsblur_po_id` (so callers skip personal premium sync),
+    False for unrelated invoices."""
+    metadata = (
+        invoice.get("metadata") if isinstance(invoice, dict) else getattr(invoice, "metadata", None)
+    ) or {}
+    po_id_raw = (
+        metadata.get("newsblur_po_id")
+        if isinstance(metadata, dict)
+        else getattr(metadata, "newsblur_po_id", None)
+    )
+    if not po_id_raw:
+        return False
+    try:
+        po_id = int(po_id_raw)
+    except (TypeError, ValueError):
+        return True
+
+    from apps.team.grants import activate_team
+
+    now = datetime.datetime.utcnow()
+    with transaction.atomic():
+        po = TeamPurchaseOrder.objects.select_for_update().select_related("team").filter(pk=po_id).first()
+        if not po or po.status in (TeamPurchaseOrder.STATUS_PAID, TeamPurchaseOrder.STATUS_VOID):
+            return True
+        team = Team.objects.select_for_update().get(pk=po.team_id)
+        po.status = TeamPurchaseOrder.STATUS_PAID
+        po.paid_date = now
+        inv_id = invoice.get("id") if isinstance(invoice, dict) else getattr(invoice, "id", "")
+        if inv_id and not po.stripe_invoice_id:
+            po.stripe_invoice_id = str(inv_id)
+        po.save(update_fields=["status", "paid_date", "stripe_invoice_id", "updated_date"])
+
+        update_fields = ["last_payment_date"]
+        team.last_payment_date = now
+        if po.seat_count and po.seat_count > (team.seat_limit or 0):
+            team.seat_limit = po.seat_count
+            update_fields.append("seat_limit")
+        if po.period_end:
+            new_paid_through = datetime.datetime.combine(po.period_end, datetime.time(23, 59, 59))
+            if not team.paid_through or new_paid_through > team.paid_through:
+                team.paid_through = new_paid_through
+                update_fields.append("paid_through")
+        team.save(update_fields=update_fields)
+        if team.status != Team.STATUS_ACTIVE:
+            activate_team(team)
+        TeamActivity.log(
+            team,
+            None,
+            "purchase_order_paid",
+            invoice_number=po.invoice_number,
+            po_number=po.po_number,
+            amount_cents=po.amount_cents,
+            seat_count=po.seat_count,
+        )
+    return True
+
+
 def team_for_invoice_payment(payment, viewer):
-    """Return the Team associated with a PaymentHistory row if `viewer` is an active teammate (or staff),
-    so every teammate on a team can view & print team invoices with full company details & Tax IDs."""
+    """Return the Team associated with a PaymentHistory row if `viewer` is authorized to view it.
+
+    Non-staff teammates only gain access when a `TeamCharge` explicitly links this payment to the team's
+    subscription, so teammates can never read the owner's personal Premium/Archive/Pro receipts."""
     from apps.team.models import TeamCharge
 
-    team = None
     team_charge = TeamCharge.objects.filter(payment=payment).first()
+    team = None
     if team_charge and team_charge.subscription_id:
         team = Team.objects.filter(billing_reference=team_charge.subscription_id).first()
-    if not team:
-        team = Team.objects.filter(owner_id=payment.user_id).first()
-    if not team:
-        return None
+    if team and (
+        viewer.is_staff
+        or payment.user_id == viewer.pk
+        or TeamMember.objects.filter(
+            team_id=team.pk, user_id=viewer.pk, status=TeamMember.STATUS_ACTIVE
+        ).exists()
+    ):
+        return team
+    # billing_invoices.py: owner/staff fallback only — never grant a teammate access without TeamCharge.
     if viewer.is_staff or payment.user_id == viewer.pk:
-        return team
-    if TeamMember.objects.filter(
-        team_id=team.pk, user_id=viewer.pk, status=TeamMember.STATUS_ACTIVE
-    ).exists():
-        return team
+        return Team.objects.filter(owner_id=payment.user_id).first()
     return None

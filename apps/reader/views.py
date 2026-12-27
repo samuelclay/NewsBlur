@@ -83,14 +83,7 @@ from apps.analyzer.models import (
 )
 from apps.notifications.devices import forget_at_sign_out
 from apps.notifications.models import MUserFeedNotification
-from apps.profile.models import (
-    MCustomStyling,
-    MDashboardRiver,
-    MGiftCode,
-    MRedeemedCode,
-    MReferral,
-    Profile,
-)
+from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
 from apps.profile.session_index import sign_in
 from apps.reader.folders import (
     ANY_PARENT,
@@ -137,30 +130,14 @@ from apps.team.notify_feedlist import feed_notifications
 from apps.team.read_rows import team_row_of
 from apps.team.reads import TeamBulkRead
 from apps.team.saves import SaveChanges, save_values, saved_stories
-from apps.team.site_settings import (
-    mute_team_site,
-    rename_team_site,
-    unmute_team_site,
-    unmute_team_sites,
-)
+from apps.team.site_settings import mute_team_site, rename_team_site, unmute_team_site, unmute_team_sites
 from apps.team.sites import TeamSites, owned_team_site
-from apps.team.training import (
-    FocusRules,
-    TeamTraining,
-    team_site_names,
-    trainers_by_feed,
-)
+from apps.team.training import FocusRules, TeamTraining, team_site_names, trainers_by_feed
 from apps.team.view_settings import team_view_settings
 
 # from apps.search.models import SearchStarredStory
 try:
-    from apps.rss_feeds.models import (
-        DuplicateFeed,
-        Feed,
-        MFeedPage,
-        MStarredStory,
-        MStory,
-    )
+    from apps.rss_feeds.models import DuplicateFeed, Feed, MFeedPage, MStarredStory, MStory
 except:
     pass
 import tweepy
@@ -198,19 +175,9 @@ from utils.story_functions import (
     strip_tags,
     strip_tags_preserve_blockquote,
 )
-from utils.url_safety import (
-    BLOCKED_PRIVATE_URL_MESSAGE,
-    UnsafeUrlError,
-    validate_public_url,
-)
+from utils.url_safety import BLOCKED_PRIVATE_URL_MESSAGE, UnsafeUrlError, validate_public_url
 from utils.user_functions import ajax_login_required, extract_user_agent, get_user
-from utils.view_functions import (
-    RequestDeduplicator,
-    get_argument_or_404,
-    is_true,
-    render_to,
-    required_params,
-)
+from utils.view_functions import RequestDeduplicator, get_argument_or_404, is_true, render_to, required_params
 from vendor.timezones.utilities import localtime_for_timezone
 
 ALLOWED_SUBDOMAINS = [
@@ -547,7 +514,9 @@ def login(request):
     message = ""
     if request.method == "POST":
         # views.py: the apps post api, and a refusal from Require single sign-on tells them where to find it.
-        form = LoginForm(request.POST, prefix="login", from_app=bool(request.POST.get("api")))
+        form = LoginForm(
+            request.POST, prefix="login", from_app=bool(request.POST.get("api")), request=request
+        )
         if form.is_valid():
             sign_in(request, form.get_user(), "password")
             if request.POST.get("api"):
@@ -588,7 +557,7 @@ def signup(request):
             signup_form = SignupForm(request.POST, prefix="signup")
             return {"form": signup_form}
 
-        form = SignupForm(prefix="signup", data=request.POST)
+        form = SignupForm(prefix="signup", data=request.POST, request=request)
         if form.is_valid():
             new_user = form.save(request=request)
             sign_in(request, new_user, form.sign_in_method)
@@ -4216,10 +4185,7 @@ def mark_story_hashes_as_read(request):
 
             clustering_reads_disabled = MStatistics.get("clustering_reads_disabled")
             if not clustering_reads_disabled:
-                from apps.clustering.models import (
-                    get_cluster_for_story,
-                    get_cluster_members,
-                )
+                from apps.clustering.models import get_cluster_for_story, get_cluster_members
 
                 # Use the same cluster universe the user reads in the river.
                 cluster_mode = user_prefs.get("cluster_mode", "related")
@@ -6339,6 +6305,11 @@ def save_feed_chooser(request):
                 for feed_id in approved_feeds
                 if feed_id in active_by_feed or feed_id in muted_team_subs
             ]
+            # views.py: kept active team sites cannot satisfy the stale-list guard on their own; if none of
+            # the client's chosen IDs matched a subscription, reject before muting the teammate's personal sites.
+            if not mute_all and not chosen:
+                return reject_selection(team_x_refusal)
+            chosen_set = set(chosen)
             fitted = team_sites.fitting(kept + chosen, without_user_id=request.user.pk)
             approved_feeds = list(dict.fromkeys(kept + fitted))
             left_muted = set(chosen) - set(approved_feeds)
@@ -6347,6 +6318,7 @@ def save_feed_chooser(request):
             ]
             approved_set = set(approved_feeds)
         else:
+            chosen_set = None
             approved_set = set(approved_feeds[: request.user.profile.max_feed_limit])
 
         team_unmuted_rows = {sub.pk for sub in team_unmuted}
@@ -6360,6 +6332,7 @@ def save_feed_chooser(request):
         )
         to_activate = []
         to_mute = []
+        chosen_activated = 0
         for sub in locked_subs:
             try:
                 is_x_user = is_x_user_address(sub.feed.feed_address)
@@ -6368,6 +6341,8 @@ def save_feed_chooser(request):
             if sub.feed_id in approved_set:
                 if sub.active or sub.pk in team_unmuted_rows:
                     activated += 1
+                    if chosen_set is None or sub.feed_id in chosen_set:
+                        chosen_activated += 1
                 elif x_allowed or not is_x_user:
                     to_activate.append(sub)
             elif sub.active and not sub.owned_team_site:
@@ -6377,7 +6352,7 @@ def save_feed_chooser(request):
             activated += len([sub for sub in team_unmuted if sub.user_id != request.user.pk])
 
         # apps/reader/views.py: stale IDs or unavailable X feeds can leave no eligible selection.
-        if not mute_all and not activated and not to_activate and not team_unmuted:
+        if not mute_all and not chosen_activated and not to_activate and not team_unmuted:
             refusal = team_sites.refusal_message() if left_muted else team_x_refusal
             return reject_selection(refusal)
 

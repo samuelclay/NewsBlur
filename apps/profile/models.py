@@ -274,8 +274,10 @@ class Profile(models.Model):
         own_credits = credits_profile.user_id == self.user_id
         payloads = ai_credits.payloads(credits_profile, include_x_feeds=include_x_feeds and own_credits)
         for payload in payloads.values():
-            # models.py: flat-team principle — any active teammate may manage the team's AI credit usage billing.
-            payload["is_managed_by_team_owner"] = False
+            # models.py: keep is_managed_by_team_owner for team wording ("your team's plan") while
+            # granting flat-team billing controls via can_manage_usage_billing.
+            payload["is_managed_by_team_owner"] = not own_credits
+            payload["can_manage_usage_billing"] = True
         credits = payloads["usage_credits"]
         team = include_x_feeds and own_credits and credits["x_used"] and credits_profile.credits_team
         if team and team.owner_id == self.user_id:
@@ -914,11 +916,7 @@ class Profile(models.Model):
         # models.py: the owner of a team others are on keeps their account, which holds the team's sites, and a team
         # nobody else is on goes with its owner's account (apps/team/lifecycle.py). Every way of deleting an account
         # comes through here, so this holds for each.
-        from apps.team.lifecycle import (
-            account_deletion_refusal,
-            end_seat_with_account,
-            end_team_with_owner,
-        )
+        from apps.team.lifecycle import account_deletion_refusal, end_seat_with_account, end_team_with_owner
 
         refusal = account_deletion_refusal(self.user) or end_team_with_owner(self.user)
         if refusal:
@@ -6077,9 +6075,20 @@ zebra_webhook_customer_subscription_updated.connect(stripe_subscription_updated)
 
 
 def stripe_payment_history_sync(sender, full_json, **kwargs):
+    from apps.team.billing_invoices import handle_po_invoice_paid
     from apps.team.stripe_billing import sync_stripe_event
 
-    stripe_id = full_json["data"]["object"]["customer"]
+    obj = full_json["data"]["object"]
+    event_type = full_json.get("type", "")
+    # models.py: Purchase Order invoices carry `newsblur_po_id` metadata; apply them to the Team PO and
+    # keep them out of the owner's personal subscription history sync.
+    if event_type == "invoice.paid" or obj.get("object") == "invoice":
+        if handle_po_invoice_paid(obj):
+            return
+    if (obj.get("metadata") or {}).get("newsblur_po_id"):
+        return
+
+    stripe_id = obj["customer"]
     try:
         profile = Profile.objects.get(stripe_id=stripe_id)
         logging.user(profile.user, "~BC~SB~FBStripe subscription payment")

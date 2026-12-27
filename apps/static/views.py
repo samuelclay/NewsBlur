@@ -22,10 +22,10 @@ def _team_pricing_context():
     standard = offered.of(Team.PLAN_TEAM)
     enterprise = offered.of(Team.PLAN_TEAM_ENTERPRISE)
     return {
-        "team_base": standard.base_cents // 100,
-        "team_per_member": standard.teammate_cents // 100,
-        "enterprise_base": enterprise.base_cents // 100,
-        "enterprise_per_member": enterprise.teammate_cents // 100,
+        "team_base": team_rates.dollars(standard.base_cents),
+        "team_per_member": team_rates.dollars(standard.teammate_cents),
+        "enterprise_base": team_rates.dollars(enterprise.base_cents),
+        "enterprise_per_member": team_rates.dollars(enterprise.teammate_cents),
     }
 
 

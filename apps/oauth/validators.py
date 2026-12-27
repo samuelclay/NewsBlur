@@ -24,9 +24,30 @@ class ProApplicationValidator(RFC8252OAuth2Validator):
         if not super().validate_user(username, password, client, request, *args, **kwargs):
             return False
         # validators.py: apps/team/sso_policy.py imports apps.team.models, which this module must not load early.
+        from apps.team import auth_security
         from apps.team.sso_policy import requiring_team
 
         if requiring_team(request.user, any_plan=True) is not None:
+            request.user = None
+            return False
+        # validators.py: enforce team IP allowlist and TOTP 2FA on OAuth password grants too.
+        http_req = getattr(request, "_request", None) or getattr(request, "django_request", None)
+        body = getattr(request, "body", None) or {}
+        if isinstance(body, list):
+            body = dict(body)
+        totp = (
+            body.get("totp_code") or body.get("two_factor_code") or body.get("otp")
+            if isinstance(body, dict)
+            else None
+        )
+        sec_refusal = auth_security.check_sign_in_security(
+            request.user,
+            request=http_req,
+            method="oauth_password",
+            totp_code=totp,
+            any_plan=True,
+        )
+        if sec_refusal is not None:
             request.user = None
             return False
         return True
@@ -86,7 +107,27 @@ class ProApplicationMiddleware(OAuth2TokenMiddleware):
         if request.path.startswith(SCIM_PATH_PREFIX):
             return self.get_response(request)
         try:
-            return super().__call__(request)
+            if request.META.get("HTTP_AUTHORIZATION", "").startswith("Bearer"):
+                if not hasattr(request, "user") or request.user.is_anonymous:
+                    from django.contrib.auth import authenticate
+
+                    user = authenticate(request=request)
+                    if user:
+                        from apps.team import auth_security
+
+                        sec_refusal = auth_security.check_request_ip_allowlist(user, request)
+                        if sec_refusal is not None:
+                            response = JsonResponse(
+                                {"error": "ip_not_allowed", "error_description": sec_refusal.message()},
+                                status=403,
+                            )
+                            response["Cache-Control"] = "no-store"
+                            patch_vary_headers(response, ("Authorization",))
+                            return response
+                        request.user = request._cached_user = user
+            response = self.get_response(request)
+            patch_vary_headers(response, ("Authorization",))
+            return response
         except InactiveApplication:
             response = JsonResponse(
                 {"error": "invalid_client", "error_description": owner_subscription_error()}, status=403

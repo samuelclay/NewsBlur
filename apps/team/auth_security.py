@@ -18,7 +18,9 @@ import struct
 import time
 import urllib.parse
 
+from django.core.cache import cache
 from django.db import transaction
+from django.utils.translation import gettext_lazy
 
 from apps.team import channel_secrets
 from apps.team.models import Team, TeamActivity, TeamMember, UserTwoFactor
@@ -41,6 +43,87 @@ TENANT_RE = re.compile(r"^[A-Za-z0-9._-]{2,120}$")
 TOTP_STEP_SECONDS = 30
 TOTP_DIGITS = 6
 RECOVERY_CODE_COUNT = 8
+TWO_FACTOR_MAX_ATTEMPTS = 5
+TWO_FACTOR_LOCKOUT_SECONDS = 15 * 60
+
+
+def _two_factor_fail_key(user_id):
+    return "team:2fa:fails:%s" % int(user_id)
+
+
+def _is_two_factor_rate_limited(user_id):
+    return int(cache.get(_two_factor_fail_key(user_id), 0) or 0) >= TWO_FACTOR_MAX_ATTEMPTS
+
+
+def _record_two_factor_failure(user_id):
+    key = _two_factor_fail_key(user_id)
+    attempts = int(cache.get(key, 0) or 0) + 1
+    cache.set(key, attempts, TWO_FACTOR_LOCKOUT_SECONDS)
+    return attempts
+
+
+def _clear_two_factor_failures(user_id):
+    cache.delete(_two_factor_fail_key(user_id))
+
+
+def extract_client_ip(request):
+    """Best-effort client IP from HTTP_X_FORWARDED_FOR or REMOTE_ADDR."""
+    if request is None:
+        return ""
+    meta = getattr(request, "META", None) or {}
+    xff = meta.get("HTTP_X_FORWARDED_FOR") or ""
+    if xff:
+        first = xff.split(",")[0].strip()
+        if first:
+            return first
+    return (meta.get("REMOTE_ADDR") or "").strip()
+
+
+def extract_totp_code(request, explicit_code=None):
+    if explicit_code is not None and str(explicit_code).strip():
+        return str(explicit_code).strip()
+    if request is None:
+        return ""
+    post = getattr(request, "POST", None)
+    if post:
+        for field in ("totp_code", "two_factor_code", "otp"):
+            val = post.get(field)
+            if val and str(val).strip():
+                return str(val).strip()
+    meta = getattr(request, "META", None) or {}
+    header_otp = meta.get("HTTP_X_NEWSBLUR_OTP") or meta.get("HTTP_X_TOTP_CODE") or ""
+    return header_otp.strip()
+
+
+class TeamSecurityRefusal:
+    """Refusal returned when a team's IP allowlist or 2FA policy blocks sign-in."""
+
+    MESSAGES = {
+        "ip_not_allowed": gettext_lazy(
+            "Sign-in from this IP address isn't permitted by %(team)s's IP allowlist."
+        ),
+        "two_factor_required": gettext_lazy(
+            "Enter your 6-digit authenticator code or a recovery code to sign in."
+        ),
+        "two_factor_enrollment_required": gettext_lazy(
+            "%(team)s requires two-factor authentication. Set up an authenticator app before signing in with a password."
+        ),
+        "invalid_two_factor_code": gettext_lazy(
+            "That 6-digit authenticator code or recovery code isn't valid."
+        ),
+        "two_factor_rate_limited": gettext_lazy(
+            "Too many failed two-factor attempts. Try again in 15 minutes."
+        ),
+    }
+
+    def __init__(self, reason, team=None):
+        self.reason = reason
+        self.team = team
+
+    def message(self, app=False):
+        template = str(self.MESSAGES.get(self.reason, self.MESSAGES["two_factor_required"]))
+        team_name = self.team.name if self.team else "Your team"
+        return template % {"team": team_name} if "%(team)s" in template else template
 
 
 # ---------------------------------------------------------------------------
@@ -113,9 +196,13 @@ def _generate_recovery_codes():
 
 
 def start_two_factor_enrollment(user):
-    """Begin TOTP 2FA setup for `user`, sealing the secret via Fernet and returning the one-time setup URI."""
+    """Begin TOTP 2FA setup for `user`, sealing the secret via Fernet and returning the one-time setup URI.
+    Refuses if 2FA is already enabled so setup can never silently disable working 2FA."""
     if not channel_secrets.available():
         return None, "two_factor_unavailable"
+    existing = UserTwoFactor.objects.filter(user=user).first()
+    if existing and existing.enabled:
+        return None, "two_factor_already_enabled"
     secret = generate_totp_secret()
     sealed = channel_secrets.seal(secret)
     if not sealed:
@@ -139,6 +226,8 @@ def start_two_factor_enrollment(user):
 
 def confirm_two_factor_enrollment(user, code, for_time=None):
     """Confirm TOTP enrollment with a valid 6-digit code and return 8 one-time recovery codes."""
+    if _is_two_factor_rate_limited(user.pk):
+        return None, "two_factor_rate_limited"
     row = UserTwoFactor.objects.filter(user=user).first()
     if not row:
         return None, "two_factor_not_started"
@@ -147,7 +236,9 @@ def confirm_two_factor_enrollment(user, code, for_time=None):
         return None, "two_factor_unavailable"
     ok, step = verify_totp_code(secret, code, for_time=for_time, last_used_step=row.last_used_step)
     if not ok:
+        _record_two_factor_failure(user.pk)
         return None, "invalid_two_factor_code"
+    _clear_two_factor_failures(user.pk)
     codes, hashes = _generate_recovery_codes()
     row.enabled = True
     row.verified_date = datetime.datetime.now()
@@ -160,24 +251,31 @@ def confirm_two_factor_enrollment(user, code, for_time=None):
 
 
 def verify_two_factor_login(user, code, for_time=None):
-    """Verify a TOTP code OR consume a one-time recovery code for `user`."""
+    """Verify a TOTP code OR consume a one-time recovery code for `user`, with per-user attempt throttling."""
     row = UserTwoFactor.objects.filter(user=user, enabled=True).first()
     if not row:
         return True, None
+    if _is_two_factor_rate_limited(user.pk):
+        return False, "two_factor_rate_limited"
     secret = channel_secrets.open_sealed(row.sealed_secret)
     if secret:
         ok, step = verify_totp_code(secret, code, for_time=for_time, last_used_step=row.last_used_step)
         if ok:
+            _clear_two_factor_failures(user.pk)
             row.last_used_step = step
             row.save(update_fields=["last_used_step", "updated_date"])
             return True, "totp"
     candidate_hash = _hash_recovery_code(code)
     hashes = list(row.recovery_code_hashes or [])
     if candidate_hash in hashes:
+        _clear_two_factor_failures(user.pk)
         hashes.remove(candidate_hash)
         row.recovery_code_hashes = hashes
         row.save(update_fields=["recovery_code_hashes", "updated_date"])
         return True, "recovery_code"
+    _record_two_factor_failure(user.pk)
+    if _is_two_factor_rate_limited(user.pk):
+        return False, "two_factor_rate_limited"
     return False, "invalid_two_factor_code"
 
 
@@ -186,11 +284,154 @@ def disable_two_factor(user, code, for_time=None):
     row = UserTwoFactor.objects.filter(user=user, enabled=True).first()
     if not row:
         return "not_found"
-    ok, _ = verify_two_factor_login(user, code, for_time=for_time)
+    ok, err = verify_two_factor_login(user, code, for_time=for_time)
     if not ok:
-        return "invalid_two_factor_code"
+        return err or "invalid_two_factor_code"
     row.delete()
     return None
+
+
+def _active_team_for_user(user, any_plan=False):
+    if user is None or getattr(user, "pk", None) is None:
+        return None
+    if not any_plan:
+        try:
+            if not user.profile.is_pro:
+                return None
+        except Exception:
+            return None
+    seat = (
+        TeamMember.objects.select_related("team")
+        .filter(user_id=user.pk, status=TeamMember.STATUS_ACTIVE, team__status=Team.STATUS_ACTIVE)
+        .first()
+    )
+    return seat.team if seat else None
+
+
+def check_request_ip_allowlist(user, request):
+    """Return a TeamSecurityRefusal if `user` is on an active Enterprise team whose IP allowlist blocks
+    `request`'s client IP, else None. Used by OAuth/API bearer token doors."""
+    if user is None or getattr(user, "pk", None) is None or getattr(user, "is_staff", False):
+        return None
+    team = _active_team_for_user(user, any_plan=True)
+    if not team or not team.ip_allowlist:
+        return None
+    from apps.team import compliance
+
+    ip = extract_client_ip(request)
+    if not compliance.is_ip_allowed(team, ip):
+        ua = ((getattr(request, "META", None) or {}).get("HTTP_USER_AGENT") or "")[:300]
+        compliance.record_sign_in_event(
+            team,
+            user,
+            method="oauth_token",
+            ip_address=ip,
+            user_agent=ua,
+            success=False,
+            blocked_reason="ip_not_allowed",
+        )
+        return TeamSecurityRefusal("ip_not_allowed", team=team)
+    return None
+
+
+def check_sign_in_security(user, request=None, method="password", totp_code=None, any_plan=True):
+    """Enforce team IP allowlist and TOTP 2FA policies on sign-in doors.
+
+    Returns a TeamSecurityRefusal if blocked, or None when allowed. Staff impersonation (`method="staff"`)
+    and non-saved users are exempt. Also records blocked attempts in TeamSignInEvent when on a team."""
+    if user is None or getattr(user, "pk", None) is None or getattr(user, "is_staff", False):
+        return None
+    if method == "staff":
+        return None
+
+    from apps.team import compliance
+
+    team = _active_team_for_user(user, any_plan=any_plan)
+    ip = extract_client_ip(request)
+    ua = ((getattr(request, "META", None) or {}).get("HTTP_USER_AGENT") or "")[:300]
+
+    # 1. Enterprise IP allowlist enforcement (covers password, OAuth, social, autologin, and SSO).
+    if team and team.ip_allowlist and request is not None:
+        if not compliance.is_ip_allowed(team, ip):
+            compliance.record_sign_in_event(
+                team,
+                user,
+                method=method,
+                ip_address=ip,
+                user_agent=ua,
+                success=False,
+                blocked_reason="ip_not_allowed",
+            )
+            return TeamSecurityRefusal("ip_not_allowed", team=team)
+
+    # 2. TOTP 2FA enforcement on non-SSO sign-ins (skip if already verified earlier in this request).
+    if method not in ("sso", "signup", "autologin"):
+        already_verified = (
+            request is not None and getattr(request, "_nb_2fa_verified_user_id", None) == user.pk
+        )
+        if not already_verified:
+            has_2fa = UserTwoFactor.objects.filter(user_id=user.pk, enabled=True).exists()
+            if has_2fa:
+                code = extract_totp_code(request, explicit_code=totp_code)
+                if not code:
+                    if team:
+                        compliance.record_sign_in_event(
+                            team,
+                            user,
+                            method=method,
+                            ip_address=ip,
+                            user_agent=ua,
+                            success=False,
+                            blocked_reason="two_factor_required",
+                        )
+                    return TeamSecurityRefusal("two_factor_required", team=team)
+                ok, err = verify_two_factor_login(user, code)
+                if not ok:
+                    if team:
+                        compliance.record_sign_in_event(
+                            team,
+                            user,
+                            method=method,
+                            ip_address=ip,
+                            user_agent=ua,
+                            success=False,
+                            blocked_reason=err or "invalid_two_factor_code",
+                        )
+                    return TeamSecurityRefusal(err or "invalid_two_factor_code", team=team)
+                if request is not None:
+                    request._nb_2fa_verified_user_id = user.pk
+            elif team and team.require_two_factor and method in ("password", "oauth_password"):
+                compliance.record_sign_in_event(
+                    team,
+                    user,
+                    method=method,
+                    ip_address=ip,
+                    user_agent=ua,
+                    success=False,
+                    blocked_reason="two_factor_enrollment_required",
+                )
+                return TeamSecurityRefusal("two_factor_enrollment_required", team=team)
+
+    return None
+
+
+def record_successful_sign_in(request, user, method):
+    """Record a successful sign-in in TeamSignInEvent for active team members (no-op for non-team users)."""
+    if user is None or getattr(user, "pk", None) is None or method == "staff":
+        return None
+    team = _active_team_for_user(user, any_plan=True)
+    if not team:
+        return None
+    from apps.team import compliance
+
+    ip = extract_client_ip(request)
+    ua = ((getattr(request, "META", None) or {}).get("HTTP_USER_AGENT") or "")[:300]
+    try:
+        return compliance.record_sign_in_event(
+            team, user, method=method, ip_address=ip, user_agent=ua, success=True
+        )
+    except Exception:
+        return None
 
 
 # ---------------------------------------------------------------------------

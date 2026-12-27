@@ -173,70 +173,11 @@
      "db5",
      "GET",
      "<session>"
-    ],
-    [
-     "db3",
-     "INCRBY",
-     "scan:404:127.0.0.1:<time>",
-     "1"
-    ],
-    [
-     "db3",
-     "EXPIRE",
-     "scan:404:127.0.0.1:<time>",
-     "3600"
-    ],
-    [
-     "db3",
-     "ZINCRBY",
-     "scan:top:<time>",
-     "1",
-     "127.0.0.1"
-    ],
-    [
-     "db3",
-     "EXPIRE",
-     "scan:top:<time>",
-     "3600"
-    ],
-    [
-     "db3",
-     "HSET",
-     "scan:meta:127.0.0.1",
-     "last_path",
-     "/reader/starred_rss/930004/000000000000"
-    ],
-    [
-     "db3",
-     "HSET",
-     "scan:meta:127.0.0.1",
-     "last_seen",
-     "<time>"
-    ],
-    [
-     "db3",
-     "HSETNX",
-     "scan:meta:127.0.0.1",
-     "first_seen",
-     "<time>"
-    ],
-    [
-     "db3",
-     "HSETNX",
-     "scan:meta:127.0.0.1",
-     "first_path",
-     "/reader/starred_rss/930004/000000000000"
-    ],
-    [
-     "db3",
-     "EXPIRE",
-     "scan:meta:127.0.0.1",
-     "7200"
     ]
    ],
    [],
    [
-    404,
+    403,
     []
    ]
   ]
@@ -419,70 +360,11 @@
      "db5",
      "GET",
      "<session>"
-    ],
-    [
-     "db3",
-     "INCRBY",
-     "scan:404:127.0.0.1:<time>",
-     "1"
-    ],
-    [
-     "db3",
-     "EXPIRE",
-     "scan:404:127.0.0.1:<time>",
-     "3600"
-    ],
-    [
-     "db3",
-     "ZINCRBY",
-     "scan:top:<time>",
-     "1",
-     "127.0.0.1"
-    ],
-    [
-     "db3",
-     "EXPIRE",
-     "scan:top:<time>",
-     "3600"
-    ],
-    [
-     "db3",
-     "HSET",
-     "scan:meta:127.0.0.1",
-     "last_path",
-     "/reader/starred_rss/930005/000000000000"
-    ],
-    [
-     "db3",
-     "HSET",
-     "scan:meta:127.0.0.1",
-     "last_seen",
-     "<time>"
-    ],
-    [
-     "db3",
-     "HSETNX",
-     "scan:meta:127.0.0.1",
-     "first_seen",
-     "<time>"
-    ],
-    [
-     "db3",
-     "HSETNX",
-     "scan:meta:127.0.0.1",
-     "first_path",
-     "/reader/starred_rss/930005/000000000000"
-    ],
-    [
-     "db3",
-     "EXPIRE",
-     "scan:meta:127.0.0.1",
-     "7200"
     ]
    ],
    [],
    [
-    404,
+    403,
     []
    ]
   ]

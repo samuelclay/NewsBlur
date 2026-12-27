@@ -55,6 +55,7 @@ def sign_in(request, user, method, team_id=None):
     Also notes the account this browser was signed in as, if any: Django's login replaces that session with a new one
     when it signs in someone else, and the field naming the old one goes with it."""
     # session_index.py: apps/team/sso_policy.py imports apps.team.models, which imports this app's models.
+    from apps.team import auth_security
     from apps.team.sso_policy import sign_in_refusal
 
     refusal = sign_in_refusal(user, method, team_id)
@@ -64,6 +65,10 @@ def sign_in(request, user, method, team_id=None):
             % (user.pk, method, refusal.team.pk)
         )
         raise SignInRefused(refusal)
+    sec_refusal = auth_security.check_sign_in_security(user, request=request, method=method)
+    if sec_refusal is not None:
+        logging.info(" ***> ~FRSign in refused for user %s by %s: %s" % (user.pk, method, sec_refusal.reason))
+        raise SignInRefused(sec_refusal)
     request.nb_sign_in = dict(
         method=method,
         team_id=team_id,
@@ -71,6 +76,7 @@ def sign_in(request, user, method, team_id=None):
         replaced_key=request.session.session_key,
     )
     login(request, user, backend=MODEL_BACKEND)
+    auth_security.record_successful_sign_in(request, user, method)
 
 
 def list_signed_in_session(sender, request, user, **kwargs):

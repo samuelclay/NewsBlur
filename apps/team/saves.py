@@ -167,19 +167,24 @@ class SaveChanges:
 
     @classmethod
     def from_request(cls, post):
-        """The changes a save request names, or None when it names none."""
+        """The changes a save request names, or None when it names none.
+
+        A note-only request (sending `user_notes` without any `user_tags` or `highlights` parameters)
+        is also treated as a partial update so editing a note never wipes existing tags or highlights."""
         merges = {}
         for field, add_argument, remove_argument in CHANGE_ARGUMENTS:
             added, removed = posted_list(post, add_argument), posted_list(post, remove_argument)
             if added or removed:
                 merges[field] = (added, removed)
-        if not merges:
-            return None
         replaces = {
             field: posted_list(post, field)
             for field, _, _ in CHANGE_ARGUMENTS
             if field not in merges and (field in post or "%s[]" % field in post)
         }
+        if not merges:
+            if "user_notes" in post and not replaces:
+                return cls({}, {"user_notes": post.get("user_notes")})
+            return None
         if "user_notes" in post:
             replaces["user_notes"] = post.get("user_notes")
         return cls(merges, replaces)
@@ -1151,6 +1156,23 @@ class SavedStories:
 
         if not changed_user_notes and not told_already:
             self.accounts.announce_state([feed_id], "story:starred:%s" % story.story_hash)
+        if created:
+            from apps.team.api_keys import queue_automation_hooks
+            from apps.team.models import TeamAutomationHook
+
+            queue_automation_hooks(
+                self.team_id,
+                TeamAutomationHook.EVENT_STORY_SAVED,
+                {
+                    "story_hash": story.story_hash,
+                    "feed_id": feed_id,
+                    "story_title": (story.story_title or "")[:300],
+                    "story_permalink": story.story_permalink or "",
+                    "saved_by": self.user_id,
+                    "saved_by_username": self.accounts.user.username,
+                },
+                dedup_key="saved:%s" % story.story_hash,
+            )
         logging.user(
             request,
             "~FCStarring for the team: ~SB%s (~FM~SB%s~FC~SN)" % (story.story_title[:32], user_tags),

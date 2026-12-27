@@ -75,11 +75,52 @@ class Test_TeamBillingProfileAndTaxIDs(BillingInvoicesMixin, TestCase):
         self.assertEqual(bad_terms["code"], -1)
         self.assertEqual(bad_terms["reason"], "invalid_billing_profile")
 
-        # Valid save switches Stripe subscription to `send_invoice` + syncs PO custom field.
-        with patch("apps.team.billing_invoices.stripe.Customer.modify") as mock_cust, patch(
+        # Non-owner teammate can edit NewsBlur team billing details without mutating the owner's
+        # personal Stripe customer or switching the live subscription off card renewal.
+        with patch("apps.team.billing_invoices.stripe.Customer.modify") as mock_cust_member, patch(
+            "apps.team.billing_invoices.stripe.Subscription.modify"
+        ) as mock_sub_member:
+            refused_switch = rosa_client.post(
+                reverse("team-billing-profile"),
+                {
+                    "team_id": self.team.pk,
+                    "company_name": "Harbor Media LLC",
+                    "billing_email": "ap@harbormedia.org",
+                    "billing_method": "invoice",
+                    "net_days": "45",
+                },
+            ).json()
+            self.assertEqual(refused_switch["code"], -1)
+            self.assertEqual(refused_switch["reason"], "owner_only")
+
+            member_saved = rosa_client.post(
+                reverse("team-billing-profile"),
+                {
+                    "team_id": self.team.pk,
+                    "company_name": "Harbor Media LLC",
+                    "billing_email": "ap@harbormedia.org",
+                    "billing_address": "100 Pier Ave\nPortland, ME 04101",
+                    "po_number": "PO-2026-4410",
+                    "billing_method": "card",
+                    "net_days": "30",
+                    "notes": "Reference Cost Center 77",
+                },
+            ).json()
+        self.assertEqual(member_saved["code"], 1, member_saved)
+        self.assertFalse(member_saved["stripe_synced"])
+        mock_cust_member.assert_not_called()
+        mock_sub_member.assert_not_called()
+
+        # Owner saving billing_method=invoice switches Stripe subscription to `send_invoice` and merges PO
+        # custom field without clobbering existing unrelated custom fields.
+        owner_client = self._client_for(self.owner)
+        with patch(
+            "apps.team.billing_invoices.stripe.Customer.retrieve",
+            return_value={"invoice_settings": {"custom_fields": [{"name": "Account", "value": "A-1"}]}},
+        ), patch("apps.team.billing_invoices.stripe.Customer.modify") as mock_cust, patch(
             "apps.team.billing_invoices.stripe.Subscription.modify"
         ) as mock_sub:
-            saved = rosa_client.post(
+            saved = owner_client.post(
                 reverse("team-billing-profile"),
                 {
                     "team_id": self.team.pk,
@@ -104,17 +145,20 @@ class Test_TeamBillingProfileAndTaxIDs(BillingInvoicesMixin, TestCase):
         self.assertEqual(mock_cust.call_args.kwargs["name"], "Harbor Media LLC")
         self.assertEqual(
             mock_cust.call_args.kwargs["invoice_settings"]["custom_fields"],
-            [{"name": "PO Number", "value": "PO-2026-4410"}],
+            [{"name": "Account", "value": "A-1"}, {"name": "PO Number", "value": "PO-2026-4410"}],
         )
         mock_sub.assert_called_once_with(
             "sub_team_step24", collection_method="send_invoice", days_until_due=45
         )
 
-        # Switching back to card restores `charge_automatically`.
-        with patch("apps.team.billing_invoices.stripe.Customer.modify"), patch(
+        # Switching back to card as owner restores `charge_automatically`.
+        with patch(
+            "apps.team.billing_invoices.stripe.Customer.retrieve",
+            return_value={"invoice_settings": {"custom_fields": []}},
+        ), patch("apps.team.billing_invoices.stripe.Customer.modify"), patch(
             "apps.team.billing_invoices.stripe.Subscription.modify"
         ) as mock_sub_card:
-            back = rosa_client.post(
+            back = owner_client.post(
                 reverse("team-billing-profile"),
                 {
                     "team_id": self.team.pk,
@@ -218,6 +262,18 @@ class Test_TeamBillingProfileAndTaxIDs(BillingInvoicesMixin, TestCase):
 
         self.assertEqual(outsider_client.get(inv_url).status_code, 404)
 
+        # Owner's personal non-team payment (no TeamCharge) is NEVER visible to teammates.
+        personal_payment = PaymentHistory.objects.create(
+            user=self.owner,
+            payment_date=datetime.datetime.utcnow(),
+            payment_amount=99,
+            payment_provider="stripe",
+            plan="archive",
+        )
+        personal_url = reverse("profile-invoice", kwargs={"payment_id": personal_payment.pk})
+        self.assertEqual(rosa_client.get(personal_url).status_code, 404)
+        self.assertEqual(self._client_for(self.owner).get(personal_url).status_code, 200)
+
         # Delete Tax ID calls Stripe delete_tax_id.
         with patch("apps.team.billing_invoices.stripe.Customer.delete_tax_id") as mock_del:
             removed = rosa_client.post(
@@ -255,6 +311,8 @@ class Test_PurchaseOrdersAndCheckoutTaxID(BillingInvoicesMixin, TestCase):
             team=self.team, tax_type="us_ein", value="12-3456789", added_by=self.rosa
         )
 
+        # Owner creates a PO -> auto-issued via Stripe invoice; non-owner teammate's PO stays `requested`.
+        owner_client = self._client_for(self.owner)
         fake_inv = MagicMock(id="in_po_1")
         fake_final = {"id": "in_po_1", "hosted_invoice_url": "https://invoice.stripe.com/i/po_1"}
         with patch("apps.team.billing_invoices.stripe.Invoice.create", return_value=fake_inv), patch(
@@ -265,7 +323,7 @@ class Test_PurchaseOrdersAndCheckoutTaxID(BillingInvoicesMixin, TestCase):
         ), patch(
             "apps.team.billing_invoices.EmailStaffNotification.delay"
         ) as mock_staff:
-            created = rosa_client.post(
+            created = owner_client.post(
                 reverse("team-billing-po-create"),
                 {
                     "team_id": self.team.pk,
@@ -292,13 +350,42 @@ class Test_PurchaseOrdersAndCheckoutTaxID(BillingInvoicesMixin, TestCase):
         self.assertEqual(po["tax_ids"][0]["value"], "12-3456789")
         mock_staff.assert_called_once()
 
+        # Non-owner teammate PO stays requested (does not auto-finalize a Stripe invoice on owner's customer).
+        with patch("apps.team.billing_invoices.stripe.Invoice.create") as mock_member_inv, patch(
+            "apps.team.billing_invoices.EmailStaffNotification.delay"
+        ):
+            member_po = rosa_client.post(
+                reverse("team-billing-po-create"),
+                {
+                    "team_id": self.team.pk,
+                    "company_name": "Acme Intel Inc.",
+                    "billing_email": "ap@acme.io",
+                    "seat_count": "6",
+                    "billing_months": "12",
+                    "net_days": "30",
+                },
+            ).json()
+        self.assertEqual(member_po["code"], 1)
+        self.assertEqual(member_po["purchase_order"]["status"], TeamPurchaseOrder.STATUS_REQUESTED)
+        mock_member_inv.assert_not_called()
+
+        # Printed PO line items keep the PO's frozen rates even if team rates change later.
+        po_obj = TeamPurchaseOrder.objects.get(pk=po["id"])
+        self.assertEqual(po_obj.base_rate_cents, plan_rates.base_cents)
+        self.assertEqual(po_obj.teammate_rate_cents, plan_rates.teammate_cents)
+
         # Deleting the live Tax ID does NOT alter the historical PO invoice snapshot.
         tax.delete()
         po_url = reverse("team-billing-po-invoice", kwargs={"po_id": po["id"]})
         self.assertEqual(anon.get(po_url).status_code, 403)
         self.assertEqual(outsider_client.get(po_url).status_code, 403)
 
-        printable = rosa_client.get(po_url)
+        with patch.object(
+            Team,
+            "rates_this_month",
+            return_value=MagicMock(base_cents=99900, teammate_cents=9900),
+        ):
+            printable = rosa_client.get(po_url)
         self.assertEqual(printable.status_code, 200)
         html = printable.content.decode("utf-8")
         self.assertIn("Acme Intel Inc.", html)
@@ -306,6 +393,54 @@ class Test_PurchaseOrdersAndCheckoutTaxID(BillingInvoicesMixin, TestCase):
         self.assertIn("US EIN:", html)
         self.assertIn("12-3456789", html)
         self.assertIn("https://invoice.stripe.com/i/po_1", html)
+        self.assertNotIn("$11,988", html)
+
+        # Paying a PO invoice via Stripe `invoice.paid` webhook marks PO paid, applies seats & period,
+        # and does NOT run personal premium sync.
+        from apps.profile.models import stripe_payment_history_sync
+
+        member_po_id = member_po["purchase_order"]["id"]
+        with patch("apps.team.stripe_billing.sync_stripe_event") as mock_personal_sync:
+            stripe_payment_history_sync(
+                sender=None,
+                full_json={
+                    "type": "invoice.paid",
+                    "data": {
+                        "object": {
+                            "id": "in_po_paid_99",
+                            "object": "invoice",
+                            "customer": "cus_team_step24",
+                            "metadata": {"newsblur_po_id": str(member_po_id)},
+                        }
+                    },
+                },
+            )
+        mock_personal_sync.assert_not_called()
+        paid_po = TeamPurchaseOrder.objects.get(pk=member_po_id)
+        self.assertEqual(paid_po.status, TeamPurchaseOrder.STATUS_PAID)
+        self.assertIsNotNone(paid_po.paid_date)
+        self.team.refresh_from_db()
+        self.assertGreaterEqual(self.team.seat_limit, 6)
+        self.assertIsNotNone(self.team.paid_through)
+
+        # Open `send_invoice` renewal invoice within due_date stays active; past-due lapses.
+        future_due = int((datetime.datetime.utcnow() + datetime.timedelta(days=20)).timestamp())
+        past_due = int((datetime.datetime.utcnow() - datetime.timedelta(days=2)).timestamp())
+        period_end = int((datetime.datetime.utcnow() + datetime.timedelta(days=30)).timestamp())
+        sub_obj = {"status": "active", "latest_invoice": "in_net30", "current_period_end": period_end}
+        with patch(
+            "apps.team.stripe_billing.stripe.Invoice.retrieve",
+            return_value={"status": "open", "collection_method": "send_invoice", "due_date": future_due},
+        ):
+            state, end_dt, _ = stripe_billing._paid_period(sub_obj)
+            self.assertEqual(state, "paid")
+            self.assertIsNotNone(end_dt)
+        with patch(
+            "apps.team.stripe_billing.stripe.Invoice.retrieve",
+            return_value={"status": "open", "collection_method": "send_invoice", "due_date": past_due},
+        ):
+            state, end_dt, _ = stripe_billing._paid_period(sub_obj)
+            self.assertIsNone(state)
 
         # Voiding unpaid PO updates status and calls Stripe void_invoice.
         with patch("apps.team.billing_invoices.stripe.Invoice.void_invoice") as mock_void:
@@ -314,14 +449,14 @@ class Test_PurchaseOrdersAndCheckoutTaxID(BillingInvoicesMixin, TestCase):
                 {"team_id": self.team.pk, "po_id": po["id"]},
             ).json()
         self.assertEqual(voided["code"], 1)
-        self.assertEqual(voided["purchase_orders"][0]["status"], TeamPurchaseOrder.STATUS_VOID)
+        voided_map = {p["id"]: p["status"] for p in voided["purchase_orders"]}
+        self.assertEqual(voided_map[po["id"]], TeamPurchaseOrder.STATUS_VOID)
         mock_void.assert_called_once_with("in_po_1")
 
         # Paid PO cannot be voided.
-        TeamPurchaseOrder.objects.filter(pk=po["id"]).update(status=TeamPurchaseOrder.STATUS_PAID)
         refused = rosa_client.post(
             reverse("team-billing-po-void"),
-            {"team_id": self.team.pk, "po_id": po["id"]},
+            {"team_id": self.team.pk, "po_id": member_po_id},
         ).json()
         self.assertEqual(refused["code"], -1)
         self.assertEqual(refused["reason"], "purchase_order_paid")
@@ -330,7 +465,7 @@ class Test_PurchaseOrdersAndCheckoutTaxID(BillingInvoicesMixin, TestCase):
         overview = rosa_client.get(reverse("team-billing-invoices"), {"team_id": self.team.pk}).json()
         self.assertEqual(overview["code"], 1)
         self.assertGreaterEqual(len(overview["tax_id_types"]), 10)
-        self.assertEqual(len(overview["purchase_orders"]), 1)
+        self.assertEqual(len(overview["purchase_orders"]), 2)
 
     @override_settings(STRIPE_SECRET="sk_test_step24")
     def test_team_checkout_enables_stripe_tax_id_collection(self):

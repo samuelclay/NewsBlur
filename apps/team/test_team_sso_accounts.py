@@ -39,12 +39,7 @@ from apps.api import social_auth
 from apps.newsletters.models import EmailNewsletter
 from apps.profile import test_session_index
 from apps.profile.models import Profile
-from apps.profile.session_index import (
-    end_sessions,
-    list_key,
-    listed_sessions,
-    session_server,
-)
+from apps.profile.session_index import end_sessions, list_key, listed_sessions, session_server
 from apps.reader.models import UserSubscriptionFolders
 from apps.social.models import MActivity, MCommentReply, MSharedStory, MSocialProfile
 from apps.team import sso_accounts, sso_people
@@ -535,7 +530,7 @@ class Test_ClosedAccountHasNoWayIn(AccountsMixin, TestCase):
     def test_every_address_made_with_its_token_finds_nobody(self):
         user, old_token = self.closed("harboraddresses")
         reader = self.client_for(None)
-        self.assertEqual(reader.get("/reader/starred_rss/%s/%s/" % (user.pk, old_token)).status_code, 404)
+        self.assertEqual(reader.get("/reader/starred_rss/%s/%s/" % (user.pk, old_token)).status_code, 403)
         # The share extension's addresses (apps/api/views.py add_site, share_story, save_story) look a profile up by
         # the token alone, as every address does, and would fetch the page they're given, so no profile answering
         # the old token stands for them here.

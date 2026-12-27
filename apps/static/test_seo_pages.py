@@ -154,10 +154,10 @@ class Test_StaticSeoPages(TestCase):
         from apps.team.models import Team
 
         offered = team_rates.offered_rates()
-        team_base = offered.of(Team.PLAN_TEAM).base_cents // 100
-        team_seat = offered.of(Team.PLAN_TEAM).teammate_cents // 100
-        ent_base = offered.of(Team.PLAN_TEAM_ENTERPRISE).base_cents // 100
-        ent_seat = offered.of(Team.PLAN_TEAM_ENTERPRISE).teammate_cents // 100
+        team_base = team_rates.dollars(offered.of(Team.PLAN_TEAM).base_cents)
+        team_seat = team_rates.dollars(offered.of(Team.PLAN_TEAM).teammate_cents)
+        ent_base = team_rates.dollars(offered.of(Team.PLAN_TEAM_ENTERPRISE).base_cents)
+        ent_seat = team_rates.dollars(offered.of(Team.PLAN_TEAM_ENTERPRISE).teammate_cents)
 
         team_response = self.client.get(reverse("feature-team"))
         self.assertEqual(team_response.status_code, 200)

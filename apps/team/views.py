@@ -314,6 +314,10 @@ FAILURE_MESSAGES = {
     ),
     "invalid_opml": gettext_lazy("That file doesn't look like a valid OPML document."),
     "invalid_transcript": gettext_lazy("Provide a story with audio/video or transcript text to save."),
+    "not_by_id": gettext_lazy("This site can't be added by its id. Add it by its address."),
+    "transcription_limit": gettext_lazy(
+        "This team has reached its daily transcription limit. Try again tomorrow."
+    ),
     # views.py: Step 22 Search and AI (prompt_filters.py, folder_ask.py, search_trackers.py, usage_breakdown.py, ai_keys.py).
     "invalid_prompt_filter": gettext_lazy(
         "Write an AI prompt filter of up to 500 characters and choose Focus or Hide."
@@ -331,6 +335,9 @@ FAILURE_MESSAGES = {
     ),
     "invalid_ai_key": gettext_lazy("Choose a supported provider and enter a valid API key."),
     "ai_keys_unavailable": gettext_lazy("Custom AI keys aren't available on this server right now."),
+    "ai_quota_exceeded": gettext_lazy(
+        "Your team has reached its Ask AI limit for now. Add a Bring Your Own AI Key or try again after it resets."
+    ),
     # views.py: Step 23 Admin & security (groups_workspaces.py, auth_security.py, compliance.py).
     "invalid_group": gettext_lazy("Give the group a name of up to 80 characters."),
     "duplicate_group_name": gettext_lazy("Your team already has a group with that name."),
@@ -342,8 +349,17 @@ FAILURE_MESSAGES = {
     "two_factor_unavailable": gettext_lazy(
         "Two-factor authentication isn't available on this server right now."
     ),
+    "two_factor_already_enabled": gettext_lazy(
+        "Two-factor authentication is already turned on for this account. Disable it first to reset."
+    ),
     "two_factor_not_started": gettext_lazy("Start two-factor setup first to get your authenticator secret."),
     "invalid_two_factor_code": gettext_lazy("That 6-digit authenticator code or recovery code isn't valid."),
+    "two_factor_rate_limited": gettext_lazy("Too many failed two-factor attempts. Try again in 15 minutes."),
+    "owner_only": gettext_lazy("Only the team owner can change this billing setting."),
+    "ip_not_allowed": gettext_lazy(
+        "Requests from this IP address aren't permitted by the team's IP allowlist."
+    ),
+    "csrf_failed": gettext_lazy("Cross-site request verification failed."),
     "invalid_siem_stream": gettext_lazy(
         "Enter a public https:// SIEM endpoint URL and choose JSON or CEF format."
     ),
@@ -2393,10 +2409,52 @@ def coverage_report_pref(request):
     return {"code": 1, "coverage_report": val}
 
 
+def _confirm_action_page(title, prompt_text, button_label):
+    """views.py: safe GET confirmation page for signed email links so mail link scanners (Safe Links,
+    Mimecast) never mutate state on GET; POST performs the action (including RFC 8058 one-click POST)."""
+    from django.utils.html import escape
+
+    response = HttpResponse(
+        "<!DOCTYPE html><html><head><meta charset='utf-8'><title>%s</title></head>"
+        "<body style='font-family:-apple-system,Helvetica,Arial,sans-serif;padding:40px;color:#222;'>"
+        "<p>%s</p>"
+        "<form method='post'><button type='submit' "
+        "style='padding:10px 18px;font-size:15px;border-radius:6px;border:1px solid #366944;"
+        "background:#366944;color:#fff;cursor:pointer;'>%s</button></form>"
+        "</body></html>" % (escape(title), prompt_text, escape(button_label)),
+        content_type="text/html; charset=utf-8",
+    )
+    add_never_cache_headers(response)
+    return response
+
+
 @csrf_exempt
 def coverage_report_off(request, token):
-    """views.py: RFC 8058 one-click unsubscribe from the weekly coverage report email (no login required)."""
+    """views.py: RFC 8058 one-click unsubscribe from the weekly coverage report email (no login required).
+    GET shows a confirmation button so mail link scanners do not turn off reports; POST unsubscribes."""
+    from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
     from django.utils.html import escape
+
+    from apps.team.coverage_report import TOKEN_MAX_AGE, TOKEN_SALT
+    from apps.team.models import TeamMember
+
+    if request.method != "POST":
+        try:
+            raw = TimestampSigner(salt=TOKEN_SALT).unsign(token, max_age=TOKEN_MAX_AGE)
+            team_str, user_str = raw.split(":", 1)
+            seat = (
+                TeamMember.objects.select_related("team")
+                .filter(team_id=int(team_str), user_id=int(user_str))
+                .first()
+            )
+        except (BadSignature, SignatureExpired, ValueError, TypeError):
+            seat = None
+        if not seat:
+            return HttpResponseNotFound(gettext("That link isn't valid or has expired."))
+        prompt = gettext("Turn off the weekly coverage report email for %(team)s?") % {
+            "team": escape(seat.team.name)
+        }
+        return _confirm_action_page("NewsBlur", prompt, gettext("Unsubscribe"))
 
     team_name, ok = turn_off_by_token(token)
     if not ok:
@@ -2646,9 +2704,30 @@ def channel_delivery_replay(request):
 
 def channel_email_verify(request, token):
     """views.py: confirm an email_list TeamChannel via signed verification link (no login required)."""
+    from django.core import signing
     from django.utils.html import escape
 
-    from apps.team.channel_providers import verify_email_list_token
+    from apps.team.channel_providers import EMAIL_VERIFY_MAX_AGE, EMAIL_VERIFY_SALT, verify_email_list_token
+    from apps.team.models import TeamChannel
+
+    if request.method != "POST":
+        try:
+            data = signing.loads(token, salt=EMAIL_VERIFY_SALT, max_age=EMAIL_VERIFY_MAX_AGE)
+            cid = int(data["cid"])
+            channel = (
+                TeamChannel.objects.select_related("team")
+                .filter(pk=cid, kind=TeamChannel.KIND_EMAIL_LIST)
+                .first()
+            )
+        except Exception:
+            channel = None
+        if not channel:
+            return HttpResponseNotFound(gettext("That verification link isn't valid or has expired."))
+        prompt = gettext("Confirm %(channel)s to receive team alerts for %(team)s?") % {
+            "channel": escape(channel.name),
+            "team": escape(channel.team.name),
+        }
+        return _confirm_action_page("NewsBlur", prompt, gettext("Confirm address"))
 
     channel, ok = verify_email_list_token(token)
     if not ok:
@@ -2669,10 +2748,32 @@ def channel_email_verify(request, token):
 
 @csrf_exempt
 def channel_email_unsubscribe(request, token):
-    """views.py: RFC 8058 one-click unsubscribe for an email_list TeamChannel (no login required)."""
+    """views.py: RFC 8058 one-click unsubscribe for an email_list TeamChannel (no login required).
+    GET shows a confirmation button so mail link scanners do not pause the channel; POST unsubscribes."""
+    from django.core import signing
     from django.utils.html import escape
 
-    from apps.team.channel_providers import unsubscribe_email_list_token
+    from apps.team.channel_providers import EMAIL_UNSUB_SALT, unsubscribe_email_list_token
+    from apps.team.models import TeamChannel
+
+    if request.method != "POST":
+        try:
+            data = signing.loads(token, salt=EMAIL_UNSUB_SALT)
+            cid = int(data["cid"])
+            channel = (
+                TeamChannel.objects.select_related("team")
+                .filter(pk=cid, kind=TeamChannel.KIND_EMAIL_LIST)
+                .first()
+            )
+        except Exception:
+            channel = None
+        if not channel:
+            return HttpResponseNotFound(gettext("That link isn't valid or has expired."))
+        prompt = gettext("Unsubscribe this address from %(channel)s alerts for %(team)s?") % {
+            "channel": escape(channel.name),
+            "team": escape(channel.team.name),
+        }
+        return _confirm_action_page("NewsBlur", prompt, gettext("Unsubscribe"))
 
     channel, ok = unsubscribe_email_list_token(token)
     if not ok:
@@ -2905,6 +3006,8 @@ def digests_send(request):
     if not digest:
         return _failure("not_found")
     send = digests.send_digest_now(digest)
+    if send is None:
+        return {"code": 1, "send": None, "already_sent": True}
     TeamActivity.log(
         membership.team,
         membership.user,
@@ -2967,10 +3070,26 @@ def digests_track_click(request, token):
 
 @csrf_exempt
 def digests_unsubscribe(request, token):
-    """views.py: RFC 8058 one-click unsubscribe for a TeamDigestRecipient (no login required)."""
+    """views.py: RFC 8058 one-click unsubscribe for a TeamDigestRecipient (no login required).
+    GET shows a confirmation button so mail link scanners do not unsubscribe recipients; POST unsubscribes."""
+    from django.core import signing
     from django.utils.html import escape
 
     from apps.team import digests
+    from apps.team.models import TeamDigestRecipient
+
+    if request.method != "POST":
+        try:
+            data = signing.loads(token, salt=digests.UNSUB_SALT)
+            recipient = (
+                TeamDigestRecipient.objects.select_related("digest").filter(pk=data.get("rid")).first()
+            )
+        except (signing.BadSignature, TypeError, ValueError):
+            recipient = None
+        if not recipient:
+            return HttpResponseNotFound(gettext("That unsubscribe link isn't valid or has expired."))
+        prompt = gettext("Unsubscribe from %(digest)s?") % {"digest": escape(recipient.digest.name)}
+        return _confirm_action_page(recipient.digest.name, prompt, gettext("Unsubscribe"))
 
     digest_name, ok = digests.unsubscribe_by_token(token)
     if not ok:
@@ -3820,7 +3939,7 @@ def transcribe_story_view(request):
     )
     if reason:
         return _failure(reason)
-    return {"code": 1, "transcript": tr}
+    return {"code": 1, "transcript": tr, "queued": bool(tr.get("queued"))}
 
 
 @required_params(team_id=int, method="GET")
@@ -4500,6 +4619,7 @@ def team_require_two_factor_view(request):
     return {"code": 1, "auth": auth}
 
 
+@required_params(method="POST")
 @ajax_login_required
 @json.json_view
 def two_factor_setup_start_view(request):
@@ -4870,10 +4990,16 @@ def billing_po_invoice_view(request, po_id):
         if not membership:
             return HttpResponseForbidden(gettext("You don't have access to this team's invoice."))
 
-    plan_rates = po.team.rates_this_month()
-    base_total = plan_rates.base_cents * int(po.billing_months or 1)
+    if po.base_rate_cents is not None and po.teammate_rate_cents is not None:
+        base_cents = int(po.base_rate_cents)
+        teammate_cents = int(po.teammate_rate_cents)
+    else:
+        plan_rates = po.team.rates_this_month()
+        base_cents = plan_rates.base_cents
+        teammate_cents = plan_rates.teammate_cents
+    base_total = base_cents * int(po.billing_months or 1)
     extra_seats = max(0, int(po.seat_count or 1) - 1)
-    seats_total = extra_seats * plan_rates.teammate_cents * int(po.billing_months or 1)
+    seats_total = extra_seats * teammate_cents * int(po.billing_months or 1)
     receipt_lines = [
         {
             "kind": "other",
@@ -5133,19 +5259,31 @@ def integrations_connector_pushes_view(request):
     }
 
 
-def _resolve_team_or_key(request, required_scope="read"):
-    """Accept either a Team API Key (`Authorization: Bearer nb_team_...`) or a signed-in teammate with `team_id`."""
-    from apps.team import api_keys
+def _resolve_team_or_key(request, required_scope="read", enforce_csrf_for_session=False):
+    """Accept either a Team API Key (`Authorization: Bearer nb_team_...`) or a signed-in teammate with `team_id`.
+
+    For `@csrf_exempt` write endpoints, pass `enforce_csrf_for_session=True` so session-cookie requests
+    still pass Django's CSRF verification while Bearer API keys remain exempt. Also enforces the team's
+    Enterprise IP allowlist."""
+    from django.middleware.csrf import CsrfViewMiddleware
+
+    from apps.team import api_keys, auth_security, compliance
 
     raw_key = api_keys.extract_bearer_team_key(request)
     if raw_key:
         key, team, reason = api_keys.authenticate_team_api_key(request, required_scope=required_scope)
         if reason:
             return None, None, None, _failure(reason)
+        if team.ip_allowlist and not compliance.is_ip_allowed(team, auth_security.extract_client_ip(request)):
+            return None, None, None, _failure("ip_not_allowed")
         return team, key.created_by or team.owner, list(key.folder_ids or ()), None
 
     if not request.user.is_authenticated:
         return None, None, None, _failure("missing_api_key")
+    if enforce_csrf_for_session:
+        csrf_error = CsrfViewMiddleware(lambda req: None).process_view(request, lambda req: None, (), {})
+        if csrf_error is not None:
+            return None, None, None, _failure("csrf_failed")
     data = request.POST if request.method == "POST" else request.GET
     try:
         team_id = int(data.get("team_id", ""))
@@ -5154,6 +5292,10 @@ def _resolve_team_or_key(request, required_scope="read"):
     membership = _membership(get_user(request), team_id)
     if not membership:
         return None, None, None, _failure("not_found")
+    if membership.team.ip_allowlist and not compliance.is_ip_allowed(
+        membership.team, auth_security.extract_client_ip(request)
+    ):
+        return None, None, None, _failure("ip_not_allowed")
     return membership.team, membership.user, None, None
 
 
@@ -5175,7 +5317,7 @@ def integrations_hook_subscribe_view(request):
     """views.py: register a Zapier/IFTTT/n8n REST Hook (session or write-scoped Team API key)."""
     from apps.team import api_keys
 
-    team, actor, _, err = _resolve_team_or_key(request, required_scope="write")
+    team, actor, _, err = _resolve_team_or_key(request, required_scope="write", enforce_csrf_for_session=True)
     if err:
         return err
     body = request.POST
@@ -5204,7 +5346,7 @@ def integrations_hook_unsubscribe_view(request):
     """views.py: remove a Zapier/IFTTT/n8n REST Hook (session or write-scoped Team API key)."""
     from apps.team import api_keys
 
-    team, actor, _, err = _resolve_team_or_key(request, required_scope="write")
+    team, actor, _, err = _resolve_team_or_key(request, required_scope="write", enforce_csrf_for_session=True)
     if err:
         return err
     body = request.POST
@@ -5229,9 +5371,10 @@ def integrations_triggers_stories_view(request):
     """views.py: Zapier / IFTTT / n8n polling trigger returning recent team folder stories."""
     from apps.team import api_keys
 
-    team, _, scoped_fids, err = _resolve_team_or_key(request, required_scope="read")
+    team, actor, scoped_fids, err = _resolve_team_or_key(request, required_scope="read")
     if err:
         return err
+    session_user_id = actor.pk if scoped_fids is None and actor else None
     folder_id = None
     if request.GET.get("folder_id"):
         try:
@@ -5244,6 +5387,7 @@ def integrations_triggers_stories_view(request):
         folder_id=folder_id,
         limit=request.GET.get("limit", 25),
         since_unix=request.GET.get("since"),
+        user_id=session_user_id,
     )
     if reason:
         return _failure(reason)
@@ -5326,14 +5470,15 @@ def team_api_v1_folders_view(request):
     """views.py: list team folders visible to a Team API key (or signed-in teammate)."""
     from apps.team import api_keys
 
-    team, _, scoped_fids, err = _resolve_team_or_key(request, required_scope="read")
+    team, actor, scoped_fids, err = _resolve_team_or_key(request, required_scope="read")
     if err:
         return err
+    session_user_id = actor.pk if scoped_fids is None and actor else None
     return {
         "code": 1,
         "team_id": team.pk,
         "team_name": team.name,
-        "folders": api_keys.list_scoped_folders(team, scoped_fids=scoped_fids),
+        "folders": api_keys.list_scoped_folders(team, scoped_fids=scoped_fids, user_id=session_user_id),
     }
 
 
@@ -5343,9 +5488,10 @@ def team_api_v1_stories_view(request):
     """views.py: list recent team stories with triage state for MCP/CLI agents."""
     from apps.team import api_keys
 
-    team, _, scoped_fids, err = _resolve_team_or_key(request, required_scope="read")
+    team, actor, scoped_fids, err = _resolve_team_or_key(request, required_scope="read")
     if err:
         return err
+    session_user_id = actor.pk if scoped_fids is None and actor else None
     folder_id = None
     if request.GET.get("folder_id"):
         try:
@@ -5358,6 +5504,7 @@ def team_api_v1_stories_view(request):
         folder_id=folder_id,
         limit=request.GET.get("limit", 25),
         since_unix=request.GET.get("since"),
+        user_id=session_user_id,
     )
     if reason:
         return _failure(reason)
@@ -5370,9 +5517,12 @@ def team_api_v1_triage_view(request):
     """views.py: triage a team story (status, must_read, claim, release, comment) via Team API key or MCP."""
     from apps.team import api_keys
 
-    team, actor, scoped_fids, err = _resolve_team_or_key(request, required_scope="triage")
+    team, actor, scoped_fids, err = _resolve_team_or_key(
+        request, required_scope="triage", enforce_csrf_for_session=True
+    )
     if err:
         return err
+    session_user_id = actor.pk if scoped_fids is None and actor else None
     body = request.POST
     if not body and request.body:
         try:
@@ -5387,6 +5537,7 @@ def team_api_v1_triage_view(request):
         status_value=body.get("status"),
         comment_body=body.get("comment"),
         actor=actor,
+        user_id=session_user_id,
     )
     if reason:
         return _failure(reason)
@@ -5399,9 +5550,10 @@ def team_api_v1_search_view(request):
     """views.py: search team archive & transcripts via Team API key or MCP."""
     from apps.team import api_keys
 
-    team, _, scoped_fids, err = _resolve_team_or_key(request, required_scope="read")
+    team, actor, scoped_fids, err = _resolve_team_or_key(request, required_scope="read")
     if err:
         return err
+    session_user_id = actor.pk if scoped_fids is None and actor else None
     folder_id = None
     if request.GET.get("folder_id"):
         try:
@@ -5414,6 +5566,7 @@ def team_api_v1_search_view(request):
         request.GET.get("q", ""),
         folder_id=folder_id,
         limit=request.GET.get("limit", 25),
+        user_id=session_user_id,
     )
     if reason:
         return _failure(reason)
@@ -5426,7 +5579,11 @@ def team_api_v1_coverage_view(request):
     """views.py: return team on-duty coverage snapshot via Team API key or MCP."""
     from apps.team import api_keys
 
-    team, _, scoped_fids, err = _resolve_team_or_key(request, required_scope="read")
+    team, actor, scoped_fids, err = _resolve_team_or_key(request, required_scope="read")
     if err:
         return err
-    return {"code": 1, **api_keys.get_team_coverage_snapshot(team, scoped_fids=scoped_fids)}
+    session_user_id = actor.pk if scoped_fids is None and actor else None
+    return {
+        "code": 1,
+        **api_keys.get_team_coverage_snapshot(team, scoped_fids=scoped_fids, user_id=session_user_id),
+    }
