@@ -308,7 +308,7 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
                 title: gettext('Clear search')
             }, '×') : null,
             $.make('button', { type: 'submit', className: 'NB-timeless-search-submit' },
-                is_archive ? gettext('Semantic') : gettext('Search'))
+                is_archive ? gettext('Search by description') : gettext('Search'))
         ]);
 
         var sort_items = [

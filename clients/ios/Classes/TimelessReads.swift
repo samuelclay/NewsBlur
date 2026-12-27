@@ -959,8 +959,10 @@ struct TimelessFilterBarView: View {
                     }
                 }
                 Button(action: { submitSearch() }) {
-                    Text(store.isArchive ? NBLocalization.text("Semantic") : NBLocalization.text("Search"))
+                    Text(store.isArchive ? NBLocalization.text("Search by description") : NBLocalization.text("Search"))
                         .font(.system(size: 11, weight: .semibold))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(accentColor)
