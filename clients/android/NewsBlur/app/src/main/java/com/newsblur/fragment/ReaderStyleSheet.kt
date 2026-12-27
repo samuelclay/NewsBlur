@@ -264,7 +264,7 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
                         isStoryChoiceOn = listenPreferences::isStoryChoiceOn,
                         hasStoryActions = {
                             StoryButtonLayout.hasActions(
-                                prefsRepo.getMarkStoryReadBehavior(),
+                                prefsRepo.getMarkStoryReadBehavior(feedSet),
                                 feedSet,
                                 reader?.currentStoryFeedId,
                                 listenPreferences::isStoryChoiceOn,

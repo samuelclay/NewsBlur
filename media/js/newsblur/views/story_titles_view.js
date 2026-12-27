@@ -761,7 +761,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         ]);
         var story_layout = this.options.override_layout ||
             NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
-        if (_.contains(['list', 'grid', 'magazine'], story_layout) || NEWSBLUR.assets.preference('mark_read_on_scroll_titles')) {
+        if (_.contains(['list', 'grid', 'magazine'], story_layout) || NEWSBLUR.reader.is_mark_read_on_scroll_titles()) {
             var pane_height = this.viewport_height();
             var endbar_height = 20;
             var last_story_height = 80;
@@ -968,7 +968,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         if (!this.options.on_dashboard) {
             if (NEWSBLUR.reader.flags['opening_feed']) return;
             // if (NEWSBLUR.reader.flags['opening_story']) return;
-            if (NEWSBLUR.assets.preference('mark_read_on_scroll_titles')) {
+            if (NEWSBLUR.reader.is_mark_read_on_scroll_titles()) {
                 this.mark_read_stories_above_scroll(scroll_y);
             }
             if (this.collection.no_more_stories) return;

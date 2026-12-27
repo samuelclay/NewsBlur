@@ -908,7 +908,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
             }
 
             this.check_feed_view_scrolled_to_bottom();
-            if (scroll_top < 10 || NEWSBLUR.assets.preference('mark_read_on_scroll_titles')) {
+            if (scroll_top < 10 || NEWSBLUR.reader.is_mark_read_on_scroll_titles()) {
                 this.check_feed_view_scrolling_from_top(scroll_top);
             }
         }

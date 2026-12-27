@@ -89,6 +89,7 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
             }
         }
         var is_feed = feed && feed.is_feed && feed.is_feed();
+        var is_timeless = NEWSBLUR.reader.is_timeless_feed(this.options.feed_id);
 
         NEWSBLUR.ReaderPopover.prototype.render.call(this);
 
@@ -257,7 +258,7 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
                 ])
             ])),
             $.make('div', { className: 'NB-popover-section-global' }, [
-                $.make('div', { className: 'NB-popover-section-global-label' }, gettext('Global settings')),
+                $.make('div', { className: 'NB-popover-section-global-label' }, is_timeless ? gettext('Timeless Reads') : gettext('Global settings')),
                 $.make('div', { className: 'NB-popover-section' }, [
                     $.make('div', { className: 'NB-popover-section-title' }, gettext('Reading')),
                     (this.options.show_markscroll && $.make('div', { className: 'NB-popover-icon-control NB-popover-icon-control-markscroll' }, [
@@ -377,7 +378,7 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
             NEWSBLUR.reader.flags['classifier_filter']
         );
         var dashboard_count = parseInt(NEWSBLUR.assets.view_setting(this.options.feed_id, 'dashboard_count'), 10);
-        var mark_scroll = NEWSBLUR.assets.preference('mark_read_on_scroll_titles');
+        var mark_scroll = NEWSBLUR.reader.is_mark_read_on_scroll_titles(this.options.feed_id);
         var infrequent = parseInt(NEWSBLUR.assets.preference('infrequent_stories_per_month'), 10);
 
         var $oldest = this.$('.NB-view-setting-order-oldest');
@@ -578,9 +579,9 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         } else if ($target.hasClass("NB-view-setting-readfilter-unread")) {
             options = { read_filter: 'unread' };
         } else if ($target.hasClass("NB-view-setting-markscroll-unread")) {
-            NEWSBLUR.assets.preference('mark_read_on_scroll_titles', false);
+            NEWSBLUR.assets.preference(NEWSBLUR.reader.mark_read_on_scroll_preference_key(this.options.feed_id), false);
         } else if ($target.hasClass("NB-view-setting-markscroll-read")) {
-            NEWSBLUR.assets.preference('mark_read_on_scroll_titles', true);
+            NEWSBLUR.assets.preference(NEWSBLUR.reader.mark_read_on_scroll_preference_key(this.options.feed_id), true);
         } else if ($target.hasClass("NB-view-setting-infrequent-5")) {
             NEWSBLUR.assets.preference('infrequent_stories_per_month', 5);
             this.reload_feed();

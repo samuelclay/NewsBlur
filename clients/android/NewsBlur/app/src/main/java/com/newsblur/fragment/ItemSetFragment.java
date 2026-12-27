@@ -1543,7 +1543,7 @@ public class ItemSetFragment extends NbFragment {
     }
 
     int firstMarkablePosition() {
-        if (!dataSeenYet || adapter == null || !prefsRepo.isMarkReadOnFeedScroll() || adapter.isFollowingReadingStory()) {
+        if (!dataSeenYet || adapter == null || !prefsRepo.isMarkReadOnFeedScroll(getFeedSet()) || adapter.isFollowingReadingStory()) {
             return RecyclerView.NO_POSITION;
         }
         // Keep the new-stories jump excluded through its final deceleration after the target comes into view.

@@ -91,6 +91,7 @@ public class PrefConstants {
     public static final String STORY_LIST_SPLIT_RATIO = "story_list_split_ratio";
     public static final String FEED_LIST_WIDTH_RATIO = "feed_list_width_ratio";
     public static final String STORY_MARK_READ_BEHAVIOR = "pref_story_mark_read_behavior";
+    public static final String TIMELESS_STORY_MARK_READ_BEHAVIOR = "pref_timeless_story_mark_read_behavior";
     public static final String STORY_CLUSTERING = "story_clustering";
     public static final String CLUSTER_MODE = "cluster_mode";
     public static final String CLUSTER_MARK_READ = "cluster_mark_read";

@@ -6814,6 +6814,11 @@ finish_height_measurement:
 }
 
 - (NSString *)markReadValue {
+    // FeedDetailObjCViewController.m: Timeless Reads keeps its own mark-read timing preference
+    // (defaulting to selection-only) independent of the global default_mark_read_filter.
+    if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+        return [[NSUserDefaults standardUserDefaults] stringForKey:@"timeless_mark_read_filter"] ?: @"selection";
+    }
     return [[NSUserDefaults standardUserDefaults] stringForKey:@"default_mark_read_filter"];
 }
 
@@ -7683,12 +7688,15 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 
     [viewController startNewSection];
 
-    // Mark story read timing preference (global; no per-site override)
+    // Mark story read timing preference (Timeless Reads uses its own independent override)
     if (!dashboard) {
+        BOOL isTimeless = [TimelessReadsStore isTimelessFolder:appDelegate.storiesCollection.activeFolder];
         NSArray *titles = @[[NBLocalization text:@"On scroll or selection"], [NBLocalization text:@"Only on selection"], [NBLocalization text:@"After 1 second"], [NBLocalization text:@"After 2 seconds"], [NBLocalization text:@"After 3 seconds"], [NBLocalization text:@"After 5 seconds"], [NBLocalization text:@"After 10 seconds"], [NBLocalization text:@"After 30 seconds"], [NBLocalization text:@"After 60 seconds"], [NBLocalization text:@"Manually"]];
         NSArray *values = @[@"scroll", @"selection", @"after1", @"after2", @"after3", @"after5", @"after10", @"after30", @"after60", @"manually"];
+        NSString *prefKey = isTimeless ? @"timeless_mark_read_filter" : @"default_mark_read_filter";
+        NSString *defaultVal = isTimeless ? @"selection" : @"scroll";
 
-        [viewController addTitle:[NBLocalization text:@"Mark story read\u2026"] iconName:@"menu_icn_markread.png" iconColor:UIColorFromRGB(0x95968F) submenuTitles:titles values:values overrideSelectedValue:nil defaultValue:@"scroll" preferenceKey:@"default_mark_read_filter" selectionShouldDismiss:NO handler:^(id selectedValue) {
+        [viewController addTitle:[NBLocalization text:@"Mark story read\u2026"] iconName:@"menu_icn_markread.png" iconColor:UIColorFromRGB(0x95968F) submenuTitles:titles values:values overrideSelectedValue:nil defaultValue:defaultVal preferenceKey:prefKey selectionShouldDismiss:NO handler:^(id selectedValue) {
         }];
     }
 

@@ -318,7 +318,7 @@ class ReadingItemFragment :
 
         userId = prefsRepo.getUserDetails().id
         enableHighlights = prefsRepo.getIsPremium() || prefsRepo.getIsArchive()
-        markStoryReadBehavior = prefsRepo.getMarkStoryReadBehavior()
+        markStoryReadBehavior = prefsRepo.getMarkStoryReadBehavior((activity as? Reading)?.fs)
 
         if (markStoryReadBehavior.getDelayMillis() == 0L) {
             sampledQueue = SampledQueue(250, 5)

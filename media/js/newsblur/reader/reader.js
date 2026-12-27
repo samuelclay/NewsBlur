@@ -3616,6 +3616,18 @@
             return _.isString(id) && (id === 'trending:timeless_reads' || _.string.startsWith(id, 'timeless:'));
         },
 
+        // reader.js: Timeless Reads keeps its own mark-read-on-scroll preference (defaulting to
+        // Leave unread) so scrolling essays never alters or inherits the global site setting.
+        mark_read_on_scroll_preference_key: function (feed_id) {
+            return this.is_timeless_feed(feed_id)
+                ? 'timeless_mark_read_on_scroll_titles'
+                : 'mark_read_on_scroll_titles';
+        },
+
+        is_mark_read_on_scroll_titles: function (feed_id) {
+            return !!NEWSBLUR.assets.preference(this.mark_read_on_scroll_preference_key(feed_id));
+        },
+
         open_timeless_stories: function (options) {
             options = options || {};
             var prev = this.timeless_state || {};

@@ -429,7 +429,7 @@ abstract class Reading :
 
         intelState = prefsRepo.getStateFilter()
         volumeKeyNavigation = prefsRepo.getVolumeKeyNavigation()
-        markStoryReadBehavior = prefsRepo.getMarkStoryReadBehavior()
+        markStoryReadBehavior = prefsRepo.getMarkStoryReadBehavior(fs)
         logReaderRestore(
             "onCreate saved=${savedInstanceBundle != null} storyHash=$storyHash " +
                 "restored=${storyDebug(restoredCurrentStory)} mark=$markStoryReadBehavior " +

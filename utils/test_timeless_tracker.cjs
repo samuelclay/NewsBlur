@@ -891,3 +891,48 @@ test('mobile_layout_view discards suspended story state when desktop selects a d
     assert.deepEqual(opened, ['10:storyB', '10:storyB']);
     assert.equal(currentScroller.scrollTop, 310);
 });
+
+test('Timeless Reads uses an independent mark-read-on-scroll preference defaulting to off', () => {
+    const readerSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/reader/reader.js'),
+        'utf8'
+    );
+    const startIdx = readerSrc.indexOf('is_timeless_feed: function (feed_id)');
+    const endIdx = readerSrc.indexOf('open_timeless_stories: function (options)', startIdx);
+    assert.ok(startIdx !== -1 && endIdx > startIdx, 'Found timeless mark-read-on-scroll helpers in reader.js');
+    const snippet = '({ ' + readerSrc.slice(startIdx, endIdx).trim().replace(/,\s*$/, '') + ' })';
+
+    const prefs = {
+        mark_read_on_scroll_titles: true,
+        timeless_mark_read_on_scroll_titles: false
+    };
+    const helpers = vm.runInNewContext(snippet, {
+        _: {
+            isString: (v) => typeof v === 'string',
+            string: { startsWith: (s, prefix) => s.startsWith(prefix) }
+        },
+        NEWSBLUR: {
+            assets: {
+                preference(key, val) {
+                    if (val !== undefined) prefs[key] = val;
+                    return prefs[key];
+                }
+            }
+        }
+    });
+
+    // Global is true, but Timeless root and every Dewey topic default to Leave unread (false).
+    helpers.active_feed = 'trending:timeless_reads';
+    assert.equal(helpers.mark_read_on_scroll_preference_key(), 'timeless_mark_read_on_scroll_titles');
+    assert.equal(helpers.is_mark_read_on_scroll_titles(), false);
+    assert.equal(helpers.is_mark_read_on_scroll_titles('timeless:cities'), false);
+    assert.equal(helpers.is_mark_read_on_scroll_titles('feed:42'), true);
+
+    // Turning Timeless on leaves the global preference untouched; turning global off leaves Timeless on.
+    prefs[helpers.mark_read_on_scroll_preference_key('timeless:ai')] = true;
+    assert.equal(helpers.is_mark_read_on_scroll_titles('trending:timeless_reads'), true);
+    assert.equal(helpers.is_mark_read_on_scroll_titles('timeless:history'), true);
+    prefs[helpers.mark_read_on_scroll_preference_key('feed:42')] = false;
+    assert.equal(helpers.is_mark_read_on_scroll_titles('feed:42'), false);
+    assert.equal(helpers.is_mark_read_on_scroll_titles('timeless:cities'), true);
+});
