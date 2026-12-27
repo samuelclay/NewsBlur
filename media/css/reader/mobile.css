@@ -1384,6 +1384,7 @@ body.NB-mobile .right-pane .NB-story-titles-header .NB-appearance-trigger-titles
 body.NB-mobile .right-pane .NB-story-titles-header .NB-appearance-icon {
     width: 16px;
     height: 16px;
+    color: var(--nb-mobile-pill-icon);
 }
 
 @container (max-width: 465px) {
