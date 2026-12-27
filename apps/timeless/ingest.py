@@ -1508,15 +1508,17 @@ def hydrate_feed_metadata(
             update_fields.extend(["feed_address", "hash_address_and_link"])
             promoted_rss = True
 
-    # 2. Ensure a clean human-readable site title (even when no RSS feed exists)
-    final_title = best_site_name or (feed.feed_title if not _feed_needs_title(feed, domain) else "")
-    final_title = sanitize_plain_text(final_title)
-    if not final_title:
-        final_title = sanitize_plain_text(_fallback_site_title(domain, author=author or "")) or domain
-    if final_title and final_title[:255] != feed.feed_title:
-        feed.feed_title = final_title[:255]
-        update_fields.append("feed_title")
-        updated_title = True
+    # 2. Ensure a clean human-readable site title (even when no RSS feed exists).
+    #    Never overwrite an adopted RSS feed's valid feed_title during favicon-only hydration.
+    if needs_title:
+        final_title = best_site_name or (feed.feed_title if not _feed_needs_title(feed, domain) else "")
+        final_title = sanitize_plain_text(final_title)
+        if not final_title:
+            final_title = sanitize_plain_text(_fallback_site_title(domain, author=author or "")) or domain
+        if final_title and final_title[:255] != feed.feed_title:
+            feed.feed_title = final_title[:255]
+            update_fields.append("feed_title")
+            updated_title = True
 
     # Keep newly promoted RSS feeds marked unfetched so load_single_feed() reports
     # not_yet_fetched=True and triggers a real RSS fetch on first visit. Only synthetic

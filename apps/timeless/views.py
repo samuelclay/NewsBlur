@@ -1044,7 +1044,14 @@ def load_timeless_stories(request):
     return load_timeless_stories_payload(request)
 
 
-def load_timeless_single_feed_payload(request, feed, offset=0, limit=12):
+def load_timeless_single_feed_payload(
+    request,
+    feed,
+    offset=0,
+    limit=12,
+    classifier_filter_type=None,
+    classifier_filter_value=None,
+):
     """Serve Timeless Reads essays when a user opens a non-RSS timeless:<domain> Feed directly."""
     user = get_user(request)
     is_authenticated = bool(getattr(request, "user", None) and request.user.is_authenticated)
@@ -1145,6 +1152,12 @@ def load_timeless_single_feed_payload(request, feed, offset=0, limit=12):
         user_votes=(profile.votes or {}) if profile else {},
         widget=False,
     )
+    if classifier_filter_type and classifier_filter_value:
+        from apps.reader.views import filter_stories_by_classifier
+
+        # apps/timeless/views.py: Apply classifier filter after computing has_more so filtered
+        # pagination across inflated scan windows matches load_single_feed().
+        stories = filter_stories_by_classifier(stories, classifier_filter_type, classifier_filter_value)
     return {
         "stories": stories,
         "feeds": unsub_feeds,

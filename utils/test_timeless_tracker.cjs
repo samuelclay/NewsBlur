@@ -664,13 +664,13 @@ test('timeless_tracker computes desktop multi-story depth relative to the active
         scrollTop: 0,
         scrollHeight: 20000,
         clientHeight: 800,
-        classList: { contains: (c) => c === 'NB-feed-stories' },
+        classList: { contains: (c) => c === 'NB-feed-stories-container' },
         contains: () => true,
         getBoundingClientRect: () => ({ top: 100, bottom: 900, height: 800 })
     };
     const $ = (target) => ({
         on(events, fn) {
-            const key = target === '.NB-feed-stories, .NB-story-pane' ? streamEl : target;
+            const key = (typeof target === 'string' && target.includes('.NB-feed-stories-container')) ? streamEl : target;
             for (const ev of events.split(/\s+/)) {
                 let map = listeners.get(key);
                 if (!map) { map = new Map(); listeners.set(key, map); }
@@ -1327,4 +1327,126 @@ test('fetch_dashboard_stories routes saved Timeless searches to /timeless/storie
     assert.equal(requests[0].params.theme, 'design');
     assert.equal(requests[0].params.query, 'typography');
     assert.equal(addedFeeds[0].temp, true);
+});
+
+test('timeless_tracker binds desktop .NB-feed-stories-container and .NB-text-view and tracks depth', () => {
+    const filterSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/timeless_filter_view.js'),
+        'utf8'
+    );
+    const boundSelectors = [];
+    const context = {
+        Date,
+        document: { hidden: false, hasFocus: () => true },
+        window: {},
+        navigator: {},
+        gettext: (s) => s,
+        $: (sel) => {
+            if (typeof sel === 'string') boundSelectors.push(sel);
+            return { on() {}, off() {} };
+        },
+        _: { extend: Object.assign },
+        Backbone: { View: { extend: (obj) => obj } },
+        NEWSBLUR: { Globals: { is_authenticated: true }, assets: {}, reader: {}, Views: {}, app: {} }
+    };
+    vm.runInNewContext(filterSrc, context);
+    const tracker = context.NEWSBLUR.timeless_tracker;
+    tracker._bind_scroll();
+    assert.ok(
+        boundSelectors.some((s) => s.includes('.NB-feed-stories-container') && s.includes('.NB-text-view')),
+        'must bind actual desktop scroll containers'
+    );
+
+    const storyEl = { getBoundingClientRect: () => ({ top: -500, bottom: 500, height: 1000 }) };
+    const containerEl = {
+        classList: { contains: (c) => c === 'NB-feed-stories-container' },
+        contains: (node) => node === storyEl,
+        getBoundingClientRect: () => ({ top: 0, height: 500 }),
+        clientHeight: 500
+    };
+    tracker.start_reading({
+        get: (k) => (k === 'story_hash' ? '1:abc' : k === 'timeless' ? { theme: 'ai' } : false),
+        story_view: { el: storyEl }
+    });
+    tracker._record_scroll_depth(containerEl);
+    assert.equal(tracker.current.max_depth, 1);
+});
+
+test('TimelessFilterView rotates an active filter pill directly to mute and drops it from timeless_state.tags', () => {
+    const filterSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/timeless_filter_view.js'),
+        'utf8'
+    );
+    const posted = [];
+    const context = {
+        Date,
+        document: { hidden: false },
+        window: {},
+        navigator: {},
+        gettext: (s) => s,
+        $: (target) => ({ data: (key) => target[key] }),
+        _: {
+            extend: Object.assign,
+            clone: (v) => (Array.isArray(v) ? v.slice() : Object.assign({}, v)),
+            reject: (arr, fn) => arr.filter((x) => !fn(x)),
+            any: (arr, fn) => arr.some(fn)
+        },
+        Backbone: { View: { extend: (obj) => obj } },
+        NEWSBLUR: {
+            Globals: { is_authenticated: true, is_archive: true },
+            assets: {
+                timeless_meta: { profile: { boosted_themes: [], muted_themes: [], custom_interests: [] } },
+                update_timeless_interests(payload) { posted.push(payload); }
+            },
+            reader: { timeless_state: { tags: ['Compilers', 'Craft'] } },
+            Views: {}
+        }
+    };
+    vm.runInNewContext(filterSrc, context);
+    const view = Object.assign({}, context.NEWSBLUR.Views.TimelessFilterView, { render() {} });
+    view.click_pill({
+        preventDefault() {},
+        currentTarget: { label: 'Compilers', status: 'filter', mode: 'boost' }
+    });
+    assert.deepEqual(JSON.parse(JSON.stringify(posted[0])), { label: 'Compilers', mode: 'mute', action: 'toggle' });
+    assert.deepEqual(JSON.parse(JSON.stringify(context.NEWSBLUR.reader.timeless_state.tags)), ['Craft']);
+});
+
+test('DashboardRiverView loads saved Timeless searches even when user has zero RSS subscriptions', () => {
+    const dashSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/dashboard_river_view.js'),
+        'utf8'
+    );
+    const startIdx = dashSrc.indexOf('load_stories: function (options)');
+    const endIdx = dashSrc.indexOf('post_load_stories: function (data)', startIdx);
+    assert.ok(startIdx !== -1 && endIdx > startIdx, 'Found load_stories in dashboard_river_view.js');
+    const snippet = '({ ' + dashSrc.slice(startIdx, endIdx).trim().replace(/,\s*$/, '') + '\n})';
+
+    const fetched = [];
+    const obj = vm.runInNewContext(snippet, {
+        _: {
+            extend: Object.assign,
+            bind: (fn) => fn,
+            string: { startsWith: (s, p) => String(s || '').startsWith(p) }
+        },
+        NEWSBLUR: {
+            assets: {
+                get_feed: () => ({ get: (k) => (k === 'query' ? 'urbanism' : 'timeless:cities') }),
+                dashboard_target_river_id: () => 'timeless:cities',
+                fetch_dashboard_stories: (riverId, feeds) => fetched.push({ riverId, feeds })
+            },
+            app: { taskbar_info: { show_stories_error() {} } }
+        }
+    });
+    obj.model = { get: () => 'search:timeless:cities:urbanism' };
+    obj.options = { dashboard_stories: [] };
+    obj.is_starred_river = () => false;
+    obj.feeds = () => [];
+    obj.$stories = { length: 1 };
+    obj.story_titles = { show_loading() {} };
+    obj.setup_dashboard_refresh = () => {};
+
+    obj.load_stories();
+    assert.equal(fetched.length, 1);
+    assert.equal(fetched[0].riverId, 'search:timeless:cities:urbanism');
 });

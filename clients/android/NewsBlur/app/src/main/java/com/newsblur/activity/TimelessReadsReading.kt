@@ -226,6 +226,14 @@ class TimelessReadsReading : Reading() {
         val resolvedTheme = prefsRepo.getResolvedTheme(this)
         val composeView =
             ComposeView(this).apply {
+                id = R.id.timeless_feedback_bar
+                addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                    if (top != oldTop || bottom != oldBottom) {
+                        // TimelessReadsReading.kt: Prompt EdgeToEdgeUtil's reader footer inset pass
+                        // whenever the Timeless feedback bar's height or visibility changes.
+                        window.decorView.invalidate()
+                    }
+                }
                 setContent {
                     val activeHash by currentHashFlow.collectAsState()
                     val metaVersion by TimelessReadsState.metaVersion.collectAsState()

@@ -166,6 +166,8 @@ object TimelessReadsState {
     private val loadedStoryHashes = java.util.Collections.synchronizedList(mutableListOf<String>())
     private val accountGeneration = java.util.concurrent.atomic.AtomicLong(0L)
     private val activeResponseGeneration = ThreadLocal<Long?>()
+    private val feedbackSeqCounter = java.util.concurrent.atomic.AtomicLong(0L)
+    private val feedbackSeqByHash = ConcurrentHashMap<String, Long>()
     @Volatile
     private var nextScanOffset: Int = 0
     @Volatile
@@ -201,6 +203,7 @@ object TimelessReadsState {
         accountGeneration.incrementAndGet()
         clearLoadedHashes()
         storyMetaCache.clear()
+        feedbackSeqByHash.clear()
         sortInitialized = false
         userSelectedSort = false
         _filters.value = FilterState()
@@ -554,16 +557,46 @@ object TimelessReadsState {
         networkClient: NetworkClient,
         storyHash: String,
         value: Int,
-    ) {
+    ): Boolean {
+        val generation = accountGeneration.get()
+        val seq = feedbackSeqCounter.incrementAndGet()
+        feedbackSeqByHash[storyHash] = seq
+        val previousMeta = storyMetaCache[storyHash]
+        val previousVote = previousMeta?.userVote ?: 0
         setLocalVote(storyHash, value)
         val params =
             ValueMultimap().apply {
                 put(APIConstants.PARAMETER_STORY_HASH, storyHash)
                 put("value", value.toString())
             }
-        runCatching {
-            networkClient.post(APIConstants.buildUrl(APIConstants.PATH_TIMELESS_FEEDBACK), params)
+        val result =
+            runCatching {
+                networkClient.post(APIConstants.buildUrl(APIConstants.PATH_TIMELESS_FEEDBACK), params)
+            }
+        if (accountGeneration.get() != generation) return false
+        val response = result.getOrNull()
+        val body = response?.responseBody
+        val root =
+            if (response != null && !response.isError && !body.isNullOrBlank()) {
+                runCatching { JsonParser.parseString(body).takeIf { it.isJsonObject }?.asJsonObject }.getOrNull()
+            } else {
+                null
+            }
+        val code = root?.get("code")?.takeIf { !it.isJsonNull }?.asInt ?: 0
+        if (root != null && code >= 0) {
+            return true
         }
+        // TimelessReadsState.kt: Restore the prior thumb state on error/offline unless a newer
+        // vote for this story has already superseded this request.
+        if (feedbackSeqByHash[storyHash] == seq) {
+            if (previousMeta != null) {
+                setLocalVote(storyHash, previousVote)
+            } else {
+                storyMetaCache.remove(storyHash)
+                _metaVersion.value += 1
+            }
+        }
+        return false
     }
 
     @Volatile

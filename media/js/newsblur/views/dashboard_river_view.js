@@ -263,10 +263,15 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
         if (options.feed_selector) return;
 
         var river_id = this.model.get('river_id');
+        // dashboard_river_view.js: Resolve search:<target>:<query> river IDs before checking
+        // curated rivers so saved Timeless/trending searches still load for readers with no RSS subs.
+        var target_river_id = NEWSBLUR.assets.dashboard_target_river_id
+            ? NEWSBLUR.assets.dashboard_target_river_id(river_id)
+            : river_id;
         var is_starred_river = this.is_starred_river(river_id);
-        var is_curated_river = river_id == "river:global" ||
-            _.string.startsWith(river_id, 'trending:') ||
-            _.string.startsWith(river_id, 'timeless:');
+        var is_curated_river = target_river_id == "river:global" ||
+            _.string.startsWith(target_river_id, 'trending:') ||
+            _.string.startsWith(target_river_id, 'timeless:');
         var feeds = (is_starred_river || is_curated_river) ? [] : this.feeds();
         if (!is_starred_river && !is_curated_river && !feeds.length) return;
         if (!this.$stories.length) return;

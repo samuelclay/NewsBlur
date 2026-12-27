@@ -12,7 +12,12 @@ import urllib3
 from django.conf import settings
 
 from apps.timeless.models import MTimelessStory, strip_html_text
-from apps.timeless.taxonomy import FORMAT_BY_SLUG, READING_TIME_BUCKETS, match_exact_theme, normalize_theme
+from apps.timeless.taxonomy import (
+    FORMAT_BY_SLUG,
+    READING_TIME_BUCKETS,
+    match_exact_theme,
+    normalize_theme,
+)
 from utils import log as logging
 
 SEARCH_EXCLUDE_CAP = 2000
@@ -340,6 +345,7 @@ class SearchTimelessStory:
             body["sort"] = [
                 {"saves_count": {"order": "desc"}},
                 {"evergreen_score": {"order": "desc"}},
+                {"story_hash": {"order": "asc"}},
             ]
 
         try:
@@ -456,7 +462,7 @@ class SearchTimelessStory:
         cursor = (
             MTimelessStory._get_collection()
             .find(mongo_filter, {"story_hash": 1})
-            .sort([("saves_count", -1), ("evergreen_score", -1)])
+            .sort([("saves_count", -1), ("evergreen_score", -1), ("story_hash", 1)])
             .skip(offset)
             .limit(limit)
         )

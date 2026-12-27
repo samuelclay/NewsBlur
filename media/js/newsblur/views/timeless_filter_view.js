@@ -97,11 +97,12 @@ NEWSBLUR.timeless_tracker = {
         var mobile = NEWSBLUR.app && NEWSBLUR.app.mobile;
         var use_page_scroll = !!(mobile && mobile.page_scrolls && mobile.page_scrolls(el));
         var depth = null;
-        // timeless_filter_view.js: In desktop multi-story article streams (.NB-feed-stories),
-        // measure progress relative to the active essay's own bounding box so finishing the first
-        // essay reports 1.0 and opening a later essay starts at 0.0 regardless of pagination.
+        // timeless_filter_view.js: In desktop multi-story article streams (.NB-feed-stories-container /
+        // .NB-feed-stories), measure progress relative to the active essay's own bounding box so
+        // finishing the first essay reports 1.0 and opening a later essay starts at 0.0 regardless of pagination.
         var is_desktop_stream = !use_page_scroll && el !== this._mobile_scroller &&
-            el.classList && el.classList.contains && el.classList.contains('NB-feed-stories');
+            el.classList && el.classList.contains &&
+            (el.classList.contains('NB-feed-stories-container') || el.classList.contains('NB-feed-stories'));
         if (is_desktop_stream && el.getBoundingClientRect) {
             var story_el = this._active_story_el(el);
             if (story_el && story_el.getBoundingClientRect) {
@@ -161,7 +162,7 @@ NEWSBLUR.timeless_tracker = {
         if (this._scroll_bound) return;
         this._scroll_bound = true;
         var self = this;
-        var $container = $('.NB-feed-stories, .NB-story-pane');
+        var $container = $('.NB-feed-stories-container, .NB-feed-stories, .NB-text-view, .NB-story-pane');
         $container.on('scroll.timeless_tracker', function () {
             self._record_scroll_depth(this);
         });
@@ -740,19 +741,24 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
             var boosted_themes = _.clone(profile.boosted_themes || []);
             var muted_themes = _.clone(profile.muted_themes || []);
             var custom_interests = _.clone(profile.custom_interests || []);
-            var is_boosted = status === 'boost' ||
+            var is_boosted = status === 'boost' || status === 'filter' ||
                 _.any(boosted_themes.concat(custom_interests), function (s) { return String(s).toLowerCase() === lower; });
             var is_muted = status === 'mute' ||
                 _.any(muted_themes, function (s) { return String(s).toLowerCase() === lower; });
 
             // timeless_filter_view.js: Rotate neutral -> boost (thumbs up) -> mute (thumbs down) -> clear,
-            // matching story_detail_view.js toggle_timeless_story_topic.
+            // matching story_detail_view.js toggle_timeless_story_topic. When an active tag filter
+            // pill rotates to mute, drop it from timeless_state.tags so the river is not filtered by a muted tag.
             var params;
             if (is_boosted) {
                 params = { label: label, mode: 'mute', action: 'toggle' };
                 boosted_themes = strip_ci(boosted_themes);
                 custom_interests = strip_ci(custom_interests);
                 muted_themes = strip_ci(muted_themes).concat([label]);
+                if (NEWSBLUR.reader && NEWSBLUR.reader.timeless_state &&
+                        NEWSBLUR.reader.timeless_state.tags && NEWSBLUR.reader.timeless_state.tags.length) {
+                    NEWSBLUR.reader.timeless_state.tags = strip_ci(NEWSBLUR.reader.timeless_state.tags);
+                }
             } else if (is_muted) {
                 params = { label: label, mode: 'mute', action: 'remove' };
                 muted_themes = strip_ci(muted_themes);

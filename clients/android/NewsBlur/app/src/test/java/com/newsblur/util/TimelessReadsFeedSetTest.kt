@@ -759,4 +759,42 @@ class TimelessReadsFeedSetTest {
                 TimelessReadsState.resetForAccountChange()
             }
         }
+
+    @Test
+    fun sendFeedbackRollsBackOptimisticVoteOnNetworkErrorOrException() =
+        runTest {
+            TimelessReadsState.resetForAccountChange()
+            try {
+                TimelessReadsState.setLocalVote("55:err1", 0)
+                val failClient = mockk<NetworkClient>()
+                val errorResponse =
+                    mockk<APIResponse> {
+                        every { isError } returns true
+                        every { responseBody } returns ""
+                    }
+                coEvery { failClient.post(any(), any<ValueMultimap>()) } returns errorResponse
+
+                assertFalse(TimelessReadsState.sendFeedback(failClient, "55:err1", 1))
+                assertEquals(0, TimelessReadsState.getStoryMeta("55:err1")?.userVote)
+
+                val throwingClient = mockk<NetworkClient>()
+                coEvery { throwingClient.post(any(), any<ValueMultimap>()) } throws RuntimeException("offline")
+
+                assertFalse(TimelessReadsState.sendFeedback(throwingClient, "55:err1", -1))
+                assertEquals(0, TimelessReadsState.getStoryMeta("55:err1")?.userVote)
+
+                val okClient = mockk<NetworkClient>()
+                val okResponse =
+                    mockk<APIResponse> {
+                        every { isError } returns false
+                        every { responseBody } returns """{"code": 1}"""
+                    }
+                coEvery { okClient.post(any(), any<ValueMultimap>()) } returns okResponse
+
+                assertTrue(TimelessReadsState.sendFeedback(okClient, "55:err1", 1))
+                assertEquals(1, TimelessReadsState.getStoryMeta("55:err1")?.userVote)
+            } finally {
+                TimelessReadsState.resetForAccountChange()
+            }
+        }
 }

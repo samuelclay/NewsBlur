@@ -1367,7 +1367,14 @@ def load_single_feed(request, feed_id):
     if feed.is_timeless:
         from apps.timeless.views import load_timeless_single_feed_payload
 
-        return load_timeless_single_feed_payload(request, feed, offset=offset, limit=limit)
+        return load_timeless_single_feed_payload(
+            request,
+            feed,
+            offset=offset,
+            limit=effective_limit,
+            classifier_filter_type=classifier_filter_type,
+            classifier_filter_value=classifier_filter_value,
+        )
 
     # Synchronous insta-fetch for try-feed mode, triggered by the frontend poll.
     # First request returns fast (showing banners / "fetching" indicator), then

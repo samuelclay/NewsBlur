@@ -767,7 +767,9 @@ def _precompute_candidate_invariants(
 
     apps/timeless/ranker.py: Eliminates repeated base64 decoding, numpy dot products,
     ridge V(x) projections, label set construction, and title normalization inside
-    rank_slates()'s per-pick loop.
+    rank_slates()'s per-pick loop. The centering mean `mu` is intentionally fixed once
+    across the initial candidate pool per rank_slates() call so late picks do not suffer
+    mean collapse as the remaining pool empties.
     """
     boosted_set = {s.lower() for s in (boosted_labels or [])}
     muted_set = {s.lower() for s in (muted_labels or [])}

@@ -5555,3 +5555,120 @@ class Test_TimelessReviewHardening(TimelessTestBase):
         self.assertTrue(matched[0]["story_content"])
         self.assertTrue(similar_flags)
         self.assertTrue(all(flag is False for flag in similar_flags))
+
+    def test_sanitize_article_html_preserves_scoped_anchor_targets_and_rewrites_fragments(self):
+        from bs4 import BeautifulSoup
+
+        from apps.timeless.models import sanitize_article_html
+
+        raw = (
+            '<p>See <a href="#fn:1">footnote</a> and <a href="#story_titles">section</a>.</p>'
+            '<a name="fn:1">Footnote 1</a>'
+            '<h2 id="story_titles">Heading</h2>'
+        )
+        cleaned = sanitize_article_html(raw)
+        soup = BeautifulSoup(cleaned, "lxml")
+
+        # Anchor targets survive with tl-<hash>- prefix so they never collide with NewsBlur DOM IDs.
+        heading = soup.find("h2")
+        self.assertIsNotNone(heading)
+        self.assertTrue(heading.get("id", "").startswith("tl-"))
+        self.assertNotEqual(heading.get("id"), "story_titles")
+
+        anchor = soup.find("a", attrs={"name": True})
+        self.assertIsNotNone(anchor)
+        self.assertTrue(anchor.get("id", "").startswith("tl-"))
+        self.assertEqual(anchor.get("name"), anchor.get("id"))
+
+        # Matching #fragment links point directly at the scoped IDs and re-sanitizing is idempotent.
+        hrefs = [a.get("href") for a in soup.find_all("a", href=True)]
+        self.assertIn(f"#{anchor['id']}", hrefs)
+        self.assertIn(f"#{heading['id']}", hrefs)
+        self.assertEqual(sanitize_article_html(cleaned), cleaned)
+
+    def test_hydrate_timeless_feed_preserves_valid_rss_feed_title_during_favicon_hydration(self):
+        from apps.timeless.ingest import hydrate_feed_metadata
+
+        rss_feed = Feed.objects.create(
+            feed_address="https://sectionpub.example/tech/feed.xml",
+            feed_link="https://sectionpub.example/tech/",
+            feed_title="SectionPub Tech Desk",
+            active_subscribers=40,
+            num_subscribers=40,
+            fetched_once=True,
+        )
+        with patch("apps.timeless.ingest._fetch_raster_image", return_value=None), patch(
+            "apps.timeless.ingest._save_feed_icon"
+        ):
+            res = hydrate_feed_metadata(
+                rss_feed,
+                domain="sectionpub.example",
+                site_name="SectionPub Generic Home",
+                fetch_homepage=False,
+                force=False,
+            )
+        rss_feed.reload() if hasattr(rss_feed, "reload") else rss_feed.refresh_from_db()
+        self.assertFalse(res["updated_title"])
+        self.assertEqual(rss_feed.feed_title, "SectionPub Tech Desk")
+
+    def test_load_single_feed_applies_classifier_filters_for_synthetic_timeless_feed(self):
+        syn_feed = Feed.objects.create(
+            feed_address="timeless:clf-filter.example",
+            feed_link="https://clf-filter.example",
+            feed_title="Classifier Filter Pub",
+            active=False,
+            num_subscribers=0,
+            active_subscribers=0,
+        )
+        matching = self.make_story("clf-author-yes", title="Essay By Ada", saves=20)
+        matching.story_feed_id = syn_feed.pk
+        matching.story_hash = f"{syn_feed.pk}:aaa111"
+        matching.story_author_name = "Ada Lovelace"
+        matching.save()
+        other = self.make_story("clf-author-no", title="Essay By Grace", saves=30)
+        other.story_feed_id = syn_feed.pk
+        other.story_hash = f"{syn_feed.pk}:bbb222"
+        other.story_author_name = "Grace Hopper"
+        other.save()
+
+        self.client.force_login(self.user)
+        resp = self.client.get(
+            f"/reader/feed/{syn_feed.pk}",
+            {"classifier_filter_type": "author", "classifier_filter_value": "Ada Lovelace"},
+        )
+        self.assertEqual(resp.status_code, 200)
+        hashes = [s["story_hash"] for s in resp.json()["stories"]]
+        self.assertEqual(hashes, [matching.story_hash])
+
+    def test_corpus_ordering_breaks_saves_and_evergreen_ties_by_story_hash(self):
+        from apps.timeless.search import SearchTimelessStory
+
+        s_b = self.make_story("tie-b", title="Tie B", saves=50)
+        s_b.story_hash = f"{self.feed.pk}:bbbbbb"
+        s_b.evergreen_score = 0.8
+        s_b.save()
+        s_a = self.make_story("tie-a", title="Tie A", saves=50)
+        s_a.story_hash = f"{self.feed.pk}:aaaaaa"
+        s_a.evergreen_score = 0.8
+        s_a.save()
+
+        ordered = SearchTimelessStory.mongo_fallback_query(limit=10)
+        self.assertLess(ordered.index(s_a.story_hash), ordered.index(s_b.story_hash))
+
+        captured_bodies = []
+
+        class _FakeES:
+            def search(self, **kwargs):
+                captured_bodies.append(kwargs["body"])
+                return {"hits": {"hits": [{"_id": s_a.story_hash}], "total": {"value": 1}}}
+
+        with patch.object(SearchTimelessStory, "ES", return_value=_FakeES()):
+            SearchTimelessStory.query_hashes(limit=10)
+        self.assertEqual(
+            captured_bodies[0]["sort"],
+            [
+                {"saves_count": {"order": "desc"}},
+                {"evergreen_score": {"order": "desc"}},
+                {"story_hash": {"order": "asc"}},
+            ],
+        )

@@ -71,6 +71,7 @@ def clean_search_query(raw):
 _UNSAFE_IMAGE_URL_RE = re.compile(r"[\s\"'<>()\\`^|{}\x00-\x1f\x7f]")
 _RESERVED_PATH_ESCAPE_RE = re.compile(r"(%2[Ff]|%3[Ff]|%23|%25)")
 _HTML_TAG_RE = re.compile(r"</?[A-Za-z][^>]*>|<!--.*?-->|<![A-Za-z][^>]*>|<\?[^>]*>", re.DOTALL)
+_SAFE_SCOPED_ANCHOR_RE = re.compile(r"^tl-[0-9a-f]{8}-[A-Za-z0-9_-]{1,64}$")
 
 
 _ALLOWED_IFRAME_HOSTS = frozenset(
@@ -174,9 +175,13 @@ def _allowed_article_attr(tag, name, value):
     attr = (name or "").lower()
     if attr in ("srcdoc", "style") or attr.startswith("on"):
         return False
+    if attr == "id":
+        return bool(_SAFE_SCOPED_ANCHOR_RE.match(str(value or "")))
     if attr in ("dir", "lang", "title", "class"):
         return True
     if tag == "a":
+        if attr == "name":
+            return bool(_SAFE_SCOPED_ANCHOR_RE.match(str(value or "")))
         return attr in ("href", "rel", "target")
     if tag == "img":
         return attr in ("src", "alt", "width", "height", "loading")
@@ -211,6 +216,67 @@ def sanitize_article_html(html_content):
         if not _is_trusted_iframe_src(iframe.get("src")):
             iframe.decompose()
     body = soup.body
+    root = body if body else soup
+
+    # apps/timeless/models.py: Preserve in-essay footnote and TOC anchor targets using a
+    # deterministic per-article tl-<hash>-<slug> prefix so reader fragment navigation works
+    # without colliding with NewsBlur DOM IDs or sibling essays rendered in the same river.
+    allowed_tag_set = set(_ALLOWED_ARTICLE_TAGS)
+    raw_source = body.decode_contents() if body else str(soup)
+    doc_scope = hashlib.sha1(raw_source.encode("utf-8")).hexdigest()[:8]
+    anchor_map = {}
+    used_scoped_ids = set()
+
+    def _scope_anchor_id(raw_id):
+        cleaned = str(raw_id or "").strip()
+        if not cleaned:
+            return None
+        if cleaned in anchor_map:
+            return anchor_map[cleaned]
+        if _SAFE_SCOPED_ANCHOR_RE.match(cleaned):
+            anchor_map[cleaned] = cleaned
+            used_scoped_ids.add(cleaned)
+            return cleaned
+        slug = re.sub(r"[^A-Za-z0-9_-]+", "-", cleaned).strip("-")[:56] or "ref"
+        candidate = f"tl-{doc_scope}-{slug}"
+        suffix = 2
+        while candidate in used_scoped_ids:
+            candidate = f"tl-{doc_scope}-{slug[:48]}-{suffix}"
+            suffix += 1
+        anchor_map[cleaned] = candidate
+        used_scoped_ids.add(candidate)
+        return candidate
+
+    for el in root.find_all(True):
+        if el.name not in allowed_tag_set:
+            continue
+        raw_id = el.get("id")
+        if raw_id:
+            scoped_id = _scope_anchor_id(raw_id)
+            if scoped_id:
+                el["id"] = scoped_id
+            else:
+                el.attrs.pop("id", None)
+        if el.name == "a" and el.get("name"):
+            raw_name = el.get("name")
+            scoped_name = _scope_anchor_id(raw_name)
+            if scoped_name:
+                el["name"] = scoped_name
+                if not el.get("id"):
+                    el["id"] = scoped_name
+            else:
+                el.attrs.pop("name", None)
+
+    if anchor_map:
+        for link in root.find_all("a", href=True):
+            href = str(link.get("href") or "").strip()
+            if not href.startswith("#") or len(href) <= 1:
+                continue
+            frag = href[1:]
+            scoped_target = anchor_map.get(frag) or anchor_map.get(unquote(frag))
+            if scoped_target:
+                link["href"] = f"#{scoped_target}"
+
     cleaned_source = body.decode_contents() if body else str(soup)
     return bleach.clean(
         cleaned_source,
