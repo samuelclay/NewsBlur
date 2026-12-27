@@ -4977,12 +4977,14 @@ class Test_TimelessSearchHistory(TimelessTestBase):
         self.assertEqual(payload["code"], 1)
         self.assertEqual([item["query"] for item in payload["recent_searches"]], ["distributed consensus"])
 
-        # Underlying MongoDB rows remain intact for mining, just soft-hidden for archive_user.
-        self.assertEqual(MTimelessSearch.objects(user_id=self.archive_user.pk).count(), 3)
+        # Cleared rows are detached from archive_user for privacy while staying anonymized for mining.
+        self.assertEqual(MTimelessSearch.objects(user_id=self.archive_user.pk).count(), 1)
         self.assertEqual(
-            MTimelessSearch.objects(
-                user_id=self.archive_user.pk, query_key="cities and zoning", hidden_by_user=True
-            ).count(),
+            MTimelessSearch.objects(user_id=self.archive_user.pk, query_key="cities and zoning").count(),
+            0,
+        )
+        self.assertEqual(
+            MTimelessSearch.objects(query_key="cities and zoning", hidden_by_user=True, user_id=None).count(),
             2,
         )
         # Other user's history for the same query is completely untouched.
@@ -5000,11 +5002,12 @@ class Test_TimelessSearchHistory(TimelessTestBase):
             ["cities and zoning", "distributed consensus"],
         )
 
-        # Clear all hides everything for archive_user while preserving all 4 stored rows.
+        # Clear all detaches every entry from archive_user while preserving all 4 anonymized rows.
         clear_resp = self.client.post("/timeless/search_history/delete", {"clear_all": "true"})
         self.assertEqual(clear_resp.status_code, 200)
         self.assertEqual(clear_resp.json()["recent_searches"], [])
-        self.assertEqual(MTimelessSearch.objects(user_id=self.archive_user.pk).count(), 4)
+        self.assertEqual(MTimelessSearch.objects(user_id=self.archive_user.pk).count(), 0)
+        self.assertEqual(MTimelessSearch.objects(hidden_by_user=True, user_id=None).count(), 4)
         self.assertEqual(
             [item["query"] for item in MTimelessSearch.recent_for_user(self.user.pk)],
             ["cities and zoning"],
@@ -5189,3 +5192,68 @@ class Test_TimelessReviewHardening(TimelessTestBase):
         self.assertIn(expected_new_hash, profile.voted_hashes)
         self.assertIn(expected_new_hash, profile.seen_hashes)
         self.assertNotIn(old_hash, profile.seen_hashes)
+
+    def test_switch_feed_preserves_unrelated_essay_on_hash_collision(self):
+        orig_feed = Feed.objects.create(
+            feed_address="https://survivor-col.example/feed.xml",
+            feed_link="https://survivor-col.example",
+            feed_title="Survivor Collision Feed",
+            active_subscribers=50,
+            num_subscribers=50,
+        )
+        dup_feed = Feed.objects.create(
+            feed_address="https://dup-col.example/feed.xml",
+            feed_link="https://dup-col.example",
+            feed_title="Dup Collision Feed",
+            active_subscribers=5,
+            num_subscribers=5,
+        )
+        colliding_guid = "same-guid-different-url"
+        survivor_hash = MStory.feed_guid_hash_unsaved(orig_feed.pk, colliding_guid)
+        dup_hash = MStory.feed_guid_hash_unsaved(dup_feed.pk, colliding_guid)
+
+        survivor = MTimelessStory(
+            story_hash=survivor_hash,
+            story_feed_id=orig_feed.pk,
+            story_guid=colliding_guid,
+            story_permalink="https://survivor-col.example/essays/alpha",
+            story_title="Alpha Essay",
+            site_domain="survivor-col.example",
+            site_name="Survivor Collision Feed",
+            fetch_status="fetched",
+            is_active=True,
+            flaneur_saves=12,
+            liked_count=2,
+        )
+        survivor.save()
+        dup = MTimelessStory(
+            story_hash=dup_hash,
+            story_feed_id=dup_feed.pk,
+            story_guid=colliding_guid,
+            story_permalink="https://dup-col.example/essays/beta",
+            story_title="Beta Essay",
+            site_domain="dup-col.example",
+            site_name="Dup Collision Feed",
+            fetch_status="fetched",
+            is_active=True,
+            flaneur_saves=99,
+            liked_count=7,
+        )
+        dup.save()
+
+        with (
+            patch("apps.timeless.search.SearchTimelessStory.delete_story", return_value=True),
+            patch("apps.timeless.search.SearchTimelessStory.index_story", return_value=True),
+        ):
+            moved = MTimelessStory.switch_feed(orig_feed.pk, dup_feed.pk)
+
+        self.assertEqual(moved, 1)
+        survivor.reload()
+        self.assertEqual(survivor.flaneur_saves, 12)
+        self.assertEqual(survivor.liked_count, 2)
+        docs = list(MTimelessStory.objects(story_feed_id=orig_feed.pk))
+        self.assertEqual(len(docs), 2)
+        self.assertEqual(
+            {d.story_permalink for d in docs},
+            {"https://survivor-col.example/essays/alpha", "https://dup-col.example/essays/beta"},
+        )

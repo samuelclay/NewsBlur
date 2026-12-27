@@ -1245,24 +1245,52 @@ class MTimelessStory(mongo.Document):
 
             survivor = cls.objects(story_hash=new_hash).first() if new_hash != old_hash else None
             if survivor and survivor.pk != story.pk:
-                survivor.flaneur_saves = max(int(survivor.flaneur_saves or 0), int(story.flaneur_saves or 0))
-                survivor.newsblur_saves = max(
-                    int(survivor.newsblur_saves or 0), int(story.newsblur_saves or 0)
+                same_story = canonicalize_url(survivor.story_permalink) == canonicalize_url(
+                    story.story_permalink
                 )
-                survivor.liked_count = int(survivor.liked_count or 0) + int(story.liked_count or 0)
-                survivor.disliked_count = int(survivor.disliked_count or 0) + int(story.disliked_count or 0)
-                survivor.dwell_n = int(survivor.dwell_n or 0) + int(story.dwell_n or 0)
-                survivor.dwell_sum = round(
-                    float(survivor.dwell_sum or 0.0) + float(story.dwell_sum or 0.0), 6
-                )
-                if not survivor.external_id and story.external_id:
-                    survivor.external_id = story.external_id
-                survivor.sync_derived_fields()
-                if survivor.is_active:
-                    survivor.indexed_at = None
-                survivor.save()
-                story.delete()
-                target = survivor
+                if same_story:
+                    survivor.flaneur_saves = max(
+                        int(survivor.flaneur_saves or 0), int(story.flaneur_saves or 0)
+                    )
+                    survivor.newsblur_saves = max(
+                        int(survivor.newsblur_saves or 0), int(story.newsblur_saves or 0)
+                    )
+                    survivor.liked_count = max(int(survivor.liked_count or 0), int(story.liked_count or 0))
+                    survivor.disliked_count = max(
+                        int(survivor.disliked_count or 0), int(story.disliked_count or 0)
+                    )
+                    survivor.dwell_n = max(int(survivor.dwell_n or 0), int(story.dwell_n or 0))
+                    survivor.dwell_sum = round(
+                        max(float(survivor.dwell_sum or 0.0), float(story.dwell_sum or 0.0)), 6
+                    )
+                    if not survivor.external_id and story.external_id:
+                        survivor.external_id = story.external_id
+                    survivor.sync_derived_fields()
+                    if survivor.is_active:
+                        survivor.indexed_at = None
+                    survivor.save()
+                    story.delete()
+                    target = survivor
+                else:
+                    # apps/timeless/models.py: Different essays collided on the 6-hex suffix; keep
+                    # both documents intact by assigning the incoming essay a salted hash on the survivor feed.
+                    attempt = 0
+                    candidate_hash = compute_timeless_story_hash(
+                        original_feed_id, f"{story.story_permalink}#merged:{duplicate_feed_id}"
+                    )
+                    while cls.objects(story_hash=candidate_hash).first():
+                        attempt += 1
+                        candidate_hash = compute_timeless_story_hash(
+                            original_feed_id,
+                            f"{story.story_permalink}#merged:{duplicate_feed_id}:{attempt}",
+                        )
+                    new_hash = candidate_hash
+                    story.story_feed_id = int(original_feed_id)
+                    story.story_hash = new_hash
+                    if story.is_active:
+                        story.indexed_at = None
+                    story.save()
+                    target = story
             else:
                 story.story_feed_id = int(original_feed_id)
                 story.story_hash = new_hash
@@ -1338,7 +1366,11 @@ class MTimelessUserProfile(mongo.Document):
 
     meta = {
         "collection": "timeless_user_profiles",
-        "indexes": ["user_id"],
+        "indexes": [
+            "user_id",
+            {"fields": ["voted_hashes"], "sparse": True},
+            {"fields": ["seen_hashes"], "sparse": True},
+        ],
         "allow_inheritance": False,
         "strict": False,
     }
@@ -1552,7 +1584,7 @@ class MTimelessSearch(mongo.Document):
 
     @classmethod
     def hide_for_user(cls, user_id, query=None, clear_all=False):
-        """Soft-hide entries from the user's dropdown while keeping stored rows for corpus mining."""
+        """Detach user_id and hide cleared entries from the user's dropdown while keeping anonymous rows for mining."""
         if not user_id:
             return 0
         filt = {"user_id": int(user_id), "hidden_by_user": {"$ne": True}}
@@ -1561,5 +1593,8 @@ class MTimelessSearch(mongo.Document):
             if not cleaned:
                 return 0
             filt["query_key"] = cleaned.lower()
-        res = cls._get_collection().update_many(filt, {"$set": {"hidden_by_user": True}})
+        res = cls._get_collection().update_many(
+            filt,
+            {"$set": {"hidden_by_user": True}, "$unset": {"user_id": ""}},
+        )
         return int(res.modified_count or 0)
