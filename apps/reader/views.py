@@ -47,6 +47,7 @@ from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import feedgenerator
+from django.utils.crypto import constant_time_compare
 from django.utils.encoding import smart_str
 from django.utils.translation import gettext, gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
@@ -2186,15 +2187,30 @@ def starred_story_hashes(request):
     return dict(starred_story_hashes=story_hashes)
 
 
+def get_private_feed_owner(user_id, secret_token):
+    """
+    Return the user whose saved story and folder RSS feeds a token opens, or None if it isn't theirs.
+
+    Feed readers can't sign in, so the token in the URL is all that keeps these feeds private.
+    """
+    try:
+        user = User.objects.get(pk=user_id)
+        owner_token = user.profile.secret_token
+    except (User.DoesNotExist, Profile.DoesNotExist):
+        return None
+    if not owner_token or not constant_time_compare(secret_token, owner_token):
+        return None
+    return user
+
+
 def starred_stories_rss_feed(request, user_id, secret_token):
     return starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug=None)
 
 
 def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
-    try:
-        user = User.objects.get(pk=user_id)
-    except User.DoesNotExist:
-        raise Http404
+    user = get_private_feed_owner(user_id, secret_token)
+    if not user:
+        return HttpResponseForbidden()
 
     if tag_slug == "_highlights":
         tag_counts = MStarredStoryCounts.objects(user_id=user_id, is_highlights=True).first()
@@ -2294,6 +2310,11 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
 
 @ratelimit_by_url_user(minutes=1, requests=30)
 def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
+    # Before the cache, since the cached feed links to itself with the owner's token
+    user = get_private_feed_owner(user_id, secret_token)
+    if not user:
+        return HttpResponseForbidden()
+
     # Check cache first (60 second TTL)
     cache_key = f"folder_rss:{user_id}:{folder_slug}:{unread_filter}"
     cached_response = cache.get(cache_key)
@@ -2302,11 +2323,6 @@ def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
 
     domain = Site.objects.get_current().domain
     date_hack_2023 = datetime.datetime.now() > datetime.datetime(2023, 7, 1)
-    try:
-        user = User.objects.get(pk=user_id)
-    except User.DoesNotExist:
-        raise Http404
-
     user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=user)
     feed_ids, folder_title = user_sub_folders.feed_ids_under_folder_slug(folder_slug)
     if not folder_title:

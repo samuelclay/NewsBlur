@@ -1785,7 +1785,9 @@ class Profile(models.Model):
             # Second pass: dedup by date (race condition duplicates on same day)
             seen_dates = set()
             for payment in sorted(
-                PaymentHistory.objects.filter(user=self.user, payment_provider=provider)
+                PaymentHistory.objects.filter(
+                    user=self.user, payment_provider=provider, plan_before_check__isnull=True
+                )
                 .exclude(refunded=True)
                 .order_by("payment_date"),
                 key=lambda payment: (payment.apple_expires_date is None, payment.payment_date),
@@ -2088,8 +2090,10 @@ class Profile(models.Model):
         return preferences.get(key, default)
 
     @staticmethod
-    def _google_play_service():
+    def _google_play_service(timeout=60):
+        import httplib2
         from google.oauth2 import service_account
+        from google_auth_httplib2 import AuthorizedHttp
         from googleapiclient.discovery import build
 
         if not settings.GOOGLE_PLAY_SERVICE_ACCOUNT_INFO:
@@ -2099,7 +2103,8 @@ class Profile(models.Model):
             settings.GOOGLE_PLAY_SERVICE_ACCOUNT_INFO,
             scopes=["https://www.googleapis.com/auth/androidpublisher"],
         )
-        return build("androidpublisher", "v3", credentials=credentials)
+        http = AuthorizedHttp(credentials, http=httplib2.Http(timeout=timeout))
+        return build("androidpublisher", "v3", http=http)
 
     def backfill_android_premium(self, dry_run=True, service=None):
         """Backfill missing Android subscription renewals for this user.
@@ -2621,6 +2626,7 @@ class Profile(models.Model):
                 user=self.user,
                 payment_provider__in=store_providers,
                 payment_amount__gt=0,
+                plan_before_check__isnull=True,
             )
             .exclude(refunded=True)
             .order_by("-payment_date")
@@ -3065,17 +3071,19 @@ class Profile(models.Model):
             if same_txn:
                 return "same txn"
 
+        # A payment its store hasn't confirmed can't stand in the way of a real one
         recently_paid = PaymentHistory.objects.filter(
             user=self.user,
             payment_provider=payment_provider,
             payment_date__gte=now - datetime.timedelta(days=3),
+            plan_before_check__isnull=True,
         ).exists()
         if recently_paid:
             return "recent"
 
         return None
 
-    def activate_ios_premium(self, transaction_identifier=None, amount=36):
+    def activate_ios_premium(self, transaction_identifier=None, amount=36, payment_fields=None):
         with transaction.atomic():
             Profile.objects.select_for_update().filter(user=self.user).first()
 
@@ -3096,6 +3104,7 @@ class Profile(models.Model):
                 payment_amount=amount,
                 payment_provider="ios-subscription",
                 payment_identifier=transaction_identifier,
+                **(payment_fields or {}),
             )
 
         self.setup_premium_history()
@@ -3106,7 +3115,7 @@ class Profile(models.Model):
         logging.user(self.user, "~FG~BBNew iOS premium subscription: $%s~FW" % amount)
         return True
 
-    def activate_ios_archive(self, transaction_identifier=None, amount=99):
+    def activate_ios_archive(self, transaction_identifier=None, amount=99, payment_fields=None):
         with transaction.atomic():
             Profile.objects.select_for_update().filter(user=self.user).first()
 
@@ -3127,6 +3136,7 @@ class Profile(models.Model):
                 payment_amount=amount,
                 payment_provider="ios-archive-subscription",
                 payment_identifier=transaction_identifier,
+                **(payment_fields or {}),
             )
 
         self.setup_premium_history()
@@ -3138,7 +3148,7 @@ class Profile(models.Model):
         logging.user(self.user, "~FG~BBNew iOS archive subscription: $%s~FW" % amount)
         return True
 
-    def activate_ios_archive_extra(self, transaction_identifier=None, amount=159):
+    def activate_ios_archive_extra(self, transaction_identifier=None, amount=159, payment_fields=None):
         with transaction.atomic():
             Profile.objects.select_for_update().filter(user=self.user).first()
 
@@ -3159,6 +3169,7 @@ class Profile(models.Model):
                 payment_amount=amount,
                 payment_provider="ios-archive-extra-subscription",
                 payment_identifier=transaction_identifier,
+                **(payment_fields or {}),
             )
 
         self.setup_premium_history()
@@ -3167,7 +3178,7 @@ class Profile(models.Model):
         logging.user(self.user, "~FG~BBNew iOS archive extra subscription: $%s~FW" % amount)
         return True
 
-    def activate_ios_pro(self, transaction_identifier=None, amount=29):
+    def activate_ios_pro(self, transaction_identifier=None, amount=29, payment_fields=None):
         with transaction.atomic():
             Profile.objects.select_for_update().filter(user=self.user).first()
 
@@ -3189,6 +3200,7 @@ class Profile(models.Model):
                 payment_amount=amount,
                 payment_provider="ios-pro-subscription",
                 payment_identifier=transaction_identifier,
+                **(payment_fields or {}),
             )
 
         self.setup_premium_history()
@@ -3197,19 +3209,21 @@ class Profile(models.Model):
         logging.user(self.user, "~FG~BBNew iOS pro subscription: $%s~FW" % amount)
         return True
 
-    def activate_android_premium(self, order_id=None, product_id=None, amount=None):
-        payment_provider = "android-subscription"
-        payment_amount = 36 if amount is None else amount
-
+    @staticmethod
+    def android_payment(product_id):
+        """The payment provider and price that a Google Play product is recorded under."""
         if product_id and "premium.archive.extra" in product_id:
-            payment_provider = "android-archive-extra"
-            payment_amount = 159 if amount is None else amount
-        elif product_id and "premium.archive" in product_id:
-            payment_provider = "android-archive"
-            payment_amount = 99 if amount is None else amount
-        elif product_id and "premium.pro" in product_id:
-            payment_provider = "android-pro"
-            payment_amount = 299 if amount is None else amount
+            return "android-archive-extra", 159
+        if product_id and "premium.archive" in product_id:
+            return "android-archive", 99
+        if product_id and "premium.pro" in product_id:
+            return "android-pro", 299
+        return "android-subscription", 36
+
+    def activate_android_premium(self, order_id=None, product_id=None, amount=None, payment_fields=None):
+        payment_provider, payment_amount = self.android_payment(product_id)
+        if amount is not None:
+            payment_amount = amount
 
         with transaction.atomic():
             Profile.objects.select_for_update().filter(user=self.user).first()
@@ -3231,6 +3245,7 @@ class Profile(models.Model):
                 payment_amount=payment_amount,
                 payment_provider=payment_provider,
                 payment_identifier=order_id,
+                **(payment_fields or {}),
             )
 
         self.setup_premium_history()
@@ -5828,6 +5843,10 @@ class PaymentHistory(models.Model):
     payment_identifier = models.CharField(max_length=100, null=True)
     apple_original_transaction_id = models.CharField(max_length=100, blank=True, null=True, db_index=True)
     apple_expires_date = models.DateTimeField(blank=True, null=True)
+    # Set while Apple or Google hasn't confirmed a payment: the plan and expiration to go back to if it never
+    # does. recheck_payment (apps/profile/store_receipts.py) clears them or deletes the payment.
+    plan_before_check = models.CharField(max_length=16, blank=True, null=True)
+    expire_before_check = models.DateTimeField(blank=True, null=True)
     refunded = models.BooleanField(blank=True, null=True)
 
     def __str__(self):

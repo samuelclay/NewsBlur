@@ -822,6 +822,11 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": datetime.timedelta(hours=24),
         "options": {"queue": "cron_queue"},
     },
+    "recheck-store-receipts": {
+        "task": "recheck-store-receipts",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
     "premium-pricing-migration": {
         "task": "premium-pricing-migration",
         "schedule": datetime.timedelta(hours=24),
