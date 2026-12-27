@@ -552,7 +552,9 @@ class Test_ActiveTeammates(ActiveTeammatesMixin, TestCase):
         year = self.common_year()
         stories = [self.story(self.harbor, "Harbor %s" % number) for number in range(8)]
         columns = [self.story(self.column, "Column %s" % number) for number in range(4)]
-        before = {"team story": (10, 20), "own story": (10, 15)}
+        # apps/team/test_active_teammates.py: team story includes the 1 live presence touch (apps/team/presence.py
+        # touch_on_read) added alongside hourly read counting in FIRST_READ_AND_COUNT_SCRIPT.
+        before = {"team story": (10, 21), "own story": (10, 15)}
         measured = {}
 
         def read(name, user, story):
@@ -611,7 +613,9 @@ class Test_ActiveTeammates(ActiveTeammatesMixin, TestCase):
         year = self.common_year()
         stories = [self.story(self.harbor, "Harbor %s" % number) for number in range(8)]
         columns = [self.story(self.column, "Column %s" % number) for number in range(4)]
-        before = {"owner": (10, 17), "team story": (9, 17), "own story": (10, 12)}
+        # apps/team/test_active_teammates.py: team reads include the 1 live presence touch (apps/team/presence.py
+        # touch_on_read) added alongside hourly read counting in FIRST_READ_AND_COUNT_SCRIPT.
+        before = {"owner": (10, 18), "team story": (9, 18), "own story": (10, 12)}
         looked_up = {"team story": 3, "own story": 2}
         measured = {}
 
