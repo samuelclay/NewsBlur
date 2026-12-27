@@ -618,6 +618,10 @@ msgid_plural "%(actor)s muted %(site)s for the team for %(days)s days"
 msgstr[0] "%(actor)s 已為團隊將 %(site)s 靜音 %(days)s 天"
 
 #, python-format
+msgid "%(actor)s opened the team billing portal"
+msgstr "%(actor)s 開啟了團隊帳單入口網站"
+
+#, python-format
 msgid "%(actor)s put the team's notification limit back to the default of %(limit)s"
 msgstr "%(actor)s 將團隊通知上限恢復為預設值 %(limit)s"
 
@@ -888,8 +892,9 @@ msgid_plural "%(actor)s set Coverage to call out folders nobody has read in %(da
 msgstr[0] "%(actor)s 將報導設定為：指出 %(days)s 天內無人讀取的資料夾"
 
 #, python-format
-msgid "%(actor)s set team data retention to %(days)s days"
-msgstr "%(actor)s 將團隊資料保留期限設為 %(days)s 天"
+msgid "%(actor)s set team data retention to %(days)s day"
+msgid_plural "%(actor)s set team data retention to %(days)s days"
+msgstr[0] "%(actor)s 將團隊資料保留期限設為 %(days)s 天"
 
 #, python-format
 msgid "%(actor)s set team data retention to keep forever"
@@ -3780,6 +3785,9 @@ msgstr "有一項團隊提案等待審核。"
 msgid "A proposal is already being made."
 msgstr "已有提案正在進行。"
 
+msgid "A purchase order invoice was paid"
+msgstr "採購單發票已付款"
+
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "第二次掃描會使用你的提示，在頁面上找到正確的模式。"
 
@@ -4025,7 +4033,7 @@ msgid "About this team folder"
 msgstr "關於這個團隊資料夾"
 
 msgid "Above"
-msgstr ""
+msgstr "上方"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "當然可以。開啟訓練器，移除任何讚或倒讚即可重設。"
@@ -4583,9 +4591,6 @@ msgstr "所有團隊資料夾"
 
 msgid "All teammates"
 msgstr "所有隊友"
-
-msgid "All time"
-msgstr "不限時間"
 
 msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
@@ -5375,7 +5380,7 @@ msgid "Behavior"
 msgstr "行為"
 
 msgid "Below"
-msgstr ""
+msgstr "下方"
 
 msgid "Below the story"
 msgstr "文章下方"
@@ -6180,9 +6185,6 @@ msgstr "選擇要變更的範圍，然後再試一次。"
 
 msgid "Choose model"
 msgstr "選擇模型"
-
-msgid "Choose one of the supported languages for translation."
-msgstr "請選擇一種支援翻譯的語言。"
 
 msgid "Choose sites"
 msgstr "選擇網站"
@@ -7100,10 +7102,10 @@ msgid "Customize"
 msgstr "自訂"
 
 msgid "Customize Header"
-msgstr ""
+msgstr "自訂頁首"
 
 msgid "Customize Story"
-msgstr ""
+msgstr "自訂文章"
 
 msgid "Customize auto-read by site or folder"
 msgstr "依網站或資料夾自訂自動標記為已讀"
@@ -7112,10 +7114,10 @@ msgid "Customize briefing sections and delivery schedule"
 msgstr "自訂簡報區段和寄送時間"
 
 msgid "Customize in Style →"
-msgstr ""
+msgstr "在「樣式」中自訂 →"
 
 msgid "Customize story titles in Style →"
-msgstr ""
+msgstr "在「樣式」中自訂文章標題 →"
 
 msgid "Customize with Claude Code"
 msgstr "使用 Claude Code 自訂"
@@ -7426,7 +7428,7 @@ msgid "Density"
 msgstr "密度"
 
 msgid "Density, fonts, and row styles live in the Style menu"
-msgstr ""
+msgstr "密度、字型和列樣式可在「樣式」選單中調整"
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "部門、廠商編號或發票特別說明"
@@ -8093,7 +8095,7 @@ msgid "Enabled (teammates can push stories to this connector)"
 msgstr "已啟用（隊友可以將文章推送至此連接器）"
 
 msgid "End"
-msgstr ""
+msgstr "結束"
 
 msgid "End Time off"
 msgstr "結束休假"
@@ -8185,9 +8187,6 @@ msgstr "請輸入公開的 https:// SIEM webhook URL。"
 
 msgid "Enter a public https:// webhook URL (up to 764 characters)."
 msgstr "輸入公開的 https:// Webhook URL（最多 764 個字元）。"
-
-msgid "Enter a search query to save."
-msgstr "請輸入要儲存的搜尋查詢。"
 
 msgid "Enter a search query to search your team's archive."
 msgstr "輸入搜尋字詞，以搜尋團隊的封存內容。"
@@ -9788,9 +9787,6 @@ msgstr "請為這個群組命名。"
 msgid "Give this page watcher a name."
 msgstr "為這個頁面監看工具命名。"
 
-msgid "Give this saved search a name."
-msgstr "請為這個已儲存的搜尋命名。"
-
 msgid "Give your AI agent the skill: npx skills add samuelclay/newsblur-cli-skill"
 msgstr "為你的 AI 代理程式新增技能：npx skills add samuelclay/newsblur-cli-skill"
 
@@ -10343,10 +10339,10 @@ msgid "Image prompt"
 msgstr "圖片提示"
 
 msgid "Image side"
-msgstr ""
+msgstr "圖片位置"
 
 msgid "Image size"
-msgstr ""
+msgstr "圖片大小"
 
 msgid "Images"
 msgstr "圖片"
@@ -12249,7 +12245,7 @@ msgid "Microsoft Teams app"
 msgstr "Microsoft Teams 應用程式"
 
 msgid "Middle"
-msgstr ""
+msgstr "中"
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "最小變更大小必須介於 0 到 5,000 個字元之間。"
@@ -14934,14 +14930,8 @@ msgstr "密碼 + 雙重驗證"
 msgid "Past 30 days"
 msgstr "過去 30 天"
 
-msgid "Past 7 days"
-msgstr "過去 7 天"
-
 msgid "Past 90 days"
 msgstr "過去 90 天"
-
-msgid "Past year"
-msgstr "過去一年"
 
 msgid "Past year (365 days)"
 msgstr "過去一年（365 天）"
@@ -15175,9 +15165,6 @@ msgstr "在 %(name)s Slack 中選擇頻道"
 
 msgid "Pick a date"
 msgstr "選擇日期"
-
-msgid "Pick a team story or enter a story hash to translate."
-msgstr "選擇一篇團隊文章，或輸入文章雜湊值以進行翻譯。"
 
 msgid "Pick a teammate, at least one day, and valid start and end times."
 msgstr "請選擇一位隊友、至少一天，以及有效的開始和結束時間。"
@@ -15622,7 +15609,7 @@ msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stori
 msgstr[0] "正在預覽 %(seconds)s 秒。Premium Archive 可解鎖完整文章"
 
 msgid "Previews & style"
-msgstr ""
+msgstr "預覽與樣式"
 
 msgid "Previous folder"
 msgstr "上一個資料夾"
@@ -15796,6 +15783,10 @@ msgstr "發布與分享"
 
 msgid "Pullquote"
 msgstr "引言"
+
+#, python-format
+msgid "Purchase order invoice %(invoice)s was paid"
+msgstr "採購單發票 %(invoice)s 已付款"
 
 msgid "Purchase orders & invoices"
 msgstr "採購訂單與發票"
@@ -17433,10 +17424,6 @@ msgstr "已為團隊儲存搜尋「%(name)s」。"
 msgid "Saved search name"
 msgstr "已儲存的搜尋名稱"
 
-#, python-format
-msgid "Saved search names can be at most %(max)s characters."
-msgstr "已儲存的搜尋名稱最多可有 %(max)s 個字元。"
-
 msgid "Saved shared AI prompt filter."
 msgstr "已儲存共用的 AI 提示篩選器。"
 
@@ -17690,10 +17677,6 @@ msgstr "搜尋 Podcast 和影片逐字稿…"
 msgid "Search podcasts (e.g., \"technology\", \"true crime\", \"comedy\")..."
 msgstr "搜尋 Podcast（例如「科技」、「真實犯罪」、「喜劇」）…"
 
-#, python-format
-msgid "Search queries can be at most %(max)s characters."
-msgstr "搜尋查詢最多可包含 %(max)s 個字元。"
-
 msgid "Search results across subscriptions"
 msgstr "所有訂閱來源的搜尋結果"
 
@@ -17739,11 +17722,6 @@ msgstr "搜尋你的文章"
 #, python-format
 msgid "Search: \"%(value_1)s\""
 msgstr "搜尋：「%(value_1)s」"
-
-msgid ""
-"Searches cover only this team's visible folders and transcripts. Personal private subscriptions are never "
-"searched or exposed."
-msgstr "搜尋範圍僅限此團隊可見的資料夾和逐字稿。個人私人訂閱內容絕不會被搜尋或公開。"
 
 msgid "Searches you run will be kept here."
 msgstr "你執行的搜尋會保存在這裡。"
@@ -19181,7 +19159,7 @@ msgid "Space bar page down distance as percentage of screen"
 msgstr "空白鍵向下翻頁的距離，占螢幕的百分比"
 
 msgid "Spacing & fonts"
-msgstr ""
+msgstr "間距與字型"
 
 msgid "Spanish"
 msgstr "西班牙文"
@@ -19345,7 +19323,7 @@ msgid "Stars"
 msgstr "星星"
 
 msgid "Start"
-msgstr ""
+msgstr "開始"
 
 msgid "Start Training Site by Site"
 msgstr "逐一訓練網站"
@@ -20645,7 +20623,7 @@ msgid "Text only"
 msgstr "僅文字"
 
 msgid "Text previews, image previews, image side, and row styles live in the Style menu"
-msgstr ""
+msgstr "文字預覽、圖片預覽、圖片位置和列樣式可在「樣式」選單中設定"
 
 msgid "Text size"
 msgstr "文字大小"
@@ -22690,8 +22668,9 @@ msgid "Unread Stories"
 msgstr "未讀文章"
 
 #, python-format
-msgid "Unread alert sent for %(folder)s (%(days)s days)"
-msgstr "已為 %(folder)s 傳送未讀提醒（%(days)s 天）"
+msgid "Unread alert sent for %(folder)s (%(days)s day)"
+msgid_plural "Unread alert sent for %(folder)s (%(days)s days)"
+msgstr[0] "已傳送 %(folder)s 的未讀警示（%(days)s 天）"
 
 msgid "Unread count"
 msgstr "未讀數量"
@@ -24754,6 +24733,9 @@ msgstr "指派了一篇文章給你"
 
 msgid "audio"
 msgstr "音訊"
+
+msgid "automation"
+msgstr "自動化"
 
 msgid "autonomous vehicles"
 msgstr "自駕車"

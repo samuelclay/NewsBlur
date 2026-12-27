@@ -80,6 +80,7 @@
 "%1$@ – %2$@" = "%1$@ – %2$@";
 "%1$@ – %2$@ (next day)" = "%1$@ – %2$@（次日）";
 "%1$@, %2$@" = "%1$@，%2$@";
+"%1$@, %2$@ unread" = "%1$@，%2$@ 篇未读";
 "%1$@, billed on %2$@" = "%1$@，计费日期：%2$@";
 "%1$@, due %2$@" = "%1$@，到期日为 %2$@";
 "%1$@, due %2$@, overdue" = "%1$@，到期时间：%2$@，已逾期";
@@ -345,7 +346,6 @@
 "%d skipped" = "已跳过 %d";
 "%d stories" = "%d 篇文章";
 "%d stories pushed" = "已推送 %d 篇文章";
-"%d teammates" = "%d 位队友";
 "%d teammates read this" = "%d 位队友读过这篇文章";
 "%d transcripts" = "%d 份转录";
 "%d valid Google Alerts" = "%d 个有效的 Google 快讯";
@@ -381,7 +381,6 @@
 "1 seat" = "1 个席位";
 "1 story pushed" = "已推送 1 篇文章";
 "1 story went unread for %d minutes." = "有 1 篇文章已未读 %d 分钟。";
-"1 teammate" = "1 位队友";
 "1,000 stories" = "1,000 篇文章";
 "1-2-3 mosaic" = "1-2-3 马赛克";
 "10 hours" = "10 小时";
@@ -517,6 +516,7 @@
 "About NewsBlur" = "关于 NewsBlur";
 "About this folder" = "关于此文件夹";
 "About this team folder" = "关于此团队文件夹";
+"Above" = "上方";
 "Accent [voice filter]" = "口音";
 "Accent color" = "强调色";
 "Accept" = "接受";
@@ -846,6 +846,7 @@
 "Baseline captured." = "基准已捕获。";
 "Baseline snapshot captured." = "已捕获基线快照。";
 "Bearer auth token (write-only, optional)" = "Bearer 身份验证令牌（仅写入，可选）";
+"Below" = "下方";
 "Bento Tile" = "便当格";
 "Between team folders" = "在团队文件夹之间";
 "Bike touring and long-distance cycling trip reports" = "自行车旅行与长途骑行游记";
@@ -1272,8 +1273,11 @@
 "Custom server" = "自定义服务器";
 "Custom title (optional)" = "自定义标题（可选）";
 "Customize" = "自定义";
+"Customize Header" = "自定义标题栏";
+"Customize Story" = "自定义文章";
 "Customize actions…" = "自定义操作…";
 "Customize auto-read by site or folder" = "按网站或文件夹自定义自动标记为已读";
+"Customize story titles in Style" = "在“样式”中自定义文章标题";
 "Cycling" = "骑行";
 "DNS changes can take a few minutes to show up." = "DNS 更改可能需要几分钟才会生效。";
 "Daily" = "每日";
@@ -1932,6 +1936,7 @@
 "Handoff — %@" = "接力 — %@";
 "Hands" = "手动";
 "Have an invite link?" = "有邀请链接吗？";
+"Header pad" = "标题内边距";
 "Headlines" = "标题";
 "Health" = "健康状态";
 "Hearts" = "爱心";
@@ -2009,6 +2014,7 @@
 "Image Classifier" = "图像分类器";
 "Image actions" = "图片操作";
 "Image classifier" = "图像分类器";
+"Image side" = "图片侧";
 "Images" = "图片";
 "Images from %@ days ago" = "%@ 天前的图片";
 "Images from %@ hours ago" = "%@ 小时前的图片";
@@ -2295,6 +2301,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "在此处进行的喜欢训练会发送团队通知：%@ 会发送聚焦文章。";
 "Likely relevant" = "可能相关";
 "Limits" = "限制";
+"Line space" = "行间距";
 "Linen" = "亚麻布";
 "Link copied" = "链接已复制";
 "Link rotated. Old URLs stopped working immediately." = "链接已更换，旧链接已立即失效。";
@@ -2356,6 +2363,7 @@
 "Long reads for later" = "稍后阅读的长文";
 "Longer articles worth setting time aside for" = "值得专门花时间阅读的长篇文章";
 "Lookbook" = "灵感画册";
+"Loose" = "宽松";
 "Lower music while voice speaks" = "语音播放时降低音乐音量";
 "M" = "M";
 "MCP JSON snippet copied." = "已复制 MCP JSON 片段。";
@@ -2510,6 +2518,7 @@
 "Microsoft Teams channel connected." = "已连接 Microsoft Teams 频道。";
 "Microsoft Teams channel removed" = "Microsoft Teams 频道已移除";
 "Microsoft Teams channel removed." = "Microsoft Teams 频道已移除。";
+"Middle" = "中间";
 "Minimum change characters must be between 0 and 5,000." = "最小更改字符数必须介于 0 到 5,000 之间。";
 "Minimum changed characters" = "最少变更字符数";
 "Misc" = "杂项";
@@ -3023,10 +3032,12 @@
 "Open Digests & reports" = "打开摘要和报告";
 "Open Google Play subscriptions" = "打开 Google Play 订阅";
 "Open Integrations" = "打开集成";
+"Open NewsBlur" = "打开 NewsBlur";
 "Open Search & AI" = "打开搜索与 AI";
 "Open Settings" = "打开设置";
 "Open Sources" = "打开来源";
 "Open Story Trainer" = "打开文章训练器";
+"Open Team Settings…" = "打开团队设置…";
 "Open and click tracking is turned off for this digest." = "此摘要的打开和点击跟踪已关闭。";
 "Open column" = "打开列";
 "Open episode" = "打开剧集";
@@ -3153,6 +3164,7 @@
 "Permanently delete account" = "永久删除账户";
 "Permission scope" = "权限范围";
 "Person" = "人员";
+"Personal" = "个人";
 "Personal [read mode]" = "个人";
 "Personal blogs about restoring old houses" = "记录老房子修复过程的个人博客";
 "Personal email" = "个人电子邮件";
@@ -3373,6 +3385,7 @@
 "Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it." = "仅供查看。相关性根据你过去 30 天的阅读情况计算。若要永久更改网站的设置，请训练它。";
 "Read personally or with read receipts" = "个人阅读或使用已读回执";
 "Read personally or with read receipts, so the AI leaves this folder and its sites alone." = "亲自阅读或启用已读回执，让 AI 不处理此文件夹及其中的网站。";
+"Read receipts" = "已读回执";
 "Read receipts [read mode]" = "已读回执";
 "Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders." = "已读回执。你们各自保留自己的已读状态，并能查看谁读过每篇文章，但 %@ 个同时位于共享文件夹中的网站除外。";
 "Read receipts. You each keep your own read status and see who has read each story." = "已读回执。你们各自保留自己的已读状态，并能查看谁读过每篇文章。";
@@ -3589,6 +3602,7 @@
 "Revoke API key “%@”?" = "要撤销 API 密钥“%@”吗？";
 "Revoking..." = "正在撤销…";
 "Rich" = "丰富";
+"Right" = "右侧";
 "Right Footer" = "右侧页脚";
 "Right footer hidden. Tap to show reading progress." = "右侧页脚已隐藏。轻点以显示阅读进度。";
 "River of News (reading by folder)" = "新闻流（按文件夹阅读）";
@@ -4057,6 +4071,7 @@
 "Small" = "小";
 "Small [text size]" = "小";
 "Smoked glass" = "烟熏玻璃";
+"Snug" = "紧凑";
 "So far" = "截至目前";
 "Social" = "社交";
 "Social OIDC sign-in updated." = "社交 OIDC 登录方式已更新。";
@@ -4438,6 +4453,8 @@
 "Text from last hour" = "过去一小时的文本";
 "Text from yesterday" = "昨天的文本";
 "Text only" = "纯文本";
+"Text previews, image previews, image side, density, and row styles" = "文本预览、图片预览、图片位置、密度和行样式";
+"Text size" = "文字大小";
 "Text view" = "文本视图";
 "Text view conveniently extracts the story" = "文本视图可便捷地提取文章内容";
 "Texture" = "纹理";

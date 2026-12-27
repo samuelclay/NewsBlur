@@ -89,6 +89,10 @@
     <string name="reader_style_weight">粗細</string>
     <string name="reader_style_unread_weight">未讀文章權重</string>
     <string name="reader_style_position">位置</string>
+    <string name="reader_style_above">上方</string>
+    <string name="reader_style_middle">中</string>
+    <string name="reader_style_below">下方</string>
+    <string name="reader_style_split">分割</string>
     <string name="reader_style_below_preview">預覽下方</string>
     <string name="reader_style_under_title">標題下方</string>
     <string name="reader_style_above_title">標題上方</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">較深</string>
     <string name="reader_style_smaller">較小</string>
     <string name="reader_style_placement">位置</string>
+    <string name="reader_style_image_side">圖片側邊</string>
     <string name="reader_style_small_left">左側較小</string>
     <string name="reader_style_large_left">左側加大</string>
     <string name="reader_style_large_right">右側加大</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">兩行名稱</string>
     <string name="reader_style_unread_dot">未讀圓點</string>
     <string name="reader_style_larger_lede">較大的導讀文字</string>
+    <string name="reader_style_customize_header">自訂標題</string>
+    <string name="reader_style_customize_story">自訂文章</string>
+    <string name="reader_style_header_pad">頁首間距</string>
+    <string name="reader_style_line_space">行距</string>
+    <string name="reader_style_snug">緊密</string>
+    <string name="reader_style_normal">一般</string>
+    <string name="reader_style_loose">寬鬆</string>
     <string name="reader_style_sticky_bar">固定列</string>
     <string name="reader_style_caps">大寫字母</string>
     <string name="reader_style_width">寬度</string>
@@ -321,7 +333,7 @@
     <string name="login_logged_in">正在整理樣條曲線…</string>
     <string name="login_retrieving_feeds">正在擷取訂閱來源…</string>
     <string name="login_next">下一步</string>
-    <string name="login_custom_server_scheme_error">自訂伺服器 URL 中應包含 \'https://\'</string>
+    <string name="login_custom_server_scheme_error">自訂伺服器 URL 中應包含「https://」</string>
     <string name="login_custom_server_invalid">請輸入有效的自訂伺服器網址。</string>
     <string name="login_tagline">個人化新聞閱讀器，讓
 人們聚在一起討論世界。</string>
@@ -851,6 +863,8 @@
     <string name="settings_enable_row_good_reads_sum">顯示「優質閱讀」資料夾</string>
     <string name="settings_cat_story_list">文章列表</string>
     <string name="settings_cat_story_layout">文章版面配置</string>
+    <string name="settings_customize_story_titles_style">在「樣式」中自訂文章標題</string>
+    <string name="settings_customize_story_titles_style_sum">文字預覽、圖片預覽、圖片位置、密度和列樣式</string>
     <string name="settings_app_icon">App 圖示</string>
     <string name="settings_app_icon_choose">選擇圖示</string>
     <string name="settings_app_icon_summary">12 種色彩風格，皆提供淺色與深色版本。</string>
@@ -2638,6 +2652,11 @@
     <string name="team_while_away_picks">團隊精選</string>
     <string name="team_while_away_most_read">團隊最常閱讀</string>
     <string name="team_while_away_readers">%1$d 位隊友曾閱讀此內容</string>
+    <string name="team_while_away_earlier">較早</string>
+    <string name="team_while_away_empty_none">自 %1$s 起沒有新內容。</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="other">自從 %1$s 以來，沒有傳送給你或標記給你的內容。這段期間團隊閱讀了 %2$d 篇文章。</item>
+    </plurals>
     <string name="team_while_away_threshold_title">你離開期間</string>
     <string name="team_while_away_threshold_hint">離開這麼久後，顯示一張追上進度卡片。</string>
     <string name="team_presence_title">你正在閱讀的位置</string>
@@ -2683,6 +2702,44 @@
     <string name="team_story_acks_waiting">仍在等待</string>
     <string name="team_story_must_read_from">必須閱讀：%1$s</string>
     <string name="team_story_must_read_by">必須在 %1$s 前閱讀</string>
+    <string name="team_story_must_read_acked">必讀，收到</string>
+    <string name="team_story_must_read_count">%1$d / %2$d 人認為值得一讀</string>
+    <string name="team_story_status_new">新增</string>
+    <string name="team_story_status_in_review">審核中</string>
+    <string name="team_story_status_done">完成</string>
+    <string name="team_story_status_ignored">已忽略</string>
+    <string name="team_story_status_hint_new">尚無人查看</string>
+    <string name="team_story_status_hint_in_review">有人正在處理</string>
+    <string name="team_story_status_hint_done">沒有其他待辦事項（會標記為已讀）</string>
+    <string name="team_story_status_hint_ignored">不適合我們（標記為已讀）</string>
+    <string name="team_story_former_teammate">前隊友</string>
+    <string name="team_story_former_teammate_cap">前隊友</string>
+    <string name="team_story_you">你</string>
+    <string name="team_story_you_cap">你</string>
+    <string name="team_story_due_word_today">今天</string>
+    <string name="team_story_due_word_tomorrow">明天</string>
+    <string name="team_story_claimed_by">%1$s 已認領此文章</string>
+    <string name="team_story_done_by">由 %1$s 完成</string>
+    <string name="team_story_sent_to_you">%1$s 傳送給你</string>
+    <string name="team_story_sent_to_person">已傳送給 %1$s</string>
+    <string name="team_story_sent_by_to">%1$s 將它傳給了 %2$s</string>
+    <string name="team_story_overdue_since">%1$s，已逾期，自 %2$s 起</string>
+    <string name="team_story_due_overdue">%1$s，到期日為 %2$s，已逾期</string>
+    <string name="team_story_due_on">%1$s，到期日：%2$s</string>
+    <string name="team_story_assigned_to">指派給 %1$s</string>
+    <string name="team_story_emoji_group_work">編輯</string>
+    <string name="team_story_emoji_group_faces">表情符號</string>
+    <string name="team_story_emoji_group_hands">雙手</string>
+    <string name="team_story_emoji_group_symbols">符號</string>
+    <string name="team_story_presence_someone">某人</string>
+    <string name="team_story_list_two">%1$s 和 %2$s</string>
+    <string name="team_story_list_many">%1$s 和 %2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="other">%1$s 目前正在閱讀 %2$s</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="other">%1$s 人目前正在閱讀此資料夾。</item>
+    </plurals>
     <string name="team_story_send_to">傳送至…</string>
     <string name="team_story_comment_for_folder">留言給 %1$s…</string>
     <string name="team_story_comment_reply_for_folder">在 %1$s 中回覆…</string>
@@ -2748,6 +2805,19 @@
     <string name="team_schedule_on_duty_fallback">目前沒有值班人員，改由指派對象負責</string>
     <string name="team_schedule_on_duty_none">目前無人值班</string>
     <string name="team_schedule_next_change">下一次：%1$s，時間為 %2$s</string>
+    <string name="team_duration_less_than_minute">&lt;1 分鐘</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="other">%1$d 分鐘</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="other">%1$d 小時</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$s 小時</string>
+    <string name="team_duration_hours_minutes">%1$d 小時 %2$d 分鐘</string>
+    <plurals name="team_duration_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$d 天 %2$d 小時</string>
     <string name="team_time_off_title">休假</string>
     <string name="team_time_off_button">休假</string>
     <string name="team_time_off_pill_active">休假至 %1$s</string>
@@ -3066,7 +3136,7 @@
     <string name="team_digests_branding_sender_hint">啟用白牌模式時，會顯示為電子郵件的寄件者名稱。</string>
     <string name="team_digests_branding_sender_placeholder">例如：Newsroom 簡報</string>
     <string name="team_digests_branding_white_label_title">白牌品牌設定</string>
-    <string name="team_digests_branding_white_label_hint">從摘要、報告、公開頁面和小工具中移除 NewsBlur 標誌、連結，以及 \"由 NewsBlur 提供\" 頁尾。</string>
+    <string name="team_digests_branding_white_label_hint">從摘要、報告、公開頁面和小工具中移除 NewsBlur 標誌、連結及「由 NewsBlur 提供」頁尾。</string>
     <string name="team_digests_branding_white_label_switch">啟用白標品牌</string>
     <string name="team_digests_branding_white_label_active">白牌功能已啟用</string>
     <string name="team_digests_branding_white_label_enterprise">Premium Team Enterprise 提供白標品牌設定。</string>
@@ -3961,7 +4031,7 @@
     <string name="team_integrations_api_key_revoked_pill">團隊 API 金鑰已撤銷</string>
     <string name="team_integrations_api_key_revoke_action">撤銷</string>
     <string name="team_integrations_api_key_revoke_title">撤銷團隊 API 金鑰</string>
-    <string name="team_integrations_api_key_revoke_confirm">要撤銷 \"%1$s\"（%2$s…）嗎？任何使用這個金鑰的 MCP 伺服器、CLI 指令碼或 hook 都會立即停止運作。</string>
+    <string name="team_integrations_api_key_revoke_confirm">要撤銷「%1$s」（%2$s…）嗎？任何使用此金鑰的 MCP 伺服器、CLI 指令碼或掛鉤都會立即停止運作。</string>
     <string name="team_integrations_api_key_all_folders">所有團隊資料夾</string>
     <string name="team_integrations_api_key_never_used">從未使用</string>
     <string name="team_integrations_api_key_last_used">上次使用時間：%1$s</string>
@@ -5299,7 +5369,7 @@
     <string name="team_notify_reason_no_browser">沒有瀏覽器開啟來自 NewsBlur 的通知。</string>
     <string name="team_notify_reason_no_phone">尚未設定任何安裝 NewsBlur App 的手機或平板電腦來接收通知。</string>
     <string name="team_notify_reason_browser_blocks">瀏覽器封鎖了來自 NewsBlur 的通知。</string>
-    <string name="team_notify_reason_device_settings_off">裝置\'的設定已關閉 NewsBlur 的通知。</string>
+    <string name="team_notify_reason_device_settings_off">你已在裝置設定中關閉 NewsBlur 的通知。</string>
     <string name="team_notify_reason_app_off">NewsBlur 應用程式的通知已在應用程式本身的設定中關閉。</string>
     <string name="team_notify_reason_browser_unsubscribed">瀏覽器已結束通知訂閱。若要重新設定，請在該瀏覽器中再次開啟通知。</string>
     <string name="team_notify_reason_device_unregistered">此裝置已停止接收通知。在此裝置上開啟 NewsBlur app 即可重新設定通知。</string>
@@ -5359,13 +5429,13 @@
     <string name="team_notify_limit_source_hint">該小時剩餘的內容會以每個網站一份摘要的形式送達。</string>
     <string name="team_notify_limit_range">從 %1$s 到 %2$s。NewsBlur 的預設值是 %3$s。</string>
     <string name="team_notify_limits_at_defaults">這是 NewsBlur 的預設值。</string>
-    <string name="team_notify_limits_back_to_defaults">還原為 NewsBlur\' 的預設值</string>
+    <string name="team_notify_limits_back_to_defaults">還原為 NewsBlur 的預設值</string>
     <string name="team_notify_limits_only_you">只有你（擁有者）可以變更這些設定。</string>
     <string name="team_notify_limits_defaults_owner">這些是 NewsBlur 的預設值。只有擁有者 %1$s 可以變更。</string>
     <string name="team_notify_limits_defaults">這是 NewsBlur 的預設值。只有團隊擁有者可以變更。</string>
     <string name="team_notify_limits_set_by_owner">由團隊擁有者設定。</string>
     <string name="team_notify_limit_default_is">NewsBlur 的預設值是 %1$s。</string>
-    <string name="team_notify_limits_email">通知電子郵件每天維持每位團隊成員 20 封，包含他們自己的郵件。每個帳戶的上限都是 NewsBlur\'s。</string>
+    <string name="team_notify_limits_email">每位隊友每天最多仍可收到 20 封通知電子郵件，包含他們自己的通知。這項限制屬於 NewsBlur，適用於每個帳戶。</string>
     <string name="team_notify_test_title">傳送測試通知</string>
     <string name="team_notify_test_to">收件者</string>
     <string name="team_notify_test_me">我</string>

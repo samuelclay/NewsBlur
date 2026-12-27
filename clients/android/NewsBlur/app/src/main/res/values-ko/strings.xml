@@ -89,6 +89,10 @@
     <string name="reader_style_weight">굵기</string>
     <string name="reader_style_unread_weight">읽지 않은 스토리 강조도</string>
     <string name="reader_style_position">위치</string>
+    <string name="reader_style_above">위</string>
+    <string name="reader_style_middle">가운데</string>
+    <string name="reader_style_below">아래</string>
+    <string name="reader_style_split">분할</string>
     <string name="reader_style_below_preview">미리보기 아래</string>
     <string name="reader_style_under_title">제목 아래</string>
     <string name="reader_style_above_title">제목 위</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">더 어둡게</string>
     <string name="reader_style_smaller">더 작게</string>
     <string name="reader_style_placement">배치</string>
+    <string name="reader_style_image_side">이미지 위치</string>
     <string name="reader_style_small_left">왼쪽 작게</string>
     <string name="reader_style_large_left">왼쪽 크게</string>
     <string name="reader_style_large_right">오른쪽 크게</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">두 줄 이름</string>
     <string name="reader_style_unread_dot">읽지 않음 표시 점</string>
     <string name="reader_style_larger_lede">더 큰 리드 문구</string>
+    <string name="reader_style_customize_header">헤더 맞춤 설정</string>
+    <string name="reader_style_customize_story">스토리 맞춤 설정</string>
+    <string name="reader_style_header_pad">헤더 여백</string>
+    <string name="reader_style_line_space">줄 간격</string>
+    <string name="reader_style_snug">촘촘</string>
+    <string name="reader_style_normal">보통</string>
+    <string name="reader_style_loose">넓게</string>
     <string name="reader_style_sticky_bar">고정 막대</string>
     <string name="reader_style_caps">대문자</string>
     <string name="reader_style_width">너비</string>
@@ -321,7 +333,7 @@
     <string name="login_logged_in">스플라인을 연결하는 중…</string>
     <string name="login_retrieving_feeds">피드 가져오는 중…</string>
     <string name="login_next">다음</string>
-    <string name="login_custom_server_scheme_error">사용자 지정 서버 URL에 \'https://\'가 포함되어야 합니다</string>
+    <string name="login_custom_server_scheme_error">사용자 지정 서버 URL에 \'https://\'이(가) 있어야 합니다</string>
     <string name="login_custom_server_invalid">올바른 사용자 지정 서버 URL을 입력하세요.</string>
     <string name="login_tagline">사람들을 하나로 모아
 세상에 대해 이야기하게 하는 개인 뉴스 리더.</string>
@@ -395,7 +407,7 @@
     <string name="state_unread">읽지 않음</string>
     <string name="state_focus">집중</string>
     <string name="state_saved">저장됨</string>
-    <string name="reply_to">\"%s\"님에게 답글 달기</string>
+    <string name="reply_to">“%s”에 답글</string>
     <string name="edit_reply">답글 편집</string>
     <string name="edit_reply_update">답글 업데이트</string>
     <string name="edit_reply_delete">답글 삭제</string>
@@ -660,11 +672,11 @@
         <item quantity="other">공유 %d회</item>
     </plurals>
     <string name="unknown_user">알 수 없는 사용자</string>
-    <string name="delete_feed_message">피드 \"%s\"을(를) 삭제할까요?</string>
+    <string name="delete_feed_message">피드 “%s”을 삭제하시겠습니까?</string>
     <string name="delete_saved_search_message">저장된 검색 %s을(를) 삭제할까요?</string>
     <string name="delete_folder_message">\"%s\" 폴더를 삭제하고 폴더 안의 모든 피드 구독을 취소할까요?</string>
-    <string name="deleting_folder_message">폴더 \"%s\" 삭제 중</string>
-    <string name="add_saved_search_message">검색어 \"%s\"을(를) 저장할까요?</string>
+    <string name="deleting_folder_message">폴더 “%s” 삭제 중</string>
+    <string name="add_saved_search_message">검색 “%s”을(를) 저장하시겠습니까?</string>
     <string name="unfollow_message">\"%s\" 팔로우를 취소할까요?</string>
     <string name="feed_subscribers">구독자 %s명</string>
     <string name="feed_opens">열기 %d회</string>
@@ -851,6 +863,8 @@
     <string name="settings_enable_row_good_reads_sum">좋은 글 폴더 표시</string>
     <string name="settings_cat_story_list">스토리 목록</string>
     <string name="settings_cat_story_layout">스토리 레이아웃</string>
+    <string name="settings_customize_story_titles_style">스타일에서 스토리 제목을 맞춤 설정하세요</string>
+    <string name="settings_customize_story_titles_style_sum">텍스트 미리보기, 이미지 미리보기, 이미지 위치, 밀도 및 행 스타일</string>
     <string name="settings_app_icon">앱 아이콘</string>
     <string name="settings_app_icon_choose">아이콘 선택</string>
     <string name="settings_app_icon_summary">밝은 모드와 어두운 모드로 제공되는 12가지 색상 스타일입니다.</string>
@@ -2129,7 +2143,7 @@
     <string name="team_menu_delete_folder">이 폴더 삭제</string>
     <string name="team_menu_managed">팀에서 관리</string>
     <string name="team_menu_managed_folders">소유자와 관리자가 이 팀의 폴더를 변경합니다</string>
-    <string name="team_menu_managed_sites">소유자와 관리자는 이 팀\'의 사이트를 이동하고 제거합니다</string>
+    <string name="team_menu_managed_sites">팀 소유자와 관리자가 팀 사이트를 이동하고 삭제합니다</string>
     <string name="team_menu_note">학습, 음소거 및 이름 변경은 팀 전체에 적용됩니다.</string>
     <string name="team_menu_train_detail">팀이 좋아하고 싫어하는 항목</string>
     <string name="team_menu_mute">팀에서 음소거</string>
@@ -2638,6 +2652,11 @@
     <string name="team_while_away_picks">팀 추천</string>
     <string name="team_while_away_most_read">팀에서 가장 많이 읽음</string>
     <string name="team_while_away_readers">팀원 %1$d명이 이 스토리를 읽었습니다</string>
+    <string name="team_while_away_earlier">이전</string>
+    <string name="team_while_away_empty_none">%1$s 이후로 새로운 스토리가 없습니다.</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="other">%1$s 이후 회원님에게 전송되거나 회원님 대상으로 표시된 항목이 없습니다. 그동안 팀에서 %2$d개의 스토리를 읽었습니다.</item>
+    </plurals>
     <string name="team_while_away_threshold_title">자리를 비운 동안</string>
     <string name="team_while_away_threshold_hint">이 기간 동안 자리를 비운 후 따라잡기 카드를 표시합니다.</string>
     <string name="team_presence_title">읽고 있는 위치</string>
@@ -2683,6 +2702,44 @@
     <string name="team_story_acks_waiting">아직 응답을 기다리는 중</string>
     <string name="team_story_must_read_from">%1$s에서 꼭 읽어야 합니다</string>
     <string name="team_story_must_read_by">%1$s까지 꼭 읽기</string>
+    <string name="team_story_must_read_acked">꼭 읽기, 확인했습니다</string>
+    <string name="team_story_must_read_count">%1$d명 중 %2$d명이 확인했습니다</string>
+    <string name="team_story_status_new">신규</string>
+    <string name="team_story_status_in_review">검토 중</string>
+    <string name="team_story_status_done">완료</string>
+    <string name="team_story_status_ignored">무시됨</string>
+    <string name="team_story_status_hint_new">아직 확인한 사람이 없습니다</string>
+    <string name="team_story_status_hint_in_review">누군가 처리 중입니다</string>
+    <string name="team_story_status_hint_done">더 이상 할 일이 없습니다 (읽음으로 표시)</string>
+    <string name="team_story_status_hint_ignored">우리에게 해당 없음 (읽음으로 표시)</string>
+    <string name="team_story_former_teammate">이전 팀원</string>
+    <string name="team_story_former_teammate_cap">이전 팀원</string>
+    <string name="team_story_you">나</string>
+    <string name="team_story_you_cap">나</string>
+    <string name="team_story_due_word_today">오늘</string>
+    <string name="team_story_due_word_tomorrow">내일</string>
+    <string name="team_story_claimed_by">%1$s님이 담당 중</string>
+    <string name="team_story_done_by">%1$s님이 완료했습니다</string>
+    <string name="team_story_sent_to_you">%1$s님이 보내셨습니다</string>
+    <string name="team_story_sent_to_person">%1$s에게 전송했습니다</string>
+    <string name="team_story_sent_by_to">%1$s님이 %2$s님에게 보냈습니다</string>
+    <string name="team_story_overdue_since">%1$s, %2$s부터 지연</string>
+    <string name="team_story_due_overdue">%1$s, 마감일 %2$s, 지연</string>
+    <string name="team_story_due_on">%1$s, 기한 %2$s</string>
+    <string name="team_story_assigned_to">%1$s에게 할당됨</string>
+    <string name="team_story_emoji_group_work">편집</string>
+    <string name="team_story_emoji_group_faces">얼굴</string>
+    <string name="team_story_emoji_group_hands">손</string>
+    <string name="team_story_emoji_group_symbols">기호</string>
+    <string name="team_story_presence_someone">누군가</string>
+    <string name="team_story_list_two">%1$s 및 %2$s</string>
+    <string name="team_story_list_many">%1$s 및 %2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="other">%1$s님이 지금 %2$s을 읽고 있습니다</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="other">지금 %1$s명이 이 폴더를 읽고 있습니다.</item>
+    </plurals>
     <string name="team_story_send_to">보내기…</string>
     <string name="team_story_comment_for_folder">%1$s에 대한 댓글…</string>
     <string name="team_story_comment_reply_for_folder">%1$s에서 답글…</string>
@@ -2748,6 +2805,19 @@
     <string name="team_schedule_on_duty_fallback">현재 근무 교대가 없습니다 · 담당자 목록으로 대체합니다</string>
     <string name="team_schedule_on_duty_none">당직자가 없습니다</string>
     <string name="team_schedule_next_change">다음: %1$s, %2$s</string>
+    <string name="team_duration_less_than_minute">1분 미만</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="other">%1$d분</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="other">%1$d시간</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$s시간</string>
+    <string name="team_duration_hours_minutes">%1$d시간 %2$d분</string>
+    <plurals name="team_duration_days">
+        <item quantity="other">%1$d일</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$d일 %2$d시간</string>
     <string name="team_time_off_title">휴가</string>
     <string name="team_time_off_button">휴가</string>
     <string name="team_time_off_pill_active">%1$s까지 휴가</string>
@@ -3066,7 +3136,7 @@
     <string name="team_digests_branding_sender_hint">화이트 라벨이 활성화되면 이메일 발신자 이름으로 표시됩니다.</string>
     <string name="team_digests_branding_sender_placeholder">예: 뉴스룸 브리핑</string>
     <string name="team_digests_branding_white_label_title">화이트 라벨 브랜딩</string>
-    <string name="team_digests_branding_white_label_hint">다이제스트, 보고서, 공개 페이지 및 위젯에서 NewsBlur 로고와 링크, \"Powered by NewsBlur\" 바닥글을 제거합니다.</string>
+    <string name="team_digests_branding_white_label_hint">다이제스트, 보고서, 공개 페이지 및 위젯에서 NewsBlur 로고, 링크와 “Powered by NewsBlur” 바닥글을 제거합니다.</string>
     <string name="team_digests_branding_white_label_switch">화이트 라벨 사용</string>
     <string name="team_digests_branding_white_label_active">화이트 라벨 활성화됨</string>
     <string name="team_digests_branding_white_label_enterprise">화이트 라벨 브랜딩은 프리미엄 팀 엔터프라이즈에서 이용할 수 있습니다.</string>
@@ -3086,7 +3156,7 @@
     <string name="team_digests_send_no_recipients">전송하기 전에 활성 수신자를 한 명 이상 추가하세요.</string>
     <string name="team_digests_stats">통계</string>
     <string name="team_digests_delete_title">이메일 요약 삭제</string>
-    <string name="team_digests_delete_confirm">다이제스트 \"%1$s\"과(와) 발송 기록을 삭제하시겠습니까?</string>
+    <string name="team_digests_delete_confirm">다이제스트 “%1$s”과 전송 기록을 삭제하시겠습니까?</string>
     <string name="team_digests_paused_badge">일시 중지됨</string>
     <string name="team_digests_layout_magazine">잡지</string>
     <string name="team_digests_layout_compact">간결하게</string>
@@ -4955,7 +5025,7 @@
     <string name="relevance_status_rebuilding">최신 언론 보도와 읽은 스토리를 바탕으로 학습하고 있습니다. 1~2분 정도 걸립니다.</string>
     <string name="relevance_status_failed">마지막 업데이트가 완료되지 않았습니다. 관련성 순위는 이전에 학습한 내용을 바탕으로 계속 산정되며 나중에 다시 시도합니다.</string>
     <string name="relevance_reset_prompt">확인하려면 \"%1$s\"을 입력하세요</string>
-    <string name="relevance_reset_mistyped">관련성을 재설정하려면 \"%1$s\"을 입력하세요.</string>
+    <string name="relevance_reset_mistyped">관련성을 초기화하려면 “%1$s”을 입력하세요.</string>
     <plurals name="relevance_reset_forgets">
         <item quantity="other">읽음 표시, 학습한 내용, 저장 및 공유 내역을 바탕으로 %1$s번의 클릭과 학습 내용을 초기화합니다.</item>
     </plurals>
@@ -5084,7 +5154,7 @@
     <string name="team_security_metadata_url">메타데이터 URL</string>
     <string name="team_security_acs_pattern">패턴으로 지정한 ACS URL (OneLogin)</string>
     <string name="team_security_redirect_uri">리디렉션 URI</string>
-    <string name="team_security_settings">제공업체\'의 설정</string>
+    <string name="team_security_settings">서비스 제공업체 설정</string>
     <string name="team_security_issuer">발급자 URL</string>
     <string name="team_security_client_id">클라이언트 ID</string>
     <string name="team_security_client_secret">클라이언트 비밀 키</string>
@@ -5228,7 +5298,7 @@
     <string name="team_notify_former_teammate">이전에 팀원이었던 사람</string>
     <string name="team_notify_a_former_teammate">이전 팀원</string>
     <string name="team_notify_a_site">사이트</string>
-    <string name="team_notify_top_folder">팀\'의 폴더</string>
+    <string name="team_notify_top_folder">팀 폴더</string>
     <string name="team_notify_rules_reaching">해당 규칙이 적용되는 항목</string>
     <string name="team_notify_none">없음</string>
     <string name="team_notify_no_rule_sends">이곳으로 전송하는 규칙이 없습니다.</string>
@@ -5272,12 +5342,12 @@
     <string name="team_notify_channel_email">이메일</string>
     <string name="team_notify_dropped_phone">%2$s님의 선택에 따라 %1$s의 전화 알림이 꺼져 있습니다.</string>
     <string name="team_notify_dropped_browser">%2$s의 선택에 따라 %1$s에서 브라우저가 꺼져 있습니다.</string>
-    <string name="team_notify_dropped_email">%1$s님이 선택하여 이메일 알림이 꺼져 있습니다. 선택한 시간: %2$s\'s</string>
+    <string name="team_notify_dropped_email">%1$s에서는 이메일 알림이 꺼져 있습니다. %2$s님의 선택에 따른 설정입니다.</string>
     <string name="team_notify_person_title">%1$s님에게 알림이 전달되는 방식</string>
     <string name="team_notify_person_title_you">알림을 받는 방법</string>
     <string name="team_notify_phone_of">%1$s의 휴대전화</string>
-    <string name="team_notify_browser_of">%1$s\'의 브라우저</string>
-    <string name="team_notify_email_of">%1$s\'님의 이메일</string>
+    <string name="team_notify_browser_of">%1$s님의 브라우저</string>
+    <string name="team_notify_email_of">%1$s님의 이메일</string>
     <string name="team_notify_your_phone">내 휴대전화</string>
     <string name="team_notify_your_browser">내 브라우저</string>
     <string name="team_notify_your_email">이메일 주소</string>
@@ -5358,14 +5428,14 @@
     <string name="team_notify_limit_hourly_hint">휴대폰과 브라우저에서 알림을 받습니다.</string>
     <string name="team_notify_limit_source_hint">해당 시간의 나머지 알림은 사이트별 요약으로 전송됩니다.</string>
     <string name="team_notify_limit_range">%1$s부터 %2$s까지입니다. NewsBlur의 기본값은 %3$s입니다.</string>
-    <string name="team_notify_limits_at_defaults">NewsBlur\'님의 기본 설정입니다.</string>
+    <string name="team_notify_limits_at_defaults">NewsBlur의 기본값입니다.</string>
     <string name="team_notify_limits_back_to_defaults">NewsBlur\의 기본값으로 되돌리기</string>
     <string name="team_notify_limits_only_you">이 설정은 소유자인 회원님만 변경할 수 있습니다.</string>
     <string name="team_notify_limits_defaults_owner">이는 NewsBlur의 기본 설정입니다. 소유자인 %1$s만 변경할 수 있습니다.</string>
     <string name="team_notify_limits_defaults">이 설정은 NewsBlur님의 기본값입니다. 팀 소유자만 변경할 수 있습니다.</string>
     <string name="team_notify_limits_set_by_owner">팀 소유자가 설정했습니다.</string>
     <string name="team_notify_limit_default_is">NewsBlur님의 기본값은 %1$s입니다.</string>
-    <string name="team_notify_limits_email">팀원별 알림 이메일은 본인 계정의 알림을 포함해 하루 20통으로 유지됩니다. 모든 계정에 적용되는 한도는 NewsBlur\'s의 한도입니다.</string>
+    <string name="team_notify_limits_email">알림 이메일은 팀원 본인에게 보내는 이메일을 포함해 팀원당 하루 20통으로 유지됩니다. 이 제한은 모든 계정에 적용되는 NewsBlur의 제한입니다.</string>
     <string name="team_notify_test_title">테스트 알림 보내기</string>
     <string name="team_notify_test_to">받는 사람</string>
     <string name="team_notify_test_me">나</string>
@@ -5925,7 +5995,7 @@
     <string name="team_activity_notify_no_longer_post">더 이상 %1$s에 게시하지 않습니다.</string>
     <string name="team_activity_sentence_ended">%1$s.</string>
     <string name="team_activity_a_channel">채널</string>
-    <string name="team_activity_the_teams">팀\'의</string>
+    <string name="team_activity_the_teams">팀의</string>
     <string name="organize_sites_title">사이트 정리</string>
     <string name="organize_tab_ai">AI로 재구성</string>
     <string name="organize_tab_manual">수동 정리</string>
@@ -6473,7 +6543,7 @@
         <item quantity="other">%2$s에서 제안한 내용은 적용되지 않은 채 %1$s일이 지나 만료되었습니다.</item>
     </plurals>
     <plurals name="organize_ai_team_run_expired_named">
-        <item quantity="other">%2$s\'님이 %3$s에서 제안한 내용은 적용되지 않은 채 %1$s일이 지나 만료되었습니다.</item>
+        <item quantity="other">%2$s님의 %3$s 제안은 적용되지 않은 채 %1$s일이 지나 만료되었습니다.</item>
     </plurals>
     <plurals name="organize_ai_team_run_expired">
         <item quantity="other">%2$s님의 제안은 적용되지 않은 채 %1$s일이 지나 만료되었습니다.</item>

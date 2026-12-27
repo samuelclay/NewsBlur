@@ -89,6 +89,10 @@
     <string name="reader_style_weight">Spessore</string>
     <string name="reader_style_unread_weight">Peso degli articoli non letti</string>
     <string name="reader_style_position">Posizione</string>
+    <string name="reader_style_above">Sopra</string>
+    <string name="reader_style_middle">Centro</string>
+    <string name="reader_style_below">Sotto</string>
+    <string name="reader_style_split">Diviso</string>
     <string name="reader_style_below_preview">Sotto l’anteprima</string>
     <string name="reader_style_under_title">Sotto il titolo</string>
     <string name="reader_style_above_title">Sopra il titolo</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">Più scuro</string>
     <string name="reader_style_smaller">Più piccolo</string>
     <string name="reader_style_placement">Posizione</string>
+    <string name="reader_style_image_side">Lato immagine</string>
     <string name="reader_style_small_left">Piccolo a sinistra</string>
     <string name="reader_style_large_left">Grande a sinistra</string>
     <string name="reader_style_large_right">Grande a destra</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">Nomi su due righe</string>
     <string name="reader_style_unread_dot">Puntino degli articoli non letti</string>
     <string name="reader_style_larger_lede">Sommario più grande</string>
+    <string name="reader_style_customize_header">Personalizza intestazione</string>
+    <string name="reader_style_customize_story">Personalizza articolo</string>
+    <string name="reader_style_header_pad">Spaziatura dell\'intestazione</string>
+    <string name="reader_style_line_space">Spaziatura tra le righe</string>
+    <string name="reader_style_snug">Compatto</string>
+    <string name="reader_style_normal">Normale</string>
+    <string name="reader_style_loose">Ampia</string>
     <string name="reader_style_sticky_bar">Barra fissa</string>
     <string name="reader_style_caps">Maiuscoletto</string>
     <string name="reader_style_width">Larghezza</string>
@@ -325,7 +337,7 @@
     <string name="login_logged_in">Riorganizzazione delle spline in corso…</string>
     <string name="login_retrieving_feeds">Recupero dei feed…</string>
     <string name="login_next">Avanti</string>
-    <string name="login_custom_server_scheme_error">Atteso \'https://\' nell’URL del server personalizzato</string>
+    <string name="login_custom_server_scheme_error">Era previsto \'https://\' nell\'URL del server personalizzato</string>
     <string name="login_custom_server_invalid">Inserisci un URL valido per il server personalizzato.</string>
     <string name="login_tagline">Un lettore di notizie personale che unisce
 le persone per parlare del mondo.</string>
@@ -674,10 +686,10 @@ le persone per parlare del mondo.</string>
     <string name="unknown_user">Utente sconosciuto</string>
     <string name="delete_feed_message">Eliminare il feed \"%s\"?</string>
     <string name="delete_saved_search_message">Eliminare la ricerca salvata %s?</string>
-    <string name="delete_folder_message">Eliminare la cartella \"%s\" e annullare l’iscrizione a tutti i feed al suo interno?</string>
+    <string name="delete_folder_message">Eliminare la cartella \"%s\" e annullare l\'iscrizione a tutti i feed al suo interno?</string>
     <string name="deleting_folder_message">Eliminazione della cartella \"%s\"</string>
-    <string name="add_saved_search_message">Salvare la ricerca \"%s\"?</string>
-    <string name="unfollow_message">Vuoi smettere di seguire \"%s\"?</string>
+    <string name="add_saved_search_message">Salvare la ricerca «%s»?</string>
+    <string name="unfollow_message">Non seguire più \"%s\"?</string>
     <string name="feed_subscribers">%s iscritti</string>
     <string name="feed_opens">%d aperture</string>
     <string name="feed_stories_per_month">%d articoli/mese</string>
@@ -867,6 +879,8 @@ le persone per parlare del mondo.</string>
     <string name="settings_enable_row_good_reads_sum">Mostra la cartella Letture consigliate</string>
     <string name="settings_cat_story_list">Elenco articoli</string>
     <string name="settings_cat_story_layout">Layout degli articoli</string>
+    <string name="settings_customize_story_titles_style">Personalizza i titoli degli articoli in Stile</string>
+    <string name="settings_customize_story_titles_style_sum">Anteprime del testo, anteprime delle immagini, posizione delle immagini, densità e stili delle righe</string>
     <string name="settings_app_icon">Icona dell\'app</string>
     <string name="settings_app_icon_choose">Scegli icona</string>
     <string name="settings_app_icon_summary">12 varianti di colore con versioni chiare e scure.</string>
@@ -2864,6 +2878,13 @@ le persone per parlare del mondo.</string>
     <string name="team_while_away_picks">Scelte del team</string>
     <string name="team_while_away_most_read">Gli articoli più letti dal team</string>
     <string name="team_while_away_readers">%1$d compagni di team lo leggono</string>
+    <string name="team_while_away_earlier">prima</string>
+    <string name="team_while_away_empty_none">Nessuna novità per te dal %1$s.</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="many">Nessuno ti ha inviato o segnalato nulla dal %1$s. Nel frattempo, il team ha letto %2$d articoli.</item>
+        <item quantity="one">Da %1$s non ti è stato inviato nulla né è stato segnalato nulla per te. Nel frattempo, il team ha letto %2$d articolo.</item>
+        <item quantity="other">Da %1$s non ti è stato inviato nulla né ti è stato assegnato nulla. Nel frattempo, il team ha letto %2$d articoli.</item>
+    </plurals>
     <string name="team_while_away_threshold_title">Durante la tua assenza</string>
     <string name="team_while_away_threshold_hint">Mostra una scheda di aggiornamento se sei rimasto lontano per tutto questo tempo.</string>
     <string name="team_presence_title">Dove stai leggendo</string>
@@ -2909,6 +2930,48 @@ le persone per parlare del mondo.</string>
     <string name="team_story_acks_waiting">In attesa di</string>
     <string name="team_story_must_read_from">Da leggere da %1$s</string>
     <string name="team_story_must_read_by">Da leggere entro %1$s</string>
+    <string name="team_story_must_read_acked">Da leggere, ricevuto</string>
+    <string name="team_story_must_read_count">%1$d su %2$d l’hanno letto</string>
+    <string name="team_story_status_new">Nuovo</string>
+    <string name="team_story_status_in_review">In revisione</string>
+    <string name="team_story_status_done">Completato</string>
+    <string name="team_story_status_ignored">Ignorato</string>
+    <string name="team_story_status_hint_new">Nessuno l\'ha ancora esaminato</string>
+    <string name="team_story_status_hint_in_review">Qualcuno ci sta lavorando</string>
+    <string name="team_story_status_hint_done">Nient\'altro da fare (segna come letto)</string>
+    <string name="team_story_status_hint_ignored">Non fa per noi (segna come letto)</string>
+    <string name="team_story_former_teammate">un ex membro del team</string>
+    <string name="team_story_former_teammate_cap">Un ex membro del team</string>
+    <string name="team_story_you">tu</string>
+    <string name="team_story_you_cap">Tu</string>
+    <string name="team_story_due_word_today">oggi</string>
+    <string name="team_story_due_word_tomorrow">domani</string>
+    <string name="team_story_claimed_by">%1$s ce l\'ha</string>
+    <string name="team_story_done_by">Completato da %1$s</string>
+    <string name="team_story_sent_to_you">%1$s ti ha inviato questo</string>
+    <string name="team_story_sent_to_person">Inviato a %1$s</string>
+    <string name="team_story_sent_by_to">%1$s l\'ha inviato a %2$s</string>
+    <string name="team_story_overdue_since">%1$s, in ritardo dal %2$s</string>
+    <string name="team_story_due_overdue">%1$s, scadenza %2$s, scaduto</string>
+    <string name="team_story_due_on">%1$s, con scadenza %2$s</string>
+    <string name="team_story_assigned_to">Assegnato a %1$s</string>
+    <string name="team_story_emoji_group_work">Editoriale</string>
+    <string name="team_story_emoji_group_faces">Volti</string>
+    <string name="team_story_emoji_group_hands">Mani</string>
+    <string name="team_story_emoji_group_symbols">Simboli</string>
+    <string name="team_story_presence_someone">Qualcuno</string>
+    <string name="team_story_list_two">%1$s e %2$s</string>
+    <string name="team_story_list_many">%1$s e %2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="many">%1$s stanno leggendo %2$s</item>
+        <item quantity="one">%1$s sta leggendo %2$s</item>
+        <item quantity="other">%1$s stanno leggendo %2$s adesso</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="many">%1$s stanno leggendo questa cartella in questo momento.</item>
+        <item quantity="one">%1$s sta leggendo questa cartella</item>
+        <item quantity="other">%1$s sta leggendo questa cartella in questo momento.</item>
+    </plurals>
     <string name="team_story_send_to">Invia a…</string>
     <string name="team_story_comment_for_folder">Commento per %1$s…</string>
     <string name="team_story_comment_reply_for_folder">Rispondi in %1$s…</string>
@@ -2974,6 +3037,25 @@ le persone per parlare del mondo.</string>
     <string name="team_schedule_on_duty_fallback">Nessun turno in corso · assegnazione ai responsabili</string>
     <string name="team_schedule_on_duty_none">Nessuno di turno</string>
     <string name="team_schedule_next_change">Prossima modifica: %1$s alle %2$s</string>
+    <string name="team_duration_less_than_minute">&lt;1 min</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="many">%1$d min</item>
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="many">%1$dh</item>
+        <item quantity="one">%1$dh</item>
+        <item quantity="other">%1$d h</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$sh</string>
+    <string name="team_duration_hours_minutes">%1$dh %2$dm</string>
+    <plurals name="team_duration_days">
+        <item quantity="many">%1$dg</item>
+        <item quantity="one">%1$dg</item>
+        <item quantity="other">%1$dg</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$dg %2$dh</string>
     <string name="team_time_off_title">Ferie</string>
     <string name="team_time_off_button">Assenza</string>
     <string name="team_time_off_pill_active">Assenza fino al %1$s</string>
@@ -3300,7 +3382,7 @@ le persone per parlare del mondo.</string>
     <string name="team_digests_branding_sender_hint">Visualizzato come nome del mittente dell’email quando l’opzione White Label è attiva.</string>
     <string name="team_digests_branding_sender_placeholder">ad es. Briefing della redazione</string>
     <string name="team_digests_branding_white_label_title">Marchio white label</string>
-    <string name="team_digests_branding_white_label_hint">Rimuovi i loghi NewsBlur, i link e i piè di pagina \"Powered by NewsBlur\" da riepiloghi, rapporti, pagine pubbliche e widget.</string>
+    <string name="team_digests_branding_white_label_hint">Rimuovi i loghi di NewsBlur, i link e i piè di pagina \"Powered by NewsBlur\" dai riepiloghi, dai report, dalle pagine pubbliche e dai widget.</string>
     <string name="team_digests_branding_white_label_switch">Abilita il white label</string>
     <string name="team_digests_branding_white_label_active">White label attivo</string>
     <string name="team_digests_branding_white_label_enterprise">Il branding white label è disponibile con Premium Team Enterprise.</string>
@@ -5628,7 +5710,7 @@ le persone per parlare del mondo.</string>
     <string name="team_security_help_claim">In %1$s, mantieni l\'attestazione dell\'email.</string>
     <string name="team_security_help_object_id">Per un valore che non cambia mai, aggiungi anche l\'attestazione dell\'ID oggetto. Poi, nella sezione “Chi è ogni persona” qui, scegli “Un attributo” e inserisci il nome di quell\'attestazione.</string>
     <string name="team_security_help_metadata_is">L\'URL dei metadati è %1$s. Incollalo qui sotto “URL dei metadati”.</string>
-    <string name="team_security_help_google_file">Google fornisce un file di metadati, non un indirizzo. Scaricalo e selezionalo qui alla voce \"File di metadati\".</string>
+    <string name="team_security_help_google_file">Google fornisce un file di metadati, non un indirizzo. Scaricalo e selezionalo qui sotto \"File di metadati\".</string>
     <string name="team_security_help_turn_on">Poi attiva l\'app per le persone che dovrebbero usarla.</string>
     <string name="team_security_help_metadata_on_tab">L’URL dei metadati è %1$s nella scheda %2$s. Incollalo qui sotto “URL dei metadati”.</string>
     <string name="team_security_on">Attivo</string>
@@ -5863,7 +5945,7 @@ le persone per parlare del mondo.</string>
     <string name="team_notify_limits_defaults">Queste sono le impostazioni predefinite di NewsBlur. Può modificarle solo il proprietario del team.</string>
     <string name="team_notify_limits_set_by_owner">Impostato dal proprietario del team.</string>
     <string name="team_notify_limit_default_is">Il limite predefinito di NewsBlur è %1$s.</string>
-    <string name="team_notify_limits_email">Le email di notifica restano limitate a 20 al giorno per ogni compagno di squadra, incluse quelle inviate da lui. Il limite è di NewsBlur\'s, per ogni account.</string>
+    <string name="team_notify_limits_email">Le email di notifica restano limitate a 20 al giorno per ogni membro del team, incluse le proprie. Questo limite è di NewsBlur, per ogni account.</string>
     <string name="team_notify_test_title">Invia una notifica di prova</string>
     <string name="team_notify_test_to">A</string>
     <string name="team_notify_test_me">Io</string>

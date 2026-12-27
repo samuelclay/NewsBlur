@@ -89,6 +89,10 @@
     <string name="reader_style_weight">משקל</string>
     <string name="reader_style_unread_weight">משקל כתבות שלא נקראו</string>
     <string name="reader_style_position">מיקום</string>
+    <string name="reader_style_above">מעל</string>
+    <string name="reader_style_middle">באמצע</string>
+    <string name="reader_style_below">מתחת</string>
+    <string name="reader_style_split">מפוצל</string>
     <string name="reader_style_below_preview">מתחת לתצוגה מקדימה</string>
     <string name="reader_style_under_title">מתחת לכותרת</string>
     <string name="reader_style_above_title">מעל הכותרת</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">כהה יותר</string>
     <string name="reader_style_smaller">קטן יותר</string>
     <string name="reader_style_placement">מיקום</string>
+    <string name="reader_style_image_side">מיקום התמונה</string>
     <string name="reader_style_small_left">קטן, משמאל</string>
     <string name="reader_style_large_left">גדול משמאל</string>
     <string name="reader_style_large_right">גדול מימין</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">שמות בשתי שורות</string>
     <string name="reader_style_unread_dot">נקודה לציון כתבות שלא נקראו</string>
     <string name="reader_style_larger_lede">פתיח גדול יותר</string>
+    <string name="reader_style_customize_header">התאמה אישית של הכותרת העליונה</string>
+    <string name="reader_style_customize_story">התאמה אישית של הכתבה</string>
+    <string name="reader_style_header_pad">ריפוד כותרת</string>
+    <string name="reader_style_line_space">מרווח בין שורות</string>
+    <string name="reader_style_snug">צפוף</string>
+    <string name="reader_style_normal">רגיל</string>
+    <string name="reader_style_loose">מרווח</string>
     <string name="reader_style_sticky_bar">סרגל דביק</string>
     <string name="reader_style_caps">אותיות רישיות</string>
     <string name="reader_style_width">רוחב</string>
@@ -325,7 +337,7 @@
     <string name="login_logged_in">מחשב מסלולים…</string>
     <string name="login_retrieving_feeds">אחזור פידים…</string>
     <string name="login_next">הבא</string>
-    <string name="login_custom_server_scheme_error">נדרש \'https://\' בכתובת ה-URL של השרת המותאם אישית</string>
+    <string name="login_custom_server_scheme_error">כתובת URL של שרת מותאם אישית חייבת לכלול \'https://\'</string>
     <string name="login_custom_server_invalid">יש להזין כתובת URL תקינה של שרת מותאם אישית.</string>
     <string name="login_tagline">קורא חדשות אישי שמחבר בין אנשים
 כדי לדבר על העולם.</string>
@@ -376,7 +388,7 @@
     <string name="top_level">רמה עליונה</string>
     <string name="send_full">%1$s \n\%2$s \n\n%3$s \n\n—\nשותף עם NewsBlur</string>
     <string name="share_comment_hint">תגובה לשיתוף (אופציונלי)</string>
-    <string name="share_save_newsblur">לשתף/לשמור את \"%s\" ב־Blurblog שלך?</string>
+    <string name="share_save_newsblur">לשתף ולשמור את ״%s״ ב־Blurblog שלך?</string>
     <string name="share_this">שיתוף</string>
     <string name="already_shared">שותף</string>
     <string name="share_this_story">שיתוף</string>
@@ -401,7 +413,7 @@
     <string name="state_unread">לא נקרא</string>
     <string name="state_focus">מיקוד</string>
     <string name="state_saved">שמורות</string>
-    <string name="reply_to">השב ל־\"%s\"</string>
+    <string name="reply_to">תשובה ל״%s״</string>
     <string name="edit_reply">עריכת התגובה</string>
     <string name="edit_reply_update">עדכון התשובה</string>
     <string name="edit_reply_delete">מחיקת התשובה</string>
@@ -672,12 +684,12 @@
         <item quantity="two">%d שיתופים</item>
     </plurals>
     <string name="unknown_user">משתמש לא ידוע</string>
-    <string name="delete_feed_message">למחוק את הפיד \"%s\"?</string>
+    <string name="delete_feed_message">למחוק את הפיד ״%s״?</string>
     <string name="delete_saved_search_message">למחוק את החיפוש השמור %s?</string>
-    <string name="delete_folder_message">למחוק את התיקייה \"%s\" ולבטל את המינוי לכל הפידים שבה?</string>
-    <string name="deleting_folder_message">מחיקת התיקייה \"%s\"</string>
-    <string name="add_saved_search_message">לשמור את החיפוש \"%s\"?</string>
-    <string name="unfollow_message">להפסיק לעקוב אחרי \"%s\"?</string>
+    <string name="delete_folder_message">למחוק את התיקייה ״%s״ ולהסיר את כל הפידים שבתוכה?</string>
+    <string name="deleting_folder_message">מחיקת התיקייה ״%s״</string>
+    <string name="add_saved_search_message">לשמור את החיפוש ״%s״?</string>
+    <string name="unfollow_message">להפסיק לעקוב אחרי ״%s״?</string>
     <string name="feed_subscribers">%s מנויים</string>
     <string name="feed_opens">%d פתיחות</string>
     <string name="feed_stories_per_month">%d כתבות בחודש</string>
@@ -867,6 +879,8 @@
     <string name="settings_enable_row_good_reads_sum">הצגת תיקיית הכתבות הטובות</string>
     <string name="settings_cat_story_list">רשימת כתבות</string>
     <string name="settings_cat_story_layout">פריסת כתבות</string>
+    <string name="settings_customize_story_titles_style">התאמה אישית של כותרות כתבות בסגנון</string>
+    <string name="settings_customize_story_titles_style_sum">תצוגות מקדימות של טקסט ותמונות, צד התמונה, צפיפות וסגנונות שורות</string>
     <string name="settings_app_icon">סמל האפליקציה</string>
     <string name="settings_app_icon_choose">בחירת סמל</string>
     <string name="settings_app_icon_summary">12 גווני צבע, כל אחד בגרסה בהירה וכהה.</string>
@@ -1699,7 +1713,7 @@
     <string name="ai_credits_plan_premium">Premium</string>
     <string name="ai_credits_plan_archive">Premium Archive</string>
     <string name="ai_credits_plan_pro">Premium Pro</string>
-    <string name="ai_credits_plan_team">התוכנית של הצוות\' שלך</string>
+    <string name="ai_credits_plan_team">התוכנית של הצוות שלך</string>
     <string name="ai_credits_month_title">החודש</string>
     <string name="ai_credits_month_subtitle">מסווגי שפה טבעית ופידי X צורכים את אותם זיכויים.</string>
     <string name="ai_credits_month_subtitle_relevance">מסווגים בשפה טבעית, פידי X ומיון לפי רלוונטיות צורכים את אותן נקודות זכות.</string>
@@ -1989,7 +2003,7 @@
     <string name="listen_fine_tune_summary">יציבות, דמיון וסגנון</string>
     <string name="listen_stability_summary">יציב יותר או מגוון יותר</string>
     <string name="listen_similarity_summary">מידת הדמיון לקול המקורי</string>
-    <string name="listen_style_summary">מגזים בסגנון של הקול\'</string>
+    <string name="listen_style_summary">מגזים בסגנון הקול</string>
     <string name="listen_speaker_boost_summary">צליל ברור וקרוב יותר</string>
     <string name="listen_percent">%1$d%%</string>
     <plurals name="listen_hours">
@@ -2864,6 +2878,13 @@
     <string name="team_while_away_picks">בחירות הצוות</string>
     <string name="team_while_away_most_read">הכתבות שנקראו ביותר על ידי הצוות</string>
     <string name="team_while_away_readers">%1$d חברי צוות קראו זאת</string>
+    <string name="team_while_away_earlier">קודם לכן</string>
+    <string name="team_while_away_empty_none">אין לך דברים חדשים מאז %1$s.</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="one">לא נשלחו אליך כתבות ולא סומנו עבורך מאז %1$s. בינתיים הצוות קרא כתבה אחת (%2$d).</item>
+        <item quantity="other">לא נשלח אליך דבר ולא סומן עבורך שום דבר מאז %1$s. בינתיים, הצוות קרא %2$d כתבות.</item>
+        <item quantity="two">לא נשלח אליך דבר ולא סומנה עבורך כתבה מאז %1$s. בינתיים הצוות קרא %2$d כתבות.</item>
+    </plurals>
     <string name="team_while_away_threshold_title">בזמן שלא היית כאן</string>
     <string name="team_while_away_threshold_hint">הצגת כרטיס השלמה אחרי היעדרות באורך הזה.</string>
     <string name="team_presence_title">איפה קוראים</string>
@@ -2909,6 +2930,48 @@
     <string name="team_story_acks_waiting">עדיין ממתינים ל־</string>
     <string name="team_story_must_read_from">חובה לקרוא מ-%1$s</string>
     <string name="team_story_must_read_by">חובה לקרוא עד %1$s</string>
+    <string name="team_story_must_read_acked">חובה לקרוא, קיבלתי</string>
+    <string name="team_story_must_read_count">%1$d מתוך %2$d קראו את הכתבה</string>
+    <string name="team_story_status_new">חדש</string>
+    <string name="team_story_status_in_review">בבדיקה</string>
+    <string name="team_story_status_done">הושלם</string>
+    <string name="team_story_status_ignored">התעלמו</string>
+    <string name="team_story_status_hint_new">אף אחד עדיין לא עיין</string>
+    <string name="team_story_status_hint_in_review">מישהו כבר מטפל בזה</string>
+    <string name="team_story_status_hint_done">אין עוד מה לעשות (מסמן כנקרא)</string>
+    <string name="team_story_status_hint_ignored">לא בשבילנו (מסמן כנקרא)</string>
+    <string name="team_story_former_teammate">חבר צוות לשעבר</string>
+    <string name="team_story_former_teammate_cap">חבר צוות לשעבר</string>
+    <string name="team_story_you">אותך</string>
+    <string name="team_story_you_cap">את/ה</string>
+    <string name="team_story_due_word_today">היום</string>
+    <string name="team_story_due_word_tomorrow">מחר</string>
+    <string name="team_story_claimed_by">%1$s משויך לכתבה הזו</string>
+    <string name="team_story_done_by">בוצע על ידי %1$s</string>
+    <string name="team_story_sent_to_you">%1$s שלח לך את זה</string>
+    <string name="team_story_sent_to_person">נשלח אל %1$s</string>
+    <string name="team_story_sent_by_to">%1$s שלח/ה אותו אל %2$s</string>
+    <string name="team_story_overdue_since">%1$s, באיחור מאז %2$s</string>
+    <string name="team_story_due_overdue">%1$s, מועד יעד: %2$s, באיחור</string>
+    <string name="team_story_due_on">%1$s, לתאריך %2$s</string>
+    <string name="team_story_assigned_to">הוקצה אל %1$s</string>
+    <string name="team_story_emoji_group_work">מאמר מערכת</string>
+    <string name="team_story_emoji_group_faces">פנים</string>
+    <string name="team_story_emoji_group_hands">ידיים</string>
+    <string name="team_story_emoji_group_symbols">סמלים</string>
+    <string name="team_story_presence_someone">מישהו</string>
+    <string name="team_story_list_two">%1$s ו־%2$s</string>
+    <string name="team_story_list_many">%1$s ו־%2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="one">%1$s קורא/ת עכשיו את %2$s</item>
+        <item quantity="other">%1$s קוראים עכשיו את %2$s</item>
+        <item quantity="two">%1$s קוראים עכשיו את %2$s</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="one">%1$s קורא/ת עכשיו את התיקייה הזו.</item>
+        <item quantity="other">%1$s קוראים עכשיו את התיקייה הזו.</item>
+        <item quantity="two">%1$s קוראים עכשיו את התיקייה הזו.</item>
+    </plurals>
     <string name="team_story_send_to">שליחה אל…</string>
     <string name="team_story_comment_for_folder">תגובה עבור %1$s…</string>
     <string name="team_story_comment_reply_for_folder">תשובה ב־%1$s…</string>
@@ -2974,6 +3037,25 @@
     <string name="team_schedule_on_duty_fallback">אין משמרת כרגע · מעבר למוקצים</string>
     <string name="team_schedule_on_duty_none">אף אחד לא בתורנות</string>
     <string name="team_schedule_next_change">הבא: %1$s בשעה %2$s</string>
+    <string name="team_duration_less_than_minute">פחות מדקה</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="one">%1$d דק׳</item>
+        <item quantity="other">%1$d דק׳</item>
+        <item quantity="two">%1$d דקות</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="one">%1$d שעות</item>
+        <item quantity="other">%1$d שעות</item>
+        <item quantity="two">%1$d שעות</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$sש׳</string>
+    <string name="team_duration_hours_minutes">%1$d שעות %2$d דקות</string>
+    <plurals name="team_duration_days">
+        <item quantity="one">%1$d ימים</item>
+        <item quantity="other">%1$d ימים</item>
+        <item quantity="two">%1$d ימים</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$d ימים %2$d שעות</string>
     <string name="team_time_off_title">חופשה</string>
     <string name="team_time_off_button">חופשה</string>
     <string name="team_time_off_pill_active">בחופשה עד %1$s</string>
@@ -3918,7 +4000,7 @@
     <string name="team_admin_groups_deleted">הקבוצה נמחקה</string>
     <string name="team_admin_groups_idp_dialog_title">סנכרון קבוצות IdP / SCIM</string>
     <string name="team_admin_groups_idp_dialog_hint">הדביקו מערך JSON של קבוצות ספרייה (external_id, name, members) כדי לסנכרן קבוצות עם קבוצות ה-IdP.</string>
-    <string name="team_admin_groups_idp_json_hint">[{\"external_id\":\"grp-1\",\"name\":\"עורכים\",\"members\":[\"maya@company.com\"]}]</string>
+    <string name="team_admin_groups_idp_json_hint">[{\"external_id\":\"grp-1\",\"name\":\"Editors\",\"members\":[\"maya@company.com\"]}]</string>
     <string name="team_admin_groups_idp_sync_action">סנכרון עכשיו</string>
     <string name="team_admin_groups_idp_synced">סונכרנו %1$d קבוצות (%2$d הוסרו)</string>
     <string name="team_admin_workspaces_group">סביבות עבודה ללקוחות</string>
@@ -4217,7 +4299,7 @@
     <string name="team_integrations_api_key_revoked_pill">מפתח API של הצוות בוטל</string>
     <string name="team_integrations_api_key_revoke_action">ביטול</string>
     <string name="team_integrations_api_key_revoke_title">ביטול מפתח API של הצוות</string>
-    <string name="team_integrations_api_key_revoke_confirm">לבטל את הגישה של \"%1$s\" (%2$s…)? כל שרת MCP, סקריפט CLI או hook שמשתמשים במפתח יפסיקו לפעול מיד.</string>
+    <string name="team_integrations_api_key_revoke_confirm">לבטל את הגישה של ״%1$s״ (%2$s…)? כל שרת MCP, סקריפט CLI או hook שמשתמשים בו יפסיקו לפעול מיד.</string>
     <string name="team_integrations_api_key_all_folders">כל תיקיות הצוות</string>
     <string name="team_integrations_api_key_never_used">לא נעשה בו שימוש מעולם</string>
     <string name="team_integrations_api_key_last_used">השימוש האחרון: %1$s</string>
@@ -5431,7 +5513,7 @@
     <string name="relevance_status_rebuilding">למידה מהלחיצות האחרונות ומהקריאה. הפעולה נמשכת דקה או שתיים.</string>
     <string name="relevance_status_failed">העדכון האחרון לא הושלם. הרלוונטיות ממשיכה לדרג על סמך מה שלמדה קודם ותנסה שוב מאוחר יותר.</string>
     <string name="relevance_reset_prompt">יש להקליד \"%1$s\" לאישור</string>
-    <string name="relevance_reset_mistyped">הקלידו \"%1$s\" כדי לאפס את הרלוונטיות.</string>
+    <string name="relevance_reset_mistyped">יש להקליד ״%1$s״ כדי לאפס את הרלוונטיות.</string>
     <plurals name="relevance_reset_forgets">
         <item quantity="one">הפעולה מוחקת את הלחיצה שלך על %1$s ואת מה שנלמד מהרגלי הקריאה, השמירה והשיתוף שלך.</item>
         <item quantity="other">הוא שוכח את הלחיצות שלך על %1$s ואת מה שלמד מהקריאה, מהשמירה ומהשיתוף שלך.</item>
@@ -5726,7 +5808,7 @@
     <string name="team_notify_former_teammate">חבר/ה לשעבר בצוות</string>
     <string name="team_notify_a_former_teammate">חבר צוות לשעבר</string>
     <string name="team_notify_a_site">אתר</string>
-    <string name="team_notify_top_folder">התיקיות של הצוות\'s</string>
+    <string name="team_notify_top_folder">התיקיות של הצוות</string>
     <string name="team_notify_rules_reaching">כללים שחלים עליהם</string>
     <string name="team_notify_none">ללא</string>
     <string name="team_notify_no_rule_sends">אין כלל ששולח לכאן.</string>
@@ -5797,7 +5879,7 @@
     <string name="team_notify_reason_no_browser">לאף דפדפן אין התראות מ־NewsBlur מופעלות.</string>
     <string name="team_notify_reason_no_phone">לא הוגדרו התראות באף טלפון או טאבלט עם אפליקציית NewsBlur.</string>
     <string name="team_notify_reason_browser_blocks">הדפדפן חוסם התראות מ-NewsBlur.</string>
-    <string name="team_notify_reason_device_settings_off">ההתראות עבור NewsBlur מושבתות בהגדרות המכשיר\'s.</string>
+    <string name="team_notify_reason_device_settings_off">ההתראות עבור NewsBlur כבויות בהגדרות המכשיר.</string>
     <string name="team_notify_reason_app_off">ההתראות כבויות בהגדרות של אפליקציית NewsBlur.</string>
     <string name="team_notify_reason_browser_unsubscribed">הדפדפן ביטל את ההרשמה שלו להתראות. הפעלת ההתראות שוב באותו דפדפן תגדיר אותן מחדש.</string>
     <string name="team_notify_reason_device_unregistered">המכשיר הפסיק לקבל התראות. פתיחת אפליקציית NewsBlur בו תגדיר אותן מחדש.</string>
@@ -5857,13 +5939,13 @@
     <string name="team_notify_limit_source_hint">יתר הכתבות מאותה שעה ייכללו בסיכום לכל אתר.</string>
     <string name="team_notify_limit_range">מ-%1$s עד %2$s. ברירת המחדל של NewsBlur היא %3$s.</string>
     <string name="team_notify_limits_at_defaults">אלה ברירות המחדל של NewsBlur\.</string>
-    <string name="team_notify_limits_back_to_defaults">חזרה לברירות המחדל של NewsBlur\'</string>
+    <string name="team_notify_limits_back_to_defaults">חזרה לברירות המחדל של NewsBlur</string>
     <string name="team_notify_limits_only_you">רק לך, כבעלים, יש אפשרות לשנות את אלה.</string>
     <string name="team_notify_limits_defaults_owner">אלה ברירות המחדל של NewsBlur. רק %1$s, הבעלים, יכולים לשנות אותן.</string>
     <string name="team_notify_limits_defaults">אלה הגדרות ברירת המחדל של NewsBlur. רק בעלים של הצוות יכולים לשנות אותן.</string>
     <string name="team_notify_limits_set_by_owner">נקבע על ידי בעל הצוות.</string>
     <string name="team_notify_limit_default_is">ברירת המחדל של NewsBlur היא %1$s.</string>
-    <string name="team_notify_limits_email">מספר הודעות האימייל נשאר 20 ביום לכל חבר צוות, כולל ההודעות שלו. המגבלה הזו היא של NewsBlur\'s, לכל חשבון.</string>
+    <string name="team_notify_limits_email">מספר הודעות האימייל נשאר 20 ביום לכל חבר צוות, כולל שלך. המגבלה הזו שייכת ל־NewsBlur, והיא חלה על כל חשבון.</string>
     <string name="team_notify_test_title">שליחת התראת בדיקה</string>
     <string name="team_notify_test_to">אל</string>
     <string name="team_notify_test_me">אני</string>
@@ -6043,7 +6125,7 @@
     <string name="team_training_line_unnamed">האימון ב־%1$s שייך לצוות שלך. כל אחד מחברי הצוות יכול לשנות אותו, והוא קובע את המיקוד ואת הכתבות שיוסתרו עבור כולם.</string>
     <string name="team_training_focus_line">אימון הבינה ב״אהבתי״ שולח את התראות הצוות: %1$s שולח כתבות במיקוד.</string>
     <string name="team_training_focus_mark">שולח התראות עבור %1$s</string>
-    <string name="team_training_all_sites_caption">האתרים שלך, לא של הצוות\'</string>
+    <string name="team_training_all_sites_caption">האתרים שלך בלבד, לא של הצוות</string>
     <string name="team_training_ai_line">מסווגי השפה הטבעית כאן שייכים לצוות ומשתמשים בקרדיטים של הצוות.</string>
     <string name="team_training_set_by_you">הוגדר על ידך</string>
     <string name="team_training_set_by">הוגדר על ידי %1$s</string>
@@ -6221,7 +6303,7 @@
     <string name="team_yours_device_allowed">התראות מ־NewsBlur מותרות כאן.</string>
     <string name="team_yours_device_not_asked">NewsBlur עדיין לא ביקש לשלוח לכאן התראות.</string>
     <string name="team_yours_device_system_off">ההתראות מ־NewsBlur כבויות בהגדרות המערכת.</string>
-    <string name="team_yours_device_app_off">ההתראות מ־NewsBlur כבויות בהגדרות האפליקציה\'s.</string>
+    <string name="team_yours_device_app_off">ההתראות מ־NewsBlur כבויות בהגדרות האפליקציה.</string>
     <string name="team_yours_device_unknown">המערכת לא ציינה אם מותר לקבל כאן התראות מ־NewsBlur.</string>
     <string name="team_yours_allow">הפעלת התראות</string>
     <string name="team_yours_open_settings">פתיחת ההגדרות</string>
@@ -6491,7 +6573,7 @@
     <string name="team_activity_notify_no_longer_post">הם כבר לא מפרסמים ב־%1$s.</string>
     <string name="team_activity_sentence_ended">%1$s.</string>
     <string name="team_activity_a_channel">ערוץ</string>
-    <string name="team_activity_the_teams">של הצוות\'s</string>
+    <string name="team_activity_the_teams">של הצוות</string>
     <string name="organize_sites_title">ארגון אתרים</string>
     <string name="organize_tab_ai">ארגון מחדש בעזרת AI</string>
     <string name="organize_tab_manual">ארגון ידני</string>
@@ -7079,7 +7161,7 @@
     <plurals name="organize_ai_team_sends">
         <item quantity="one">שולח למודל ה-AI את שמותיהם וכתובותיהם של %1$s אתר ואת הכותרות האחרונות שלו. שום דבר לא ישתנה עד לאישור.</item>
         <item quantity="other">שולח למודל ה-AI את השמות, הכתובות והכותרות האחרונות של %1$s אתרים. שום דבר לא משתנה עד לאישור.</item>
-        <item quantity="two">שמות, כתובות וכותרות אחרונות של %1$s אתרים יישלחו למודל הבינה המלאכותית. שום דבר לא ישתנה עד לאישור\'s.</item>
+        <item quantity="two">שולח למודל ה-AI את שמותיהם, כתובותיהם והכותרות האחרונות של %1$s אתרים. שום דבר לא משתנה עד לאישור.</item>
     </plurals>
     <string name="organize_ai_team_left_out_audience">שותף עם חברי צוות נבחרים</string>
     <string name="organize_ai_team_left_out_audience_title">שותף עם חברי הצוות שנבחרו, ולכן ה־AI לא ייגע בתיקייה הזו ובאתרים שבה.</string>
@@ -7095,7 +7177,7 @@
     <string name="organize_ai_team_review_it">בדיקה</string>
     <string name="organize_ai_team_start_new">התחלת הצעה חדשה</string>
     <string name="organize_ai_team_running_by">%1$s מציע הצעה.</string>
-    <string name="organize_ai_team_working_title">הבינה המלאכותית מעיינת באתרי הצוות\'s</string>
+    <string name="organize_ai_team_working_title">ה-AI מחפש באתרים של הצוות</string>
     <string name="organize_ai_team_step_making_change">ביצוע השינוי</string>
     <string name="organize_ai_team_you_asked">ביקשת את השינוי הזה: ״%1$s״</string>
     <string name="organize_ai_team_named_asked">%1$s ביקש את השינוי הזה: ״%2$s״</string>
@@ -7163,7 +7245,7 @@
         <item quantity="two">%1$s האתרים שהוצעו לא נוספו כי הם כבר נמצאים בתיקיות הצוות.</item>
     </plurals>
     <string name="organize_ai_team_reason_locked">הפעולה כוללת תיקייה נעולה.</string>
-    <string name="organize_ai_team_reason_already_subscribed">האתר כבר נמצא באחת מהתיקיות של הצוות\'s.</string>
+    <string name="organize_ai_team_reason_already_subscribed">האתר כבר נמצא באחת מתיקיות הצוות.</string>
     <string name="organize_ai_team_reason_site_limit">ל־%1$s אין מקום לאתר פעיל נוסף.</string>
     <string name="organize_ai_team_reason_unavailable">אי אפשר יותר להירשם לאתר הזה.</string>
     <string name="organize_ai_team_gone_site">אתר שהצוות כבר לא עוקב אחריו</string>

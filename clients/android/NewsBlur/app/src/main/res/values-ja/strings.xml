@@ -89,6 +89,10 @@
     <string name="reader_style_weight">太さ</string>
     <string name="reader_style_unread_weight">未読の重み</string>
     <string name="reader_style_position">位置</string>
+    <string name="reader_style_above">上</string>
+    <string name="reader_style_middle">中央</string>
+    <string name="reader_style_below">下</string>
+    <string name="reader_style_split">分割</string>
     <string name="reader_style_below_preview">プレビューの下</string>
     <string name="reader_style_under_title">タイトルの下</string>
     <string name="reader_style_above_title">タイトルの上</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">濃く</string>
     <string name="reader_style_smaller">小さく</string>
     <string name="reader_style_placement">配置</string>
+    <string name="reader_style_image_side">画像の位置</string>
     <string name="reader_style_small_left">左寄せ（小）</string>
     <string name="reader_style_large_left">左に大きく</string>
     <string name="reader_style_large_right">右に大きく</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">2行の名前</string>
     <string name="reader_style_unread_dot">未読ドット</string>
     <string name="reader_style_larger_lede">リード文を大きく表示</string>
+    <string name="reader_style_customize_header">ヘッダーをカスタマイズ</string>
+    <string name="reader_style_customize_story">記事をカスタマイズ</string>
+    <string name="reader_style_header_pad">ヘッダーの余白</string>
+    <string name="reader_style_line_space">行間</string>
+    <string name="reader_style_snug">コンパクト</string>
+    <string name="reader_style_normal">標準</string>
+    <string name="reader_style_loose">ゆったり</string>
     <string name="reader_style_sticky_bar">固定バー</string>
     <string name="reader_style_caps">大文字</string>
     <string name="reader_style_width">幅</string>
@@ -851,6 +863,8 @@
     <string name="settings_enable_row_good_reads_sum">「おすすめ記事」フォルダーを表示</string>
     <string name="settings_cat_story_list">記事リスト</string>
     <string name="settings_cat_story_layout">記事レイアウト</string>
+    <string name="settings_customize_story_titles_style">スタイルで記事タイトルをカスタマイズ</string>
+    <string name="settings_customize_story_titles_style_sum">テキストプレビュー、画像プレビュー、画像の位置、密度、行のスタイル</string>
     <string name="settings_app_icon">アプリアイコン</string>
     <string name="settings_app_icon_choose">アイコンを選択</string>
     <string name="settings_app_icon_summary">ライトとダークのバリエーションを備えた12色のカラーセット。</string>
@@ -2638,6 +2652,11 @@
     <string name="team_while_away_picks">チームのおすすめ</string>
     <string name="team_while_away_most_read">チームで最も読まれている記事</string>
     <string name="team_while_away_readers">%1$d人のチームメイトがこれを読みました</string>
+    <string name="team_while_away_earlier">それ以前</string>
+    <string name="team_while_away_empty_none">%1$s以降、新しい記事はありません。</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="other">%1$s以降、あなた宛ての送信やあなたへのフラグ付けはありません。その間、チームは記事を%2$d件読みました。</item>
+    </plurals>
     <string name="team_while_away_threshold_title">不在中</string>
     <string name="team_while_away_threshold_hint">この期間以上離れていた場合に、キャッチアップカードを表示</string>
     <string name="team_presence_title">閲覧中の場所</string>
@@ -2683,6 +2702,44 @@
     <string name="team_story_acks_waiting">まだ応答を待っています</string>
     <string name="team_story_must_read_from">%1$sから必ず読む</string>
     <string name="team_story_must_read_by">%1$sまでに既読にする必要があります</string>
+    <string name="team_story_must_read_acked">要確認として受け取りました</string>
+    <string name="team_story_must_read_count">%1$d人中%2$d人が確認しました</string>
+    <string name="team_story_status_new">新規</string>
+    <string name="team_story_status_in_review">レビュー中</string>
+    <string name="team_story_status_done">完了</string>
+    <string name="team_story_status_ignored">対象外</string>
+    <string name="team_story_status_hint_new">まだ誰も確認していません</string>
+    <string name="team_story_status_hint_in_review">担当者が対応中です</string>
+    <string name="team_story_status_hint_done">これ以上の作業はありません（既読にする）</string>
+    <string name="team_story_status_hint_ignored">対象外（既読にする）</string>
+    <string name="team_story_former_teammate">元チームメンバー</string>
+    <string name="team_story_former_teammate_cap">以前のメンバー</string>
+    <string name="team_story_you">あなた</string>
+    <string name="team_story_you_cap">あなた</string>
+    <string name="team_story_due_word_today">今日</string>
+    <string name="team_story_due_word_tomorrow">明日</string>
+    <string name="team_story_claimed_by">%1$sが担当しています</string>
+    <string name="team_story_done_by">%1$sが完了</string>
+    <string name="team_story_sent_to_you">%1$sさんから届いた記事です</string>
+    <string name="team_story_sent_to_person">%1$sに送信</string>
+    <string name="team_story_sent_by_to">%1$sが%2$sに送信しました</string>
+    <string name="team_story_overdue_since">%1$s、期限超過：%2$s</string>
+    <string name="team_story_due_overdue">%1$s、期限：%2$s、期限超過</string>
+    <string name="team_story_due_on">%1$s、期限：%2$s</string>
+    <string name="team_story_assigned_to">%1$sに割り当て</string>
+    <string name="team_story_emoji_group_work">編集</string>
+    <string name="team_story_emoji_group_faces">顔</string>
+    <string name="team_story_emoji_group_hands">手</string>
+    <string name="team_story_emoji_group_symbols">記号</string>
+    <string name="team_story_presence_someone">誰か</string>
+    <string name="team_story_list_two">%1$sと%2$s</string>
+    <string name="team_story_list_many">%1$s、%2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="other">%1$s人が現在%2$sを読んでいます</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="other">現在%1$s人がこのフォルダーを読んでいます。</item>
+    </plurals>
     <string name="team_story_send_to">送信先…</string>
     <string name="team_story_comment_for_folder">%1$sについてコメント…</string>
     <string name="team_story_comment_reply_for_folder">%1$sに返信…</string>
@@ -2748,6 +2805,19 @@
     <string name="team_schedule_on_duty_fallback">現在シフト担当者はいません · 担当者にフォールバックします</string>
     <string name="team_schedule_on_duty_none">勤務中のメンバーはいません</string>
     <string name="team_schedule_next_change">次回：%1$s（%2$s）</string>
+    <string name="team_duration_less_than_minute">1分未満</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="other">%1$d分</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="other">%1$d時間</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$s時間</string>
+    <string name="team_duration_hours_minutes">%1$d時間 %2$d分</string>
+    <plurals name="team_duration_days">
+        <item quantity="other">%1$d日</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$d日 %2$d時間</string>
     <string name="team_time_off_title">休暇</string>
     <string name="team_time_off_button">休暇</string>
     <string name="team_time_off_pill_active">%1$sまで休暇中</string>
@@ -3961,7 +4031,7 @@
     <string name="team_integrations_api_key_revoked_pill">チームのAPIキーを取り消しました</string>
     <string name="team_integrations_api_key_revoke_action">取り消す</string>
     <string name="team_integrations_api_key_revoke_title">チームAPIキーを取り消す</string>
-    <string name="team_integrations_api_key_revoke_confirm">「\"%1$s\」（%2$s…）を取り消しますか？これを使用している MCP サーバー、CLI スクリプト、フックはすぐに動作しなくなります。</string>
+    <string name="team_integrations_api_key_revoke_confirm">「%1$s」（%2$s…）を取り消しますか？使用しているMCPサーバー、CLIスクリプト、フックはすぐに動作しなくなります。</string>
     <string name="team_integrations_api_key_all_folders">すべてのチームフォルダー</string>
     <string name="team_integrations_api_key_never_used">未使用</string>
     <string name="team_integrations_api_key_last_used">最終使用日時 %1$s</string>
@@ -5272,10 +5342,10 @@
     <string name="team_notify_channel_email">メール</string>
     <string name="team_notify_dropped_phone">%2$sの選択により、%1$sの電話通知はオフになっています。</string>
     <string name="team_notify_dropped_browser">%2$sの選択により、%1$sではブラウザーが無効になっています。</string>
-    <string name="team_notify_dropped_email">%1$sへのメール通知は、%2$s\'の設定によりオフになっています。</string>
+    <string name="team_notify_dropped_email">%1$sでは、%2$sさんの設定によりメール通知がオフになっています。</string>
     <string name="team_notify_person_title">%1$sへの通知方法</string>
     <string name="team_notify_person_title_you">通知の受け取り方法</string>
-    <string name="team_notify_phone_of">%1$s\'の電話番号</string>
+    <string name="team_notify_phone_of">%1$sの電話番号</string>
     <string name="team_notify_browser_of">%1$sのブラウザー</string>
     <string name="team_notify_email_of">%1$sのメールアドレス</string>
     <string name="team_notify_your_phone">あなたの電話番号</string>
@@ -6473,7 +6543,7 @@
         <item quantity="other">%2$sからの提案は、適用されないまま%1$s日が経過したため期限切れになりました。</item>
     </plurals>
     <plurals name="organize_ai_team_run_expired_named">
-        <item quantity="other">%3$s からの %2$s\' の提案は、適用されないまま %1$s 日が経過したため期限切れになりました。</item>
+        <item quantity="other">%2$sが%3$sから提案した内容は、適用されないまま%1$s日が経過したため期限切れになりました。</item>
     </plurals>
     <plurals name="organize_ai_team_run_expired">
         <item quantity="other">%2$sからの提案は、適用されないまま%1$s日が経過したため期限切れになりました。</item>

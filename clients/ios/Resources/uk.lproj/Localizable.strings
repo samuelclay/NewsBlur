@@ -80,6 +80,7 @@
 "%1$@ – %2$@" = "%1$@ – %2$@";
 "%1$@ – %2$@ (next day)" = "%1$@ — %2$@ (наступного дня)";
 "%1$@, %2$@" = "%1$@, %2$@";
+"%1$@, %2$@ unread" = "%1$@, непрочитані: %2$@";
 "%1$@, billed on %2$@" = "%1$@, оплата %2$@";
 "%1$@, due %2$@" = "%1$@, термін оплати — %2$@";
 "%1$@, due %2$@, overdue" = "%1$@, термін — %2$@, прострочено";
@@ -345,7 +346,6 @@
 "%d skipped" = "Пропущено: %d";
 "%d stories" = "%d статей";
 "%d stories pushed" = "Надіслано %d статей";
-"%d teammates" = "%d колег по команді";
 "%d teammates read this" = "Це прочитали колеги по команді: %d";
 "%d transcripts" = "%d транскриптів";
 "%d valid Google Alerts" = "%d дійсних сповіщень Google Alerts";
@@ -381,7 +381,6 @@
 "1 seat" = "1 місце";
 "1 story pushed" = "Надіслано 1 статтю";
 "1 story went unread for %d minutes." = "1 стаття залишалася непрочитаною протягом %d хвилин.";
-"1 teammate" = "1 колега по команді";
 "1,000 stories" = "1 000 статей";
 "1-2-3 mosaic" = "Мозаїка 1-2-3";
 "10 hours" = "10 годин";
@@ -517,6 +516,7 @@
 "About NewsBlur" = "Про NewsBlur";
 "About this folder" = "Про цю папку";
 "About this team folder" = "Про цю командну папку";
+"Above" = "Вище";
 "Accent [voice filter]" = "Акцент";
 "Accent color" = "Акцентний колір";
 "Accept" = "Прийняти";
@@ -846,6 +846,7 @@
 "Baseline captured." = "Базову лінію зафіксовано.";
 "Baseline snapshot captured." = "Базовий знімок зроблено.";
 "Bearer auth token (write-only, optional)" = "Токен авторизації Bearer (лише для запису, необов’язково)";
+"Below" = "Нижче";
 "Bento Tile" = "Плитка Bento";
 "Between team folders" = "Між командними папками";
 "Bike touring and long-distance cycling trip reports" = "Веломандрівки та звіти про далекі велосипедні подорожі";
@@ -1272,8 +1273,11 @@
 "Custom server" = "Власний сервер";
 "Custom title (optional)" = "Власний заголовок (необов’язково)";
 "Customize" = "Налаштувати";
+"Customize Header" = "Налаштувати заголовок";
+"Customize Story" = "Налаштувати статтю";
 "Customize actions…" = "Налаштувати дії…";
 "Customize auto-read by site or folder" = "Налаштувати автоматичне позначення прочитаним для сайтів або папок";
+"Customize story titles in Style" = "Налаштувати заголовки статей у розділі «Стиль»";
 "Cycling" = "Велоспорт";
 "DNS changes can take a few minutes to show up." = "Зміни DNS можуть з’явитися за кілька хвилин.";
 "Daily" = "Щодня";
@@ -1932,6 +1936,7 @@
 "Handoff — %@" = "Передавання — %@";
 "Hands" = "Руки";
 "Have an invite link?" = "Маєте посилання-запрошення?";
+"Header pad" = "Відступ заголовка";
 "Headlines" = "Заголовки";
 "Health" = "Стан здоров’я";
 "Hearts" = "Вподобання";
@@ -2009,6 +2014,7 @@
 "Image Classifier" = "Класифікатор зображень";
 "Image actions" = "Дії із зображеннями";
 "Image classifier" = "Класифікатор зображень";
+"Image side" = "Розташування зображення";
 "Images" = "Зображення";
 "Images from %@ days ago" = "Зображення за %@ днів тому";
 "Images from %@ hours ago" = "Зображення за %@ год тому";
@@ -2295,6 +2301,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "Навчання на вподобаних статтях тут надсилає сповіщення команди: %@ надсилає статті у фокусі.";
 "Likely relevant" = "Ймовірно, має стосунок";
 "Limits" = "Обмеження";
+"Line space" = "Міжрядковий інтервал";
 "Linen" = "Льон";
 "Link copied" = "Посилання скопійовано";
 "Link rotated. Old URLs stopped working immediately." = "Посилання оновлено. Старі URL-адреси одразу перестали працювати.";
@@ -2356,6 +2363,7 @@
 "Long reads for later" = "Довгі статті на потім";
 "Longer articles worth setting time aside for" = "Довші статті, на які варто виділити час";
 "Lookbook" = "Добірка образів";
+"Loose" = "Вільний";
 "Lower music while voice speaks" = "Зменшувати гучність музики під час озвучення";
 "M" = "Пн";
 "MCP JSON snippet copied." = "Фрагмент JSON MCP скопійовано.";
@@ -2510,6 +2518,7 @@
 "Microsoft Teams channel connected." = "Канал Microsoft Teams підключено.";
 "Microsoft Teams channel removed" = "Канал Microsoft Teams видалено";
 "Microsoft Teams channel removed." = "Канал Microsoft Teams видалено.";
+"Middle" = "Посередині";
 "Minimum change characters must be between 0 and 5,000." = "Кількість символів для мінімальної зміни має бути від 0 до 5 000.";
 "Minimum changed characters" = "Мінімальна кількість змінених символів";
 "Misc" = "Різне";
@@ -3023,10 +3032,12 @@
 "Open Digests & reports" = "Відкрити дайджести й звіти";
 "Open Google Play subscriptions" = "Відкрити підписки Google Play";
 "Open Integrations" = "Відкрити інтеграції";
+"Open NewsBlur" = "Відкрити NewsBlur";
 "Open Search & AI" = "Відкрити пошук і ШІ";
 "Open Settings" = "Відкрити налаштування";
 "Open Sources" = "Відкрити сайти";
 "Open Story Trainer" = "Відкрити навчання за статтею";
+"Open Team Settings…" = "Відкрити налаштування команди…";
 "Open and click tracking is turned off for this digest." = "Відстеження відкриттів і натискань вимкнено для цієї розсилки.";
 "Open column" = "Відкрити стовпець";
 "Open episode" = "Відкрити епізод";
@@ -3153,6 +3164,7 @@
 "Permanently delete account" = "Назавжди видалити обліковий запис";
 "Permission scope" = "Область дозволів";
 "Person" = "Особа";
+"Personal" = "Особисті";
 "Personal [read mode]" = "Особисте";
 "Personal blogs about restoring old houses" = "Особисті блоги про відновлення старих будинків";
 "Personal email" = "Особиста електронна пошта";
@@ -3373,6 +3385,7 @@
 "Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it." = "Лише для читання. Релевантність визначається на основі ваших дій за останні 30 днів. Щоб змінити налаштування сайту назавжди, навчіть систему на ньому.";
 "Read personally or with read receipts" = "Читати особисто або з підтвердженням прочитання";
 "Read personally or with read receipts, so the AI leaves this folder and its sites alone." = "Читайте особисто або з підтвердженнями прочитання, щоб ШІ не впливав на цю папку та її сайти.";
+"Read receipts" = "Сповіщення про прочитання";
 "Read receipts [read mode]" = "Підтвердження прочитання";
 "Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders." = "Підтвердження прочитання. Кожен із вас зберігає власний статус прочитання та бачить, хто прочитав кожну статтю, крім %@ сайтів, які також є у спільних папках.";
 "Read receipts. You each keep your own read status and see who has read each story." = "Підтвердження прочитання. Кожен із вас зберігає власний статус прочитання й бачить, хто прочитав кожну статтю.";
@@ -3589,6 +3602,7 @@
 "Revoke API key “%@”?" = "Відкликати ключ API «%@»?";
 "Revoking..." = "Скасування…";
 "Rich" = "Насичений";
+"Right" = "Праворуч";
 "Right Footer" = "Правий нижній колонтитул";
 "Right footer hidden. Tap to show reading progress." = "Правий нижній колонтитул приховано. Торкніться, щоб показати прогрес читання.";
 "River of News (reading by folder)" = "Потік новин (читання за папками)";
@@ -4057,6 +4071,7 @@
 "Small" = "Малий";
 "Small [text size]" = "Малий";
 "Smoked glass" = "Димчасте скло";
+"Snug" = "Щільний";
 "So far" = "Поки що";
 "Social" = "Соціальні функції";
 "Social OIDC sign-in updated." = "Вхід через соціальний OIDC оновлено.";
@@ -4438,6 +4453,8 @@
 "Text from last hour" = "Текст за останню годину";
 "Text from yesterday" = "Текст за вчора";
 "Text only" = "Лише текст";
+"Text previews, image previews, image side, density, and row styles" = "Попередній перегляд тексту й зображень, розташування зображення, щільність і стилі рядків";
+"Text size" = "Розмір тексту";
 "Text view" = "Текстовий вигляд";
 "Text view conveniently extracts the story" = "Режим перегляду тексту зручно витягує текст статті";
 "Texture" = "Текстура";

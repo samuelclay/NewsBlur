@@ -89,6 +89,10 @@
     <string name="reader_style_weight">Насыщенность</string>
     <string name="reader_style_unread_weight">Вес непрочитанных</string>
     <string name="reader_style_position">Положение</string>
+    <string name="reader_style_above">Сверху</string>
+    <string name="reader_style_middle">Посередине</string>
+    <string name="reader_style_below">Ниже</string>
+    <string name="reader_style_split">Разделить</string>
     <string name="reader_style_below_preview">Под анонсом</string>
     <string name="reader_style_under_title">Под заголовком</string>
     <string name="reader_style_above_title">Над заголовком</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">Темнее</string>
     <string name="reader_style_smaller">Меньше</string>
     <string name="reader_style_placement">Расположение</string>
+    <string name="reader_style_image_side">Сбоку от изображения</string>
     <string name="reader_style_small_left">Маленький слева</string>
     <string name="reader_style_large_left">Слева, крупный</string>
     <string name="reader_style_large_right">Справа, крупный</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">Названия в две строки</string>
     <string name="reader_style_unread_dot">Точка непрочитанной статьи</string>
     <string name="reader_style_larger_lede">Более крупный лид</string>
+    <string name="reader_style_customize_header">Настроить заголовок</string>
+    <string name="reader_style_customize_story">Настроить статью</string>
+    <string name="reader_style_header_pad">Внутренний отступ заголовка</string>
+    <string name="reader_style_line_space">Межстрочный интервал</string>
+    <string name="reader_style_snug">Плотный</string>
+    <string name="reader_style_normal">Обычный</string>
+    <string name="reader_style_loose">Свободный</string>
     <string name="reader_style_sticky_bar">Закреплённая панель</string>
     <string name="reader_style_caps">Заглавные буквы</string>
     <string name="reader_style_width">Ширина</string>
@@ -875,6 +887,8 @@
     <string name="settings_enable_row_good_reads_sum">Показывать папку «Хорошие статьи»</string>
     <string name="settings_cat_story_list">Список статей</string>
     <string name="settings_cat_story_layout">Макет статей</string>
+    <string name="settings_customize_story_titles_style">Настройте заголовки статей в разделе «Стиль»</string>
+    <string name="settings_customize_story_titles_style_sum">Предпросмотр текста и изображений, расположение изображений, плотность и стиль строк</string>
     <string name="settings_app_icon">Значок приложения</string>
     <string name="settings_app_icon_choose">Выбрать значок</string>
     <string name="settings_app_icon_summary">12 цветовых вариантов в светлом и тёмном исполнении.</string>
@@ -2977,6 +2991,14 @@
     <string name="team_while_away_picks">Выбор команды</string>
     <string name="team_while_away_most_read">Чаще всего читают в команде</string>
     <string name="team_while_away_readers">%1$d участников команды прочитали эту статью</string>
+    <string name="team_while_away_earlier">ранее</string>
+    <string name="team_while_away_empty_none">Для вас ничего нового с %1$s.</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="few">С %1$s вам ничего не отправляли и не помечали для вас. За это время команда прочитала %2$d статей.</item>
+        <item quantity="many">С %1$s вам ничего не отправляли и не помечали для вас. За это время команда прочитала %2$d статей.</item>
+        <item quantity="one">С %1$s вам ничего не отправляли и не отмечали для вас. Тем временем команда прочитала %2$d статью.</item>
+        <item quantity="other">С %1$s вам ничего не отправляли и ничего для вас не отмечали. За это время команда прочитала %2$d статей.</item>
+    </plurals>
     <string name="team_while_away_threshold_title">Пока вас не было</string>
     <string name="team_while_away_threshold_hint">Показывать карточку с краткой сводкой, если вы отсутствовали дольше этого времени.</string>
     <string name="team_presence_title">Где вы читаете</string>
@@ -3022,6 +3044,50 @@
     <string name="team_story_acks_waiting">Всё ещё ожидают ответа:</string>
     <string name="team_story_must_read_from">Обязательно прочитать с %1$s</string>
     <string name="team_story_must_read_by">Обязательно прочитать до %1$s</string>
+    <string name="team_story_must_read_acked">Обязательно к прочтению — принято</string>
+    <string name="team_story_must_read_count">%1$d из %2$d прочитали</string>
+    <string name="team_story_status_new">Новая</string>
+    <string name="team_story_status_in_review">На проверке</string>
+    <string name="team_story_status_done">Готово</string>
+    <string name="team_story_status_ignored">Проигнорировано</string>
+    <string name="team_story_status_hint_new">Пока никто не посмотрел</string>
+    <string name="team_story_status_hint_in_review">Кто-то уже занимается этим</string>
+    <string name="team_story_status_hint_done">Больше ничего делать не нужно (статья будет отмечена как прочитанная)</string>
+    <string name="team_story_status_hint_ignored">Не подходит (отмечает как прочитанное)</string>
+    <string name="team_story_former_teammate">бывший участник команды</string>
+    <string name="team_story_former_teammate_cap">Бывший коллега по команде</string>
+    <string name="team_story_you">вы</string>
+    <string name="team_story_you_cap">Вы</string>
+    <string name="team_story_due_word_today">сегодня</string>
+    <string name="team_story_due_word_tomorrow">завтра</string>
+    <string name="team_story_claimed_by">У %1$s это есть</string>
+    <string name="team_story_done_by">Выполнено пользователем %1$s</string>
+    <string name="team_story_sent_to_you">%1$s отправил(а) вам это</string>
+    <string name="team_story_sent_to_person">Отправлено пользователю %1$s</string>
+    <string name="team_story_sent_by_to">%1$s отправил(а) это пользователю %2$s</string>
+    <string name="team_story_overdue_since">%1$s, просрочено с %2$s</string>
+    <string name="team_story_due_overdue">%1$s, срок — %2$s, просрочено</string>
+    <string name="team_story_due_on">%1$s, срок — %2$s</string>
+    <string name="team_story_assigned_to">Назначено: %1$s</string>
+    <string name="team_story_emoji_group_work">Редакция</string>
+    <string name="team_story_emoji_group_faces">Лица</string>
+    <string name="team_story_emoji_group_hands">Кисти рук</string>
+    <string name="team_story_emoji_group_symbols">Символы</string>
+    <string name="team_story_presence_someone">Кто-то</string>
+    <string name="team_story_list_two">%1$s и %2$s</string>
+    <string name="team_story_list_many">%1$s и %2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="few">%1$s сейчас читают %2$s</item>
+        <item quantity="many">%1$s читают папку «%2$s»</item>
+        <item quantity="one">%1$s сейчас читает %2$s</item>
+        <item quantity="other">%1$s сейчас читают %2$s</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="few">%1$s читают эту папку</item>
+        <item quantity="many">%1$s читают эту папку.</item>
+        <item quantity="one">%1$s читает эту папку</item>
+        <item quantity="other">%1$s сейчас читают эту папку.</item>
+    </plurals>
     <string name="team_story_send_to">Отправить…</string>
     <string name="team_story_comment_for_folder">Комментарий к папке %1$s…</string>
     <string name="team_story_comment_reply_for_folder">Ответить в %1$s…</string>
@@ -3087,6 +3153,28 @@
     <string name="team_schedule_on_duty_fallback">Сейчас смена не назначена · назначаются ответственные</string>
     <string name="team_schedule_on_duty_none">Сейчас никто не дежурит</string>
     <string name="team_schedule_next_change">Далее: %1$s в %2$s</string>
+    <string name="team_duration_less_than_minute">&lt;1 мин</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="few">%1$d мин</item>
+        <item quantity="many">%1$d мин</item>
+        <item quantity="one">%1$d мин</item>
+        <item quantity="other">%1$d мин</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="few">%1$d ч</item>
+        <item quantity="many">%1$d ч</item>
+        <item quantity="one">%1$dч</item>
+        <item quantity="other">%1$d ч</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$s ч</string>
+    <string name="team_duration_hours_minutes">%1$dч %2$dмин</string>
+    <plurals name="team_duration_days">
+        <item quantity="few">%1$d дн.</item>
+        <item quantity="many">%1$dд</item>
+        <item quantity="one">%1$d дн.</item>
+        <item quantity="other">%1$d дн.</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$d дн. %2$d ч</string>
     <string name="team_time_off_title">Отсутствие</string>
     <string name="team_time_off_button">Отгул</string>
     <string name="team_time_off_pill_active">Отпуск до %1$s</string>
@@ -5853,7 +5941,7 @@
     <string name="team_security_try_title">Попробуйте войти</string>
     <string name="team_security_try_hint">Войдите через своего провайдера. Для команды ничего не изменится.</string>
     <string name="team_security_try">Проверить</string>
-    <string name="team_security_save_first">Сохраните настройки провайдера\'а, прежде чем проверять их.</string>
+    <string name="team_security_save_first">Сначала сохраните настройки провайдера, а затем попробуйте их.</string>
     <string name="team_security_not_tried">Ещё не проверяли.</string>
     <string name="team_security_worked_for">Работал(а) над %1$s в течение %2$s.</string>
     <string name="team_security_worked">Выполнено действие: %1$s.</string>
@@ -6019,7 +6107,7 @@
     <string name="team_notify_channel_email">Электронная почта</string>
     <string name="team_notify_dropped_phone">Телефон отключён для %1$s по выбору %2$s.</string>
     <string name="team_notify_dropped_browser">Браузер отключён для %1$s по решению %2$s.</string>
-    <string name="team_notify_dropped_email">Для %1$s отключена электронная почта по выбору %2$s\'.</string>
+    <string name="team_notify_dropped_email">Для %1$s отключена электронная почта по решению %2$s.</string>
     <string name="team_notify_person_title">Как уведомления приходят к %1$s</string>
     <string name="team_notify_person_title_you">Как вы получаете уведомления</string>
     <string name="team_notify_phone_of">Телефон %1$s</string>
@@ -6112,7 +6200,7 @@
     <string name="team_notify_limits_defaults">Это настройки по умолчанию для NewsBlur. Изменить их может только владелец команды.</string>
     <string name="team_notify_limits_set_by_owner">Настроено владельцем команды.</string>
     <string name="team_notify_limit_default_is">Значение по умолчанию для NewsBlur — %1$s.</string>
-    <string name="team_notify_limits_email">Лимит писем с уведомлениями остаётся равным 20 в день на каждого участника команды, включая его собственные письма. Этот лимит принадлежит NewsBlur\'s и действует для всех аккаунтов.</string>
+    <string name="team_notify_limits_email">Каждый участник команды получает не более 20 уведомлений по электронной почте в день, включая собственные. Лимит NewsBlur действует для каждой учётной записи.</string>
     <string name="team_notify_test_title">Отправить тестовое уведомление</string>
     <string name="team_notify_test_to">Кому</string>
     <string name="team_notify_test_me">Я</string>
@@ -6614,7 +6702,7 @@
     <plurals name="team_channels_remove_going">
         <item quantity="few">Правила %2$s отправляли публикации только в %3$s, поэтому они тоже будут удалены.</item>
         <item quantity="many">Правила для %2$s публиковались только в %3$s, поэтому они тоже будут удалены.</item>
-        <item quantity="one">Правило %2$s\'s опубликовано только в %3$s, поэтому оно тоже будет удалено.</item>
+        <item quantity="one">Правило пользователя %2$s публиковалось только в %3$s, поэтому оно тоже будет удалено.</item>
         <item quantity="other">Правила %2$s публиковали материалы только в %3$s, поэтому они тоже будут удалены.</item>
     </plurals>
     <string name="team_channels_remove_again">Любой участник команды может снова добавить канал.</string>
@@ -6669,7 +6757,7 @@
     <string name="team_channels_workspace_gone">Рабочая область Slack не найдена.</string>
     <string name="team_channels_preview_title">Как выглядит сообщение в Slack</string>
     <string name="team_channels_preview_story">Заголовок статьи</string>
-    <string name="team_channels_preview_text">Здесь рядом с изображением отображаются первые 200 символов текста статьи\'s.</string>
+    <string name="team_channels_preview_text">Здесь рядом с изображением отображаются первые 200 символов текста статьи.</string>
     <string name="team_channels_preview_site">Его сайт</string>
     <string name="team_channels_preview_focus">В фокусе команды: %1$s</string>
     <string name="team_channels_preview_focus_why">фраза из заголовка, которая понравилась команде</string>

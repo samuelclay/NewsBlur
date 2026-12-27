@@ -618,6 +618,10 @@ msgid_plural "%(actor)s muted %(site)s for the team for %(days)s days"
 msgstr[0] "%(actor)sさんがチームで%(site)sを%(days)s日間ミュートしました"
 
 #, python-format
+msgid "%(actor)s opened the team billing portal"
+msgstr "%(actor)sがチームの請求ポータルを開きました"
+
+#, python-format
 msgid "%(actor)s put the team's notification limit back to the default of %(limit)s"
 msgstr "%(actor)sがチームの通知上限をデフォルトの%(limit)sに戻しました"
 
@@ -888,8 +892,9 @@ msgid_plural "%(actor)s set Coverage to call out folders nobody has read in %(da
 msgstr[0] "%(actor)sがカバレッジを設定し、%(days)s日間既読にされていないフォルダーを通知するようにしました"
 
 #, python-format
-msgid "%(actor)s set team data retention to %(days)s days"
-msgstr "%(actor)sがチームデータの保持期間を%(days)s日に設定しました"
+msgid "%(actor)s set team data retention to %(days)s day"
+msgid_plural "%(actor)s set team data retention to %(days)s days"
+msgstr[0] "%(actor)sがチームデータの保持期間を%(days)s日に設定しました"
 
 #, python-format
 msgid "%(actor)s set team data retention to keep forever"
@@ -3780,6 +3785,9 @@ msgstr "チーム向けの提案が審査待ちです。"
 msgid "A proposal is already being made."
 msgstr "提案はすでに作成中です。"
 
+msgid "A purchase order invoice was paid"
+msgstr "注文書の請求書の支払いが完了しました"
+
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "2回目の処理では、ヒントを使ってページ上の適切なパターンを見つけます。"
 
@@ -4025,7 +4033,7 @@ msgid "About this team folder"
 msgstr "このチームフォルダーについて"
 
 msgid "Above"
-msgstr ""
+msgstr "上"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "もちろんです。トレーナーを開いて、付けた高評価や低評価を外せばリセットできます。"
@@ -4583,9 +4591,6 @@ msgstr "すべてのチームフォルダー"
 
 msgid "All teammates"
 msgstr "すべてのチームメンバー"
-
-msgid "All time"
-msgstr "全期間"
 
 msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
@@ -5375,7 +5380,7 @@ msgid "Behavior"
 msgstr "動作"
 
 msgid "Below"
-msgstr ""
+msgstr "下"
 
 msgid "Below the story"
 msgstr "記事の下"
@@ -6180,9 +6185,6 @@ msgstr "変更の程度を選んで、もう一度お試しください。"
 
 msgid "Choose model"
 msgstr "モデルを選択"
-
-msgid "Choose one of the supported languages for translation."
-msgstr "翻訳に対応している言語を選択してください。"
 
 msgid "Choose sites"
 msgstr "サイトを選択"
@@ -7100,10 +7102,10 @@ msgid "Customize"
 msgstr "カスタマイズ"
 
 msgid "Customize Header"
-msgstr ""
+msgstr "ヘッダーをカスタマイズ"
 
 msgid "Customize Story"
-msgstr ""
+msgstr "記事をカスタマイズ"
 
 msgid "Customize auto-read by site or folder"
 msgstr "サイトまたはフォルダーごとに自動既読をカスタマイズ"
@@ -7112,10 +7114,10 @@ msgid "Customize briefing sections and delivery schedule"
 msgstr "ブリーフィングのセクションと配信スケジュールをカスタマイズ"
 
 msgid "Customize in Style →"
-msgstr ""
+msgstr "スタイルでカスタマイズ →"
 
 msgid "Customize story titles in Style →"
-msgstr ""
+msgstr "スタイルで記事タイトルをカスタマイズ →"
 
 msgid "Customize with Claude Code"
 msgstr "Claude Codeでカスタマイズ"
@@ -7426,7 +7428,7 @@ msgid "Density"
 msgstr "表示密度"
 
 msgid "Density, fonts, and row styles live in the Style menu"
-msgstr ""
+msgstr "密度、フォント、行のスタイルはスタイルメニューで設定できます"
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "部署、取引先番号、または請求書に関する特別な指示"
@@ -8093,7 +8095,7 @@ msgid "Enabled (teammates can push stories to this connector)"
 msgstr "有効（チームメンバーはこのコネクターに記事を送信できます）"
 
 msgid "End"
-msgstr ""
+msgstr "終了"
 
 msgid "End Time off"
 msgstr "休暇を終了"
@@ -8185,9 +8187,6 @@ msgstr "公開されているhttps:// SIEMウェブフックURLを入力して�
 
 msgid "Enter a public https:// webhook URL (up to 764 characters)."
 msgstr "公開されているhttps://のWebhook URLを入力してください（764文字以内）。"
-
-msgid "Enter a search query to save."
-msgstr "保存する検索クエリを入力してください。"
 
 msgid "Enter a search query to search your team's archive."
 msgstr "チームのアーカイブを検索するには、検索語句を入力してください。"
@@ -9792,9 +9791,6 @@ msgstr "このグループに名前を付けてください。"
 msgid "Give this page watcher a name."
 msgstr "このページ監視に名前を付けてください。"
 
-msgid "Give this saved search a name."
-msgstr "この保存した検索に名前を付けてください。"
-
 msgid "Give your AI agent the skill: npx skills add samuelclay/newsblur-cli-skill"
 msgstr "AIエージェントにスキルを追加: npx skills add samuelclay/newsblur-cli-skill"
 
@@ -10347,10 +10343,10 @@ msgid "Image prompt"
 msgstr "画像プロンプト"
 
 msgid "Image side"
-msgstr ""
+msgstr "画像の位置"
 
 msgid "Image size"
-msgstr ""
+msgstr "画像サイズ"
 
 msgid "Images"
 msgstr "画像"
@@ -12253,7 +12249,7 @@ msgid "Microsoft Teams app"
 msgstr "Microsoft Teams アプリ"
 
 msgid "Middle"
-msgstr ""
+msgstr "中央"
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "変更の最小サイズは0〜5,000文字にしてください。"
@@ -14940,14 +14936,8 @@ msgstr "パスワードと2要素認証"
 msgid "Past 30 days"
 msgstr "過去30日間"
 
-msgid "Past 7 days"
-msgstr "過去7日間"
-
 msgid "Past 90 days"
 msgstr "過去90日間"
-
-msgid "Past year"
-msgstr "過去1年間"
 
 msgid "Past year (365 days)"
 msgstr "過去1年間（365日）"
@@ -15183,9 +15173,6 @@ msgstr "%(name)s Slackでチャンネルを選択"
 
 msgid "Pick a date"
 msgstr "日付を選択"
-
-msgid "Pick a team story or enter a story hash to translate."
-msgstr "翻訳するチームの記事を選ぶか、記事ハッシュを入力してください。"
 
 msgid "Pick a teammate, at least one day, and valid start and end times."
 msgstr "チームメンバーを選び、1日以上と有効な開始時刻・終了時刻を指定してください。"
@@ -15630,7 +15617,7 @@ msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stori
 msgstr[0] "%(seconds)s秒のプレビュー中です。プレミアムアーカイブでは記事全文を利用できます"
 
 msgid "Previews & style"
-msgstr ""
+msgstr "プレビューとスタイル"
 
 msgid "Previous folder"
 msgstr "前のフォルダー"
@@ -15804,6 +15791,10 @@ msgstr "公開と共有"
 
 msgid "Pullquote"
 msgstr "引用文"
+
+#, python-format
+msgid "Purchase order invoice %(invoice)s was paid"
+msgstr "発注書請求書%(invoice)sの支払いが完了しました"
 
 msgid "Purchase orders & invoices"
 msgstr "発注書と請求書"
@@ -17441,10 +17432,6 @@ msgstr "チーム用に検索「%(name)s」を保存しました。"
 msgid "Saved search name"
 msgstr "保存した検索の名前"
 
-#, python-format
-msgid "Saved search names can be at most %(max)s characters."
-msgstr "保存した検索名は%(max)s文字以内にしてください。"
-
 msgid "Saved shared AI prompt filter."
 msgstr "共有AIプロンプトフィルターを保存しました。"
 
@@ -17698,10 +17685,6 @@ msgstr "ポッドキャストと動画の文字起こしを検索…"
 msgid "Search podcasts (e.g., \"technology\", \"true crime\", \"comedy\")..."
 msgstr "ポッドキャストを検索（例：「technology」、「true crime」、「comedy」）..."
 
-#, python-format
-msgid "Search queries can be at most %(max)s characters."
-msgstr "検索クエリは%(max)s文字以内にしてください。"
-
 msgid "Search results across subscriptions"
 msgstr "登録フィード全体から検索"
 
@@ -17747,11 +17730,6 @@ msgstr "記事を検索"
 #, python-format
 msgid "Search: \"%(value_1)s\""
 msgstr "検索：「%(value_1)s」"
-
-msgid ""
-"Searches cover only this team's visible folders and transcripts. Personal private subscriptions are never "
-"searched or exposed."
-msgstr "検索対象は、このチームで表示可能なフォルダーと文字起こしのみです。個人の非公開購読は検索も公開もされません。"
 
 msgid "Searches you run will be kept here."
 msgstr "実行した検索はここに保存されます。"
@@ -19191,7 +19169,7 @@ msgid "Space bar page down distance as percentage of screen"
 msgstr "スペースバーでページを下にスクロールする距離（画面に対する割合）"
 
 msgid "Spacing & fonts"
-msgstr ""
+msgstr "間隔とフォント"
 
 msgid "Spanish"
 msgstr "スペイン語"
@@ -19355,7 +19333,7 @@ msgid "Stars"
 msgstr "スター"
 
 msgid "Start"
-msgstr ""
+msgstr "開始"
 
 msgid "Start Training Site by Site"
 msgstr "サイトごとに学習を開始"
@@ -20655,7 +20633,7 @@ msgid "Text only"
 msgstr "テキストのみ"
 
 msgid "Text previews, image previews, image side, and row styles live in the Style menu"
-msgstr ""
+msgstr "テキストプレビュー、画像プレビュー、画像の位置、行のスタイルはスタイルメニューで設定できます"
 
 msgid "Text size"
 msgstr "文字サイズ"
@@ -22702,8 +22680,9 @@ msgid "Unread Stories"
 msgstr "未読記事"
 
 #, python-format
-msgid "Unread alert sent for %(folder)s (%(days)s days)"
-msgstr "%(folder)sに未読アラートを送信しました（%(days)s日）"
+msgid "Unread alert sent for %(folder)s (%(days)s day)"
+msgid_plural "Unread alert sent for %(folder)s (%(days)s days)"
+msgstr[0] "%(folder)sの未読アラートを送信しました（%(days)s日）"
 
 msgid "Unread count"
 msgstr "未読数"
@@ -24776,6 +24755,9 @@ msgstr "あなたに記事を割り当てました"
 
 msgid "audio"
 msgstr "音声"
+
+msgid "automation"
+msgstr "自動化"
 
 msgid "autonomous vehicles"
 msgstr "自動運転車"

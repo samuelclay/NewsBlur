@@ -622,6 +622,10 @@ msgid_plural "%(actor)s muted %(site)s for the team for %(days)s days"
 msgstr[0] "%(actor)s đã tắt tiếng %(site)s cho nhóm trong %(days)s ngày"
 
 #, python-format
+msgid "%(actor)s opened the team billing portal"
+msgstr "%(actor)s đã mở cổng thanh toán của nhóm"
+
+#, python-format
 msgid "%(actor)s put the team's notification limit back to the default of %(limit)s"
 msgstr "%(actor)s đã đặt lại giới hạn thông báo của nhóm về mặc định %(limit)s"
 
@@ -898,8 +902,9 @@ msgid_plural "%(actor)s set Coverage to call out folders nobody has read in %(da
 msgstr[0] "%(actor)s đã đặt Phạm vi bao phủ để đánh dấu các thư mục chưa ai đọc trong %(days)s ngày"
 
 #, python-format
-msgid "%(actor)s set team data retention to %(days)s days"
-msgstr "%(actor)s đã đặt thời hạn lưu giữ dữ liệu của nhóm là %(days)s ngày"
+msgid "%(actor)s set team data retention to %(days)s day"
+msgid_plural "%(actor)s set team data retention to %(days)s days"
+msgstr[0] "%(actor)s đã đặt thời gian lưu giữ dữ liệu của nhóm là %(days)s ngày"
 
 #, python-format
 msgid "%(actor)s set team data retention to keep forever"
@@ -3845,6 +3850,9 @@ msgstr "Đang chờ xem xét một đề xuất cho nhóm."
 msgid "A proposal is already being made."
 msgstr "Đã có một đề xuất đang được tạo."
 
+msgid "A purchase order invoice was paid"
+msgstr "Hóa đơn đơn đặt hàng đã được thanh toán"
+
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "Lượt thứ hai sẽ dùng gợi ý của bạn để tìm mẫu phù hợp trên trang."
 
@@ -4121,7 +4129,7 @@ msgid "About this team folder"
 msgstr "Giới thiệu về thư mục nhóm này"
 
 msgid "Above"
-msgstr ""
+msgstr "Ở trên"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Chắc chắn rồi. Mở công cụ huấn luyện và gỡ mọi đánh giá thích hoặc không thích để đặt lại."
@@ -4693,9 +4701,6 @@ msgstr "Tất cả thư mục của nhóm"
 
 msgid "All teammates"
 msgstr "Tất cả thành viên nhóm"
-
-msgid "All time"
-msgstr "Toàn bộ thời gian"
 
 msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
@@ -5515,7 +5520,7 @@ msgid "Behavior"
 msgstr "Hành vi"
 
 msgid "Below"
-msgstr ""
+msgstr "Phía dưới"
 
 msgid "Below the story"
 msgstr "Bên dưới bài viết"
@@ -6331,9 +6336,6 @@ msgstr "Chọn mức độ thay đổi, rồi thử lại."
 
 msgid "Choose model"
 msgstr "Chọn mô hình"
-
-msgid "Choose one of the supported languages for translation."
-msgstr "Chọn một trong các ngôn ngữ được hỗ trợ để dịch."
 
 msgid "Choose sites"
 msgstr "Chọn trang web"
@@ -7279,10 +7281,10 @@ msgid "Customize"
 msgstr "Tùy chỉnh"
 
 msgid "Customize Header"
-msgstr ""
+msgstr "Tùy chỉnh đầu trang"
 
 msgid "Customize Story"
-msgstr ""
+msgstr "Tùy chỉnh bài viết"
 
 msgid "Customize auto-read by site or folder"
 msgstr "Tùy chỉnh việc tự động đánh dấu đã đọc theo trang web hoặc thư mục"
@@ -7291,10 +7293,10 @@ msgid "Customize briefing sections and delivery schedule"
 msgstr "Tùy chỉnh các mục trong bản tin tóm lược và lịch gửi"
 
 msgid "Customize in Style →"
-msgstr ""
+msgstr "Tùy chỉnh trong mục Kiểu →"
 
 msgid "Customize story titles in Style →"
-msgstr ""
+msgstr "Tùy chỉnh tiêu đề bài viết trong mục Kiểu →"
 
 msgid "Customize with Claude Code"
 msgstr "Tùy chỉnh bằng Claude Code"
@@ -7610,7 +7612,7 @@ msgid "Density"
 msgstr "Mật độ"
 
 msgid "Density, fonts, and row styles live in the Style menu"
-msgstr ""
+msgstr "Mật độ, phông chữ và kiểu hàng nằm trong menu Kiểu"
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "Phòng ban, mã số nhà cung cấp hoặc hướng dẫn đặc biệt về hóa đơn"
@@ -8302,7 +8304,7 @@ msgid "Enabled (teammates can push stories to this connector)"
 msgstr "Đã bật (đồng đội có thể gửi bài viết đến bộ kết nối này)"
 
 msgid "End"
-msgstr ""
+msgstr "Kết thúc"
 
 msgid "End Time off"
 msgstr "Kết thúc thời gian nghỉ"
@@ -8398,9 +8400,6 @@ msgstr "Nhập URL webhook SIEM https:// công khai."
 
 msgid "Enter a public https:// webhook URL (up to 764 characters)."
 msgstr "Nhập URL webhook https:// công khai (tối đa 764 ký tự)."
-
-msgid "Enter a search query to save."
-msgstr "Nhập truy vấn tìm kiếm để lưu."
 
 msgid "Enter a search query to search your team's archive."
 msgstr "Nhập cụm từ tìm kiếm để tìm trong kho lưu trữ của nhóm."
@@ -10047,9 +10046,6 @@ msgstr "Đặt tên cho nhóm này."
 msgid "Give this page watcher a name."
 msgstr "Đặt tên cho trình theo dõi trang này."
 
-msgid "Give this saved search a name."
-msgstr "Đặt tên cho tìm kiếm đã lưu này."
-
 msgid "Give your AI agent the skill: npx skills add samuelclay/newsblur-cli-skill"
 msgstr "Cài đặt kỹ năng cho tác nhân AI của bạn: npx skills add samuelclay/newsblur-cli-skill"
 
@@ -10618,10 +10614,10 @@ msgid "Image prompt"
 msgstr "Lời nhắc về hình ảnh"
 
 msgid "Image side"
-msgstr ""
+msgstr "Vị trí ảnh"
 
 msgid "Image size"
-msgstr ""
+msgstr "Kích thước ảnh"
 
 msgid "Images"
 msgstr "Hình ảnh"
@@ -12594,7 +12590,7 @@ msgid "Microsoft Teams app"
 msgstr "Ứng dụng Microsoft Teams"
 
 msgid "Middle"
-msgstr ""
+msgstr "Vừa"
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "Kích thước thay đổi tối thiểu phải nằm trong khoảng từ 0 đến 5.000 ký tự."
@@ -15408,14 +15404,8 @@ msgstr "Mật khẩu + xác thực hai yếu tố"
 msgid "Past 30 days"
 msgstr "30 ngày qua"
 
-msgid "Past 7 days"
-msgstr "7 ngày qua"
-
 msgid "Past 90 days"
 msgstr "90 ngày qua"
-
-msgid "Past year"
-msgstr "Năm vừa qua"
 
 msgid "Past year (365 days)"
 msgstr "Năm vừa qua (365 ngày)"
@@ -15658,9 +15648,6 @@ msgstr "Chọn kênh trong Slack của %(name)s"
 
 msgid "Pick a date"
 msgstr "Chọn ngày"
-
-msgid "Pick a team story or enter a story hash to translate."
-msgstr "Chọn bài viết trong nhóm hoặc nhập mã băm bài viết để dịch."
 
 msgid "Pick a teammate, at least one day, and valid start and end times."
 msgstr "Chọn một thành viên trong nhóm, ít nhất một ngày, cùng giờ bắt đầu và kết thúc hợp lệ."
@@ -16111,7 +16098,7 @@ msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stori
 msgstr[0] "Đang nghe thử %(seconds)s giây. Premium Archive mở khóa toàn bộ bài viết"
 
 msgid "Previews & style"
-msgstr ""
+msgstr "Bản xem trước và kiểu"
 
 msgid "Previous folder"
 msgstr "Thư mục trước"
@@ -16291,6 +16278,10 @@ msgstr "Xuất bản và chia sẻ"
 
 msgid "Pullquote"
 msgstr "Trích dẫn nổi bật"
+
+#, python-format
+msgid "Purchase order invoice %(invoice)s was paid"
+msgstr "Hóa đơn đơn đặt hàng %(invoice)s đã được thanh toán"
 
 msgid "Purchase orders & invoices"
 msgstr "Đơn đặt hàng và hóa đơn"
@@ -17992,10 +17983,6 @@ msgstr "Đã lưu tìm kiếm \"%(name)s\" cho nhóm."
 msgid "Saved search name"
 msgstr "Tên tìm kiếm đã lưu"
 
-#, python-format
-msgid "Saved search names can be at most %(max)s characters."
-msgstr "Tên tìm kiếm đã lưu có thể dài tối đa %(max)s ký tự."
-
 msgid "Saved shared AI prompt filter."
 msgstr "Đã lưu bộ lọc lời nhắc AI dùng chung."
 
@@ -18260,10 +18247,6 @@ msgstr "Tìm bản ghi lời thoại podcast và video..."
 msgid "Search podcasts (e.g., \"technology\", \"true crime\", \"comedy\")..."
 msgstr "Tìm podcast (ví dụ: \"công nghệ\", \"tội phạm có thật\", \"hài kịch\")..."
 
-#, python-format
-msgid "Search queries can be at most %(max)s characters."
-msgstr "Truy vấn tìm kiếm có thể dài tối đa %(max)s ký tự."
-
 msgid "Search results across subscriptions"
 msgstr "Kết quả tìm kiếm trên các đăng ký"
 
@@ -18309,13 +18292,6 @@ msgstr "Tìm kiếm bài viết của bạn"
 #, python-format
 msgid "Search: \"%(value_1)s\""
 msgstr "Tìm kiếm: \"%(value_1)s\""
-
-msgid ""
-"Searches cover only this team's visible folders and transcripts. Personal private subscriptions are never "
-"searched or exposed."
-msgstr ""
-"Tìm kiếm chỉ bao gồm các thư mục và bản ghi lời thoại mà nhóm này có thể xem. Các gói đăng ký cá nhân riêng"
-" tư không bao giờ được tìm kiếm hoặc hiển thị."
 
 msgid "Searches you run will be kept here."
 msgstr "Các lượt tìm kiếm bạn thực hiện sẽ được lưu ở đây."
@@ -19793,7 +19769,7 @@ msgid "Space bar page down distance as percentage of screen"
 msgstr "Khoảng cách cuộn xuống trang bằng phím cách, tính theo phần trăm màn hình"
 
 msgid "Spacing & fonts"
-msgstr ""
+msgstr "Khoảng cách và phông chữ"
 
 msgid "Spanish"
 msgstr "Tiếng Tây Ban Nha"
@@ -19959,7 +19935,7 @@ msgid "Stars"
 msgstr "Sao"
 
 msgid "Start"
-msgstr ""
+msgstr "Bắt đầu"
 
 msgid "Start Training Site by Site"
 msgstr "Bắt đầu huấn luyện từng trang một"
@@ -21305,7 +21281,7 @@ msgid "Text only"
 msgstr "Chỉ văn bản"
 
 msgid "Text previews, image previews, image side, and row styles live in the Style menu"
-msgstr ""
+msgstr "Bạn có thể chỉnh bản xem trước văn bản, bản xem trước hình ảnh, vị trí hình ảnh và kiểu hàng trong menu Kiểu"
 
 msgid "Text size"
 msgstr "Cỡ chữ"
@@ -23476,8 +23452,9 @@ msgid "Unread Stories"
 msgstr "Bài viết chưa đọc"
 
 #, python-format
-msgid "Unread alert sent for %(folder)s (%(days)s days)"
-msgstr "Đã gửi cảnh báo bài chưa đọc cho %(folder)s (mỗi %(days)s ngày)"
+msgid "Unread alert sent for %(folder)s (%(days)s day)"
+msgid_plural "Unread alert sent for %(folder)s (%(days)s days)"
+msgstr[0] "Đã gửi cảnh báo bài chưa đọc cho %(folder)s (%(days)s ngày)"
 
 msgid "Unread count"
 msgstr "Số bài chưa đọc"
@@ -25647,6 +25624,9 @@ msgstr "đã giao cho bạn một bài viết"
 
 msgid "audio"
 msgstr "âm thanh"
+
+msgid "automation"
+msgstr "tự động hóa"
 
 msgid "autonomous vehicles"
 msgstr "xe tự hành"

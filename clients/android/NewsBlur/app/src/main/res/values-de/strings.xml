@@ -89,6 +89,10 @@
     <string name="reader_style_weight">Schriftstärke</string>
     <string name="reader_style_unread_weight">Gewichtung ungelesener Artikel</string>
     <string name="reader_style_position">Position</string>
+    <string name="reader_style_above">Oben</string>
+    <string name="reader_style_middle">Mitte</string>
+    <string name="reader_style_below">Unten</string>
+    <string name="reader_style_split">Geteilt</string>
     <string name="reader_style_below_preview">Vorschau darunter</string>
     <string name="reader_style_under_title">Unter dem Titel</string>
     <string name="reader_style_above_title">Über dem Titel</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">Dunkler</string>
     <string name="reader_style_smaller">Kleiner</string>
     <string name="reader_style_placement">Position</string>
+    <string name="reader_style_image_side">Bildseite</string>
     <string name="reader_style_small_left">Klein links</string>
     <string name="reader_style_large_left">Groß, links</string>
     <string name="reader_style_large_right">Groß, rechts</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">Zweizeilige Namen</string>
     <string name="reader_style_unread_dot">Ungelesen-Punkt</string>
     <string name="reader_style_larger_lede">Größerer Vorspann</string>
+    <string name="reader_style_customize_header">Kopfzeile anpassen</string>
+    <string name="reader_style_customize_story">Artikel anpassen</string>
+    <string name="reader_style_header_pad">Abstand im Kopfbereich</string>
+    <string name="reader_style_line_space">Zeilenabstand</string>
+    <string name="reader_style_snug">Kompakt</string>
+    <string name="reader_style_normal">Normal</string>
+    <string name="reader_style_loose">Locker</string>
     <string name="reader_style_sticky_bar">Fixierte Leiste</string>
     <string name="reader_style_caps">Großbuchstaben</string>
     <string name="reader_style_width">Breite</string>
@@ -859,6 +871,8 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="settings_enable_row_good_reads_sum">Den Ordner „Gute Lektüre“ anzeigen</string>
     <string name="settings_cat_story_list">Artikelliste</string>
     <string name="settings_cat_story_layout">Artikellayout</string>
+    <string name="settings_customize_story_titles_style">Artikeltitel unter „Stil“ anpassen</string>
+    <string name="settings_customize_story_titles_style_sum">Textvorschauen, Bildvorschauen, Bildposition, Dichte und Zeilenstile</string>
     <string name="settings_app_icon">App-Symbol</string>
     <string name="settings_app_icon_choose">Symbol auswählen</string>
     <string name="settings_app_icon_summary">12 Farbvarianten mit hellen und dunklen Versionen.</string>
@@ -2211,7 +2225,7 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="team_menu_delete_folder">Diesen Ordner löschen</string>
     <string name="team_menu_managed">Von deinem Team verwaltet</string>
     <string name="team_menu_managed_folders">Der Inhaber und die Manager ändern die Ordner dieses Teams</string>
-    <string name="team_menu_managed_sites">Der Inhaber und die Manager verschieben und entfernen die Websites dieses Teams\'s</string>
+    <string name="team_menu_managed_sites">Der Inhaber und die Manager verschieben und entfernen die Websites dieses Teams.</string>
     <string name="team_menu_note">Training, Stummschaltung und Umbenennung gelten für das ganze Team</string>
     <string name="team_menu_train_detail">Was dem Team gefällt und nicht gefällt</string>
     <string name="team_menu_mute">Für das Team stummschalten</string>
@@ -2751,6 +2765,12 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="team_while_away_picks">Teamempfehlungen</string>
     <string name="team_while_away_most_read">Am häufigsten vom Team gelesen</string>
     <string name="team_while_away_readers">%1$d Teammitglieder lesen dies</string>
+    <string name="team_while_away_earlier">früher</string>
+    <string name="team_while_away_empty_none">Seit %1$s gibt es nichts Neues für dich.</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="one">Seit %1$s wurde dir nichts gesendet und nichts für dich markiert. Das Team hat inzwischen %2$d Artikel gelesen.</item>
+        <item quantity="other">Seit %1$s wurde nichts an dich gesendet oder für dich markiert. Das Team hat inzwischen %2$d Artikel gelesen.</item>
+    </plurals>
     <string name="team_while_away_threshold_title">Während deiner Abwesenheit</string>
     <string name="team_while_away_threshold_hint">Zeige eine Aufholkarte an, wenn du so lange nicht da warst.</string>
     <string name="team_presence_title">Wo du gerade liest</string>
@@ -2796,6 +2816,46 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="team_story_acks_waiting">Wartet noch auf</string>
     <string name="team_story_must_read_from">Muss gelesen werden ab %1$s</string>
     <string name="team_story_must_read_by">Muss bis %1$s gelesen werden</string>
+    <string name="team_story_must_read_acked">Muss gelesen werden – verstanden</string>
+    <string name="team_story_must_read_count">%1$d von %2$d haben es gelesen</string>
+    <string name="team_story_status_new">Neu</string>
+    <string name="team_story_status_in_review">Wird überprüft</string>
+    <string name="team_story_status_done">Fertig</string>
+    <string name="team_story_status_ignored">Ignoriert</string>
+    <string name="team_story_status_hint_new">Noch hat niemand nachgesehen</string>
+    <string name="team_story_status_hint_in_review">Jemand kümmert sich darum</string>
+    <string name="team_story_status_hint_done">Nichts weiter zu tun (wird als gelesen markiert)</string>
+    <string name="team_story_status_hint_ignored">Nicht relevant (wird als gelesen markiert)</string>
+    <string name="team_story_former_teammate">ein ehemaliges Teammitglied</string>
+    <string name="team_story_former_teammate_cap">Ein ehemaliges Teammitglied</string>
+    <string name="team_story_you">du</string>
+    <string name="team_story_you_cap">Du</string>
+    <string name="team_story_due_word_today">heute</string>
+    <string name="team_story_due_word_tomorrow">morgen</string>
+    <string name="team_story_claimed_by">Das gehört %1$s</string>
+    <string name="team_story_done_by">Abgeschlossen von %1$s</string>
+    <string name="team_story_sent_to_you">%1$s hat dir diesen Artikel gesendet</string>
+    <string name="team_story_sent_to_person">Gesendet an %1$s</string>
+    <string name="team_story_sent_by_to">%1$s hat es an %2$s gesendet</string>
+    <string name="team_story_overdue_since">%1$s, überfällig seit %2$s</string>
+    <string name="team_story_due_overdue">%1$s, fällig am %2$s, überfällig</string>
+    <string name="team_story_due_on">%1$s, fällig am %2$s</string>
+    <string name="team_story_assigned_to">Zugewiesen an %1$s</string>
+    <string name="team_story_emoji_group_work">Redaktionell</string>
+    <string name="team_story_emoji_group_faces">Gesichter</string>
+    <string name="team_story_emoji_group_hands">Hände</string>
+    <string name="team_story_emoji_group_symbols">Symbole</string>
+    <string name="team_story_presence_someone">Jemand</string>
+    <string name="team_story_list_two">%1$s und %2$s</string>
+    <string name="team_story_list_many">%1$s und %2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="one">%1$s liest gerade %2$s</item>
+        <item quantity="other">%1$s lesen gerade %2$s</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="one">%1$s liest diesen Ordner gerade.</item>
+        <item quantity="other">%1$s lesen diesen Ordner gerade.</item>
+    </plurals>
     <string name="team_story_send_to">Senden an…</string>
     <string name="team_story_comment_for_folder">Kommentar zu %1$s…</string>
     <string name="team_story_comment_reply_for_folder">Antwort in %1$s…</string>
@@ -2861,6 +2921,22 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="team_schedule_on_duty_fallback">Derzeit keine Schicht · stattdessen werden die Zuständigen benachrichtigt</string>
     <string name="team_schedule_on_duty_none">Niemand im Bereitschaftsdienst</string>
     <string name="team_schedule_next_change">Als Nächstes: %1$s um %2$s</string>
+    <string name="team_duration_less_than_minute">&lt; 1 Min.</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="one">%1$d Min.</item>
+        <item quantity="other">%1$d Min.</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="one">%1$d Std.</item>
+        <item quantity="other">%1$d Std.</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$sStd.</string>
+    <string name="team_duration_hours_minutes">%1$d Std. %2$d Min.</string>
+    <plurals name="team_duration_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$dT</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$dT %2$dStd.</string>
     <string name="team_time_off_title">Abwesenheit</string>
     <string name="team_time_off_button">Abwesenheit</string>
     <string name="team_time_off_pill_active">Abwesend bis %1$s</string>
@@ -3183,7 +3259,7 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="team_digests_branding_sender_hint">Wird als Absendername der E-Mail angezeigt, wenn White Label aktiviert ist.</string>
     <string name="team_digests_branding_sender_placeholder">z. B. Newsroom-Briefings</string>
     <string name="team_digests_branding_white_label_title">White-Label-Branding</string>
-    <string name="team_digests_branding_white_label_hint">Entferne Logos, Links und Fußzeilen mit \"Powered by NewsBlur\" aus Zusammenfassungen, Berichten, öffentlichen Seiten und Widgets von NewsBlur.</string>
+    <string name="team_digests_branding_white_label_hint">Entferne Logos und Links von NewsBlur sowie Fußzeilen mit „Powered by NewsBlur“ aus Zusammenfassungen, Berichten, öffentlichen Seiten und Widgets.</string>
     <string name="team_digests_branding_white_label_switch">White Label aktivieren</string>
     <string name="team_digests_branding_white_label_active">White Label aktiv</string>
     <string name="team_digests_branding_white_label_enterprise">White-Label-Branding ist mit Premium Team Enterprise verfügbar.</string>
@@ -3794,7 +3870,7 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="team_admin_groups_deleted">Gruppe gelöscht</string>
     <string name="team_admin_groups_idp_dialog_title">IdP-/SCIM-Gruppen synchronisieren</string>
     <string name="team_admin_groups_idp_dialog_hint">Füge ein JSON-Array mit Verzeichnisgruppen (external_id, name, members) ein, um die mit dem IdP synchronisierten Gruppen abzugleichen.</string>
-    <string name="team_admin_groups_idp_json_hint">[{\"external_id\":\"grp-1\",\"name\":\"Editors\",\"members\":[\"maya@company.com\"]}]</string>
+    <string name="team_admin_groups_idp_json_hint">[{\"external_id\":\"grp-1\",\"name\":\"Redakteure\",\"members\":[\"maya@company.com\"]}]</string>
     <string name="team_admin_groups_idp_sync_action">Jetzt synchronisieren</string>
     <string name="team_admin_groups_idp_synced">%1$d Gruppen synchronisiert (%2$d entfernt)</string>
     <string name="team_admin_workspaces_group">Client-Arbeitsbereiche</string>
@@ -5381,11 +5457,11 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="team_security_help_set">Setze %1$s auf %2$s.</string>
     <string name="team_security_help_set_or">Setze %1$s auf %2$s oder auf %3$s.</string>
     <string name="team_security_help_attribute">Füge die Attributanweisung %1$s mit dem Wert %2$s hinzu.</string>
-    <string name="team_security_help_okta_metadata">Die URL für die Metadaten findest du im Tab %1$s der App. Füge sie hier unter \"URL für Metadaten\" ein.</string>
+    <string name="team_security_help_okta_metadata">Die Metadaten-URL findest du im Tab „%1$s“ der App. Füge sie hier unter „Metadaten-URL“ ein.</string>
     <string name="team_security_help_claim">Behalte unter %1$s den E-Mail-Anspruch bei.</string>
     <string name="team_security_help_object_id">Füge bei einem Wert, der sich nie ändert, auch den Anspruch auf die Objekt-ID hinzu. Wähle dann unter „Wer ist jede Person“ hier „Ein Attribut“ aus und gib den Namen dieses Anspruchs ein.</string>
     <string name="team_security_help_metadata_is">Die Metadaten-URL lautet %1$s. Füge sie hier unter „Metadaten-URL“ ein.</string>
-    <string name="team_security_help_google_file">Google stellt eine Metadatendatei statt einer Adresse bereit. Lade sie herunter und wähle sie hier unter \"Metadatendatei\" aus.</string>
+    <string name="team_security_help_google_file">Google stellt eine Metadatendatei bereit, keine Adresse. Lade sie herunter und wähle sie hier unter „Metadatendatei“ aus.</string>
     <string name="team_security_help_turn_on">Aktiviere dann die App für die Personen, die sie verwenden sollen.</string>
     <string name="team_security_help_metadata_on_tab">Die Metadaten-URL steht im Tab %2$s: %1$s. Füge sie hier unter „Metadaten-URL“ ein.</string>
     <string name="team_security_on">Ein</string>
@@ -5525,7 +5601,7 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="team_notify_person_title">Wie Benachrichtigungen %1$s erreichen</string>
     <string name="team_notify_person_title_you">Wie du Benachrichtigungen erhältst</string>
     <string name="team_notify_phone_of">Telefon von %1$s</string>
-    <string name="team_notify_browser_of">Browser von %1$s\'</string>
+    <string name="team_notify_browser_of">Browser von %1$s</string>
     <string name="team_notify_email_of">E-Mail-Adresse von %1$s</string>
     <string name="team_notify_your_phone">Dein Telefon</string>
     <string name="team_notify_your_browser">Dein Browser</string>
@@ -5614,7 +5690,7 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="team_notify_limits_defaults">Das sind die Standardeinstellungen von NewsBlur. Nur der Teaminhaber kann sie ändern.</string>
     <string name="team_notify_limits_set_by_owner">Vom Teaminhaber festgelegt.</string>
     <string name="team_notify_limit_default_is">Der Standardwert für NewsBlur ist %1$s.</string>
-    <string name="team_notify_limits_email">Benachrichtigungs-E-Mails bleiben bei 20 pro Tag und Teammitglied, einschließlich der eigenen. Dieses Limit gilt für NewsBlur\'s Konto.</string>
+    <string name="team_notify_limits_email">Die tägliche Anzahl der Benachrichtigungs-E-Mails bleibt bei 20 pro Teammitglied, einschließlich der eigenen. Dieses Limit gilt für NewsBlur und jedes Konto.</string>
     <string name="team_notify_test_title">Testbenachrichtigung senden</string>
     <string name="team_notify_test_to">An</string>
     <string name="team_notify_test_me">Ich</string>

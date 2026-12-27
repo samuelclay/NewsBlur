@@ -618,6 +618,10 @@ msgid_plural "%(actor)s muted %(site)s for the team for %(days)s days"
 msgstr[0] "%(actor)s 已为团队屏蔽 %(site)s %(days)s 天"
 
 #, python-format
+msgid "%(actor)s opened the team billing portal"
+msgstr "%(actor)s 打开了团队账单门户"
+
+#, python-format
 msgid "%(actor)s put the team's notification limit back to the default of %(limit)s"
 msgstr "%(actor)s 将团队通知上限恢复为默认值 %(limit)s"
 
@@ -888,8 +892,9 @@ msgid_plural "%(actor)s set Coverage to call out folders nobody has read in %(da
 msgstr[0] "%(actor)s 将报道设置为：突出显示 %(days)s 天内无人阅读的文件夹"
 
 #, python-format
-msgid "%(actor)s set team data retention to %(days)s days"
-msgstr "%(actor)s 将团队数据保留期限设为 %(days)s 天"
+msgid "%(actor)s set team data retention to %(days)s day"
+msgid_plural "%(actor)s set team data retention to %(days)s days"
+msgstr[0] "%(actor)s将团队数据保留期限设为 %(days)s 天"
 
 #, python-format
 msgid "%(actor)s set team data retention to keep forever"
@@ -3780,6 +3785,9 @@ msgstr "有一项团队提案等待审核。"
 msgid "A proposal is already being made."
 msgstr "已有一项提议正在生成。"
 
+msgid "A purchase order invoice was paid"
+msgstr "采购订单发票已支付"
+
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "第二轮会根据你的提示，在页面上找到正确的模式。"
 
@@ -4025,7 +4033,7 @@ msgid "About this team folder"
 msgstr "关于此团队文件夹"
 
 msgid "Above"
-msgstr ""
+msgstr "上方"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "当然可以。打开训练器，移除任何点赞或点踩即可重置。"
@@ -4583,9 +4591,6 @@ msgstr "所有团队文件夹"
 
 msgid "All teammates"
 msgstr "所有队友"
-
-msgid "All time"
-msgstr "所有时间"
 
 msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
@@ -5375,7 +5380,7 @@ msgid "Behavior"
 msgstr "行为"
 
 msgid "Below"
-msgstr ""
+msgstr "下方"
 
 msgid "Below the story"
 msgstr "文章下方"
@@ -6180,9 +6185,6 @@ msgstr "选择更改范围，然后重试。"
 
 msgid "Choose model"
 msgstr "选择模型"
-
-msgid "Choose one of the supported languages for translation."
-msgstr "选择一种受支持的语言进行翻译。"
 
 msgid "Choose sites"
 msgstr "选择网站"
@@ -7100,10 +7102,10 @@ msgid "Customize"
 msgstr "自定义"
 
 msgid "Customize Header"
-msgstr ""
+msgstr "自定义标题栏"
 
 msgid "Customize Story"
-msgstr ""
+msgstr "自定义文章"
 
 msgid "Customize auto-read by site or folder"
 msgstr "按网站或文件夹自定义自动标记为已读"
@@ -7112,10 +7114,10 @@ msgid "Customize briefing sections and delivery schedule"
 msgstr "自定义简报版块和发送时间"
 
 msgid "Customize in Style →"
-msgstr ""
+msgstr "在“样式”中自定义 →"
 
 msgid "Customize story titles in Style →"
-msgstr ""
+msgstr "在“样式”中自定义文章标题 →"
 
 msgid "Customize with Claude Code"
 msgstr "使用 Claude Code 自定义"
@@ -7426,7 +7428,7 @@ msgid "Density"
 msgstr "密度"
 
 msgid "Density, fonts, and row styles live in the Style menu"
-msgstr ""
+msgstr "密度、字体和行样式可在“样式”菜单中设置"
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "部门、供应商编号或发票特别说明"
@@ -8093,7 +8095,7 @@ msgid "Enabled (teammates can push stories to this connector)"
 msgstr "已启用（队友可以向此连接器推送文章）"
 
 msgid "End"
-msgstr ""
+msgstr "结束"
 
 msgid "End Time off"
 msgstr "结束休假"
@@ -8185,9 +8187,6 @@ msgstr "请输入公开的 https:// SIEM Webhook URL。"
 
 msgid "Enter a public https:// webhook URL (up to 764 characters)."
 msgstr "输入公开的 https:// Webhook URL（最多 764 个字符）。"
-
-msgid "Enter a search query to save."
-msgstr "输入要保存的搜索查询。"
 
 msgid "Enter a search query to search your team's archive."
 msgstr "输入搜索词，以搜索团队存档。"
@@ -9788,9 +9787,6 @@ msgstr "为这个分组命名。"
 msgid "Give this page watcher a name."
 msgstr "为此页面监视器命名。"
 
-msgid "Give this saved search a name."
-msgstr "为此已保存的搜索命名。"
-
 msgid "Give your AI agent the skill: npx skills add samuelclay/newsblur-cli-skill"
 msgstr "为你的 AI 代理添加此技能：npx skills add samuelclay/newsblur-cli-skill"
 
@@ -10343,10 +10339,10 @@ msgid "Image prompt"
 msgstr "图像提示"
 
 msgid "Image side"
-msgstr ""
+msgstr "图片位置"
 
 msgid "Image size"
-msgstr ""
+msgstr "图片尺寸"
 
 msgid "Images"
 msgstr "图片"
@@ -12249,7 +12245,7 @@ msgid "Microsoft Teams app"
 msgstr "Microsoft Teams 应用"
 
 msgid "Middle"
-msgstr ""
+msgstr "中间"
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "最小更改长度必须在 0 到 5,000 个字符之间。"
@@ -14934,14 +14930,8 @@ msgstr "密码 + 双重身份验证"
 msgid "Past 30 days"
 msgstr "过去 30 天"
 
-msgid "Past 7 days"
-msgstr "过去 7 天"
-
 msgid "Past 90 days"
 msgstr "过去 90 天"
-
-msgid "Past year"
-msgstr "过去一年"
 
 msgid "Past year (365 days)"
 msgstr "过去一年（365 天）"
@@ -15175,9 +15165,6 @@ msgstr "在 %(name)s Slack 中选择一个频道"
 
 msgid "Pick a date"
 msgstr "选择日期"
-
-msgid "Pick a team story or enter a story hash to translate."
-msgstr "选择一篇团队文章，或输入文章哈希进行翻译。"
 
 msgid "Pick a teammate, at least one day, and valid start and end times."
 msgstr "选择一位团队成员、至少一天，以及有效的开始和结束时间。"
@@ -15622,7 +15609,7 @@ msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stori
 msgstr[0] "正在预览 %(seconds)s 秒。高级归档版可解锁完整文章"
 
 msgid "Previews & style"
-msgstr ""
+msgstr "预览和样式"
 
 msgid "Previous folder"
 msgstr "上一个文件夹"
@@ -15796,6 +15783,10 @@ msgstr "发布与分享"
 
 msgid "Pullquote"
 msgstr "引用摘录"
+
+#, python-format
+msgid "Purchase order invoice %(invoice)s was paid"
+msgstr "采购订单发票 %(invoice)s 已付款"
 
 msgid "Purchase orders & invoices"
 msgstr "采购订单和发票"
@@ -17433,10 +17424,6 @@ msgstr "已为团队保存搜索“%(name)s”。"
 msgid "Saved search name"
 msgstr "已保存的搜索名称"
 
-#, python-format
-msgid "Saved search names can be at most %(max)s characters."
-msgstr "已保存的搜索名称最多可包含 %(max)s 个字符。"
-
 msgid "Saved shared AI prompt filter."
 msgstr "已保存共享 AI 提示词筛选器。"
 
@@ -17690,10 +17677,6 @@ msgstr "搜索播客和视频转录文本…"
 msgid "Search podcasts (e.g., \"technology\", \"true crime\", \"comedy\")..."
 msgstr "搜索播客（例如“科技”“真实犯罪”“喜剧”）……"
 
-#, python-format
-msgid "Search queries can be at most %(max)s characters."
-msgstr "搜索查询最多可包含 %(max)s 个字符。"
-
 msgid "Search results across subscriptions"
 msgstr "跨订阅源搜索结果"
 
@@ -17739,11 +17722,6 @@ msgstr "搜索你的文章"
 #, python-format
 msgid "Search: \"%(value_1)s\""
 msgstr "搜索：“%(value_1)s”"
-
-msgid ""
-"Searches cover only this team's visible folders and transcripts. Personal private subscriptions are never "
-"searched or exposed."
-msgstr "搜索范围仅限此团队可见的文件夹和文字记录。绝不会搜索或公开个人的私人订阅。"
 
 msgid "Searches you run will be kept here."
 msgstr "你进行的搜索会保存在这里。"
@@ -19181,7 +19159,7 @@ msgid "Space bar page down distance as percentage of screen"
 msgstr "空格键翻页距离占屏幕的百分比"
 
 msgid "Spacing & fonts"
-msgstr ""
+msgstr "间距和字体"
 
 msgid "Spanish"
 msgstr "西班牙语"
@@ -19345,7 +19323,7 @@ msgid "Stars"
 msgstr "星标"
 
 msgid "Start"
-msgstr ""
+msgstr "开始"
 
 msgid "Start Training Site by Site"
 msgstr "逐个网站开始训练"
@@ -20645,7 +20623,7 @@ msgid "Text only"
 msgstr "仅文本"
 
 msgid "Text previews, image previews, image side, and row styles live in the Style menu"
-msgstr ""
+msgstr "文字预览、图片预览、图片位置和行样式可在“样式”菜单中设置"
 
 msgid "Text size"
 msgstr "文字大小"
@@ -22690,8 +22668,9 @@ msgid "Unread Stories"
 msgstr "未读文章"
 
 #, python-format
-msgid "Unread alert sent for %(folder)s (%(days)s days)"
-msgstr "已向 %(folder)s 发送未读提醒（%(days)s 天）"
+msgid "Unread alert sent for %(folder)s (%(days)s day)"
+msgid_plural "Unread alert sent for %(folder)s (%(days)s days)"
+msgstr[0] "已向 %(folder)s 发送未读提醒（%(days)s 天）"
 
 msgid "Unread count"
 msgstr "未读数量"
@@ -24754,6 +24733,9 @@ msgstr "分配给你一篇文章"
 
 msgid "audio"
 msgstr "音频"
+
+msgid "automation"
+msgstr "自动化"
 
 msgid "autonomous vehicles"
 msgstr "自动驾驶汽车"

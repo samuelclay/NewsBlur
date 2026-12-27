@@ -472,6 +472,10 @@ msgstr ""
 "melalui penyedianya."
 
 #, python-format
+msgid "%(team)s requires two-factor authentication. Set up an authenticator app before signing in with a password."
+msgstr "%(team)s memerlukan autentikasi dua faktor. Siapkan aplikasi autentikator sebelum masuk dengan kata sandi."
+
+#, python-format
 msgid ""
 "%(team)s requires you to sign in through its own provider. Use \"Sign in with single sign-on\" with your "
 "%(team)s work email."
@@ -651,7 +655,7 @@ msgstr[1] "(dan %(behind_display)s orang di belakang Anda)"
 
 #, python-format
 msgid "+ $%(seat)s/month per active teammate"
-msgstr ""
+msgstr "+ $%(seat)s/bulan per anggota tim aktif"
 
 msgid "- The best stories from your friends and favorite blogs, all in one place."
 msgstr "- Artikel terbaik dari teman dan blog favorit Anda, semuanya di satu tempat."
@@ -1902,7 +1906,7 @@ msgid "Active teammates for %(month)s: not charged"
 msgstr "Anggota tim aktif untuk %(month)s: tidak dikenai biaya"
 
 msgid "Activity timeline, 7-day undo and SIEM streaming"
-msgstr ""
+msgstr "Linimasa aktivitas, pembatalan tindakan selama 7 hari, dan streaming SIEM"
 
 msgid "Add"
 msgstr "Tambah"
@@ -2737,6 +2741,9 @@ msgid ""
 "Microsoft Teams, Discord, Telegram, Google Chat, PagerDuty, Opsgenie or webhooks &mdash; with a live "
 "Checkup grid that confirms delivery."
 msgstr ""
+"Tetapkan fokus liputan, atur giliran piket, dan kirim artikel penting ke ponsel, browser, email, Slack, "
+"Microsoft Teams, Discord, Telegram, Google Chat, PagerDuty, Opsgenie, atau webhook &mdash; dengan kisi "
+"Checkup langsung yang mengonfirmasi pengiriman."
 
 msgid ""
 "At 768 pixels wide or narrower, or on a phone held sideways, newsblur.com switches to its mobile version: "
@@ -3015,7 +3022,7 @@ msgid "Both sides of a debate"
 msgstr "Kedua sisi perdebatan"
 
 msgid "Branded digests, briefings and publishing"
-msgstr ""
+msgstr "Rangkuman bermerek, ringkasan, dan publikasi"
 
 msgid "Branded email digests, Daily AI Team Briefing, team archive search, and Ask AI"
 msgstr "Ringkasan email bermerek, Ringkasan Harian AI Tim, pencarian arsip tim, dan Tanya AI"
@@ -3024,6 +3031,8 @@ msgid ""
 "Branded email digests, Daily AI Team Briefing, weekly PDF/Excel/CSV reports, public pages, RSS/JSON feeds "
 "and widgets"
 msgstr ""
+"Ringkasan email bermerek, Ringkasan Tim AI Harian, laporan mingguan PDF/Excel/CSV, halaman publik, feed "
+"RSS/JSON, dan widget"
 
 msgid "Breadcrumb"
 msgstr "Jejak navigasi"
@@ -3147,6 +3156,8 @@ msgid ""
 "Bundle teammates into groups synced to folder audiences, organize client folders and alert channels into "
 "color-coded workspaces and preselect folders at invite time."
 msgstr ""
+"Kelompokkan anggota tim ke dalam grup yang disinkronkan dengan audiens folder, atur folder klien dan kanal "
+"peringatan ke dalam ruang kerja berkode warna, serta pilih folder terlebih dahulu saat mengundang anggota."
 
 msgid "Business model"
 msgstr "Model bisnis"
@@ -3533,6 +3544,10 @@ msgid ""
 "mode</b> for shared subscriptions with independent read state. Your personal folders, training and reading "
 "history stay strictly private."
 msgstr ""
+"Pilih <b>Status baca bersama</b> untuk satu hitungan artikel belum dibaca tim dengan opsi urungkan 7 hari "
+"untuk penandaan massal, <b>Konfirmasi baca</b> agar setiap orang memiliki hitungan artikel belum dibaca "
+"sendiri sambil melihat siapa yang membaca tiap artikel, atau <b>Mode pribadi</b> untuk langganan bersama "
+"dengan status baca masing-masing. Folder pribadi, pelatihan, dan riwayat baca Anda tetap sepenuhnya privat."
 
 msgid ""
 "Choose Claude Sonnet 5.6, GPT-6 Luna, Gemini 4 Helium or Grok 4.7. If an answer feels off, <b>Re-ask</b> "
@@ -3741,6 +3756,10 @@ msgid ""
 "teammate. See who is reading a folder now, set a maximum team size ceiling and catch up fast with <b>While "
 "You Were Out</b>."
 msgstr ""
+"Klaim sebuah artikel, tetapkan status (Baru, Sedang ditinjau, Selesai), tetapkan penanggung jawab dan "
+"tanggal tenggat, tandai <b>Wajib dibaca</b> dengan pelacakan konfirmasi, tambahkan komentar tim privat "
+"dengan @sebutan, beri reaksi dengan emoji atau kirim langsung ke rekan tim. Lihat siapa yang sedang membaca"
+" folder, tetapkan batas maksimum ukuran tim, dan segera ikuti perkembangan dengan <b>Selama Anda Pergi</b>."
 
 msgid "Classification failed, please try again"
 msgstr "Klasifikasi gagal, silakan coba lagi"
@@ -3967,6 +3986,8 @@ msgid ""
 "Collect RSS, newsletters, websites without RSS, page changes, Reddit, YouTube and podcasts in a shared team"
 " library &mdash; then search stories and transcripts or ask AI across any folder."
 msgstr ""
+"Kumpulkan RSS, buletin email, situs web tanpa RSS, perubahan halaman, Reddit, YouTube, dan podcast dalam "
+"pustaka tim bersama &mdash; lalu cari artikel dan transkrip atau tanyakan kepada AI di folder mana pun."
 
 msgid "Combine two readers"
 msgstr "Gabungkan dua aplikasi pembaca"
@@ -4044,7 +4065,7 @@ msgid "Compare all readers"
 msgstr "Bandingkan semua reader"
 
 msgid "Compare personal plans"
-msgstr ""
+msgstr "Bandingkan paket pribadi"
 
 msgid "Compare plans"
 msgstr "Bandingkan paket"
@@ -4079,6 +4100,13 @@ msgid "Configurable data retention policy with automatic enforcement and one-cli
 msgstr ""
 "Kebijakan retensi data yang dapat dikonfigurasi dengan penerapan otomatis dan ekspor ZIP lengkap seluruh "
 "tim dengan satu klik"
+
+#, python-format
+msgid "Confirm %(channel)s to receive team alerts for %(team)s?"
+msgstr "Konfirmasi %(channel)s untuk menerima notifikasi tim tentang %(team)s?"
+
+msgid "Confirm address"
+msgstr "Konfirmasi alamat"
 
 msgid "Confirm my personal email"
 msgstr "Konfirmasi email pribadi saya"
@@ -4120,12 +4148,15 @@ msgid "Connect AI agents with MCP server and CLI"
 msgstr "Hubungkan agen AI dengan server MCP dan CLI"
 
 msgid "Connect AI agents with the MCP server"
-msgstr ""
+msgstr "Hubungkan agen AI dengan server MCP"
 
 msgid ""
 "Connect AI agents, scripts, issue trackers and CRMs with team-owned API keys that keep working when "
 "teammates change &mdash; and handle cards, Purchase Orders and Tax IDs without a sales call."
 msgstr ""
+"Hubungkan agen AI, skrip, pelacak masalah, dan CRM menggunakan kunci API milik tim yang tetap berfungsi "
+"saat anggota tim berganti &mdash;, serta kelola kartu, Pesanan Pembelian, dan ID Pajak tanpa perlu "
+"menghubungi tim penjualan."
 
 msgid ""
 "Connect Claude, Codex, Cursor or any MCP client to your RSS feeds at https://newsblur.com/mcp/. 28 tools to"
@@ -4257,14 +4288,14 @@ msgid "Couldn't save the position"
 msgstr "Posisi tidak dapat disimpan"
 
 msgid "Coverage grid, on-duty timetables, rotations, time off, handoffs, escalations and .ics calendar feed"
-msgstr ""
+msgstr "Grid cakupan, jadwal piket, rotasi, cuti, serah terima, eskalasi, dan feed kalender .ics"
 
 #, python-format
 msgid "Coverage period: %(start)s &ndash; %(end)s"
 msgstr "Periode cakupan: %(start)s &ndash; %(end)s"
 
 msgid "Coverage schedules and verified alerts"
-msgstr ""
+msgstr "Jadwal cakupan dan peringatan terverifikasi"
 
 msgid ""
 "Craig Hockenberry deep-dives into why Canon printers constantly go \"Offline\" on Mac (broken Bonjour/mDNS "
@@ -4338,6 +4369,9 @@ msgstr "Kredit di atas 1.000"
 
 msgid "Crisp"
 msgstr "Jernih"
+
+msgid "Cross-site request verification failed."
+msgstr "Verifikasi permintaan lintas situs gagal."
 
 #, python-format
 msgid ""
@@ -5096,6 +5130,9 @@ msgstr "Masukkan alamat situs web HTTP atau HTTPS."
 msgid "Enter valid IPv4 or IPv6 addresses or CIDR ranges (e.g. 203.0.113.0/24)."
 msgstr "Masukkan alamat IPv4 atau IPv6, atau rentang CIDR yang valid (misalnya, 203.0.113.0/24)."
 
+msgid "Enter your 6-digit authenticator code or a recovery code to sign in."
+msgstr "Masukkan kode autentikator 6 digit atau kode pemulihan untuk masuk."
+
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Masukkan alamat email Anda dan kami akan mengirimkan tautan untuk membuat kata sandi baru."
 
@@ -5187,6 +5224,10 @@ msgid ""
 "Briefing, Web Feeds and native widgets. The team shares up to 10,000 distinct sites, 10 hours a week of "
 "Listen and at least 1,000 monthly AI credits (growing by 100 per active teammate)."
 msgstr ""
+"Setiap rekan satu tim aktif mendapatkan semua fitur Premium Pro di Web, Web Seluler, iPhone, iPad, Mac, dan"
+" Android: pengambilan feed setiap 5 hingga 15 menit, arsip artikel permanen, pengklasifikasi regex dan AI, "
+"Tanya AI, Ringkasan Harian, Feed Web, dan widget bawaan. Tim dapat berbagi hingga 10.000 situs berbeda, 10 "
+"jam Dengarkan per minggu, dan sedikitnya 1.000 kredit AI bulanan (bertambah 100 per rekan satu tim aktif)."
 
 msgid "Every backend service"
 msgstr "Setiap layanan backend"
@@ -5353,7 +5394,7 @@ msgstr ""
 "setengah jam sebelumnya. Coba lagi dalam beberapa menit."
 
 msgid "Every teammate can organize folders, rules, digests, integrations and billing."
-msgstr ""
+msgstr "Setiap rekan tim dapat mengatur folder, aturan, ringkasan, integrasi, dan penagihan."
 
 msgid "Every unread story, only Focus stories, or one topic or author on a busy site."
 msgstr "Semua artikel yang belum dibaca, hanya Artikel Fokus, atau satu topik atau penulis di situs yang sibuk."
@@ -5890,7 +5931,7 @@ msgid "Fixing rotation issues so you can watch a video and rotate without losing
 msgstr "Memperbaiki masalah rotasi agar Anda dapat menonton video dan memutar layar tanpa kehilangan posisi."
 
 msgid "Flat permissions"
-msgstr ""
+msgstr "Izin yang seragam"
 
 msgid "Flipboard & Google News"
 msgstr "Flipboard & Google News"
@@ -6568,6 +6609,8 @@ msgid ""
 "Full Premium Pro for every active teammate (5 to 15 min fetch, permanent archive, regex & AI classifiers, "
 "Ask AI, Web Feeds)"
 msgstr ""
+"Premium Pro lengkap untuk setiap rekan tim aktif (pengambilan setiap 5 hingga 15 menit, arsip permanen, "
+"pengklasifikasi regex dan AI, Tanya AI, Feed Web)"
 
 msgid "Full article from source"
 msgstr "Artikel lengkap dari sumber"
@@ -6652,6 +6695,11 @@ msgid ""
 "workflow natively on Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar quick-jump) and Android, plus Home "
 "Screen widgets."
 msgstr ""
+"Buat kunci API khusus tim dengan cakupan untuk alur kerja baca, triase, dan tulis melalui REST API "
+"NewsBlur, server MCP terkelola (Claude, Codex, Cursor, Windsurf), dan CLI. Kirim artikel apa pun langsung "
+"ke Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, atau HubSpot; hubungkan Zapier, IFTTT, "
+"atau n8n; dan gunakan semua alur kerja tim secara bawaan di Web, Web Seluler, iPhone, iPad, Mac (dengan "
+"pintasan lompatan cepat Menu Bar), dan Android, serta widget Layar Utama."
 
 msgid "Gestures and images"
 msgstr "Gestur dan gambar"
@@ -6824,7 +6872,7 @@ msgid "Google Reader's keys"
 msgstr "Tombol Google Reader"
 
 msgid "Google Workspace, Microsoft Entra ID, 2FA and Enterprise SSO"
-msgstr ""
+msgstr "Google Workspace, Microsoft Entra ID, 2FA, dan SSO Enterprise"
 
 #, python-format
 msgid ""
@@ -6872,15 +6920,17 @@ msgid "Grouping favorite topics in one feed"
 msgstr "Mengelompokkan topik favorit dalam satu feed"
 
 msgid "Groups and Client Workspaces"
-msgstr ""
+msgstr "Grup dan Ruang Kerja Klien"
 
 msgid ""
 "Groups, Client Workspaces, Usage Dashboard, Google Workspace & Microsoft Entra ID sign-in and built-in TOTP"
 " 2FA"
 msgstr ""
+"Grup, Ruang Kerja Klien, Dasbor Penggunaan, login Google Workspace & Microsoft Entra ID, serta 2FA TOTP "
+"bawaan"
 
 msgid "Groups, usage and enterprise security"
-msgstr ""
+msgstr "Grup, penggunaan, dan keamanan perusahaan"
 
 msgid "Guide"
 msgstr "Panduan"
@@ -8047,7 +8097,7 @@ msgid "Integrations (IFTTT & Zapier)"
 msgstr "Integrasi (IFTTT & Zapier)"
 
 msgid "Integrations, native apps and transparent billing"
-msgstr ""
+msgstr "Integrasi, aplikasi native, dan penagihan transparan"
 
 msgid "Integrations: third-party apps, IFTTT and Zapier"
 msgstr "Integrasi: aplikasi pihak ketiga, IFTTT, dan Zapier"
@@ -8591,6 +8641,10 @@ msgid ""
 "with verified domains, SCIM provisioning, instant sign-out, IdP group sync, IPv4/IPv6 IP allowlists and "
 "data retention policies."
 msgstr ""
+"Izinkan rekan tim masuk dengan Google atau Microsoft pada paket tim apa pun, dan wajibkan TOTP 2FA melalui "
+"aplikasi autentikator bawaan dengan kode pemulihan. Premium Team Enterprise menambahkan SAML 2.0 (dengan "
+"assertion terenkripsi) dan SSO OIDC dengan domain terverifikasi, penyediaan SCIM, keluar instan, "
+"sinkronisasi grup IdP, daftar izin IP IPv4/IPv6, dan kebijakan retensi data."
 
 msgid "License"
 msgstr "Lisensi"
@@ -8823,7 +8877,7 @@ msgid "Live sync"
 msgstr "Sinkronisasi langsung"
 
 msgid "Live triage, presence and While You Were Out"
-msgstr ""
+msgstr "Triage langsung, kehadiran, dan Saat Anda Tidak Ada"
 
 msgid "Load stories from feeds, folders, or all"
 msgstr "Muat artikel dari feed, folder, atau semuanya"
@@ -9019,6 +9073,10 @@ msgid ""
 "shifts or automatic rotations, schedule time off with cover, leave handoff notes, subscribe to an "
 "<code>.ics</code> on-duty calendar feed and escalate stories left unread past your deadline."
 msgstr ""
+"Petakan anggota tim ke fokus liputan di kisi Cakupan agar folder yang belum ditetapkan langsung terlihat. "
+"Buat giliran mingguan atau rotasi otomatis, jadwalkan cuti dengan pengganti, tinggalkan catatan serah "
+"terima, berlangganan feed kalender piket <code>.ics</code>, dan eskalasikan artikel yang belum dibaca "
+"setelah tenggat Anda."
 
 msgid "Mark SVG"
 msgstr "Tandai SVG"
@@ -9185,6 +9243,9 @@ msgid ""
 "Monitor the news together without burying your team in chat links. Shared folders, live story triage, "
 "verified alerts, branded digests, team AI search, integrations and enterprise security on every platform."
 msgstr ""
+"Pantau berita bersama tanpa membanjiri tim Anda dengan tautan obrolan. Folder bersama, triase artikel "
+"langsung, peringatan terverifikasi, ringkasan bermerek, pencarian AI tim, integrasi, dan keamanan "
+"perusahaan di setiap platform."
 
 msgid "Monitor when a tool or service ships updates."
 msgstr "Pantau saat alat atau layanan merilis pembaruan."
@@ -9653,7 +9714,7 @@ msgid "NewsBlur Premium Subscription"
 msgstr "Langganan NewsBlur Premium"
 
 msgid "NewsBlur Premium Team"
-msgstr ""
+msgstr "Tim Premium NewsBlur"
 
 msgid ""
 "NewsBlur Premium Team reader showing pinned team folders, coverage banners, must-read acknowledgements, "
@@ -9677,7 +9738,7 @@ msgstr ""
 "komentar tim"
 
 msgid "NewsBlur Premium Team: Shared RSS Reader, Alerts and Enterprise SSO"
-msgstr ""
+msgstr "Tim Premium NewsBlur: Pembaca RSS Bersama, Notifikasi, dan SSO Perusahaan"
 
 #, python-format
 msgid ""
@@ -10140,7 +10201,7 @@ msgstr ""
 "Claude, Codex, dan Cursor, serta alat CLI mandiri dengan mode keamanan hanya-baca dan keterampilan agen AI."
 
 msgid "NewsBlur integrations and API"
-msgstr ""
+msgstr "Integrasi dan API NewsBlur"
 
 msgid "NewsBlur integrations: third-party apps, IFTTT, Zapier and more"
 msgstr "NewsBlur integrasi: aplikasi pihak ketiga, IFTTT, Zapier, dan lainnya"
@@ -10560,6 +10621,10 @@ msgid ""
 "configure notifications, digests, integrations and security, and manage billing and purchase orders. Only "
 "transferring team ownership to another teammate stays tied to the owner account."
 msgstr ""
+"NewsBlur menggunakan model tim yang setara: setiap anggota tim aktif dapat mengatur folder tim, mengundang "
+"anggota, mengonfigurasi notifikasi, rangkuman, integrasi, dan keamanan, serta mengelola penagihan dan "
+"pesanan pembelian. Hanya pengalihan kepemilikan tim kepada anggota lain yang tetap terbatas pada akun "
+"pemilik."
 
 msgid ""
 "NewsBlur uses the permissive MIT license, Miniflux uses Apache 2.0, Tiny Tiny RSS uses GPL-3.0 and FreshRSS"
@@ -10963,6 +11028,8 @@ msgid ""
 "No seat packs, no sales calls and no charges for quiet accounts. Set a maximum team size so you always know"
 " your exact monthly ceiling."
 msgstr ""
+"Tanpa paket kursi, panggilan penjualan, atau biaya untuk akun yang tidak aktif. Tetapkan ukuran maksimum "
+"tim agar Anda selalu mengetahui batas pengeluaran bulanan secara pasti."
 
 msgid "No social features"
 msgstr "Tanpa fitur sosial"
@@ -11149,15 +11216,17 @@ msgid "Nothing was marked as read"
 msgstr "Tidak ada yang ditandai telah dibaca"
 
 msgid "Notification Checkup and interactive channels"
-msgstr ""
+msgstr "Pemeriksaan Notifikasi dan kanal interaktif"
 
 msgid "Notification Checkup verifies push, email, Slack, Microsoft Teams, PagerDuty and webhooks."
-msgstr ""
+msgstr "Checkup Notifikasi memverifikasi notifikasi push, email, Slack, Microsoft Teams, PagerDuty, dan webhook."
 
 msgid ""
 "Notification Checkup, quiet hours, keyword & spike alerts, Slack, Microsoft Teams, Discord, Telegram, "
 "PagerDuty, Opsgenie and webhooks"
 msgstr ""
+"Pemeriksaan Notifikasi, jam tenang, notifikasi kata kunci dan lonjakan, Slack, Microsoft Teams, Discord, "
+"Telegram, PagerDuty, Opsgenie, dan webhook"
 
 msgid "Notifications"
 msgstr "Notifikasi"
@@ -11592,7 +11661,7 @@ msgid "One sentence, bullet points or a full paragraph."
 msgstr "Satu kalimat, poin-poin, atau paragraf lengkap."
 
 msgid "One shared feed tree, three read modes"
-msgstr ""
+msgstr "Satu hierarki feed bersama, tiga mode baca"
 
 msgid "One site or all of them"
 msgstr "Satu situs atau semuanya"
@@ -11631,6 +11700,9 @@ msgstr "Hanya anggota tim yang memiliki akses ke folder ini yang dapat ditugaska
 
 msgid "Only the person who claimed this story or a manager can release it."
 msgstr "Hanya orang yang mengklaim artikel ini atau seorang manajer yang dapat melepaskannya."
+
+msgid "Only the team owner can change this billing setting."
+msgstr "Hanya pemilik tim yang dapat mengubah setelan penagihan ini."
 
 msgid "Only the team's owner and managers can change the team's folders."
 msgstr "Hanya pemilik dan manajer tim yang dapat mengubah folder tim."
@@ -11984,6 +12056,9 @@ msgid ""
 "Organize beats with Groups and Client Workspaces, see which feeds your team actually reads, require two-"
 "factor authentication and connect your identity provider and SIEM when compliance requires it."
 msgstr ""
+"Atur pekerjaan berdasarkan Grup dan Ruang Kerja Klien, lihat feed mana yang benar-benar dibaca tim Anda, "
+"wajibkan autentikasi dua faktor, dan hubungkan penyedia identitas serta SIEM Anda jika diwajibkan untuk "
+"kepatuhan."
 
 msgid ""
 "Organize blogs, news sites, newsletters and podcasts into topic folders and read each folder as a single "
@@ -12206,6 +12281,9 @@ msgid ""
 "from the Team Billing tab, with EU VAT, US EIN, GST, ABN and 15 global Tax ID formats printed on every "
 "invoice and receipt."
 msgstr ""
+"Bayar bulanan dengan kartu melalui Stripe atau buat faktur Pesanan Pembelian mandiri dengan jangka waktu "
+"15, 30, 45, atau 60 hari langsung dari tab Penagihan Tim. Setiap faktur dan tanda terima mencantumkan PPN "
+"UE, EIN AS, GST, ABN, dan 15 format ID Pajak global."
 
 msgid "Pay online via Stripe Invoice"
 msgstr "Bayar online melalui Faktur Stripe"
@@ -12214,7 +12292,7 @@ msgid "Pay only for X posts you get"
 msgstr "Bayar hanya untuk X kiriman yang Anda terima"
 
 msgid "Pay only for active readers"
-msgstr ""
+msgstr "Bayar hanya untuk pembaca aktif"
 
 msgid "Payment Due"
 msgstr "Tagihan Jatuh Tempo"
@@ -12305,6 +12383,8 @@ msgid ""
 "Pinned team folders sit above your personal feeds, with live claims, status, must-read acknowledgements, "
 "read receipts and private team comments right inside every story."
 msgstr ""
+"Folder tim yang disematkan berada di atas feed pribadi Anda, dengan klaim langsung, status, konfirmasi "
+"wajib dibaca, konfirmasi baca, dan komentar tim privat langsung di setiap artikel."
 
 msgid "Pipe the JSON to jq and on to any script, dashboard or notes app."
 msgstr "Salurkan JSON ke jq, lalu teruskan ke skrip, dasbor, atau aplikasi catatan apa pun."
@@ -12683,6 +12763,10 @@ msgid ""
 "audit log CSV export, real-time SIEM JSON and CEF streaming, sign-in history, IP allowlists, configurable "
 "data retention and full ZIP exports."
 msgstr ""
+"Premium Team Enterprise menambahkan masuk tunggal SAML 2.0 dan OIDC, penyediaan direktori SCIM dan "
+"sinkronisasi grup IdP, branding White Label pada ringkasan email, laporan PDF dan Excel, halaman publik dan"
+" widget intranet, ekspor CSV log audit, streaming SIEM JSON dan CEF waktu nyata, riwayat masuk, daftar izin"
+" IP, retensi data yang dapat dikonfigurasi, serta ekspor ZIP lengkap."
 
 #, python-format
 msgid ""
@@ -12692,6 +12776,12 @@ msgid ""
 "teammates who read nothing in a month cost nothing. You also set a maximum team size so your monthly spend "
 "always has a predictable ceiling."
 msgstr ""
+"Premium Team seharga $%(team_base)s per bulan, ditambah $%(team_per_member)s untuk setiap rekan tim "
+"tambahan yang benar-benar membaca setidaknya satu artikel pada bulan tersebut. Premium Team Enterprise "
+"seharga $%(enterprise_base)s per bulan, ditambah $%(enterprise_per_member)s untuk setiap rekan tim aktif. "
+"Pemilik tim sudah termasuk dalam biaya dasar bulanan, dan rekan tim yang tidak membaca apa pun dalam "
+"sebulan tidak dikenai biaya. Anda juga menetapkan ukuran maksimum tim agar pengeluaran bulanan selalu "
+"memiliki batas yang dapat diprediksi."
 
 #, python-format
 msgid ""
@@ -12700,6 +12790,11 @@ msgid ""
 "shared folders, live triage, verified Slack &amp; Microsoft Teams alerts, branded digests, team AI search, "
 "integrations and Purchase Order invoices."
 msgstr ""
+"Premium Team seharga <b>$%(tb)s/bulan + $%(ts)s</b> per rekan satu tim aktif (Enterprise dengan SSO "
+"SAML/OIDC, SCIM, White Label, dan SIEM seharga <b>$%(eb)s/bulan + $%(es)s</b>). Setiap rekan satu tim aktif"
+" mendapatkan seluruh fitur Premium Pro, ditambah folder bersama, triase langsung, peringatan Slack &amp; "
+"Microsoft Teams terverifikasi, ringkasan bermerek, pencarian AI tim, integrasi, dan faktur Pesanan "
+"Pembelian."
 
 msgid "Premium Users"
 msgstr "Pengguna Premium"
@@ -12917,7 +13012,7 @@ msgid "Privacy options for your blurblog"
 msgstr "Opsi privasi untuk blurblog Anda"
 
 msgid "Private feeds stay private"
-msgstr ""
+msgstr "Feed privat tetap privat"
 
 msgid "Pro"
 msgstr "Pro"
@@ -13005,12 +13100,15 @@ msgid "Public blurblog sharing"
 msgstr "Berbagi blurblog secara publik"
 
 msgid "Public pages, RSS/JSON feeds and intranet widgets"
-msgstr ""
+msgstr "Halaman publik, feed RSS/JSON, dan widget intranet"
 
 msgid ""
 "Publish any team folder as a clean read-only web page, RSS 2.0 or JSON Feed 1.1 stream, or auto-themed "
 "embeddable widget with rotatable tokens &mdash; strictly excluding private team comments and claims."
 msgstr ""
+"Publikasikan folder tim apa pun sebagai halaman web bersih hanya-baca, aliran RSS 2.0 atau JSON Feed 1.1, "
+"atau widget siap semat bertema otomatis dengan token yang dapat diputar &mdash;, dengan mengecualikan "
+"komentar dan klaim pribadi tim secara ketat."
 
 msgid "Pull to refresh date is now localized"
 msgstr "Tanggal tarik untuk menyegarkan kini dilokalkan"
@@ -13069,7 +13167,7 @@ msgid "Quick start"
 msgstr "Panduan memulai cepat"
 
 msgid "Quiet teammates cost $0, with a team size cap and self-serve Purchase Orders."
-msgstr ""
+msgstr "Rekan tim yang tidak aktif dikenai biaya $0, dengan batas ukuran tim dan Purchase Order mandiri."
 
 msgid "Quote a passage when you share"
 msgstr "Kutip bagian saat Anda membagikan"
@@ -13235,6 +13333,11 @@ msgid ""
 "and Microsoft Teams, send branded digests, search team archives with AI and add Enterprise SSO, SCIM, White"
 " Label and SIEM. Starts at $%(tb)s/month plus $%(ts)s per active teammate."
 msgstr ""
+"Baca dan pantau berita bersama tanpa membanjiri tim Anda dengan tautan obrolan. Bagikan folder dengan mode "
+"Dibagikan, Tanda Terima Baca, atau Bacaan Pribadi, sementara feed privat tetap rahasia; lakukan triase "
+"artikel, verifikasi peringatan ke Slack dan Microsoft Teams, kirim ringkasan bermerek, cari di arsip tim "
+"dengan AI, serta tambahkan SSO Enterprise, SCIM, White Label, dan SIEM. Mulai dari $%(tb)s/bulan ditambah "
+"$%(ts)s per rekan satu tim aktif."
 
 msgid "Read and search your feeds"
 msgstr "Baca dan telusuri feed Anda"
@@ -13809,6 +13912,9 @@ msgstr ""
 "Laporkan melalui forum dukungan atau email dari halaman ini. NewsBlur bersumber terbuka, jadi Anda juga "
 "dapat membuat laporan masalah di GitHub."
 
+msgid "Requests from this IP address aren't permitted by the team's IP allowlist."
+msgstr "Permintaan dari alamat IP ini tidak diizinkan oleh daftar izin IP tim."
+
 #, python-format
 msgid ""
 "Require single sign-on for %(count)s teammate? From now on they sign in only through your provider. "
@@ -13865,6 +13971,9 @@ msgid ""
 "export, real-time SIEM webhook streaming in JSON or CEF format, sign-in history and one-click full team ZIP"
 " exports."
 msgstr ""
+"Tinjau setiap perubahan tim dalam satu lini masa dengan opsi urungkan 7 hari untuk penandaan massal. "
+"Enterprise menambahkan ekspor CSV log audit lengkap, streaming webhook SIEM waktu nyata dalam format JSON "
+"atau CEF, riwayat masuk, serta ekspor ZIP lengkap tim dengan satu klik."
 
 msgid ""
 "Right-click any site and choose Statistics to see its average stories per month, how many people follow it,"
@@ -13993,7 +14102,7 @@ msgstr ""
 "Wajibkan SSO"
 
 msgid "SCIM automated directory provisioning, instant sign-out on removal and IdP group sync"
-msgstr ""
+msgstr "Penyediaan direktori otomatis SCIM, keluar seketika saat akses dicabut, dan sinkronisasi grup IdP"
 
 msgid "SQLite, MySQL or PostgreSQL"
 msgstr "SQLite, MySQL, atau PostgreSQL"
@@ -14206,7 +14315,7 @@ msgid "Say hello to your newest follower: %(username)s."
 msgstr "Sapa pengikut terbaru Anda: %(username)s."
 
 msgid "Scheduled email digests, AI Daily Team Briefing and reports"
-msgstr ""
+msgstr "Ringkasan email terjadwal, Ringkasan Harian Tim AI, dan laporan"
 
 msgid "Scripting and automation"
 msgstr "Pembuatan skrip dan otomatisasi"
@@ -14263,6 +14372,11 @@ msgid ""
 "across 7, 14 or 30 days of any folder with grounded citations, translate stories in 20 languages (cached "
 "once for the team) or bring your own Anthropic, OpenAI, Google Gemini or xAI key."
 msgstr ""
+"Cari semua artikel dan transkrip podcast atau video yang pernah diterima tim Anda, sematkan pencarian "
+"tersimpan bersama, dan pantau perusahaan, orang, atau topik dengan pencocokan alias. Jalankan filter bahasa"
+" alami bersama, tanyakan AI berdasarkan artikel dari 7, 14, atau 30 hari di folder mana pun dengan kutipan "
+"yang bersumber jelas, terjemahkan artikel dalam 20 bahasa (disimpan dalam cache sekali untuk tim), atau "
+"gunakan kunci Anthropic, OpenAI, Google Gemini, atau xAI milik Anda."
 
 msgid "Search every story you follow"
 msgstr "Telusuri semua artikel yang Anda ikuti"
@@ -14418,6 +14532,8 @@ msgstr "Lihat Premium Pro"
 
 msgid "See active readers, most-read sites and dead feeds nobody opens so your team library stays sharp."
 msgstr ""
+"Lihat pembaca aktif, situs yang paling banyak dibaca, dan feed mati yang tak pernah dibuka agar pustaka tim"
+" Anda tetap terkelola dengan baik."
 
 msgid "See all frequently asked questions"
 msgstr "Lihat semua pertanyaan umum"
@@ -14437,7 +14553,7 @@ msgid "See it in action"
 msgstr "Lihat cara kerjanya"
 
 msgid "See team pricing"
-msgstr ""
+msgstr "Lihat harga untuk tim"
 
 msgid "See which readers filter by training, regex or AI, and which keep reading strictly minimal."
 msgstr ""
@@ -14509,6 +14625,10 @@ msgid ""
 "open and click stats and one-click unsubscribe. Generate a shared Daily AI Team Briefing and export weekly "
 "coverage reports as PDF, Excel (<code>.xlsx</code>) or CSV."
 msgstr ""
+"Kirim ringkasan email Magazine, Compact, atau Executive (diringkas AI) kepada penerima internal atau "
+"eksternal, lengkap dengan statistik pembukaan dan klik serta opsi berhenti berlangganan sekali klik. Buat "
+"Ringkasan Harian Tim AI bersama dan ekspor laporan cakupan mingguan sebagai PDF, Excel "
+"(<code>.xlsx</code>), atau CSV."
 
 msgid "Send saved or tagged stories to Instapaper, Readwise, Notion or Evernote with IFTTT or Zapier."
 msgstr "Kirim artikel tersimpan atau bertag ke Instapaper, Readwise, Notion, atau Evernote dengan IFTTT atau Zapier."
@@ -14663,6 +14783,9 @@ msgid ""
 "Share the signal with leadership, clients or your company intranet without giving everyone a feed reader "
 "seat. Customize your logo, accent color and sender name &mdash; or go fully White Label on Enterprise."
 msgstr ""
+"Bagikan informasi penting kepada pimpinan, klien, atau intranet perusahaan Anda tanpa perlu memberi semua "
+"orang akses sebagai pengguna pembaca feed. Sesuaikan logo, warna aksen, dan nama pengirim &mdash; atau "
+"gunakan White Label sepenuhnya dengan Enterprise."
 
 msgid "Share this story"
 msgstr "Bagikan artikel ini"
@@ -14680,12 +14803,16 @@ msgid ""
 "Shared folders, live story triage, verified Slack and Microsoft Teams alerts, branded digests, team archive"
 " search, Ask AI across folders and Enterprise SSO/SCIM."
 msgstr ""
+"Folder bersama, peninjauan artikel langsung, peringatan Slack dan Microsoft Teams terverifikasi, rangkuman "
+"bermerek, pencarian arsip tim, Tanya AI di seluruh folder, serta SSO/SCIM Enterprise."
 
 msgid "Shared folders, read modes and live triage"
-msgstr ""
+msgstr "Folder bersama, mode baca, dan triase langsung"
 
 msgid "Shared pool of 10,000 distinct sites, 10 hrs/week Listen and 1,000+ monthly AI credits (100/active teammate)"
 msgstr ""
+"Kumpulan bersama 10.000 situs berbeda, Dengarkan 10 jam/minggu, dan 1.000+ kredit AI bulanan (100/rekan "
+"satu tim aktif)"
 
 msgid "Shared reading"
 msgstr "Pembacaan bersama"
@@ -14816,8 +14943,12 @@ msgstr "Daftar atau Masuk"
 msgid "Sign up with your NewsBlur address so new issues skip your inbox."
 msgstr "Daftar menggunakan alamat NewsBlur Anda agar edisi baru tidak masuk ke kotak masuk."
 
+#, python-format
+msgid "Sign-in from this IP address isn't permitted by %(team)s's IP allowlist."
+msgstr "Login dari alamat IP ini tidak diizinkan oleh daftar izin IP milik %(team)s."
+
 msgid "Sign-in history, session length limits and IPv4/IPv6 CIDR IP allowlist"
-msgstr ""
+msgstr "Riwayat masuk, batas durasi sesi, dan daftar izin IP CIDR IPv4/IPv6"
 
 #, python-format
 msgid "Signing in through your provider like this now signs you in to %(username)s. You can close this window."
@@ -15094,7 +15225,7 @@ msgid "Sources"
 msgstr "Sumber"
 
 msgid "Sources, team archive search and AI"
-msgstr ""
+msgstr "Sumber, pencarian arsip tim, dan AI"
 
 msgid ""
 "Space and Shift Space page through a story and move on to the next or previous unread one, n and p open the"
@@ -15426,7 +15557,7 @@ msgid "Story claims, Must read tracking, private team comments, and coverage rot
 msgstr "Klaim artikel, pelacakan wajib dibaca, komentar privat tim, dan rotasi cakupan"
 
 msgid "Story claims, assignments, statuses, Must read acknowledgements, comments, @mentions and shared story board"
-msgstr ""
+msgstr "Klaim artikel, penugasan, status, konfirmasi wajib dibaca, komentar, @sebutan, dan papan artikel bersama"
 
 msgid ""
 "Story clustering shows the same story from different feeds once, with the other versions folded underneath."
@@ -15732,7 +15863,7 @@ msgid "Team"
 msgstr "Tim"
 
 msgid "Team API keys, MCP Server, CLI and 1-click connectors"
-msgstr ""
+msgstr "Kunci API tim, Server MCP, CLI, dan konektor sekali klik"
 
 msgid ""
 "Team API keys, MCP Server, CLI, Jira/Linear/Asana/Trello/Notion/Sheets/Salesforce/HubSpot push, "
@@ -15774,6 +15905,8 @@ msgid ""
 "Team Library, newsletter addresses, Page Watchers, unified archive search, Ask AI across folders, "
 "translation, trackers and BYOK"
 msgstr ""
+"Pustaka Tim, alamat buletin, Pemantau Halaman, pencarian arsip terpadu, Tanya AI di seluruh folder, "
+"terjemahan, pelacak, dan BYOK"
 
 msgid "Team Members tab showing team size ceiling, live folder presence, and While You Were Out settings"
 msgstr ""
@@ -15818,13 +15951,13 @@ msgid "Team folders are arranged in your team's folder settings."
 msgstr "Folder tim diatur melalui pengaturan folder tim Anda."
 
 msgid "Team folders sit above your personal feeds; private reading never mixes."
-msgstr ""
+msgstr "Folder tim berada di atas feed pribadi Anda; aktivitas membaca pribadi tidak akan tercampur."
 
 msgid "Team folders while they're on Time off"
 msgstr "Folder tim saat mereka sedang cuti"
 
 msgid "Team library, newsletters and Page Watchers"
-msgstr ""
+msgstr "Pustaka tim, buletin, dan Pemantau Halaman"
 
 msgid "Team not found."
 msgstr "Tim tidak ditemukan."
@@ -17674,6 +17807,9 @@ msgstr ""
 "dari daftar feed Anda. Pilih folder yang dapat Anda akses, atau minta agar folder ini dibagikan kepada Anda"
 " terlebih dahulu."
 
+msgid "This team has reached its daily transcription limit. Try again tomorrow."
+msgstr "Tim ini telah mencapai batas transkripsi harian. Coba lagi besok."
+
 #, python-format
 msgid "This team has room for %(count)s more person, counting the invites still waiting."
 msgid_plural "This team has room for %(count)s more people, counting the invites still waiting."
@@ -17773,7 +17909,7 @@ msgid "Tidy"
 msgstr "Rapi"
 
 msgid "Timetables, rotations, handoffs and escalations"
-msgstr ""
+msgstr "Jadwal, rotasi, serah terima, dan eskalasi"
 
 msgid "Tips"
 msgstr "Tips"
@@ -17923,6 +18059,9 @@ msgstr "Token disimpan."
 
 msgid "Tone and stopping"
 msgstr "Nada dan penghentian"
+
+msgid "Too many failed two-factor attempts. Try again in 15 minutes."
+msgstr "Terlalu banyak percobaan autentikasi dua faktor yang gagal. Coba lagi dalam 15 menit."
 
 msgid "Too many purchase orders exist on this team."
 msgstr "Terlalu banyak pesanan pembelian di tim ini."
@@ -18183,6 +18322,10 @@ msgstr "Nonaktifkan Wajibkan single sign-on terlebih dahulu."
 msgid "Turn off the weekly coverage report"
 msgstr "Nonaktifkan laporan liputan mingguan"
 
+#, python-format
+msgid "Turn off the weekly coverage report email for %(team)s?"
+msgstr "Nonaktifkan email laporan cakupan mingguan untuk %(team)s?"
+
 msgid "Turn off the weekly coverage report:"
 msgstr "Nonaktifkan laporan cakupan mingguan:"
 
@@ -18228,6 +18371,9 @@ msgstr "Dua kali sehari"
 
 msgid "Two of the four story patterns found on edf.org, each with three sample stories"
 msgstr "Dua dari empat pola artikel yang ditemukan di edf.org, masing-masing dengan tiga contoh artikel"
+
+msgid "Two-factor authentication is already turned on for this account. Disable it first to reset."
+msgstr "Autentikasi dua faktor sudah diaktifkan untuk akun ini. Nonaktifkan terlebih dahulu untuk mengatur ulang."
 
 msgid "Two-factor authentication isn't available on this server right now."
 msgstr "Autentikasi dua faktor tidak tersedia di server ini saat ini."
@@ -18288,13 +18434,13 @@ msgid "Undo for 30 days"
 msgstr "Batalkan dalam 30 hari"
 
 msgid "Unified archive search, trackers and Ask AI across folders"
-msgstr ""
+msgstr "Pencarian arsip terpadu, pelacak, dan Tanya AI di seluruh folder"
 
 msgid "Unknown Ask AI question"
 msgstr "Pertanyaan Tanya AI tidak diketahui"
 
 msgid "Unlimited shared folders with Shared, Read receipts and Personal modes — private feeds stay private"
-msgstr ""
+msgstr "Folder bersama tanpa batas dengan mode Bersama, Tanda Terima Baca, dan Pribadi — feed privat tetap privat"
 
 msgid "Unlimited sites"
 msgstr "Situs tanpa batas"
@@ -18332,8 +18478,16 @@ msgstr "Artikel belum dibaca, pencarian, artikel tersimpan, dan ringkasan harian
 msgid "Unsubscribe"
 msgstr "Berhenti berlangganan"
 
+#, python-format
+msgid "Unsubscribe from %(digest)s?"
+msgstr "Berhenti berlangganan dari %(digest)s?"
+
 msgid "Unsubscribe from NewsBlur emails"
 msgstr "Berhenti berlangganan email NewsBlur"
+
+#, python-format
+msgid "Unsubscribe this address from %(channel)s alerts for %(team)s?"
+msgstr "Berhenti berlangganan notifikasi %(channel)s untuk %(team)s di alamat ini?"
 
 msgid "Unsubscribed"
 msgstr "Berhenti berlangganan"
@@ -18465,7 +18619,7 @@ msgid "Upload the .opml or .xml file your old reader exports."
 msgstr "Unggah file .opml atau .xml yang diekspor dari pembaca lama Anda."
 
 msgid "Usage Dashboard"
-msgstr ""
+msgstr "Dasbor Penggunaan"
 
 msgid "Usage billing isn't currently available for X feeds."
 msgstr "Penagihan berdasarkan pemakaian saat ini tidak tersedia untuk feed X."
@@ -18486,7 +18640,7 @@ msgstr ""
 "Kecerdasan</a> memuat rinciannya."
 
 msgid "Usage billing, Purchase Orders and Tax IDs"
-msgstr ""
+msgstr "Penagihan berdasarkan penggunaan, Pesanan Pembelian, dan ID Pajak"
 
 msgid "Usage credits"
 msgstr "Kredit penggunaan"
@@ -18589,7 +18743,7 @@ msgid "Username or email..."
 msgstr "Nama pengguna atau email..."
 
 msgid "Verified alerts"
-msgstr ""
+msgstr "Notifikasi terverifikasi"
 
 msgid "Verified alerts to phones, Slack, Microsoft Teams, Discord, PagerDuty, and webhooks"
 msgstr "Peringatan terverifikasi ke ponsel, Slack, Microsoft Teams, Discord, PagerDuty, dan webhook"
@@ -18603,6 +18757,11 @@ msgid ""
 " and spike alerts, broken-feed alerts, interactive Slack buttons, Microsoft Teams Adaptive Cards and a "
 "14-day replayable delivery log."
 msgstr ""
+"Pastikan setiap anggota tim benar-benar dapat menerima notifikasi push, browser, dan email, lalu kirim "
+"notifikasi uji langsung. Kirim secara berkelompok segera, setiap 15 menit, setiap jam, atau setiap hari "
+"dengan jam tenang, pengelompokan duplikat, notifikasi kata kunci dan lonjakan, notifikasi feed rusak, "
+"tombol Slack interaktif, Adaptive Cards Microsoft Teams, serta log pengiriman yang dapat diputar ulang "
+"selama 14 hari."
 
 msgid "Videos under three minutes carry a short video tag. Hide the tag to skip them."
 msgstr "Video berdurasi kurang dari tiga menit diberi tag video pendek. Sembunyikan tag tersebut untuk melewatinya."
@@ -18876,7 +19035,7 @@ msgid "Web, Mobile Web, iOS, iPad, Mac, Android"
 msgstr "Web, Web Seluler, iOS, iPad, Mac, Android"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar), Android and Home Screen widgets"
-msgstr ""
+msgstr "Web, Web Seluler, iPhone, iPad, Mac (dengan Menu Bar), Android, dan widget Layar Utama"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac and Android"
 msgstr "Web, Web Seluler, iPhone, iPad, Mac, dan Android"
@@ -19418,6 +19577,8 @@ msgid ""
 "White Label branding removing NewsBlur logos and links from digests, reports, public pages, RSS/JSON feeds "
 "and widgets"
 msgstr ""
+"Pencitraan White Label menghapus logo dan tautan NewsBlur dari ringkasan, laporan, halaman publik, feed "
+"RSS/JSON, dan widget"
 
 msgid "White label branding is available on Premium Team Enterprise."
 msgstr "Pencitraan merek white label tersedia di Premium Team Enterprise."
@@ -20497,6 +20658,9 @@ msgid ""
 "subscriptions, reading history, personal training and saved stories are never visible to teammates, never "
 "appear in the team library or team search, and are never included in team exports."
 msgstr ""
+"Ya. Folder tim ditampilkan di bagian tersemat tersendiri di atas folder pribadi Anda. Langganan pribadi, "
+"riwayat membaca, pelatihan pribadi, dan artikel tersimpan Anda tidak pernah terlihat oleh anggota tim, "
+"ditampilkan di pustaka atau penelusuran tim, maupun disertakan dalam ekspor tim."
 
 msgid ""
 "Yes. The Android app is open source under the MIT license, in the same GitHub repository as the rest of "
@@ -20629,6 +20793,10 @@ msgid ""
 "60 terms directly from the Team Billing tab. Add EU VAT, US EIN, GST, ABN or other regional Tax IDs once "
 "and they appear automatically on every invoice and receipt."
 msgstr ""
+"Ya. Anda dapat membayar bulanan dengan kartu melalui Stripe atau membuat faktur Pesanan Pembelian dengan "
+"jangka waktu 15, 30, 45, atau 60 hari langsung dari tab Penagihan Tim. Tambahkan PPN UE, EIN AS, GST, ABN, "
+"atau ID Pajak regional lainnya sekali saja, dan ID tersebut akan otomatis tercantum di setiap faktur dan "
+"tanda terima."
 
 msgid ""
 "Yes. Your read stories, saved stories and training sync between the Mac, iPhone, iPad, Android and the web,"
@@ -21977,6 +22145,11 @@ msgstr "Tim Anda sudah memiliki ruang kerja dengan nama tersebut."
 msgid "Your team already has that Tax ID saved."
 msgstr "ID Pajak tersebut sudah tersimpan di tim Anda."
 
+msgid "Your team has reached its Ask AI limit for now. Add a Bring Your Own AI Key or try again after it resets."
+msgstr ""
+"Tim Anda telah mencapai batas Tanya AI untuk saat ini. Tambahkan Kunci AI Milik Anda Sendiri atau coba lagi"
+" setelah batas diatur ulang."
+
 msgid "Your team has sent 20 test notifications in the last 24 hours."
 msgstr "Tim Anda telah mengirim 20 notifikasi uji coba dalam 24 jam terakhir."
 
@@ -22139,7 +22312,7 @@ msgid "a former teammate"
 msgstr "mantan anggota tim"
 
 msgid "a month"
-msgstr ""
+msgstr "satu bulan"
 
 msgid "a team folder"
 msgstr "folder tim"

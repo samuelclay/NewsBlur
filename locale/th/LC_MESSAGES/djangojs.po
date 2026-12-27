@@ -622,6 +622,10 @@ msgid_plural "%(actor)s muted %(site)s for the team for %(days)s days"
 msgstr[0] "%(actor)s ปิดเสียง %(site)s สำหรับทีมเป็นเวลา %(days)s วัน"
 
 #, python-format
+msgid "%(actor)s opened the team billing portal"
+msgstr "%(actor)s เปิดพอร์ทัลการเรียกเก็บเงินของทีม"
+
+#, python-format
 msgid "%(actor)s put the team's notification limit back to the default of %(limit)s"
 msgstr "%(actor)s คืนค่าขีดจำกัดการแจ้งเตือนของทีมเป็นค่าเริ่มต้นที่ %(limit)s"
 
@@ -898,8 +902,9 @@ msgid_plural "%(actor)s set Coverage to call out folders nobody has read in %(da
 msgstr[0] "%(actor)s ตั้งค่า Coverage ให้แจ้งเตือนเมื่อไม่มีใครอ่านโฟลเดอร์ใน %(days)s วัน"
 
 #, python-format
-msgid "%(actor)s set team data retention to %(days)s days"
-msgstr "%(actor)s กำหนดระยะเวลาเก็บข้อมูลทีมเป็น %(days)s วัน"
+msgid "%(actor)s set team data retention to %(days)s day"
+msgid_plural "%(actor)s set team data retention to %(days)s days"
+msgstr[0] "%(actor)s กำหนดระยะเวลาเก็บข้อมูลของทีมเป็น %(days)s วัน"
 
 #, python-format
 msgid "%(actor)s set team data retention to keep forever"
@@ -3823,6 +3828,9 @@ msgstr "มีข้อเสนอสำหรับทีมที่รอก
 msgid "A proposal is already being made."
 msgstr "มีการเสนออยู่แล้ว"
 
+msgid "A purchase order invoice was paid"
+msgstr "ชำระเงินใบแจ้งหนี้ใบสั่งซื้อแล้ว"
+
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "การตรวจสอบรอบที่สองจะใช้คำใบ้ของคุณเพื่อหารูปแบบที่ถูกต้องบนหน้าเว็บ"
 
@@ -4083,7 +4091,7 @@ msgid "About this team folder"
 msgstr "เกี่ยวกับโฟลเดอร์ทีมนี้"
 
 msgid "Above"
-msgstr ""
+msgstr "ด้านบน"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "ได้แน่นอน เปิดเครื่องมือฝึก แล้วลบเครื่องหมายชอบหรือไม่ชอบเพื่อรีเซ็ต"
@@ -4651,9 +4659,6 @@ msgstr "โฟลเดอร์ทั้งหมดของทีม"
 
 msgid "All teammates"
 msgstr "เพื่อนร่วมทีมทั้งหมด"
-
-msgid "All time"
-msgstr "ตลอดเวลา"
 
 msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
@@ -5465,7 +5470,7 @@ msgid "Behavior"
 msgstr "ลักษณะการทำงาน"
 
 msgid "Below"
-msgstr ""
+msgstr "ด้านล่าง"
 
 msgid "Below the story"
 msgstr "ใต้บทความ"
@@ -6282,9 +6287,6 @@ msgstr "เลือกปริมาณการเปลี่ยนแปล
 
 msgid "Choose model"
 msgstr "เลือกโมเดล"
-
-msgid "Choose one of the supported languages for translation."
-msgstr "เลือกภาษาที่รองรับสำหรับการแปล"
 
 msgid "Choose sites"
 msgstr "เลือกเว็บไซต์"
@@ -7224,10 +7226,10 @@ msgid "Customize"
 msgstr "ปรับแต่ง"
 
 msgid "Customize Header"
-msgstr ""
+msgstr "ปรับแต่งส่วนหัว"
 
 msgid "Customize Story"
-msgstr ""
+msgstr "ปรับแต่งบทความ"
 
 msgid "Customize auto-read by site or folder"
 msgstr "ปรับแต่งการทำเครื่องหมายว่าอ่านอัตโนมัติตามเว็บไซต์หรือโฟลเดอร์"
@@ -7236,10 +7238,10 @@ msgid "Customize briefing sections and delivery schedule"
 msgstr "ปรับแต่งส่วนต่างๆ ของสรุปข่าวและกำหนดเวลาส่ง"
 
 msgid "Customize in Style →"
-msgstr ""
+msgstr "ปรับแต่งในเมนูสไตล์ →"
 
 msgid "Customize story titles in Style →"
-msgstr ""
+msgstr "ปรับแต่งชื่อบทความในรูปแบบ →"
 
 msgid "Customize with Claude Code"
 msgstr "ปรับแต่งด้วย Claude Code"
@@ -7554,7 +7556,7 @@ msgid "Density"
 msgstr "ความหนาแน่น"
 
 msgid "Density, fonts, and row styles live in the Style menu"
-msgstr ""
+msgstr "ตั้งค่าความหนาแน่น แบบอักษร และรูปแบบแถวได้ในเมนูรูปแบบ"
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "แผนก หมายเลขผู้ขาย หรือคำแนะนำพิเศษสำหรับใบแจ้งหนี้"
@@ -8238,7 +8240,7 @@ msgid "Enabled (teammates can push stories to this connector)"
 msgstr "เปิดใช้งาน (เพื่อนร่วมทีมส่งบทความไปยังตัวเชื่อมต่อนี้ได้)"
 
 msgid "End"
-msgstr ""
+msgstr "สิ้นสุด"
 
 msgid "End Time off"
 msgstr "สิ้นสุดเวลาหยุดพัก"
@@ -8332,9 +8334,6 @@ msgstr "ป้อน URL เว็บฮุก SIEM สาธารณะ https:
 
 msgid "Enter a public https:// webhook URL (up to 764 characters)."
 msgstr "ป้อน URL webhook สาธารณะของ https:// (ไม่เกิน 764 อักขระ)"
-
-msgid "Enter a search query to save."
-msgstr "ป้อนคำค้นหาเพื่อบันทึก"
 
 msgid "Enter a search query to search your team's archive."
 msgstr "ป้อนคำค้นหาเพื่อค้นหาในคลังบทความของทีม"
@@ -9969,9 +9968,6 @@ msgstr "ตั้งชื่อกลุ่มนี้"
 msgid "Give this page watcher a name."
 msgstr "ตั้งชื่อเครื่องมือติดตามหน้าเว็บนี้"
 
-msgid "Give this saved search a name."
-msgstr "ตั้งชื่อการค้นหาที่บันทึกไว้นี้"
-
 msgid "Give your AI agent the skill: npx skills add samuelclay/newsblur-cli-skill"
 msgstr "มอบทักษะนี้ให้เอเจนต์ AI ของคุณ: npx skills add samuelclay/newsblur-cli-skill"
 
@@ -10532,10 +10528,10 @@ msgid "Image prompt"
 msgstr "พรอมต์รูปภาพ"
 
 msgid "Image side"
-msgstr ""
+msgstr "ตำแหน่งรูปภาพ"
 
 msgid "Image size"
-msgstr ""
+msgstr "ขนาดภาพ"
 
 msgid "Images"
 msgstr "รูปภาพ"
@@ -12495,7 +12491,7 @@ msgid "Microsoft Teams app"
 msgstr "แอป Microsoft Teams"
 
 msgid "Middle"
-msgstr ""
+msgstr "กลาง"
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "ขนาดการเปลี่ยนแปลงขั้นต่ำต้องอยู่ระหว่าง 0 ถึง 5,000 ตัวอักษร"
@@ -15258,14 +15254,8 @@ msgstr "รหัสผ่าน + การยืนยันตัวตน 2 
 msgid "Past 30 days"
 msgstr "30 วันที่ผ่านมา"
 
-msgid "Past 7 days"
-msgstr "7 วันที่ผ่านมา"
-
 msgid "Past 90 days"
 msgstr "90 วันที่ผ่านมา"
-
-msgid "Past year"
-msgstr "ปีที่ผ่านมา"
 
 msgid "Past year (365 days)"
 msgstr "ปีที่ผ่านมา (365 วัน)"
@@ -15508,9 +15498,6 @@ msgstr "เลือกช่องใน Slack ของ %(name)s"
 
 msgid "Pick a date"
 msgstr "เลือกวันที่"
-
-msgid "Pick a team story or enter a story hash to translate."
-msgstr "เลือกบทความของทีมหรือป้อนแฮชของบทความเพื่อแปล"
 
 msgid "Pick a teammate, at least one day, and valid start and end times."
 msgstr "เลือกเพื่อนร่วมทีม อย่างน้อยหนึ่งวัน และเวลาเริ่มต้นกับสิ้นสุดที่ถูกต้อง"
@@ -15957,7 +15944,7 @@ msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stori
 msgstr[0] "กำลังดูตัวอย่าง %(seconds)s วินาที Premium Archive ปลดล็อกบทความฉบับเต็ม"
 
 msgid "Previews & style"
-msgstr ""
+msgstr "ตัวอย่างและรูปแบบ"
 
 msgid "Previous folder"
 msgstr "โฟลเดอร์ก่อนหน้า"
@@ -16137,6 +16124,10 @@ msgstr "การเผยแพร่และการแชร์"
 
 msgid "Pullquote"
 msgstr "ข้อความอ้างอิงแบบดึงออกมา"
+
+#, python-format
+msgid "Purchase order invoice %(invoice)s was paid"
+msgstr "ชำระใบแจ้งหนี้ใบสั่งซื้อ %(invoice)s แล้ว"
 
 msgid "Purchase orders & invoices"
 msgstr "ใบสั่งซื้อและใบแจ้งหนี้"
@@ -17825,10 +17816,6 @@ msgstr "บันทึกการค้นหา \"%(name)s\" สำหรั�
 msgid "Saved search name"
 msgstr "ชื่อการค้นหาที่บันทึกไว้"
 
-#, python-format
-msgid "Saved search names can be at most %(max)s characters."
-msgstr "ชื่อการค้นหาที่บันทึกไว้มีความยาวได้ไม่เกิน %(max)s ตัวอักษร"
-
 msgid "Saved shared AI prompt filter."
 msgstr "บันทึกตัวกรองพรอมป์ต์ AI ที่แชร์แล้ว"
 
@@ -18092,10 +18079,6 @@ msgstr "ค้นหาบทถอดเสียงพอดแคสต์แ
 msgid "Search podcasts (e.g., \"technology\", \"true crime\", \"comedy\")..."
 msgstr "ค้นหาพอดแคสต์ (เช่น \"เทคโนโลยี\", \"อาชญากรรมจริง\", \"ตลก\")..."
 
-#, python-format
-msgid "Search queries can be at most %(max)s characters."
-msgstr "คำค้นหาได้ไม่เกิน %(max)s ตัวอักษร"
-
 msgid "Search results across subscriptions"
 msgstr "ผลการค้นหาจากฟีดที่ติดตามทั้งหมด"
 
@@ -18141,13 +18124,6 @@ msgstr "ค้นหาบทความของคุณ"
 #, python-format
 msgid "Search: \"%(value_1)s\""
 msgstr "ค้นหา: \"%(value_1)s\""
-
-msgid ""
-"Searches cover only this team's visible folders and transcripts. Personal private subscriptions are never "
-"searched or exposed."
-msgstr ""
-"การค้นหาครอบคลุมเฉพาะโฟลเดอร์และบทถอดเสียงที่ทีมนี้มองเห็นเท่านั้น "
-"การสมัครรับข้อมูลส่วนตัวจะไม่ถูกค้นหาหรือเปิดเผย"
 
 msgid "Searches you run will be kept here."
 msgstr "การค้นหาที่คุณทำจะแสดงที่นี่"
@@ -19615,7 +19591,7 @@ msgid "Space bar page down distance as percentage of screen"
 msgstr "ระยะเลื่อนลงหนึ่งหน้าด้วย Spacebar เป็นเปอร์เซ็นต์ของหน้าจอ"
 
 msgid "Spacing & fonts"
-msgstr ""
+msgstr "ระยะห่างและแบบอักษร"
 
 msgid "Spanish"
 msgstr "ภาษาสเปน"
@@ -19779,7 +19755,7 @@ msgid "Stars"
 msgstr "ดาว"
 
 msgid "Start"
-msgstr ""
+msgstr "เริ่ม"
 
 msgid "Start Training Site by Site"
 msgstr "เริ่มฝึกทีละเว็บไซต์"
@@ -21113,7 +21089,7 @@ msgid "Text only"
 msgstr "ข้อความเท่านั้น"
 
 msgid "Text previews, image previews, image side, and row styles live in the Style menu"
-msgstr ""
+msgstr "ปรับตัวอย่างข้อความ ตัวอย่างรูปภาพ ตำแหน่งรูปภาพ และรูปแบบแถวได้ในเมนูรูปแบบ"
 
 msgid "Text size"
 msgstr "ขนาดข้อความ"
@@ -23249,8 +23225,9 @@ msgid "Unread Stories"
 msgstr "บทความที่ยังไม่อ่าน"
 
 #, python-format
-msgid "Unread alert sent for %(folder)s (%(days)s days)"
-msgstr "ส่งการแจ้งเตือนบทความที่ยังไม่อ่านแล้วสำหรับ %(folder)s (%(days)s วัน)"
+msgid "Unread alert sent for %(folder)s (%(days)s day)"
+msgid_plural "Unread alert sent for %(folder)s (%(days)s days)"
+msgstr[0] "ส่งการแจ้งเตือนบทความที่ยังไม่อ่านสำหรับ %(folder)s แล้ว (%(days)s วัน)"
 
 msgid "Unread count"
 msgstr "จำนวนที่ยังไม่อ่าน"
@@ -25377,6 +25354,9 @@ msgstr "มอบหมายบทความให้คุณ"
 
 msgid "audio"
 msgstr "เสียง"
+
+msgid "automation"
+msgstr "ระบบอัตโนมัติ"
 
 msgid "autonomous vehicles"
 msgstr "ยานยนต์ไร้คนขับ"

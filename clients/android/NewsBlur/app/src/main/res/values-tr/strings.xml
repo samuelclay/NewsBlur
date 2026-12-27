@@ -89,6 +89,10 @@
     <string name="reader_style_weight">Kalınlık</string>
     <string name="reader_style_unread_weight">Okunmamışların ağırlığı</string>
     <string name="reader_style_position">Konum</string>
+    <string name="reader_style_above">Yukarıda</string>
+    <string name="reader_style_middle">Orta</string>
+    <string name="reader_style_below">Altta</string>
+    <string name="reader_style_split">Bölünmüş</string>
     <string name="reader_style_below_preview">Önizlemenin altında</string>
     <string name="reader_style_under_title">Başlığın altında</string>
     <string name="reader_style_above_title">Başlığın üstünde</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">Daha koyu</string>
     <string name="reader_style_smaller">Daha küçük</string>
     <string name="reader_style_placement">Konum</string>
+    <string name="reader_style_image_side">Görsel yanda</string>
     <string name="reader_style_small_left">Küçük sol</string>
     <string name="reader_style_large_left">Solda büyük</string>
     <string name="reader_style_large_right">Sağda büyük</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">İki satırlı adlar</string>
     <string name="reader_style_unread_dot">Okunmamış noktası</string>
     <string name="reader_style_larger_lede">Daha büyük giriş metni</string>
+    <string name="reader_style_customize_header">Üstbilgiyi Özelleştir</string>
+    <string name="reader_style_customize_story">Haberi Özelleştir</string>
+    <string name="reader_style_header_pad">Üstbilgi boşluğu</string>
+    <string name="reader_style_line_space">Satır aralığı</string>
+    <string name="reader_style_snug">Sıkı</string>
+    <string name="reader_style_normal">Normal</string>
+    <string name="reader_style_loose">Geniş</string>
     <string name="reader_style_sticky_bar">Sabit çubuk</string>
     <string name="reader_style_caps">Büyük harfler</string>
     <string name="reader_style_width">Genişlik</string>
@@ -727,7 +739,7 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="premium_subscription_renewal">Aboneliğiniz %s tarihinde yenilenecek</string>
     <string name="premium_subscription_expiration">Aboneliğiniz %s tarihinde sona erecek</string>
     <string name="premium_subscription_no_expiration">Aboneliğinizin süresi hiç dolmayacak şekilde ayarlanmış. Vay!</string>
-    <string name="premium_policies">Ayrıntılar için NewsBlur\'ın &lt;a href=\"https://newsblur.com/privacy\"&gt;gizlilik politikasına&lt;/a&gt; ve &lt;a href=\"https://newsblur.com/tos\"&gt;kullanım koşullarına&lt;/a&gt; göz atın.</string>
+    <string name="premium_policies">Ayrıntılar için NewsBlur\'ın &lt;a href=\"https://newsblur.com/privacy\"&gt;gizlilik politikasına&lt;/a&gt; ve &lt;a href=\"https://newsblur.com/tos\"&gt;kullanım koşullarına&lt;/a&gt; bakın.</string>
     <string name="premium_subscription_header">Premium Abonelik</string>
     <string name="archive_subscription_header">Premium Archive</string>
     <string name="archive_extra_subscription_header">Premium Archive Ek Paketi</string>
@@ -859,6 +871,8 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="settings_enable_row_good_reads_sum">Okumaya Değer klasörünü göster</string>
     <string name="settings_cat_story_list">Haber Listesi</string>
     <string name="settings_cat_story_layout">Haber düzeni</string>
+    <string name="settings_customize_story_titles_style">Haber başlıklarını Stil bölümünde özelleştirin</string>
+    <string name="settings_customize_story_titles_style_sum">Metin önizlemeleri, görsel önizlemeleri, görselin konumu, yoğunluk ve satır stilleri</string>
     <string name="settings_app_icon">Uygulama simgesi</string>
     <string name="settings_app_icon_choose">Simge Seç</string>
     <string name="settings_app_icon_summary">Açık ve koyu seçenekleriyle 12 renk.</string>
@@ -2751,6 +2765,12 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="team_while_away_picks">Ekip seçimleri</string>
     <string name="team_while_away_most_read">Ekip tarafından en çok okunan</string>
     <string name="team_while_away_readers">%1$d takım arkadaşı bunu okudu</string>
+    <string name="team_while_away_earlier">daha önce</string>
+    <string name="team_while_away_empty_none">%1$s tarihinden beri sizin için yeni bir şey yok.</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="one">%1$s tarihinden beri size hiçbir şey gönderilmedi veya sizin için işaretlenmedi. Bu sırada ekip %2$d haberi okudu.</item>
+        <item quantity="other">%1$s tarihinden bu yana size gönderilen veya sizin için işaretlenen bir şey yok. Bu sırada ekip %2$d haberi okudu.</item>
+    </plurals>
     <string name="team_while_away_threshold_title">Siz yokken</string>
     <string name="team_while_away_threshold_hint">Bu kadar süre uzakta kaldıktan sonra bir yetişme kartı gösterin.</string>
     <string name="team_presence_title">Okuduğunuz yer</string>
@@ -2796,6 +2816,46 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="team_story_acks_waiting">Şunlardan yanıt bekleniyor</string>
     <string name="team_story_must_read_from">%1$s tarihinden itibaren okunması zorunlu</string>
     <string name="team_story_must_read_by">%1$s tarihine kadar okunmalı</string>
+    <string name="team_story_must_read_acked">Okunmalı, anlaşıldı</string>
+    <string name="team_story_must_read_count">%1$d kişiden %2$d kişi okudu</string>
+    <string name="team_story_status_new">Yeni</string>
+    <string name="team_story_status_in_review">İnceleniyor</string>
+    <string name="team_story_status_done">Tamamlandı</string>
+    <string name="team_story_status_ignored">Yoksayıldı</string>
+    <string name="team_story_status_hint_new">Henüz kimse bakmadı</string>
+    <string name="team_story_status_hint_in_review">Birisi ilgileniyor</string>
+    <string name="team_story_status_hint_done">Yapılacak başka bir şey yok (okundu olarak işaretler)</string>
+    <string name="team_story_status_hint_ignored">Bize göre değil (okundu olarak işaretler)</string>
+    <string name="team_story_former_teammate">eski bir ekip üyesi</string>
+    <string name="team_story_former_teammate_cap">Eski bir ekip arkadaşı</string>
+    <string name="team_story_you">siz</string>
+    <string name="team_story_you_cap">Siz</string>
+    <string name="team_story_due_word_today">bugün</string>
+    <string name="team_story_due_word_tomorrow">yarın</string>
+    <string name="team_story_claimed_by">%1$s bunu aldı</string>
+    <string name="team_story_done_by">%1$s tamamladı</string>
+    <string name="team_story_sent_to_you">%1$s bunu size gönderdi</string>
+    <string name="team_story_sent_to_person">%1$s kişisine gönderildi</string>
+    <string name="team_story_sent_by_to">%1$s bunu %2$s kişisine gönderdi</string>
+    <string name="team_story_overdue_since">%1$s, %2$s tarihinden beri gecikmiş</string>
+    <string name="team_story_due_overdue">%1$s, son ödeme tarihi %2$s, vadesi geçmiş</string>
+    <string name="team_story_due_on">%1$s, son tarih %2$s</string>
+    <string name="team_story_assigned_to">%1$s kişisine atandı</string>
+    <string name="team_story_emoji_group_work">Editoryal</string>
+    <string name="team_story_emoji_group_faces">Yüzler</string>
+    <string name="team_story_emoji_group_hands">Eller</string>
+    <string name="team_story_emoji_group_symbols">Semboller</string>
+    <string name="team_story_presence_someone">Biri</string>
+    <string name="team_story_list_two">%1$s ve %2$s</string>
+    <string name="team_story_list_many">%1$s ve %2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="one">%1$s şu anda %2$s klasörünü okuyor</item>
+        <item quantity="other">%1$s şu anda %2$s okuyor</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="one">%1$s şu anda bu klasörü okuyor.</item>
+        <item quantity="other">%1$s şu anda bu klasörü okuyor.</item>
+    </plurals>
     <string name="team_story_send_to">Şuraya gönder…</string>
     <string name="team_story_comment_for_folder">%1$s için yorum…</string>
     <string name="team_story_comment_reply_for_folder">%1$s içinde yanıtla…</string>
@@ -2861,6 +2921,22 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="team_schedule_on_duty_fallback">Şu anda vardiya yok · yedek olarak atananlar kullanılıyor</string>
     <string name="team_schedule_on_duty_none">Nöbette kimse yok</string>
     <string name="team_schedule_next_change">Sıradaki: %1$s — %2$s</string>
+    <string name="team_duration_less_than_minute">&lt;1 dk</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="one">%1$d dk</item>
+        <item quantity="other">%1$d dk</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="one">%1$dsa</item>
+        <item quantity="other">%1$d sa</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$s sa</string>
+    <string name="team_duration_hours_minutes">%1$dsa %2$ddk</string>
+    <plurals name="team_duration_days">
+        <item quantity="one">%1$dg</item>
+        <item quantity="other">%1$dg</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$dg %2$dsa</string>
     <string name="team_time_off_title">İzin</string>
     <string name="team_time_off_button">İzin</string>
     <string name="team_time_off_pill_active">%1$s tarihine kadar izinli</string>
@@ -3742,7 +3818,7 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="team_search_ai_byok_test_passed">%1$s anahtarı doğrulandı</string>
     <string name="team_search_ai_byok_test_failed">%1$s anahtarı sınanamadı</string>
     <string name="team_search_ai_byok_delete_title">%1$s anahtarı kaldırılsın mı?</string>
-    <string name="team_search_ai_byok_delete_confirm">Ekibin %1$s API anahtarı kaldırılsın mı? Team AI, yapılandırılmış başka bir anahtarı veya NewsBlur\'in dahil olan kredilerini kullanır.</string>
+    <string name="team_search_ai_byok_delete_confirm">Ekibin %1$s API anahtarı kaldırılsın mı? Ekip yapay zekâsı başka bir yapılandırılmış anahtarı veya NewsBlur hesabına tanımlı kredileri kullanacak.</string>
     <string name="team_search_ai_byok_deleted">Özel yapay zekâ anahtarı kaldırıldı</string>
     <string name="team_search_ai_error_folder_required">Önce bir ekip klasörü seçin.</string>
     <string name="team_search_ai_error_prompt_required">Önce bir yapay zekâ istem filtresi yazın.</string>
@@ -3794,7 +3870,7 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="team_admin_groups_deleted">Grup silindi</string>
     <string name="team_admin_groups_idp_dialog_title">IdP / SCIM gruplarını eşitle</string>
     <string name="team_admin_groups_idp_dialog_hint">IdP ile eşitlenen grupları uzlaştırmak için dizin gruplarından oluşan bir JSON dizisi yapıştırın (external_id, name, members).</string>
-    <string name="team_admin_groups_idp_json_hint">[{\"external_id\":\"grp-1\",\"name\":\"Editörler\",\"members\":[\"maya@company.com\"]}]</string>
+    <string name="team_admin_groups_idp_json_hint">[{\"external_id\":\"grp-1\",\"name\":\"Editors\",\"members\":[\"maya@company.com\"]}]</string>
     <string name="team_admin_groups_idp_sync_action">Şimdi eşitle</string>
     <string name="team_admin_groups_idp_synced">%1$d grup eşitlendi (%2$d kaldırıldı)</string>
     <string name="team_admin_workspaces_group">İstemci çalışma alanları</string>
@@ -5193,7 +5269,7 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="relevance_status_rebuilding">Son basın yayınlarından ve okuma etkinliğinizden öğreniliyor. Bu işlem bir veya iki dakika sürer.</string>
     <string name="relevance_status_failed">Son güncelleme tamamlanmadı. Alaka düzeyi, öğrendiklerine dayanarak sıralama yapmayı sürdürüyor ve daha sonra yeniden deniyor.</string>
     <string name="relevance_reset_prompt">Onaylamak için \"%1$s\" yazın</string>
-    <string name="relevance_reset_mistyped">İlgililiği sıfırlamak için \"%1$s\" yazın.</string>
+    <string name="relevance_reset_mistyped">İlgililik sıfırlamak için \"%1$s\" yazın.</string>
     <plurals name="relevance_reset_forgets">
         <item quantity="one">%1$s basımını ve okuduklarınızdan, kaydettiklerinizden ve paylaşımlarınızdan öğrendiklerini unutur.</item>
         <item quantity="other">Bu işlem, %1$s basışlarınızı ve okuma, kaydetme ve paylaşma etkinliklerinizden öğrendiklerini unutturur.</item>
@@ -5519,7 +5595,7 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="team_notify_channel_phone">Telefon</string>
     <string name="team_notify_channel_browser">Tarayıcı</string>
     <string name="team_notify_channel_email">E-posta</string>
-    <string name="team_notify_dropped_phone">%1$s için telefon bildirimleri, %2$s\'ın tercihiyle kapalı.</string>
+    <string name="team_notify_dropped_phone">%1$s için telefon kapalı; bu, %2$s tercihidir.</string>
     <string name="team_notify_dropped_browser">%2$s tercihiyle %1$s için tarayıcı kapalı.</string>
     <string name="team_notify_dropped_email">%1$s için e-posta bildirimleri kapalı; bu, %2$s’in tercihi.</string>
     <string name="team_notify_person_title">Bildirimlerin %1$s kişisine ulaşma yöntemi</string>
@@ -5548,7 +5624,7 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="team_notify_reason_no_browser">Hiçbir tarayıcıda NewsBlur bildirimleri etkin değil.</string>
     <string name="team_notify_reason_no_phone">Bildirimler için NewsBlur uygulamasının kurulu olduğu bir telefon veya tablet ayarlanmamış.</string>
     <string name="team_notify_reason_browser_blocks">Tarayıcı, NewsBlur sitesinden gelen bildirimleri engelliyor.</string>
-    <string name="team_notify_reason_device_settings_off">Cihaz\'ınızın ayarlarında NewsBlur için bildirimler kapalı.</string>
+    <string name="team_notify_reason_device_settings_off">Cihaz ayarlarında NewsBlur için bildirimler kapalı.</string>
     <string name="team_notify_reason_app_off">Bildirimler, NewsBlur uygulamasının kendi ayarlarından kapatılmış.</string>
     <string name="team_notify_reason_browser_unsubscribed">Tarayıcı bildirim aboneliğini sonlandırdı. Bildirimleri o tarayıcıda yeniden açtığınızda abonelik yeniden kurulur.</string>
     <string name="team_notify_reason_device_unregistered">Cihaz bildirim almayı durdurdu. Bildirimleri yeniden ayarlamak için cihazda NewsBlur uygulamasını açın.</string>
@@ -5610,11 +5686,11 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="team_notify_limits_at_defaults">Bunlar NewsBlur için varsayılan ayarlardır.</string>
     <string name="team_notify_limits_back_to_defaults">NewsBlur varsayılanlarına dön</string>
     <string name="team_notify_limits_only_you">Bunları yalnızca siz, ekip sahibi, değiştirebilirsiniz.</string>
-    <string name="team_notify_limits_defaults_owner">Bunlar NewsBlur\'in varsayılanlarıdır. Bunları yalnızca sahibi %1$s değiştirebilir.</string>
+    <string name="team_notify_limits_defaults_owner">Bunlar NewsBlur için varsayılan ayarlardır. Bunları yalnızca sahip olan %1$s değiştirebilir.</string>
     <string name="team_notify_limits_defaults">Bunlar NewsBlur için varsayılan ayarlardır. Bunları yalnızca ekibin sahibi değiştirebilir.</string>
     <string name="team_notify_limits_set_by_owner">Ekip sahibi tarafından ayarlandı.</string>
     <string name="team_notify_limit_default_is">NewsBlur için varsayılan değer %1$s.</string>
-    <string name="team_notify_limits_email">Bildirim e-postaları, kişinin kendisininkiler de dahil olmak üzere her ekip üyesi için günde 20 olarak kalır. Bu sınır, her hesap için NewsBlur\'a aittir.</string>
+    <string name="team_notify_limits_email">Bildirim e-postaları, kişinin kendisi de dahil olmak üzere her ekip üyesi için günde 20 ile sınırlı kalır. Bu sınır, her hesap için NewsBlur\'a aittir.</string>
     <string name="team_notify_test_title">Test bildirimi gönder</string>
     <string name="team_notify_test_to">Alıcı</string>
     <string name="team_notify_test_me">Ben</string>

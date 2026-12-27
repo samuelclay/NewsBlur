@@ -89,6 +89,10 @@
     <string name="reader_style_weight">Dikte</string>
     <string name="reader_style_unread_weight">Gewicht van ongelezen artikelen</string>
     <string name="reader_style_position">Positie</string>
+    <string name="reader_style_above">Boven</string>
+    <string name="reader_style_middle">Midden</string>
+    <string name="reader_style_below">Onder</string>
+    <string name="reader_style_split">Gesplitst</string>
     <string name="reader_style_below_preview">Onder voorbeeld</string>
     <string name="reader_style_under_title">Onder de titel</string>
     <string name="reader_style_above_title">Boven de titel</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">Donkerder</string>
     <string name="reader_style_smaller">Kleiner</string>
     <string name="reader_style_placement">Plaatsing</string>
+    <string name="reader_style_image_side">Zijkant van afbeelding</string>
     <string name="reader_style_small_left">Klein links</string>
     <string name="reader_style_large_left">Groot links</string>
     <string name="reader_style_large_right">Groot rechts</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">Namen op twee regels</string>
     <string name="reader_style_unread_dot">Punt voor ongelezen artikelen</string>
     <string name="reader_style_larger_lede">Grotere intro</string>
+    <string name="reader_style_customize_header">Koptekst aanpassen</string>
+    <string name="reader_style_customize_story">Artikel aanpassen</string>
+    <string name="reader_style_header_pad">Kopmarge</string>
+    <string name="reader_style_line_space">Regelafstand</string>
+    <string name="reader_style_snug">Nauwsluitend</string>
+    <string name="reader_style_normal">Normaal</string>
+    <string name="reader_style_loose">Ruim</string>
     <string name="reader_style_sticky_bar">Vastgezette balk</string>
     <string name="reader_style_caps">Hoofdletters</string>
     <string name="reader_style_width">Breedte</string>
@@ -323,7 +335,7 @@
     <string name="login_logged_in">Bezig met het herberekenen van splines…</string>
     <string name="login_retrieving_feeds">Feeds ophalen…</string>
     <string name="login_next">Volgende</string>
-    <string name="login_custom_server_scheme_error">De URL van de aangepaste server moet \'https://\' bevatten</string>
+    <string name="login_custom_server_scheme_error">‘https://’ verwacht in de URL van de aangepaste server</string>
     <string name="login_custom_server_invalid">Voer een geldige URL voor een aangepaste server in.</string>
     <string name="login_tagline">Een persoonlijke nieuwslezer die mensen samenbrengt
 om over de wereld te praten.</string>
@@ -373,7 +385,7 @@ om over de wereld te praten.</string>
     <string name="top_level">HOOFDNIVEAU</string>
     <string name="send_full">%1$s \n\%2$s \n\n%3$s \n\n—\nGedeeld met NewsBlur</string>
     <string name="share_comment_hint">Deel een opmerking (optioneel)</string>
-    <string name="share_save_newsblur">\"%s\" delen/opslaan op je Blurblog?</string>
+    <string name="share_save_newsblur">‘%s’ delen/opslaan op je Blurblog?</string>
     <string name="share_this">Delen</string>
     <string name="already_shared">Gedeeld</string>
     <string name="share_this_story">Delen</string>
@@ -398,7 +410,7 @@ om over de wereld te praten.</string>
     <string name="state_unread">Ongelezen</string>
     <string name="state_focus">Focus</string>
     <string name="state_saved">Opgeslagen</string>
-    <string name="reply_to">Reageer op \"%s\"</string>
+    <string name="reply_to">Reageren op ‘%s’</string>
     <string name="edit_reply">Reactie bewerken</string>
     <string name="edit_reply_update">Reactie bijwerken</string>
     <string name="edit_reply_delete">Reactie verwijderen</string>
@@ -666,11 +678,11 @@ om over de wereld te praten.</string>
         <item quantity="other">%d keer gedeeld</item>
     </plurals>
     <string name="unknown_user">Onbekende gebruiker</string>
-    <string name="delete_feed_message">Feed \"%s\" verwijderen?</string>
+    <string name="delete_feed_message">Feed ‘%s’ verwijderen?</string>
     <string name="delete_saved_search_message">Opgeslagen zoekopdracht %s verwijderen?</string>
-    <string name="delete_folder_message">Map \"%s\" verwijderen en je afmelden voor alle feeds erin?</string>
-    <string name="deleting_folder_message">Map \"%s\" verwijderen</string>
-    <string name="add_saved_search_message">Zoekopdracht \"%s\" opslaan?</string>
+    <string name="delete_folder_message">Map ‘%s’ verwijderen en je afmelden voor alle feeds erin?</string>
+    <string name="deleting_folder_message">Map ‘%s’ verwijderen</string>
+    <string name="add_saved_search_message">Zoekopdracht ‘%s’ opslaan?</string>
     <string name="unfollow_message">“%s” niet meer volgen?</string>
     <string name="feed_subscribers">%s abonnees</string>
     <string name="feed_opens">%d keer geopend</string>
@@ -859,6 +871,8 @@ om over de wereld te praten.</string>
     <string name="settings_enable_row_good_reads_sum">De map ‘Goede leestips’ weergeven</string>
     <string name="settings_cat_story_list">Artikellijst</string>
     <string name="settings_cat_story_layout">Artikelweergave</string>
+    <string name="settings_customize_story_titles_style">Pas artikeltitels aan bij Stijl</string>
+    <string name="settings_customize_story_titles_style_sum">Tekstvoorbeelden, afbeeldingsvoorbeelden, afbeeldingspositie, dichtheid en rijstijlen</string>
     <string name="settings_app_icon">App-pictogram</string>
     <string name="settings_app_icon_choose">Pictogram kiezen</string>
     <string name="settings_app_icon_summary">12 kleurthema\'s met een lichte en donkere variant.</string>
@@ -943,7 +957,7 @@ om over de wereld te praten.</string>
     <string name="settings_story_clustering">Gerelateerde artikelen groeperen</string>
     <string name="settings_story_clustering_summary">Toon dubbele artikelen van andere feeds onder een artikeltitel</string>
     <string name="settings_show_new_stories">Nieuwe artikelen meteen tonen</string>
-    <string name="settings_show_new_stories_summary">Toont een melding met \"N nieuwe artikelen\" wanneer er artikelen binnenkomen in de geopende site of map</string>
+    <string name="settings_show_new_stories_summary">Toon een label met ‘N nieuwe artikelen’ wanneer er artikelen binnenkomen op de geopende site of in de geopende map</string>
     <string name="settings_cluster_matches">Overeenkomsten clusteren</string>
     <string name="settings_cluster_matches_summary">Kies of clusters alleen dubbele titels of ook verwante artikelen tonen</string>
     <string name="settings_story_clustering_save_failed">Voorkeur voor het groeperen van artikelen kon niet worden opgeslagen</string>
@@ -2751,6 +2765,12 @@ om over de wereld te praten.</string>
     <string name="team_while_away_picks">Teamkeuzes</string>
     <string name="team_while_away_most_read">Meest gelezen door het team</string>
     <string name="team_while_away_readers">%1$d teamleden lezen dit</string>
+    <string name="team_while_away_earlier">eerder</string>
+    <string name="team_while_away_empty_none">Sinds %1$s is er niets nieuws voor je.</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="one">Sinds %1$s is er niets naar je gestuurd of voor je gemarkeerd. Het team heeft intussen %2$d artikel gelezen.</item>
+        <item quantity="other">Er is sinds %1$s niets naar jou gestuurd of voor jou gemarkeerd. Het team heeft intussen %2$d artikelen gelezen.</item>
+    </plurals>
     <string name="team_while_away_threshold_title">Terwijl je weg was</string>
     <string name="team_while_away_threshold_hint">Toon een inhaalkaart als je zo lang weg bent geweest.</string>
     <string name="team_presence_title">Waar je leest</string>
@@ -2796,6 +2816,46 @@ om over de wereld te praten.</string>
     <string name="team_story_acks_waiting">Wacht nog op</string>
     <string name="team_story_must_read_from">Moet gelezen worden vanaf %1$s</string>
     <string name="team_story_must_read_by">Moet gelezen zijn voor %1$s</string>
+    <string name="team_story_must_read_acked">Moet je lezen — begrepen</string>
+    <string name="team_story_must_read_count">%1$d van %2$d hebben het begrepen</string>
+    <string name="team_story_status_new">Nieuw</string>
+    <string name="team_story_status_in_review">Wordt beoordeeld</string>
+    <string name="team_story_status_done">Klaar</string>
+    <string name="team_story_status_ignored">Genegeerd</string>
+    <string name="team_story_status_hint_new">Nog niemand heeft dit bekeken</string>
+    <string name="team_story_status_hint_in_review">Iemand is ermee bezig</string>
+    <string name="team_story_status_hint_done">Niets meer te doen (markeert als gelezen)</string>
+    <string name="team_story_status_hint_ignored">Niet voor ons (markeert als gelezen)</string>
+    <string name="team_story_former_teammate">een voormalig teamlid</string>
+    <string name="team_story_former_teammate_cap">Een voormalige teamgenoot</string>
+    <string name="team_story_you">jou</string>
+    <string name="team_story_you_cap">Jij</string>
+    <string name="team_story_due_word_today">vandaag</string>
+    <string name="team_story_due_word_tomorrow">morgen</string>
+    <string name="team_story_claimed_by">Dit is van %1$s</string>
+    <string name="team_story_done_by">Afgerond door %1$s</string>
+    <string name="team_story_sent_to_you">%1$s heeft dit naar je gestuurd</string>
+    <string name="team_story_sent_to_person">Verzonden naar %1$s</string>
+    <string name="team_story_sent_by_to">%1$s heeft het naar %2$s gestuurd</string>
+    <string name="team_story_overdue_since">%1$s, te laat sinds %2$s</string>
+    <string name="team_story_due_overdue">%1$s, vervalt op %2$s, achterstallig</string>
+    <string name="team_story_due_on">%1$s, deadline %2$s</string>
+    <string name="team_story_assigned_to">Toegewezen aan %1$s</string>
+    <string name="team_story_emoji_group_work">Redactie</string>
+    <string name="team_story_emoji_group_faces">Gezichten</string>
+    <string name="team_story_emoji_group_hands">Handen</string>
+    <string name="team_story_emoji_group_symbols">Symbolen</string>
+    <string name="team_story_presence_someone">Iemand</string>
+    <string name="team_story_list_two">%1$s en %2$s</string>
+    <string name="team_story_list_many">%1$s en %2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="one">%1$s leest nu %2$s</item>
+        <item quantity="other">%1$s lezen nu %2$s</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="one">%1$s leest deze map nu.</item>
+        <item quantity="other">%1$s lezen deze map nu.</item>
+    </plurals>
     <string name="team_story_send_to">Verzenden naar…</string>
     <string name="team_story_comment_for_folder">Reactie voor %1$s…</string>
     <string name="team_story_comment_reply_for_folder">Antwoord in %1$s…</string>
@@ -2861,6 +2921,22 @@ om over de wereld te praten.</string>
     <string name="team_schedule_on_duty_fallback">Momenteel geen dienstdoende ploeg · teruggevallen op toegewezen personen</string>
     <string name="team_schedule_on_duty_none">Niemand heeft dienst</string>
     <string name="team_schedule_next_change">Volgende: %1$s om %2$s</string>
+    <string name="team_duration_less_than_minute">&lt;1 min</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="one">%1$du</item>
+        <item quantity="other">%1$du</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$s u</string>
+    <string name="team_duration_hours_minutes">%1$du %2$dm</string>
+    <plurals name="team_duration_days">
+        <item quantity="one">%1$dd</item>
+        <item quantity="other">%1$d d</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$d d %2$d u</string>
     <string name="team_time_off_title">Vrije tijd</string>
     <string name="team_time_off_button">Vrije tijd</string>
     <string name="team_time_off_pill_active">Vrij tot %1$s</string>
@@ -3183,7 +3259,7 @@ om over de wereld te praten.</string>
     <string name="team_digests_branding_sender_hint">Wordt gebruikt als afzendernaam van e-mails wanneer White Label is ingeschakeld.</string>
     <string name="team_digests_branding_sender_placeholder">bijv. Briefings van de redactie</string>
     <string name="team_digests_branding_white_label_title">Branding zonder merkvermelding</string>
-    <string name="team_digests_branding_white_label_hint">Verwijder logo\'s, links en voetteksten met \"Powered by NewsBlur\" van digesten, rapporten, openbare pagina\'s en widgets van NewsBlur.</string>
+    <string name="team_digests_branding_white_label_hint">Verwijder NewsBlur-logo\'s, links en voetteksten met ‘Powered by NewsBlur’ uit digests, rapporten, openbare pagina\'s en widgets.</string>
     <string name="team_digests_branding_white_label_switch">White label inschakelen</string>
     <string name="team_digests_branding_white_label_active">White Label actief</string>
     <string name="team_digests_branding_white_label_enterprise">White-labelbranding is beschikbaar bij Premium Team Enterprise.</string>
@@ -3199,11 +3275,11 @@ om over de wereld te praten.</string>
     <string name="team_digests_sending">Wordt verzonden…</string>
     <string name="team_digests_sent">Samenvatting verzonden (%1$d ontvangers, %2$d artikelen)</string>
     <string name="team_digests_send_confirm_title">Samenvatting nu versturen?</string>
-    <string name="team_digests_send_confirm_body">Wil je \"%1$s\" direct verzenden naar %2$d actieve ontvangers?</string>
+    <string name="team_digests_send_confirm_body">‘%1$s’ nu meteen naar %2$d actieve ontvangers sturen?</string>
     <string name="team_digests_send_no_recipients">Voeg ten minste één actieve ontvanger toe voordat je verzendt.</string>
     <string name="team_digests_stats">Statistieken</string>
     <string name="team_digests_delete_title">E-mailoverzicht verwijderen</string>
-    <string name="team_digests_delete_confirm">De digest \"%1$s\" en de verzendgeschiedenis verwijderen?</string>
+    <string name="team_digests_delete_confirm">De digest ‘%1$s’ en de verzendgeschiedenis verwijderen?</string>
     <string name="team_digests_paused_badge">Gepauzeerd</string>
     <string name="team_digests_layout_magazine">Tijdschrift</string>
     <string name="team_digests_layout_compact">Compact</string>
@@ -5192,7 +5268,7 @@ om over de wereld te praten.</string>
     <string name="relevance_reset_on">Opnieuw ingesteld op %1$s</string>
     <string name="relevance_status_rebuilding">Leren van de nieuwste artikelen en je leesgedrag. Dit duurt een minuut of twee.</string>
     <string name="relevance_status_failed">De laatste update is niet voltooid. Relevantie blijft rangschikken op basis van wat het eerder heeft geleerd en probeert het later opnieuw.</string>
-    <string name="relevance_reset_prompt">Typ \"%1$s\" om te bevestigen</string>
+    <string name="relevance_reset_prompt">Typ ‘%1$s’ om te bevestigen</string>
     <string name="relevance_reset_mistyped">Typ ‘%1$s’ om de relevantie opnieuw in te stellen.</string>
     <plurals name="relevance_reset_forgets">
         <item quantity="one">Hiermee worden je druk op %1$s en wat het systeem heeft geleerd van je leesgedrag, opgeslagen artikelen en gedeelde artikelen vergeten.</item>
@@ -5381,7 +5457,7 @@ om over de wereld te praten.</string>
     <string name="team_security_help_set">Stel %1$s in op %2$s.</string>
     <string name="team_security_help_set_or">Stel %1$s in op %2$s of op %3$s.</string>
     <string name="team_security_help_attribute">Voeg de attribuutverklaring %1$s toe met de waarde %2$s.</string>
-    <string name="team_security_help_okta_metadata">De metadata-URL staat op het tabblad %1$s van de app. Plak deze hier onder \"Metadata-URL\".</string>
+    <string name="team_security_help_okta_metadata">De metadata-URL staat op het tabblad %1$s van de app. Plak deze hier onder ‘Metadata-URL’.</string>
     <string name="team_security_help_claim">Behoud onder %1$s de e-mailclaim.</string>
     <string name="team_security_help_object_id">Voeg voor een waarde die nooit verandert ook de object-ID-claim toe. Kies vervolgens hier onder ‘Wie is elke persoon’ de optie ‘Een kenmerk’ en typ de naam van die claim.</string>
     <string name="team_security_help_metadata_is">De metadata-URL is %1$s. Plak deze hier onder ‘Metadata-URL’.</string>
@@ -5607,14 +5683,14 @@ om over de wereld te praten.</string>
     <string name="team_notify_limit_hourly_hint">Op telefoons en in browsers.</string>
     <string name="team_notify_limit_source_hint">De rest van dat uur wordt als samenvatting voor elke site geleverd.</string>
     <string name="team_notify_limit_range">Van %1$s tot %2$s. De standaardwaarde van NewsBlur is %3$s.</string>
-    <string name="team_notify_limits_at_defaults">Dit zijn de standaardinstellingen van NewsBlur\'s.</string>
+    <string name="team_notify_limits_at_defaults">Dit zijn de standaardinstellingen van NewsBlur.</string>
     <string name="team_notify_limits_back_to_defaults">Terug naar de standaardinstellingen van NewsBlur</string>
     <string name="team_notify_limits_only_you">Alleen jij, de eigenaar, kunt deze wijzigen.</string>
     <string name="team_notify_limits_defaults_owner">Dit zijn de standaardinstellingen van NewsBlur. Alleen %1$s, de eigenaar, kan ze wijzigen.</string>
     <string name="team_notify_limits_defaults">Dit zijn de standaardinstellingen van NewsBlur. Alleen de eigenaar van het team kan ze wijzigen.</string>
     <string name="team_notify_limits_set_by_owner">Ingesteld door de eigenaar van het team.</string>
     <string name="team_notify_limit_default_is">De standaardinstelling van NewsBlur is %1$s.</string>
-    <string name="team_notify_limits_email">Notificatiemails blijven beperkt tot 20 per dag per teamlid, inclusief de eigen meldingen. Die limiet is van NewsBlur\'s account, voor elk account.</string>
+    <string name="team_notify_limits_email">Het maximum blijft 20 meldingsmails per dag per teamgenoot, inclusief die van henzelf. Die limiet geldt voor NewsBlur en elk account.</string>
     <string name="team_notify_test_title">Een testmelding verzenden</string>
     <string name="team_notify_test_to">Aan</string>
     <string name="team_notify_test_me">Ik</string>
@@ -5839,7 +5915,7 @@ om over de wereld te praten.</string>
     <string name="team_rule_required_card">Nee, iedereen ontvangt ze</string>
     <string name="team_rule_required_tip">Van kracht voor iedereen die het bereikt</string>
     <string name="team_rule_required_note">Iedereen in het team kan de regel weer optioneel maken. Iedereen kan zien wie dat heeft gedaan.</string>
-    <string name="team_rule_required_block">Een teamgenoot kan NewsBlur nog steeds blokkeren in de instellingen van diens telefoon\'s, en de controle laat dat zien als dat zo is.</string>
+    <string name="team_rule_required_block">Een teamlid kan NewsBlur nog steeds blokkeren in de instellingen van diens telefoon. De controle laat zien of dat zo is.</string>
     <string name="team_rule_often_hint">Voor elk teamlid.</string>
     <string name="team_rule_reach">Bereik</string>
     <string name="team_rule_open_checkup">De controle openen</string>
@@ -5951,7 +6027,7 @@ om over de wereld te praten.</string>
     <string name="team_yours_device_allowed">Meldingen van NewsBlur zijn hier toegestaan.</string>
     <string name="team_yours_device_not_asked">NewsBlur heeft nog niet gevraagd om hier meldingen te sturen.</string>
     <string name="team_yours_device_system_off">Meldingen van NewsBlur zijn uitgeschakeld in de systeeminstellingen.</string>
-    <string name="team_yours_device_app_off">Meldingen van NewsBlur zijn uitgeschakeld in de instellingen van de app\'s.</string>
+    <string name="team_yours_device_app_off">Meldingen van NewsBlur zijn uitgeschakeld in de appinstellingen.</string>
     <string name="team_yours_device_unknown">Het systeem heeft niet aangegeven of meldingen van NewsBlur hier zijn toegestaan.</string>
     <string name="team_yours_allow">Meldingen toestaan</string>
     <string name="team_yours_open_settings">Instellingen openen</string>

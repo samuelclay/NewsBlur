@@ -80,6 +80,7 @@
 "%1$@ – %2$@" = "%1$@ – %2$@";
 "%1$@ – %2$@ (next day)" = "%1$@～%2$@（翌日）";
 "%1$@, %2$@" = "%1$@、%2$@";
+"%1$@, %2$@ unread" = "%1$@、未読 %2$@件";
 "%1$@, billed on %2$@" = "%1$@、請求日：%2$@";
 "%1$@, due %2$@" = "%1$@、期限 %2$@";
 "%1$@, due %2$@, overdue" = "%1$@、期限 %2$@、期限超過";
@@ -345,7 +346,6 @@
 "%d skipped" = "%d件をスキップ";
 "%d stories" = "%d件の記事";
 "%d stories pushed" = "%d件の記事をプッシュしました";
-"%d teammates" = "%d人のチームメンバー";
 "%d teammates read this" = "%d人のチームメンバーがこれを読みました";
 "%d transcripts" = "%d件の文字起こし";
 "%d valid Google Alerts" = "有効なGoogleアラート%d件";
@@ -381,7 +381,6 @@
 "1 seat" = "1席";
 "1 story pushed" = "記事を1件プッシュしました";
 "1 story went unread for %d minutes." = "記事 1 件が %d 分間未読のままでした。";
-"1 teammate" = "チームメンバー1人";
 "1,000 stories" = "1,000件の記事";
 "1-2-3 mosaic" = "1-2-3モザイク";
 "10 hours" = "10時間";
@@ -517,6 +516,7 @@
 "About NewsBlur" = "NewsBlurについて";
 "About this folder" = "このフォルダーについて";
 "About this team folder" = "このチームフォルダーについて";
+"Above" = "上";
 "Accent [voice filter]" = "アクセント";
 "Accent color" = "アクセントカラー";
 "Accept" = "承認";
@@ -846,6 +846,7 @@
 "Baseline captured." = "ベースラインを記録しました。";
 "Baseline snapshot captured." = "ベースラインのスナップショットを取得しました。";
 "Bearer auth token (write-only, optional)" = "Bearer認証トークン（書き込み専用、任意）";
+"Below" = "下";
 "Bento Tile" = "ベントータイル";
 "Between team folders" = "チームのフォルダー間";
 "Bike touring and long-distance cycling trip reports" = "自転車ツーリングや長距離サイクリングの旅行記";
@@ -1272,8 +1273,11 @@
 "Custom server" = "カスタムサーバー";
 "Custom title (optional)" = "カスタムタイトル（任意）";
 "Customize" = "カスタマイズ";
+"Customize Header" = "ヘッダーをカスタマイズ";
+"Customize Story" = "記事をカスタマイズ";
 "Customize actions…" = "操作をカスタマイズ…";
 "Customize auto-read by site or folder" = "サイトまたはフォルダーごとに自動既読をカスタマイズ";
+"Customize story titles in Style" = "スタイルで記事タイトルをカスタマイズ";
 "Cycling" = "サイクリング";
 "DNS changes can take a few minutes to show up." = "DNSの変更が反映されるまで数分かかることがあります。";
 "Daily" = "毎日";
@@ -1932,6 +1936,7 @@
 "Handoff — %@" = "引き継ぎ — %@";
 "Hands" = "手動";
 "Have an invite link?" = "招待リンクをお持ちですか？";
+"Header pad" = "ヘッダーの余白";
 "Headlines" = "見出し";
 "Health" = "健康";
 "Hearts" = "ハート";
@@ -2009,6 +2014,7 @@
 "Image Classifier" = "画像分類器";
 "Image actions" = "画像のアクション";
 "Image classifier" = "画像分類器";
+"Image side" = "画像の位置";
 "Images" = "画像";
 "Images from %@ days ago" = "%@日前の画像";
 "Images from %@ hours ago" = "%@時間前の画像";
@@ -2295,6 +2301,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "ここでいいねの学習をするとチームの通知に反映されます。%@ はフォーカス記事を配信します。";
 "Likely relevant" = "関連性が高い可能性あり";
 "Limits" = "上限";
+"Line space" = "行間";
 "Linen" = "リネン";
 "Link copied" = "リンクをコピーしました";
 "Link rotated. Old URLs stopped working immediately." = "リンクを更新しました。以前のURLはすぐに使えなくなりました。";
@@ -2356,6 +2363,7 @@
 "Long reads for later" = "あとで読む長文記事";
 "Longer articles worth setting time aside for" = "時間を取って読む価値のある長い記事";
 "Lookbook" = "ルックブック";
+"Loose" = "ゆったり";
 "Lower music while voice speaks" = "音声の再生中は音楽の音量を下げる";
 "M" = "M";
 "MCP JSON snippet copied." = "MCP JSONスニペットをコピーしました。";
@@ -2510,6 +2518,7 @@
 "Microsoft Teams channel connected." = "Microsoft Teamsのチャネルに接続しました。";
 "Microsoft Teams channel removed" = "Microsoft Teamsのチャンネルを削除しました";
 "Microsoft Teams channel removed." = "Microsoft Teamsチャンネルを削除しました。";
+"Middle" = "中央";
 "Minimum change characters must be between 0 and 5,000." = "変更文字数の最小値は0〜5,000の範囲で指定してください。";
 "Minimum changed characters" = "変更文字数の最小値";
 "Misc" = "その他";
@@ -3023,10 +3032,12 @@
 "Open Digests & reports" = "ダイジェストとレポートを開く";
 "Open Google Play subscriptions" = "Google Playのサブスクリプションを開く";
 "Open Integrations" = "連携機能を開く";
+"Open NewsBlur" = "NewsBlurを開く";
 "Open Search & AI" = "検索とAIを開く";
 "Open Settings" = "設定を開く";
 "Open Sources" = "ソースを開く";
 "Open Story Trainer" = "記事トレーナーを開く";
+"Open Team Settings…" = "チーム設定を開く…";
 "Open and click tracking is turned off for this digest." = "このダイジェストでは、開封とクリックの追跡は無効になっています。";
 "Open column" = "列を開く";
 "Open episode" = "エピソードを開く";
@@ -3153,6 +3164,7 @@
 "Permanently delete account" = "アカウントを完全に削除";
 "Permission scope" = "権限の範囲";
 "Person" = "人";
+"Personal" = "個人";
 "Personal [read mode]" = "個人用";
 "Personal blogs about restoring old houses" = "古い家の修復について書く個人ブログ";
 "Personal email" = "個人用メールアドレス";
@@ -3373,6 +3385,7 @@
 "Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it." = "読み取り専用です。「関連度」は過去30日間の閲覧状況をもとに算出します。サイトの設定を恒久的に変更するには、学習させてください。";
 "Read personally or with read receipts" = "個人で読むか、既読通知を使って読む";
 "Read personally or with read receipts, so the AI leaves this folder and its sites alone." = "自分で読むか、既読通知を使ってください。AIはこのフォルダーとそのサイトに手を加えません。";
+"Read receipts" = "既読通知";
 "Read receipts [read mode]" = "既読通知";
 "Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders." = "既読確認。各自で既読状態を管理し、各記事を誰が読んだか確認できます。ただし、共有フォルダーにも含まれる%@サイトでは利用できません。";
 "Read receipts. You each keep your own read status and see who has read each story." = "既読通知。各自の既読状況はそのまま保持され、誰が各記事を読んだかを確認できます。";
@@ -3589,6 +3602,7 @@
 "Revoke API key “%@”?" = "APIキー「%@」を取り消しますか？";
 "Revoking..." = "取り消しています…";
 "Rich" = "リッチ";
+"Right" = "右";
 "Right Footer" = "右フッター";
 "Right footer hidden. Tap to show reading progress." = "右側のフッターは非表示です。タップして読書の進捗を表示します。";
 "River of News (reading by folder)" = "ニュースの流れ（フォルダー別に読む）";
@@ -4057,6 +4071,7 @@
 "Small" = "小";
 "Small [text size]" = "小";
 "Smoked glass" = "スモークガラス";
+"Snug" = "コンパクト";
 "So far" = "これまで";
 "Social" = "ソーシャル";
 "Social OIDC sign-in updated." = "ソーシャル OIDC のサインイン設定を更新しました。";
@@ -4438,6 +4453,8 @@
 "Text from last hour" = "過去1時間のテキスト";
 "Text from yesterday" = "昨日のテキスト";
 "Text only" = "テキストのみ";
+"Text previews, image previews, image side, density, and row styles" = "テキストプレビュー、画像プレビュー、画像の配置、密度、行のスタイル";
+"Text size" = "文字サイズ";
 "Text view" = "テキスト表示";
 "Text view conveniently extracts the story" = "テキスト表示では記事の本文を手軽に抽出できます";
 "Texture" = "テクスチャ";

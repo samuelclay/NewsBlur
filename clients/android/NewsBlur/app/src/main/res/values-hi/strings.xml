@@ -89,6 +89,10 @@
     <string name="reader_style_weight">मोटाई</string>
     <string name="reader_style_unread_weight">अपठित लेख का वज़न</string>
     <string name="reader_style_position">स्थिति</string>
+    <string name="reader_style_above">ऊपर</string>
+    <string name="reader_style_middle">मध्य</string>
+    <string name="reader_style_below">नीचे</string>
+    <string name="reader_style_split">विभाजित</string>
     <string name="reader_style_below_preview">पूर्वावलोकन के नीचे</string>
     <string name="reader_style_under_title">शीर्षक के नीचे</string>
     <string name="reader_style_above_title">शीर्षक के ऊपर</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">ज़्यादा गहरा</string>
     <string name="reader_style_smaller">छोटा</string>
     <string name="reader_style_placement">स्थान</string>
+    <string name="reader_style_image_side">छवि की तरफ़</string>
     <string name="reader_style_small_left">बाईं ओर छोटा</string>
     <string name="reader_style_large_left">बड़ा बायाँ</string>
     <string name="reader_style_large_right">बड़ा दायाँ</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">दो-पंक्ति वाले नाम</string>
     <string name="reader_style_unread_dot">अपठित बिंदु</string>
     <string name="reader_style_larger_lede">बड़ा शुरुआती अंश</string>
+    <string name="reader_style_customize_header">हेडर अनुकूलित करें</string>
+    <string name="reader_style_customize_story">लेख अनुकूलित करें</string>
+    <string name="reader_style_header_pad">हेडर पैडिंग</string>
+    <string name="reader_style_line_space">पंक्ति के बीच की जगह</string>
+    <string name="reader_style_snug">सघन</string>
+    <string name="reader_style_normal">सामान्य</string>
+    <string name="reader_style_loose">खुला</string>
     <string name="reader_style_sticky_bar">स्टिकी बार</string>
     <string name="reader_style_caps">कैप्स</string>
     <string name="reader_style_width">चौड़ाई</string>
@@ -373,7 +385,7 @@
     <string name="top_level">शीर्ष स्तर</string>
     <string name="send_full">%1$s \n\%2$s \n\n%3$s \n\n—\nNewsBlur से साझा किया गया</string>
     <string name="share_comment_hint">टिप्पणी साझा करें (वैकल्पिक)</string>
-    <string name="share_save_newsblur">क्या \"%s\" को अपने Blurblog पर साझा/सेव करना चाहते हैं?</string>
+    <string name="share_save_newsblur">“%s” को अपने Blurblog पर साझा करें/सहेजें?</string>
     <string name="share_this">साझा करें</string>
     <string name="already_shared">साझा किया गया</string>
     <string name="share_this_story">शेयर करें</string>
@@ -398,7 +410,7 @@
     <string name="state_unread">अपठित</string>
     <string name="state_focus">फ़ोकस</string>
     <string name="state_saved">सहेजा गया</string>
-    <string name="reply_to">\"%s\" को जवाब दें</string>
+    <string name="reply_to">“%s” का जवाब दें</string>
     <string name="edit_reply">जवाब संपादित करें</string>
     <string name="edit_reply_update">जवाब अपडेट करें</string>
     <string name="edit_reply_delete">जवाब हटाएँ</string>
@@ -666,12 +678,12 @@
         <item quantity="other">%d साझा</item>
     </plurals>
     <string name="unknown_user">अज्ञात उपयोगकर्ता</string>
-    <string name="delete_feed_message">फ़ीड \"%s\" मिटाएँ?</string>
+    <string name="delete_feed_message">क्या फ़ीड \"%s\" मिटाएँ?</string>
     <string name="delete_saved_search_message">सहेजी गई खोज %s हटाएँ?</string>
-    <string name="delete_folder_message">फ़ोल्डर \"%s\" मिटाएँ और उसके अंदर की सभी फ़ीड से सदस्यता समाप्त करें?</string>
-    <string name="deleting_folder_message">फ़ोल्डर \"%s\" मिटाया जा रहा है</string>
-    <string name="add_saved_search_message">क्या खोज \"%s\" सहेजें?</string>
-    <string name="unfollow_message">क्या \"%s\" को अनफ़ॉलो करें?</string>
+    <string name="delete_folder_message">फ़ोल्डर \"%s\" हटाएँ और अंदर की सभी फ़ीड से सदस्यता रद्द करें?</string>
+    <string name="deleting_folder_message">फ़ोल्डर “%s” हटाया जा रहा है</string>
+    <string name="add_saved_search_message">खोज “%s” सहेजें?</string>
+    <string name="unfollow_message">“%s” को फ़ॉलो करना बंद करें?</string>
     <string name="feed_subscribers">%s सदस्य</string>
     <string name="feed_opens">%d बार खोला गया</string>
     <string name="feed_stories_per_month">%d लेख/महीना</string>
@@ -859,6 +871,8 @@
     <string name="settings_enable_row_good_reads_sum">‘अच्छे लेख’ फ़ोल्डर दिखाएँ</string>
     <string name="settings_cat_story_list">लेख सूची</string>
     <string name="settings_cat_story_layout">लेख लेआउट</string>
+    <string name="settings_customize_story_titles_style">स्टाइल में लेख के शीर्षक अनुकूलित करें</string>
+    <string name="settings_customize_story_titles_style_sum">पाठ पूर्वावलोकन, छवि पूर्वावलोकन, छवि की स्थिति, घनत्व और पंक्ति शैलियाँ</string>
     <string name="settings_app_icon">ऐप आइकन</string>
     <string name="settings_app_icon_choose">आइकन चुनें</string>
     <string name="settings_app_icon_summary">हल्के और गहरे रंगों के विकल्पों के साथ 12 रंग रूप।</string>
@@ -2751,6 +2765,12 @@
     <string name="team_while_away_picks">टीम की पसंद</string>
     <string name="team_while_away_most_read">टीम में सबसे ज़्यादा पढ़े गए</string>
     <string name="team_while_away_readers">%1$d टीम-साथी इसे पढ़ते हैं</string>
+    <string name="team_while_away_earlier">पहले</string>
+    <string name="team_while_away_empty_none">%1$s से आपके लिए कुछ नया नहीं है।</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="one">%1$s से आपको कुछ नहीं भेजा गया और न ही आपके लिए कुछ फ़्लैग किया गया। इस बीच टीम ने %2$d लेख पढ़ा।</item>
+        <item quantity="other">%1$s के बाद से आपको कुछ नहीं भेजा गया और न ही आपके लिए कुछ चिह्नित किया गया। इस दौरान टीम ने %2$d लेख पढ़े।</item>
+    </plurals>
     <string name="team_while_away_threshold_title">आपकी अनुपस्थिति के दौरान</string>
     <string name="team_while_away_threshold_hint">इतनी देर तक दूर रहने के बाद वापसी-सारांश कार्ड दिखाएँ।</string>
     <string name="team_presence_title">आप कहाँ पढ़ रहे हैं</string>
@@ -2796,6 +2816,46 @@
     <string name="team_story_acks_waiting">अभी भी प्रतीक्षा में</string>
     <string name="team_story_must_read_from">%1$s से पढ़ना ज़रूरी है</string>
     <string name="team_story_must_read_by">%1$s तक पढ़ना ज़रूरी है</string>
+    <string name="team_story_must_read_acked">ज़रूर पढ़ें, आपको मिल गया</string>
+    <string name="team_story_must_read_count">%2$d में से %1$d ने इसे पढ़ लिया</string>
+    <string name="team_story_status_new">नया</string>
+    <string name="team_story_status_in_review">समीक्षाधीन</string>
+    <string name="team_story_status_done">हो गया</string>
+    <string name="team_story_status_ignored">अनदेखा किया गया</string>
+    <string name="team_story_status_hint_new">अभी तक किसी ने नहीं देखा</string>
+    <string name="team_story_status_hint_in_review">कोई इस पर काम कर रहा है</string>
+    <string name="team_story_status_hint_done">अब कुछ और नहीं करना है (पढ़ा हुआ चिह्नित करें)</string>
+    <string name="team_story_status_hint_ignored">हमारे लिए नहीं (पढ़ा हुआ चिह्नित करता है)</string>
+    <string name="team_story_former_teammate">एक पूर्व टीम सदस्य</string>
+    <string name="team_story_former_teammate_cap">एक पूर्व टीम-साथी</string>
+    <string name="team_story_you">आप</string>
+    <string name="team_story_you_cap">आप</string>
+    <string name="team_story_due_word_today">आज</string>
+    <string name="team_story_due_word_tomorrow">कल</string>
+    <string name="team_story_claimed_by">यह %1$s के पास है</string>
+    <string name="team_story_done_by">%1$s ने पूरा किया</string>
+    <string name="team_story_sent_to_you">%1$s ने आपको यह भेजा</string>
+    <string name="team_story_sent_to_person">%1$s को भेजा गया</string>
+    <string name="team_story_sent_by_to">%1$s ने इसे %2$s को भेजा</string>
+    <string name="team_story_overdue_since">%1$s, %2$s से अतिदेय</string>
+    <string name="team_story_due_overdue">%1$s, देय तिथि %2$s, अतिदेय</string>
+    <string name="team_story_due_on">%1$s, नियत तारीख %2$s</string>
+    <string name="team_story_assigned_to">%1$s को सौंपा गया</string>
+    <string name="team_story_emoji_group_work">संपादकीय</string>
+    <string name="team_story_emoji_group_faces">चेहरे</string>
+    <string name="team_story_emoji_group_hands">हाथ</string>
+    <string name="team_story_emoji_group_symbols">प्रतीक</string>
+    <string name="team_story_presence_someone">कोई व्यक्ति</string>
+    <string name="team_story_list_two">%1$s और %2$s</string>
+    <string name="team_story_list_many">%1$s और %2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="one">%1$s अभी %2$s पढ़ रहे हैं</item>
+        <item quantity="other">%1$s अभी %2$s पढ़ रहे हैं</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="one">%1$s अभी यह फ़ोल्डर पढ़ रहे हैं।</item>
+        <item quantity="other">%1$s अभी यह फ़ोल्डर पढ़ रहे हैं।</item>
+    </plurals>
     <string name="team_story_send_to">यहाँ भेजें…</string>
     <string name="team_story_comment_for_folder">%1$s के लिए टिप्पणी…</string>
     <string name="team_story_comment_reply_for_folder">%1$s में जवाब दें…</string>
@@ -2861,6 +2921,22 @@
     <string name="team_schedule_on_duty_fallback">अभी कोई शिफ़्ट नहीं · अब जिम्मेदार लोगों के आधार पर काम होगा</string>
     <string name="team_schedule_on_duty_none">कोई ड्यूटी पर नहीं है</string>
     <string name="team_schedule_next_change">अगला: %1$s बजे %2$s</string>
+    <string name="team_duration_less_than_minute">1 मिनट से कम</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="one">%1$d मिनट</item>
+        <item quantity="other">%1$d मिनट</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="one">%1$dघं</item>
+        <item quantity="other">%1$dघंटे</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$s घंटे</string>
+    <string name="team_duration_hours_minutes">%1$dघं %2$dमि</string>
+    <plurals name="team_duration_days">
+        <item quantity="one">%1$d दिन</item>
+        <item quantity="other">%1$d दिन</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$d दिन %2$d घंटे</string>
     <string name="team_time_off_title">समय की छुट्टी</string>
     <string name="team_time_off_button">छुट्टी</string>
     <string name="team_time_off_pill_active">%1$s तक छुट्टी</string>
@@ -3183,7 +3259,7 @@
     <string name="team_digests_branding_sender_hint">व्हाइट लेबल चालू होने पर ईमेल के प्रेषक नाम के रूप में दिखता है।</string>
     <string name="team_digests_branding_sender_placeholder">उदाहरण: न्यूज़रूम ब्रीफ़िंग</string>
     <string name="team_digests_branding_white_label_title">व्हाइट-लेबल ब्रांडिंग</string>
-    <string name="team_digests_branding_white_label_hint">डाइजेस्ट, रिपोर्ट, सार्वजनिक पेज और विजेट से NewsBlur के लोगो, लिंक और \"NewsBlur द्वारा संचालित\" फ़ुटर हटाएँ।</string>
+    <string name="team_digests_branding_white_label_hint">डाइजेस्ट, रिपोर्ट, सार्वजनिक पेज और विजेट से NewsBlur के लोगो, लिंक और “NewsBlur द्वारा संचालित” फ़ुटर हटाएँ।</string>
     <string name="team_digests_branding_white_label_switch">व्हाइट लेबल सक्षम करें</string>
     <string name="team_digests_branding_white_label_active">व्हाइट लेबल सक्रिय है</string>
     <string name="team_digests_branding_white_label_enterprise">Premium Team Enterprise में व्हाइट-लेबल ब्रांडिंग उपलब्ध है।</string>
@@ -3199,11 +3275,11 @@
     <string name="team_digests_sending">भेजा जा रहा है…</string>
     <string name="team_digests_sent">सारांश भेजा गया (%1$d प्राप्तकर्ता, %2$d लेख)</string>
     <string name="team_digests_send_confirm_title">डाइजेस्ट अभी भेजें?</string>
-    <string name="team_digests_send_confirm_body">क्या %2$d सक्रिय प्राप्तकर्ताओं को तुरंत \"%1$s\" भेजें?</string>
+    <string name="team_digests_send_confirm_body">क्या “%1$s” अभी %2$d सक्रिय प्राप्तकर्ताओं को भेजें?</string>
     <string name="team_digests_send_no_recipients">भेजने से पहले कम-से-कम एक सक्रिय प्राप्तकर्ता जोड़ें।</string>
     <string name="team_digests_stats">आँकड़े</string>
     <string name="team_digests_delete_title">ईमेल डाइजेस्ट हटाएँ</string>
-    <string name="team_digests_delete_confirm">डाइजेस्ट \"%1$s\" और उसका भेजने का इतिहास हटाएँ?</string>
+    <string name="team_digests_delete_confirm">डाइजेस्ट “%1$s” और उसका भेजने का इतिहास हटाएँ?</string>
     <string name="team_digests_paused_badge">रुका हुआ</string>
     <string name="team_digests_layout_magazine">पत्रिका</string>
     <string name="team_digests_layout_compact">कॉम्पैक्ट</string>
@@ -4089,7 +4165,7 @@
     <string name="team_integrations_api_key_revoked_pill">टीम API कुंजी निरस्त की गई</string>
     <string name="team_integrations_api_key_revoke_action">रद्द करें</string>
     <string name="team_integrations_api_key_revoke_title">टीम API कुंजी रद्द करें</string>
-    <string name="team_integrations_api_key_revoke_confirm">\"%1$s\" (%2$s…) का ऐक्सेस रद्द करें? इसका उपयोग करने वाला कोई भी MCP सर्वर, CLI स्क्रिप्ट या हुक तुरंत काम करना बंद कर देगा।</string>
+    <string name="team_integrations_api_key_revoke_confirm">\"%1$s\" (%2$s…) को निरस्त करें? इसका उपयोग करने वाला कोई भी MCP सर्वर, CLI स्क्रिप्ट या हुक तुरंत काम करना बंद कर देगा।</string>
     <string name="team_integrations_api_key_all_folders">सभी टीम फ़ोल्डर</string>
     <string name="team_integrations_api_key_never_used">कभी इस्तेमाल नहीं किया गया</string>
     <string name="team_integrations_api_key_last_used">आख़िरी बार उपयोग: %1$s</string>
@@ -4144,7 +4220,7 @@
     <string name="team_integrations_connector_pushes_action">हाल ही में किए गए पुश</string>
     <string name="team_integrations_connector_edit_action">संपादित करें</string>
     <string name="team_integrations_connector_delete_title">कनेक्टर हटाएँ</string>
-    <string name="team_integrations_connector_delete_confirm">%1$s इंटीग्रेशन \"%2$s\" हटाएँ? पहले से भेजे गए टिकट या नोट प्रभावित नहीं होंगे।</string>
+    <string name="team_integrations_connector_delete_confirm">%1$s इंटीग्रेशन “%2$s” हटाएँ? पहले से भेजे गए टिकट या नोट प्रभावित नहीं होंगे।</string>
     <string name="team_integrations_connector_saved_pill">कनेक्टर सहेजा गया</string>
     <string name="team_integrations_connector_deleted_pill">कनेक्टर हटाया गया</string>
     <string name="team_integrations_connector_test_ok">कनेक्शन परीक्षण सफल रहा</string>
@@ -4199,7 +4275,7 @@
     <string name="team_integrations_hook_subscribe_action">सदस्यता हुक</string>
     <string name="team_integrations_hook_added_pill">ऑटोमेशन हुक जोड़ा गया</string>
     <string name="team_integrations_hook_delete_title">ऑटोमेशन हुक हटाएँ</string>
-    <string name="team_integrations_hook_delete_confirm">ऑटोमेशन हुक \"%1$s\" हटाएँ?</string>
+    <string name="team_integrations_hook_delete_confirm">ऑटोमेशन हुक “%1$s” हटाएँ?</string>
     <string name="team_integrations_hook_removed_pill">ऑटोमेशन हुक हटाया गया</string>
     <string name="team_integrations_ms_teams_group">Microsoft Teams ऐप</string>
     <string name="team_integrations_ms_teams_hint">Power Automate Workflows के ज़रिए Microsoft Teams पर Adaptive Card v1.4 लेख अलर्ट पोस्ट करें (सेवानिवृत्त Office 365 RSS कनेक्टर की जगह) और NewsBlur Teams ऐप मेनिफ़ेस्ट को साइडलोड करें।</string>
@@ -5192,8 +5268,8 @@
     <string name="relevance_reset_on">%1$s को रीसेट करें</string>
     <string name="relevance_status_rebuilding">नवीनतम समाचारों और आपके पढ़ने के तरीके से सीख रहा है। इसमें एक या दो मिनट लगेंगे।</string>
     <string name="relevance_status_failed">आखिरी अपडेट पूरा नहीं हुआ। प्रासंगिकता पहले से सीखी गई जानकारी के आधार पर रैंकिंग जारी रखेगी और बाद में फिर कोशिश करेगी।</string>
-    <string name="relevance_reset_prompt">पुष्टि करने के लिए \"%1$s\" टाइप करें</string>
-    <string name="relevance_reset_mistyped">प्रासंगिकता रीसेट करने के लिए \"%1$s\" टाइप करें।</string>
+    <string name="relevance_reset_prompt">पुष्टि करने के लिए “%1$s” टाइप करें</string>
+    <string name="relevance_reset_mistyped">प्रासंगिकता रीसेट करने के लिए “%1$s” टाइप करें।</string>
     <plurals name="relevance_reset_forgets">
         <item quantity="one">यह आपका %1$s दबाना और आपके पढ़ने, सहेजने और साझा करने से सीखी गई बातें भूल जाता है।</item>
         <item quantity="other">यह आपकी %1$s बार दबाने की क्रिया और आपके पढ़ने, सहेजने व साझा करने से मिली सीख को भूल जाता है।</item>
@@ -5385,7 +5461,7 @@
     <string name="team_security_help_claim">%1$s के अंतर्गत, ईमेल दावे को बनाए रखें।</string>
     <string name="team_security_help_object_id">ऐसी वैल्यू के लिए जो कभी नहीं बदलती, ऑब्जेक्ट ID क्लेम भी जोड़ें। फिर यहाँ “हर व्यक्ति कौन है” के अंतर्गत “एक एट्रिब्यूट” चुनें और उस क्लेम का नाम लिखें।</string>
     <string name="team_security_help_metadata_is">मेटाडेटा URL %1$s है। इसे यहाँ “मेटाडेटा URL” के नीचे चिपकाएँ।</string>
-    <string name="team_security_help_google_file">Google पता नहीं, बल्कि मेटाडेटा फ़ाइल देता है। इसे डाउनलोड करें और यहाँ \"मेटाडेटा फ़ाइल\" के अंतर्गत चुनें।</string>
+    <string name="team_security_help_google_file">Google पता नहीं, बल्कि मेटाडेटा फ़ाइल देता है। उसे डाउनलोड करें और यहाँ “Metadata file” के अंतर्गत चुनें।</string>
     <string name="team_security_help_turn_on">इसके बाद जिन लोगों को ऐप इस्तेमाल करना चाहिए, उनके लिए इसे चालू करें।</string>
     <string name="team_security_help_metadata_on_tab">मेटाडेटा URL %2$s टैब पर %1$s है। उसे यहाँ “Metadata URL” के नीचे चिपकाएँ।</string>
     <string name="team_security_on">चालू</string>
@@ -5519,13 +5595,13 @@
     <string name="team_notify_channel_phone">फ़ोन</string>
     <string name="team_notify_channel_browser">ब्राउज़र</string>
     <string name="team_notify_channel_email">ईमेल</string>
-    <string name="team_notify_dropped_phone">फ़ोन %1$s से बंद है; यह %2$s\'s की पसंद है।</string>
+    <string name="team_notify_dropped_phone">%1$s के लिए फ़ोन बंद है; यह %2$s की पसंद है।</string>
     <string name="team_notify_dropped_browser">%2$s के कहने पर %1$s के लिए ब्राउज़र बंद है।</string>
     <string name="team_notify_dropped_email">%1$s के लिए ईमेल बंद है, जैसा कि %2$s ने चुना है।</string>
     <string name="team_notify_person_title">%1$s तक सूचनाएँ कैसे पहुँचती हैं</string>
     <string name="team_notify_person_title_you">आप तक सूचनाएँ कैसे पहुँचती हैं</string>
     <string name="team_notify_phone_of">%1$s का फ़ोन</string>
-    <string name="team_notify_browser_of">%1$s\' का ब्राउज़र</string>
+    <string name="team_notify_browser_of">%1$s का ब्राउज़र</string>
     <string name="team_notify_email_of">%1$s का ईमेल</string>
     <string name="team_notify_your_phone">आपका फ़ोन</string>
     <string name="team_notify_your_browser">आपका ब्राउज़र</string>
@@ -5614,7 +5690,7 @@
     <string name="team_notify_limits_defaults">ये NewsBlur\ के डिफ़ॉल्ट हैं। इन्हें केवल टीम का मालिक बदल सकता है।</string>
     <string name="team_notify_limits_set_by_owner">टीम के मालिक ने तय किया है।</string>
     <string name="team_notify_limit_default_is">NewsBlur का डिफ़ॉल्ट %1$s है।</string>
-    <string name="team_notify_limits_email">सूचनाओं के ईमेल हर टीम सदस्य के लिए प्रतिदिन 20 पर ही रहेंगे, उनके अपने ईमेल भी इसमें गिने जाएँगे। हर खाते के लिए यह सीमा NewsBlur\'s की है।</string>
+    <string name="team_notify_limits_email">सूचना ईमेल हर टीम सदस्य के लिए प्रतिदिन 20 ही रहेंगे, जिनमें उनके अपने ईमेल भी गिने जाएँगे। यह सीमा हर खाते के लिए NewsBlur की है।</string>
     <string name="team_notify_test_title">परीक्षण सूचना भेजें</string>
     <string name="team_notify_test_to">को</string>
     <string name="team_notify_test_me">मैं</string>

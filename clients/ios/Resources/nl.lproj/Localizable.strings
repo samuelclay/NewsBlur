@@ -80,6 +80,7 @@
 "%1$@ – %2$@" = "%1$@ – %2$@";
 "%1$@ – %2$@ (next day)" = "%1$@ – %2$@ (volgende dag)";
 "%1$@, %2$@" = "%1$@, %2$@";
+"%1$@, %2$@ unread" = "%1$@, %2$@ ongelezen";
 "%1$@, billed on %2$@" = "%1$@, gefactureerd op %2$@";
 "%1$@, due %2$@" = "%1$@, vervaldatum %2$@";
 "%1$@, due %2$@, overdue" = "%1$@, vervalt %2$@, achterstallig";
@@ -345,7 +346,6 @@
 "%d skipped" = "%d overgeslagen";
 "%d stories" = "%d artikelen";
 "%d stories pushed" = "%d artikelen doorgestuurd";
-"%d teammates" = "%d teamleden";
 "%d teammates read this" = "%d teamleden hebben dit gelezen";
 "%d transcripts" = "%d transcripties";
 "%d valid Google Alerts" = "%d geldige Google Alerts";
@@ -381,7 +381,6 @@
 "1 seat" = "1 licentie";
 "1 story pushed" = "1 artikel gepusht";
 "1 story went unread for %d minutes." = "1 artikel bleef %d minuten ongelezen.";
-"1 teammate" = "1 teamlid";
 "1,000 stories" = "1.000 artikelen";
 "1-2-3 mosaic" = "1-2-3-mozaïek";
 "10 hours" = "10 uur";
@@ -517,6 +516,7 @@
 "About NewsBlur" = "Over NewsBlur";
 "About this folder" = "Over deze map";
 "About this team folder" = "Over deze teammap";
+"Above" = "Boven";
 "Accent [voice filter]" = "Accent";
 "Accent color" = "Accentkleur";
 "Accept" = "Accepteren";
@@ -846,6 +846,7 @@
 "Baseline captured." = "Nulmeting vastgelegd.";
 "Baseline snapshot captured." = "Basissnapshot vastgelegd.";
 "Bearer auth token (write-only, optional)" = "Bearer-authenticatietoken (alleen schrijven, optioneel)";
+"Below" = "Onder";
 "Bento Tile" = "Bento-tegel";
 "Between team folders" = "Tussen teammappen";
 "Bike touring and long-distance cycling trip reports" = "Fietstochten en reisverslagen van langeafstandsritten";
@@ -1272,8 +1273,11 @@
 "Custom server" = "Aangepaste server";
 "Custom title (optional)" = "Aangepaste titel (optioneel)";
 "Customize" = "Aanpassen";
+"Customize Header" = "Koptekst aanpassen";
+"Customize Story" = "Artikel aanpassen";
 "Customize actions…" = "Acties aanpassen…";
 "Customize auto-read by site or folder" = "Automatisch als gelezen markeren per site of map aanpassen";
+"Customize story titles in Style" = "Pas artikeltitels aan bij Stijl";
 "Cycling" = "Fietsen";
 "DNS changes can take a few minutes to show up." = "Het kan een paar minuten duren voordat DNS-wijzigingen zichtbaar zijn.";
 "Daily" = "Dagelijks";
@@ -1932,6 +1936,7 @@
 "Handoff — %@" = "Overdracht — %@";
 "Hands" = "Handen";
 "Have an invite link?" = "Heb je een uitnodigingslink?";
+"Header pad" = "Ruimte rond koptekst";
 "Headlines" = "Koppen";
 "Health" = "Gezondheid";
 "Hearts" = "Hartjes";
@@ -2009,6 +2014,7 @@
 "Image Classifier" = "Imageclassifier";
 "Image actions" = "Afbeeldingsacties";
 "Image classifier" = "Afbeeldingsclassifier";
+"Image side" = "Afbeeldingszijde";
 "Images" = "Afbeeldingen";
 "Images from %@ days ago" = "Afbeeldingen van %@ dagen geleden";
 "Images from %@ hours ago" = "Afbeeldingen van %@ uur geleden";
@@ -2295,6 +2301,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "Training met Vind ik leuk verstuurt hier de meldingen van het team: %@ verstuurt Focusartikelen.";
 "Likely relevant" = "Waarschijnlijk relevant";
 "Limits" = "Limieten";
+"Line space" = "Regelafstand";
 "Linen" = "Linnen";
 "Link copied" = "Link gekopieerd";
 "Link rotated. Old URLs stopped working immediately." = "De link is vernieuwd. Oude URL's werken onmiddellijk niet meer.";
@@ -2356,6 +2363,7 @@
 "Long reads for later" = "Lange artikelen voor later";
 "Longer articles worth setting time aside for" = "Langere artikelen die het waard zijn om tijd voor vrij te maken";
 "Lookbook" = "Lookbook";
+"Loose" = "Ruim";
 "Lower music while voice speaks" = "Muziek zachter zetten wanneer de stem spreekt";
 "M" = "M";
 "MCP JSON snippet copied." = "MCP JSON-fragment gekopieerd.";
@@ -2510,6 +2518,7 @@
 "Microsoft Teams channel connected." = "Microsoft Teams-kanaal verbonden.";
 "Microsoft Teams channel removed" = "Microsoft Teams-kanaal verwijderd";
 "Microsoft Teams channel removed." = "Microsoft Teams-kanaal verwijderd.";
+"Middle" = "Middel";
 "Minimum change characters must be between 0 and 5,000." = "Het aantal tekens voor de minimale wijziging moet tussen 0 en 5.000 liggen.";
 "Minimum changed characters" = "Minimaal aantal gewijzigde tekens";
 "Misc" = "Overig";
@@ -3023,10 +3032,12 @@
 "Open Digests & reports" = "Digests en rapporten openen";
 "Open Google Play subscriptions" = "Google Play-abonnementen openen";
 "Open Integrations" = "Integraties openen";
+"Open NewsBlur" = "NewsBlur openen";
 "Open Search & AI" = "Zoeken en AI openen";
 "Open Settings" = "Instellingen openen";
 "Open Sources" = "Openbare bronnen";
 "Open Story Trainer" = "Artikeltrainer openen";
+"Open Team Settings…" = "Teaminstellingen openen…";
 "Open and click tracking is turned off for this digest." = "Openen en klikken bijhouden is uitgeschakeld voor deze briefing.";
 "Open column" = "Kolom openen";
 "Open episode" = "Aflevering openen";
@@ -3153,6 +3164,7 @@
 "Permanently delete account" = "Account definitief verwijderen";
 "Permission scope" = "Machtigingsbereik";
 "Person" = "Persoon";
+"Personal" = "Persoonlijk";
 "Personal [read mode]" = "Persoonlijk";
 "Personal blogs about restoring old houses" = "Persoonlijke blogs over het opknappen van oude huizen";
 "Personal email" = "Persoonlijk e-mailadres";
@@ -3373,6 +3385,7 @@
 "Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it." = "Alleen-lezen. Relevantie bepaalt dit op basis van wat je de afgelopen 30 dagen hebt gelezen. Train een site om deze blijvend aan te passen.";
 "Read personally or with read receipts" = "Persoonlijk lezen of met leesbevestigingen";
 "Read personally or with read receipts, so the AI leaves this folder and its sites alone." = "Lees persoonlijk of met leesbevestigingen, zodat de AI deze map en de sites erin met rust laat.";
+"Read receipts" = "Leesbevestigingen";
 "Read receipts [read mode]" = "Leesbevestigingen";
 "Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders." = "Leesbevestigingen. Jullie behouden elk je eigen leesstatus en kunnen zien wie elk artikel heeft gelezen, behalve op %@ sites die ook in gedeelde mappen staan.";
 "Read receipts. You each keep your own read status and see who has read each story." = "Leesbevestigingen. Jullie behouden ieder je eigen leesstatus en zien wie elk artikel heeft gelezen.";
@@ -3589,6 +3602,7 @@
 "Revoke API key “%@”?" = "API-sleutel “%@” intrekken?";
 "Revoking..." = "Intrekken…";
 "Rich" = "Rijk";
+"Right" = "Rechts";
 "Right Footer" = "Rechtervoettekst";
 "Right footer hidden. Tap to show reading progress." = "Rechtervoettekst verborgen. Tik om de leesvoortgang te tonen.";
 "River of News (reading by folder)" = "Nieuwsstroom (lezen per map)";
@@ -4057,6 +4071,7 @@
 "Small" = "Klein";
 "Small [text size]" = "Klein";
 "Smoked glass" = "Rookglas";
+"Snug" = "Nauwsluitend";
 "So far" = "Tot nu toe";
 "Social" = "Sociaal";
 "Social OIDC sign-in updated." = "Sociale OIDC-aanmelding bijgewerkt.";
@@ -4438,6 +4453,8 @@
 "Text from last hour" = "Tekst van het afgelopen uur";
 "Text from yesterday" = "Tekst van gisteren";
 "Text only" = "Alleen tekst";
+"Text previews, image previews, image side, density, and row styles" = "Tekstvoorbeelden, afbeeldingsvoorbeelden, afbeeldingspositie, dichtheid en rijstijlen";
+"Text size" = "Tekengrootte";
 "Text view" = "Tekstweergave";
 "Text view conveniently extracts the story" = "De tekstweergave haalt het artikel handig op";
 "Texture" = "Textuur";

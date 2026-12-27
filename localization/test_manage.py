@@ -3,13 +3,13 @@ from unittest.mock import patch
 
 from localization.manage import (
     BudgetExhausted,
-    glossary_prompt,
-    glossary_violation,
-    is_valid,
     Translator,
     entry,
     gettext_catalog,
+    glossary_prompt,
+    glossary_violation,
     ios_plural_entries,
+    is_valid,
     protected,
     source_entries,
     validate,
@@ -32,8 +32,12 @@ class Test_Translation(unittest.TestCase):
         validate("Expected 'https://' in URL", "URL에 'https://'이(가) 필요합니다")
         validate("NewsBlur is a reader", "NewsBlurはリーダーです")
         validate("Visit https://newsblur.com", "https://newsblur.comを開く")
-        validate("%(label)s must be a public https:// URL.", "%(label)s debe ser una URL pública de https://.")
-        validate("%(label)s must be a public https:// URL.", "%(label)s muss eine öffentliche https://-URL sein.")
+        validate(
+            "%(label)s must be a public https:// URL.", "%(label)s debe ser una URL pública de https://."
+        )
+        validate(
+            "%(label)s must be a public https:// URL.", "%(label)s muss eine öffentliche https://-URL sein."
+        )
         validate(
             "It starts with https://, like https://acme.okta.com.",
             "Deze begint met https://, zoals https://acme.okta.com.",
@@ -178,3 +182,37 @@ class Test_Translation(unittest.TestCase):
                 "Dirección de correo única (@newsletters.newsblur.com)",
             )
         )
+
+    def test_android_xml_quotes_are_unescaped_and_leaked_possessives_are_rejected(self):
+        android_sources = {
+            item["context"]: item["source"] for item in source_entries() if item["platform"] == "android"
+        }
+        self.assertTrue(
+            all(r"\'" not in src and r"\"" not in src for src in android_sources.values()),
+            "Android source_entries must unescape \\' and \\\" before translating",
+        )
+        # Stray escaped apostrophes and leaked English 's possessives must fail validation.
+        for code, source, bad in [
+            ("es", "in the device's settings.", r"en la configuración del dispositivo\'s."),
+            ("es", "in the device's settings.", "en la configuración del dispositivo's."),
+            ("de", "this team's sites", "die Websites dieses Teams's"),
+            ("zh-Hans", "NewsBlur's defaults", "这是 NewsBlur' 的默认设置。"),
+            ("ja", "%2$s's choice", "%2$s'の設定"),
+            ("ko", "this team's sites", "이 팀'의 사이트"),
+            ("ar", "your team's plan", "خطة فريقك'"),
+            ("he", "your team's plan", r"התוכנית של הצוות\'"),
+            ("nl", "app's settings", r"instellingen van de app\'s"),
+        ]:
+            with self.assertRaises(ValueError, msg=f"Should reject {code}: {bad!r}"):
+                validate(source, bad, code=code)
+
+        # Legitimate apostrophes in Hebrew (geresh), Dutch, Turkish, German contractions, and Polish declensions stay valid.
+        for code, source, good in [
+            ("he", "Team chat", "צ'אט צוותי"),
+            ("nl", "Put commas between pages", "Zet komma's tussen pagina's"),
+            ("tr", "NewsBlur's defaults", "NewsBlur'un varsayılanları"),
+            ("de", "Let's Get Started", "Los geht’s"),
+            ("pl", "iPhone app", "Aplikacja na iPhone'a"),
+            ("fr", "your team's sites", "les sites de votre équipe"),
+        ]:
+            validate(source, good, code=code)

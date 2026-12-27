@@ -89,6 +89,10 @@
     <string name="reader_style_weight">粗细</string>
     <string name="reader_style_unread_weight">未读权重</string>
     <string name="reader_style_position">位置</string>
+    <string name="reader_style_above">上方</string>
+    <string name="reader_style_middle">中间</string>
+    <string name="reader_style_below">下方</string>
+    <string name="reader_style_split">拆分</string>
     <string name="reader_style_below_preview">预览下方</string>
     <string name="reader_style_under_title">标题下方</string>
     <string name="reader_style_above_title">标题上方</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">较深</string>
     <string name="reader_style_smaller">更小</string>
     <string name="reader_style_placement">位置</string>
+    <string name="reader_style_image_side">图片位置</string>
     <string name="reader_style_small_left">左侧较小</string>
     <string name="reader_style_large_left">左侧大</string>
     <string name="reader_style_large_right">右侧大</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">两行名称</string>
     <string name="reader_style_unread_dot">未读圆点</string>
     <string name="reader_style_larger_lede">加大导语</string>
+    <string name="reader_style_customize_header">自定义标题栏</string>
+    <string name="reader_style_customize_story">自定义文章</string>
+    <string name="reader_style_header_pad">页眉内边距</string>
+    <string name="reader_style_line_space">行间距</string>
+    <string name="reader_style_snug">紧凑</string>
+    <string name="reader_style_normal">普通</string>
+    <string name="reader_style_loose">宽松</string>
     <string name="reader_style_sticky_bar">固定栏</string>
     <string name="reader_style_caps">大写字母</string>
     <string name="reader_style_width">宽度</string>
@@ -321,7 +333,7 @@
     <string name="login_logged_in">正在调整样条曲线…</string>
     <string name="login_retrieving_feeds">正在获取订阅源…</string>
     <string name="login_next">下一步</string>
-    <string name="login_custom_server_scheme_error">自定义服务器 URL 中应包含 \'https://\'</string>
+    <string name="login_custom_server_scheme_error">自定义服务器 URL 中应包含“https://”</string>
     <string name="login_custom_server_invalid">请输入有效的自定义服务器 URL。</string>
     <string name="login_tagline">一款个性化新闻阅读器，
 让人们相聚畅谈世界。</string>
@@ -851,6 +863,8 @@
     <string name="settings_enable_row_good_reads_sum">显示“优质阅读”文件夹</string>
     <string name="settings_cat_story_list">文章列表</string>
     <string name="settings_cat_story_layout">文章布局</string>
+    <string name="settings_customize_story_titles_style">在“样式”中自定义文章标题</string>
+    <string name="settings_customize_story_titles_style_sum">文字预览、图片预览、图片位置、密度和行样式</string>
     <string name="settings_app_icon">应用图标</string>
     <string name="settings_app_icon_choose">选择图标</string>
     <string name="settings_app_icon_summary">12 种配色方案，均提供浅色和深色版本。</string>
@@ -2638,6 +2652,11 @@
     <string name="team_while_away_picks">团队精选</string>
     <string name="team_while_away_most_read">团队阅读最多的文章</string>
     <string name="team_while_away_readers">%1$d 位队友阅读了此文章</string>
+    <string name="team_while_away_earlier">更早</string>
+    <string name="team_while_away_empty_none">自 %1$s 起，没有新内容。</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="other">自 %1$s 以来，没有内容发送给你，也没有内容标记给你。期间团队已阅读 %2$d 篇文章。</item>
+    </plurals>
     <string name="team_while_away_threshold_title">你离开期间</string>
     <string name="team_while_away_threshold_hint">设置离开这么久后显示补读卡片。</string>
     <string name="team_presence_title">你正在阅读的位置</string>
@@ -2683,6 +2702,44 @@
     <string name="team_story_acks_waiting">仍在等待</string>
     <string name="team_story_must_read_from">必须阅读，来自 %1$s</string>
     <string name="team_story_must_read_by">必须在 %1$s 前阅读</string>
+    <string name="team_story_must_read_acked">必读，收到</string>
+    <string name="team_story_must_read_count">%1$d 人中有 %2$d 人已读</string>
+    <string name="team_story_status_new">新建</string>
+    <string name="team_story_status_in_review">审核中</string>
+    <string name="team_story_status_done">已完成</string>
+    <string name="team_story_status_ignored">已忽略</string>
+    <string name="team_story_status_hint_new">还没有人查看</string>
+    <string name="team_story_status_hint_in_review">有人正在处理</string>
+    <string name="team_story_status_hint_done">没有更多待办事项（会标记为已读）</string>
+    <string name="team_story_status_hint_ignored">不适合我们（标记为已读）</string>
+    <string name="team_story_former_teammate">前队友</string>
+    <string name="team_story_former_teammate_cap">一位前队友</string>
+    <string name="team_story_you">你</string>
+    <string name="team_story_you_cap">你</string>
+    <string name="team_story_due_word_today">今天</string>
+    <string name="team_story_due_word_tomorrow">明天</string>
+    <string name="team_story_claimed_by">%1$s认领了此文章</string>
+    <string name="team_story_done_by">由 %1$s 完成</string>
+    <string name="team_story_sent_to_you">%1$s 发给你的</string>
+    <string name="team_story_sent_to_person">已发送给 %1$s</string>
+    <string name="team_story_sent_by_to">%1$s 将其发送给了 %2$s</string>
+    <string name="team_story_overdue_since">%1$s，自 %2$s 起逾期</string>
+    <string name="team_story_due_overdue">%1$s，截止日期为 %2$s，已逾期</string>
+    <string name="team_story_due_on">%1$s，截止日期：%2$s</string>
+    <string name="team_story_assigned_to">分配给 %1$s</string>
+    <string name="team_story_emoji_group_work">编辑</string>
+    <string name="team_story_emoji_group_faces">表情</string>
+    <string name="team_story_emoji_group_hands">手部</string>
+    <string name="team_story_emoji_group_symbols">符号</string>
+    <string name="team_story_presence_someone">某人</string>
+    <string name="team_story_list_two">%1$s 和 %2$s</string>
+    <string name="team_story_list_many">%1$s 和 %2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="other">%1$s 正在阅读 %2$s</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="other">%1$s 现在正在阅读此文件夹。</item>
+    </plurals>
     <string name="team_story_send_to">发送到…</string>
     <string name="team_story_comment_for_folder">给 %1$s 的评论…</string>
     <string name="team_story_comment_reply_for_folder">在 %1$s 中回复…</string>
@@ -2748,6 +2805,19 @@
     <string name="team_schedule_on_duty_fallback">当前没有值班安排 · 改由指定人员负责</string>
     <string name="team_schedule_on_duty_none">当前无人值班</string>
     <string name="team_schedule_next_change">下一次：%1$s，时间为 %2$s</string>
+    <string name="team_duration_less_than_minute">不到 1 分钟</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="other">%1$d 分钟</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="other">%1$d 小时</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$s 小时</string>
+    <string name="team_duration_hours_minutes">%1$d小时 %2$d分钟</string>
+    <plurals name="team_duration_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$d 天 %2$d 小时</string>
     <string name="team_time_off_title">休假</string>
     <string name="team_time_off_button">休假</string>
     <string name="team_time_off_pill_active">请假至 %1$s</string>
@@ -3618,7 +3688,7 @@
     <string name="team_search_ai_byok_test_passed">%1$s 密钥已验证</string>
     <string name="team_search_ai_byok_test_failed">%1$s 密钥测试失败</string>
     <string name="team_search_ai_byok_delete_title">确定移除密钥 %1$s？</string>
-    <string name="team_search_ai_byok_delete_confirm">要移除团队的 %1$s API 密钥吗？团队 AI 将改用其他已配置的密钥，或使用 NewsBlur\' 附带的额度。</string>
+    <string name="team_search_ai_byok_delete_confirm">要移除团队的 %1$s API 密钥吗？团队 AI 将改用其他已配置的密钥，或使用 NewsBlur 附带的额度。</string>
     <string name="team_search_ai_byok_deleted">已移除自定义 AI 密钥</string>
     <string name="team_search_ai_error_folder_required">请先选择一个团队文件夹。</string>
     <string name="team_search_ai_error_prompt_required">请先编写 AI 提示词筛选器。</string>
@@ -3670,7 +3740,7 @@
     <string name="team_admin_groups_deleted">分组已删除</string>
     <string name="team_admin_groups_idp_dialog_title">同步 IdP / SCIM 组</string>
     <string name="team_admin_groups_idp_dialog_hint">粘贴目录组的 JSON 数组（external_id、name、members），以同步并协调 IdP 同步的组。</string>
-    <string name="team_admin_groups_idp_json_hint">[{\"external_id\":\"grp-1\",\"name\":\"Editors\",\"members\":[\"maya@company.com\"]}]</string>
+    <string name="team_admin_groups_idp_json_hint">[{\"external_id\":\"grp-1\",\"name\":\"编辑\",\"members\":[\"maya@company.com\"]}]</string>
     <string name="team_admin_groups_idp_sync_action">立即同步</string>
     <string name="team_admin_groups_idp_synced">已同步 %1$d 个群组（已移除 %2$d 个）</string>
     <string name="team_admin_workspaces_group">客户工作区</string>
@@ -5138,7 +5208,7 @@
     <string name="team_security_help_set">将 %1$s 设置为 %2$s。</string>
     <string name="team_security_help_set_or">将 %1$s 设为 %2$s，或设为 %3$s。</string>
     <string name="team_security_help_attribute">添加属性声明 %1$s，值为 %2$s。</string>
-    <string name="team_security_help_okta_metadata">元数据 URL 位于应用的 %1$s 标签页中。请将其粘贴到此处的 \"Metadata URL\" 下。</string>
+    <string name="team_security_help_okta_metadata">元数据 URL 位于应用的 %1$s 标签页中。请复制该 URL，并粘贴到此处的“元数据 URL”字段。</string>
     <string name="team_security_help_claim">在 %1$s 下，保留电子邮件声明。</string>
     <string name="team_security_help_object_id">对于永不更改的值，请同时添加对象 ID 声明。然后在此处的“每个人是谁”下选择“属性”，并输入该声明的名称。</string>
     <string name="team_security_help_metadata_is">元数据 URL 为 %1$s。请将其粘贴到此处的“元数据 URL”栏中。</string>
@@ -5358,14 +5428,14 @@
     <string name="team_notify_limit_hourly_hint">在手机和浏览器上。</string>
     <string name="team_notify_limit_source_hint">该小时内的其余文章会按网站汇总发送。</string>
     <string name="team_notify_limit_range">从 %1$s 到 %2$s。NewsBlur 的默认值是 %3$s。</string>
-    <string name="team_notify_limits_at_defaults">这是 NewsBlur\' 的默认设置。</string>
+    <string name="team_notify_limits_at_defaults">这些是 NewsBlur 的默认设置。</string>
     <string name="team_notify_limits_back_to_defaults">恢复 NewsBlur 的默认设置</string>
     <string name="team_notify_limits_only_you">只有你（所有者）可以更改这些设置。</string>
     <string name="team_notify_limits_defaults_owner">这些是 NewsBlur 的默认设置。只有所有者 %1$s 可以更改。</string>
     <string name="team_notify_limits_defaults">这些是 NewsBlur 的默认设置。只有团队所有者可以更改。</string>
     <string name="team_notify_limits_set_by_owner">由团队所有者设置。</string>
     <string name="team_notify_limit_default_is">NewsBlur 的默认值为 %1$s。</string>
-    <string name="team_notify_limits_email">每位团队成员每天的通知邮件上限为 20 封，包括其本人收到的邮件。此上限由 NewsBlur\'s 设定，适用于每个账户。</string>
+    <string name="team_notify_limits_email">通知邮件上限仍为每天每位队友 20 封，包括队友本人。每个账户的上限都是 NewsBlur。</string>
     <string name="team_notify_test_title">发送测试通知</string>
     <string name="team_notify_test_to">收件人</string>
     <string name="team_notify_test_me">我</string>

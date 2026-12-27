@@ -80,6 +80,7 @@
 "%1$@ – %2$@" = "%1$@ – %2$@";
 "%1$@ – %2$@ (next day)" = "%1$@ – %2$@ (на следующий день)";
 "%1$@, %2$@" = "%1$@, %2$@";
+"%1$@, %2$@ unread" = "%1$@, %2$@ непрочитанных";
 "%1$@, billed on %2$@" = "%1$@, дата выставления счёта — %2$@";
 "%1$@, due %2$@" = "%1$@, срок оплаты — %2$@";
 "%1$@, due %2$@, overdue" = "%1$@, срок — %2$@, просрочено";
@@ -345,7 +346,6 @@
 "%d skipped" = "Пропущено: %d";
 "%d stories" = "%d статей";
 "%d stories pushed" = "Отправлено статей: %d";
-"%d teammates" = "%d участников команды";
 "%d teammates read this" = "%d коллег читают это";
 "%d transcripts" = "%d расшифровки";
 "%d valid Google Alerts" = "Действительные оповещения Google: %d";
@@ -381,7 +381,6 @@
 "1 seat" = "1 место";
 "1 story pushed" = "Отправлена 1 статья";
 "1 story went unread for %d minutes." = "1 статья оставалась непрочитанной %d минут.";
-"1 teammate" = "1 участник команды";
 "1,000 stories" = "1 000 статей";
 "1-2-3 mosaic" = "Мозаика 1-2-3";
 "10 hours" = "10 часов";
@@ -517,6 +516,7 @@
 "About NewsBlur" = "О NewsBlur";
 "About this folder" = "О папке";
 "About this team folder" = "Об этой командной папке";
+"Above" = "Выше";
 "Accent [voice filter]" = "Акцент";
 "Accent color" = "Акцентный цвет";
 "Accept" = "Принять";
@@ -846,6 +846,7 @@
 "Baseline captured." = "Базовый уровень зафиксирован.";
 "Baseline snapshot captured." = "Исходный снимок сохранён.";
 "Bearer auth token (write-only, optional)" = "Токен Bearer для авторизации (только для записи, необязательно)";
+"Below" = "Ниже";
 "Bento Tile" = "Плитка Bento";
 "Between team folders" = "Между командными папками";
 "Bike touring and long-distance cycling trip reports" = "Велопутешествия и отчёты о дальних поездках на велосипеде";
@@ -1272,8 +1273,11 @@
 "Custom server" = "Пользовательский сервер";
 "Custom title (optional)" = "Пользовательский заголовок (необязательно)";
 "Customize" = "Настроить";
+"Customize Header" = "Настроить заголовок";
+"Customize Story" = "Настроить статью";
 "Customize actions…" = "Настроить действия…";
 "Customize auto-read by site or folder" = "Настроить автоматическую отметку прочитанного для сайта или папки";
+"Customize story titles in Style" = "Настройте заголовки статей в разделе «Стиль»";
 "Cycling" = "Велоспорт";
 "DNS changes can take a few minutes to show up." = "Изменения DNS могут появиться через несколько минут.";
 "Daily" = "Ежедневно";
@@ -1932,6 +1936,7 @@
 "Handoff — %@" = "Передача — %@";
 "Hands" = "Руки";
 "Have an invite link?" = "У вас есть ссылка-приглашение?";
+"Header pad" = "Отступ заголовка";
 "Headlines" = "Заголовки";
 "Health" = "Здоровье";
 "Hearts" = "Сердечки";
@@ -2009,6 +2014,7 @@
 "Image Classifier" = "Классификатор изображений";
 "Image actions" = "Действия с изображениями";
 "Image classifier" = "Классификатор изображений";
+"Image side" = "Расположение изображения";
 "Images" = "Изображения";
 "Images from %@ days ago" = "Изображения за %@ дней назад";
 "Images from %@ hours ago" = "Изображения за %@ ч. назад";
@@ -2295,6 +2301,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "Обучение по отметке «Нравится» здесь отправляет командные уведомления: %@ отправляет статьи в режиме «Фокус».";
 "Likely relevant" = "Вероятно, подходит";
 "Limits" = "Ограничения";
+"Line space" = "Межстрочный интервал";
 "Linen" = "Лён";
 "Link copied" = "Ссылка скопирована";
 "Link rotated. Old URLs stopped working immediately." = "Ссылка обновлена. Старые URL сразу перестали работать.";
@@ -2356,6 +2363,7 @@
 "Long reads for later" = "Длинные статьи на потом";
 "Longer articles worth setting time aside for" = "Длинные статьи, на которые стоит выделить время";
 "Lookbook" = "Лукбук";
+"Loose" = "Свободный";
 "Lower music while voice speaks" = "Уменьшать громкость музыки, когда звучит голос";
 "M" = "М";
 "MCP JSON snippet copied." = "Фрагмент JSON MCP скопирован.";
@@ -2510,6 +2518,7 @@
 "Microsoft Teams channel connected." = "Канал Microsoft Teams подключён.";
 "Microsoft Teams channel removed" = "Канал Microsoft Teams удалён";
 "Microsoft Teams channel removed." = "Канал Microsoft Teams удалён.";
+"Middle" = "Средний";
 "Minimum change characters must be between 0 and 5,000." = "Количество символов для минимального изменения должно быть от 0 до 5 000.";
 "Minimum changed characters" = "Минимум изменённых символов";
 "Misc" = "Разное";
@@ -3023,10 +3032,12 @@
 "Open Digests & reports" = "Открыть сводки и отчёты";
 "Open Google Play subscriptions" = "Открыть подписки Google Play";
 "Open Integrations" = "Открыть интеграции";
+"Open NewsBlur" = "Открыть NewsBlur";
 "Open Search & AI" = "Открыть поиск и ИИ";
 "Open Settings" = "Открыть настройки";
 "Open Sources" = "Открытые исходные коды";
 "Open Story Trainer" = "Открыть обучение по статье";
+"Open Team Settings…" = "Открыть настройки команды…";
 "Open and click tracking is turned off for this digest." = "Отслеживание открытий и переходов по ссылкам для этой сводки отключено.";
 "Open column" = "Открыть колонку";
 "Open episode" = "Открыть выпуск";
@@ -3153,6 +3164,7 @@
 "Permanently delete account" = "Удалить аккаунт навсегда";
 "Permission scope" = "Область разрешений";
 "Person" = "Человек";
+"Personal" = "Личная";
 "Personal [read mode]" = "Личное";
 "Personal blogs about restoring old houses" = "Личные блоги о восстановлении старых домов";
 "Personal email" = "Личная почта";
@@ -3373,6 +3385,7 @@
 "Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it." = "Только для чтения. Релевантность определяется по вашим действиям за последние 30 дней. Чтобы изменить настройки сайта навсегда, обучите его.";
 "Read personally or with read receipts" = "Читать лично или с уведомлениями о прочтении";
 "Read personally or with read receipts, so the AI leaves this folder and its sites alone." = "Читайте лично или с уведомлениями о прочтении, чтобы ИИ не затрагивал эту папку и её сайты.";
+"Read receipts" = "Уведомления о прочтении";
 "Read receipts [read mode]" = "Подтверждения прочтения";
 "Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders." = "Уведомления о прочтении. У каждого свой статус прочтения, и вы видите, кто прочитал каждую статью, кроме статей с %@ сайтов, которые также находятся в общих папках.";
 "Read receipts. You each keep your own read status and see who has read each story." = "Подтверждения прочтения. У каждого из вас будет свой статус прочтения, и вы будете видеть, кто прочитал каждую статью.";
@@ -3589,6 +3602,7 @@
 "Revoke API key “%@”?" = "Отозвать API-ключ «%@»?";
 "Revoking..." = "Отзыв доступа…";
 "Rich" = "Насыщенный";
+"Right" = "Справа";
 "Right Footer" = "Правый нижний колонтитул";
 "Right footer hidden. Tap to show reading progress." = "Нижняя панель справа скрыта. Нажмите, чтобы показать ход чтения.";
 "River of News (reading by folder)" = "Поток новостей (чтение по папкам)";
@@ -4057,6 +4071,7 @@
 "Small" = "Маленький";
 "Small [text size]" = "Мелкий";
 "Smoked glass" = "Дымчатое стекло";
+"Snug" = "Плотный";
 "So far" = "На данный момент";
 "Social" = "Социальные функции";
 "Social OIDC sign-in updated." = "Вход через социальный OIDC обновлён.";
@@ -4438,6 +4453,8 @@
 "Text from last hour" = "Текст за последний час";
 "Text from yesterday" = "Текст за вчера";
 "Text only" = "Только текст";
+"Text previews, image previews, image side, density, and row styles" = "Предпросмотр текста и изображений, положение изображений, плотность и стили строк";
+"Text size" = "Размер текста";
 "Text view" = "Текстовый вид";
 "Text view conveniently extracts the story" = "Вид «Текст» удобно извлекает текст статьи";
 "Texture" = "Текстура";

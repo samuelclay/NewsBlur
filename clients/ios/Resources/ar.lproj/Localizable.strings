@@ -80,6 +80,7 @@
 "%1$@ – %2$@" = "%1$@ – %2$@";
 "%1$@ – %2$@ (next day)" = "%1$@ – %2$@ (اليوم التالي)";
 "%1$@, %2$@" = "%1$@، %2$@";
+"%1$@, %2$@ unread" = "%1$@، %2$@ غير مقروءة";
 "%1$@, billed on %2$@" = "%1$@، تاريخ الفوترة %2$@";
 "%1$@, due %2$@" = "%1$@، مستحق في %2$@";
 "%1$@, due %2$@, overdue" = "%1$@، موعد الاستحقاق %2$@، متأخر";
@@ -345,7 +346,6 @@
 "%d skipped" = "تم تخطي %d";
 "%d stories" = "%d قصة";
 "%d stories pushed" = "دُفعت %d قصة";
-"%d teammates" = "%d زملاء";
 "%d teammates read this" = "قرأ هذا %d من زملاء الفريق";
 "%d transcripts" = "نصوص %d";
 "%d valid Google Alerts" = "%d من تنبيهات Google الصالحة";
@@ -381,7 +381,6 @@
 "1 seat" = "مقعد واحد";
 "1 story pushed" = "دُفعت قصة واحدة";
 "1 story went unread for %d minutes." = "ظلت قصة واحدة غير مقروءة لمدة %d دقيقة.";
-"1 teammate" = "زميل واحد";
 "1,000 stories" = "1,000 قصة";
 "1-2-3 mosaic" = "فسيفساء 1-2-3";
 "10 hours" = "10 ساعات";
@@ -517,6 +516,7 @@
 "About NewsBlur" = "حول NewsBlur";
 "About this folder" = "حول هذا المجلد";
 "About this team folder" = "نبذة عن مجلد الفريق هذا";
+"Above" = "أعلى";
 "Accent [voice filter]" = "اللهجة";
 "Accent color" = "لون التمييز";
 "Accept" = "قبول";
@@ -846,6 +846,7 @@
 "Baseline captured." = "تم التقاط خط الأساس.";
 "Baseline snapshot captured." = "تم التقاط اللقطة الأساسية.";
 "Bearer auth token (write-only, optional)" = "رمز مصادقة Bearer (للكتابة فقط، اختياري)";
+"Below" = "أسفل";
 "Bento Tile" = "مربع Bento";
 "Between team folders" = "بين مجلدات الفريق";
 "Bike touring and long-distance cycling trip reports" = "تقارير عن جولات بالدراجات ورحلات طويلة المسافات";
@@ -1272,8 +1273,11 @@
 "Custom server" = "خادم مخصص";
 "Custom title (optional)" = "عنوان مخصص (اختياري)";
 "Customize" = "تخصيص";
+"Customize Header" = "تخصيص الترويسة";
+"Customize Story" = "تخصيص القصة";
 "Customize actions…" = "تخصيص الإجراءات…";
 "Customize auto-read by site or folder" = "تخصيص وضع علامة «مقروءة» تلقائيًا حسب الموقع أو المجلد";
+"Customize story titles in Style" = "خصّص عناوين القصص في «النمط»";
 "Cycling" = "ركوب الدراجات";
 "DNS changes can take a few minutes to show up." = "قد يستغرق ظهور تغييرات DNS بضع دقائق.";
 "Daily" = "يوميًا";
@@ -1932,6 +1936,7 @@
 "Handoff — %@" = "تسليم — %@";
 "Hands" = "الأيدي";
 "Have an invite link?" = "هل لديك رابط دعوة؟";
+"Header pad" = "حشو الترويسة";
 "Headlines" = "العناوين";
 "Health" = "الصحة";
 "Hearts" = "القلوب";
@@ -2009,6 +2014,7 @@
 "Image Classifier" = "مصنّف الصور";
 "Image actions" = "إجراءات الصور";
 "Image classifier" = "مصنّف الصور";
+"Image side" = "جانب الصورة";
 "Images" = "الصور";
 "Images from %@ days ago" = "صور منذ %@ يومًا";
 "Images from %@ hours ago" = "الصور منذ %@ ساعة";
@@ -2295,6 +2301,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "يرسل التدريب على الإعجابات هنا إشعارات الفريق: يرسل %@ قصص التركيز.";
 "Likely relevant" = "ذات صلة على الأرجح";
 "Limits" = "الحدود";
+"Line space" = "تباعد الأسطر";
 "Linen" = "كتان";
 "Link copied" = "تم نسخ الرابط";
 "Link rotated. Old URLs stopped working immediately." = "تم تدوير الرابط. توقفت الروابط القديمة عن العمل فورًا.";
@@ -2356,6 +2363,7 @@
 "Long reads for later" = "قراءات طويلة لوقت لاحق";
 "Longer articles worth setting time aside for" = "مقالات أطول تستحق تخصيص وقت لقراءتها";
 "Lookbook" = "دفتر الإطلالات";
+"Loose" = "فضفاض";
 "Lower music while voice speaks" = "خفض مستوى الموسيقى أثناء التحدث";
 "M" = "M";
 "MCP JSON snippet copied." = "تم نسخ مقتطف JSON الخاص بـ MCP.";
@@ -2510,6 +2518,7 @@
 "Microsoft Teams channel connected." = "تم ربط قناة Microsoft Teams.";
 "Microsoft Teams channel removed" = "تمت إزالة قناة Microsoft Teams";
 "Microsoft Teams channel removed." = "تمت إزالة قناة Microsoft Teams.";
+"Middle" = "متوسط";
 "Minimum change characters must be between 0 and 5,000." = "يجب أن يتراوح عدد أحرف التغيير بين 0 و5,000.";
 "Minimum changed characters" = "الحد الأدنى للأحرف التي تم تغييرها";
 "Misc" = "متفرقات";
@@ -3023,10 +3032,12 @@
 "Open Digests & reports" = "فتح الملخصات والتقارير";
 "Open Google Play subscriptions" = "فتح اشتراكات Google Play";
 "Open Integrations" = "فتح عمليات التكامل";
+"Open NewsBlur" = "فتح NewsBlur";
 "Open Search & AI" = "افتح البحث والذكاء الاصطناعي";
 "Open Settings" = "افتح الإعدادات";
 "Open Sources" = "فتح المصادر";
 "Open Story Trainer" = "فتح مدرّب القصص";
+"Open Team Settings…" = "فتح إعدادات الفريق…";
 "Open and click tracking is turned off for this digest." = "تم إيقاف تتبّع الفتح والنقر لهذا الملخص.";
 "Open column" = "فتح العمود";
 "Open episode" = "فتح الحلقة";
@@ -3153,6 +3164,7 @@
 "Permanently delete account" = "حذف الحساب نهائيًا";
 "Permission scope" = "نطاق الأذونات";
 "Person" = "شخص";
+"Personal" = "شخصي";
 "Personal [read mode]" = "شخصي";
 "Personal blogs about restoring old houses" = "مدونات شخصية عن ترميم المنازل القديمة";
 "Personal email" = "البريد الإلكتروني الشخصي";
@@ -3373,6 +3385,7 @@
 "Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it." = "للقراءة فقط. يستنتج «الملاءمة» ذلك من سجل قراءتك خلال آخر 30 يومًا. لتغيير موقع نهائيًا، درّبه.";
 "Read personally or with read receipts" = "اقرأ بنفسك أو مع إشعارات القراءة";
 "Read personally or with read receipts, so the AI leaves this folder and its sites alone." = "اقرأ بنفسك أو استخدم إيصالات القراءة، كي يترك الذكاء الاصطناعي هذا المجلد ومواقعه وشأنها.";
+"Read receipts" = "إيصالات القراءة";
 "Read receipts [read mode]" = "إيصالات القراءة";
 "Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders." = "إيصالات القراءة. يحتفظ كل منكم بحالة القراءة الخاصة به، ويمكنه معرفة من قرأ كل قصة، باستثناء المواقع الـ %@ الموجودة أيضًا في مجلدات مشتركة.";
 "Read receipts. You each keep your own read status and see who has read each story." = "إشعارات القراءة. يحتفظ كل منكما بحالة القراءة الخاصة به، ويمكنكما معرفة من قرأ كل قصة.";
@@ -3589,6 +3602,7 @@
 "Revoke API key “%@”?" = "هل تريد إبطال مفتاح API «%@»؟";
 "Revoking..." = "جارٍ إلغاء الإذن...";
 "Rich" = "غني";
+"Right" = "يمين";
 "Right Footer" = "التذييل الأيمن";
 "Right footer hidden. Tap to show reading progress." = "التذييل الأيمن مخفي. اضغط لإظهار تقدم القراءة.";
 "River of News (reading by folder)" = "تدفّق الأخبار (القراءة حسب المجلد)";
@@ -4057,6 +4071,7 @@
 "Small" = "صغير";
 "Small [text size]" = "صغير";
 "Smoked glass" = "زجاج مدخّن";
+"Snug" = "محكم";
 "So far" = "حتى الآن";
 "Social" = "اجتماعي";
 "Social OIDC sign-in updated." = "تم تحديث تسجيل الدخول الاجتماعي عبر OIDC.";
@@ -4438,6 +4453,8 @@
 "Text from last hour" = "نص من الساعة الماضية";
 "Text from yesterday" = "نص من الأمس";
 "Text only" = "نص فقط";
+"Text previews, image previews, image side, density, and row styles" = "معاينات النصوص والصور، وموضع الصورة، والكثافة، وأنماط الصفوف";
+"Text size" = "حجم النص";
 "Text view" = "عرض نصي";
 "Text view conveniently extracts the story" = "يستخرج عرض النص القصة كاملةً بسهولة";
 "Texture" = "الملمس";

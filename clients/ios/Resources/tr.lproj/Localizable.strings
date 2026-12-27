@@ -80,6 +80,7 @@
 "%1$@ – %2$@" = "%1$@ – %2$@";
 "%1$@ – %2$@ (next day)" = "%1$@ – %2$@ (ertesi gün)";
 "%1$@, %2$@" = "%1$@, %2$@";
+"%1$@, %2$@ unread" = "%1$@, %2$@ okunmamış";
 "%1$@, billed on %2$@" = "%1$@, %2$@ tarihinde faturalandırılır";
 "%1$@, due %2$@" = "%1$@, vade tarihi %2$@";
 "%1$@, due %2$@, overdue" = "%1$@, vadesi %2$@, gecikmiş";
@@ -345,7 +346,6 @@
 "%d skipped" = "%d atlandı";
 "%d stories" = "%d haber";
 "%d stories pushed" = "%d haber gönderildi";
-"%d teammates" = "%d ekip arkadaşı";
 "%d teammates read this" = "%d ekip arkadaşı bunu okudu";
 "%d transcripts" = "%d transkript";
 "%d valid Google Alerts" = "%d geçerli Google Alerts";
@@ -381,7 +381,6 @@
 "1 seat" = "1 lisans";
 "1 story pushed" = "1 haber gönderildi";
 "1 story went unread for %d minutes." = "1 haber %d dakika boyunca okunmamış kaldı.";
-"1 teammate" = "1 ekip arkadaşı";
 "1,000 stories" = "1.000 haber";
 "1-2-3 mosaic" = "1-2-3 mozaik";
 "10 hours" = "10 saat";
@@ -517,6 +516,7 @@
 "About NewsBlur" = "NewsBlur Hakkında";
 "About this folder" = "Bu klasör hakkında";
 "About this team folder" = "Bu ekip klasörü hakkında";
+"Above" = "Üstte";
 "Accent [voice filter]" = "Aksan";
 "Accent color" = "Vurgu rengi";
 "Accept" = "Kabul et";
@@ -846,6 +846,7 @@
 "Baseline captured." = "Başlangıç değeri kaydedildi.";
 "Baseline snapshot captured." = "Temel anlık görüntü alındı.";
 "Bearer auth token (write-only, optional)" = "Bearer yetkilendirme belirteci (yalnızca yazma, isteğe bağlı)";
+"Below" = "Altta";
 "Bento Tile" = "Bento kutucuğu";
 "Between team folders" = "Ekip klasörleri arasında";
 "Bike touring and long-distance cycling trip reports" = "Bisiklet turları ve uzun mesafeli bisiklet gezisi günlükleri";
@@ -1272,8 +1273,11 @@
 "Custom server" = "Özel sunucu";
 "Custom title (optional)" = "Özel başlık (isteğe bağlı)";
 "Customize" = "Özelleştir";
+"Customize Header" = "Üstbilgiyi Özelleştir";
+"Customize Story" = "Haberi özelleştir";
 "Customize actions…" = "İşlemleri özelleştir…";
 "Customize auto-read by site or folder" = "Otomatik okuma ayarlarını siteye veya klasöre göre özelleştir";
+"Customize story titles in Style" = "Haber başlıklarını Stil bölümünde özelleştirin";
 "Cycling" = "Bisiklet sürme";
 "DNS changes can take a few minutes to show up." = "DNS değişikliklerinin görünmesi birkaç dakika sürebilir.";
 "Daily" = "Günlük";
@@ -1932,6 +1936,7 @@
 "Handoff — %@" = "Devir — %@";
 "Hands" = "Eller";
 "Have an invite link?" = "Davet bağlantınız var mı?";
+"Header pad" = "Üstbilgi boşluğu";
 "Headlines" = "Başlıklar";
 "Health" = "Sağlık";
 "Hearts" = "Kalpler";
@@ -2009,6 +2014,7 @@
 "Image Classifier" = "Görsel Sınıflandırıcı";
 "Image actions" = "Görsel işlemleri";
 "Image classifier" = "Görsel sınıflandırıcı";
+"Image side" = "Görsel tarafı";
 "Images" = "Görseller";
 "Images from %@ days ago" = "%@ gün önceki görseller";
 "Images from %@ hours ago" = "Görseller %@ saat öncesinden";
@@ -2295,6 +2301,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "Buradaki beğeni eğitimi ekibin bildirimlerini gönderir: %@ Odak haberlerini gönderir.";
 "Likely relevant" = "Muhtemelen alakalı";
 "Limits" = "Sınırlar";
+"Line space" = "Satır aralığı";
 "Linen" = "Keten";
 "Link copied" = "Bağlantı kopyalandı";
 "Link rotated. Old URLs stopped working immediately." = "Bağlantı yenilendi. Eski URL'ler hemen çalışmayı durdurdu.";
@@ -2356,6 +2363,7 @@
 "Long reads for later" = "Daha sonra okunacak uzun yazılar";
 "Longer articles worth setting time aside for" = "Zaman ayırmaya değer uzun makaleler";
 "Lookbook" = "Görsel seçki";
+"Loose" = "Gevşek";
 "Lower music while voice speaks" = "Ses konuşurken müziğin sesini kıs";
 "M" = "M";
 "MCP JSON snippet copied." = "MCP JSON parçacığı kopyalandı.";
@@ -2510,6 +2518,7 @@
 "Microsoft Teams channel connected." = "Microsoft Teams kanalı bağlandı.";
 "Microsoft Teams channel removed" = "Microsoft Teams kanalı kaldırıldı";
 "Microsoft Teams channel removed." = "Microsoft Teams kanalı kaldırıldı.";
+"Middle" = "Orta";
 "Minimum change characters must be between 0 and 5,000." = "Değişiklik karakteri sayısı 0 ile 5.000 arasında olmalıdır.";
 "Minimum changed characters" = "Değiştirilen karakter sayısı alt sınırı";
 "Misc" = "Diğer";
@@ -3023,10 +3032,12 @@
 "Open Digests & reports" = "Özetleri ve raporları aç";
 "Open Google Play subscriptions" = "Google Play aboneliklerini aç";
 "Open Integrations" = "Entegrasyonları aç";
+"Open NewsBlur" = "NewsBlur açın";
 "Open Search & AI" = "Arama ve Yapay Zekâ'yı Aç";
 "Open Settings" = "Ayarlar'ı aç";
 "Open Sources" = "Kaynak Kodunu Aç";
 "Open Story Trainer" = "Haber Eğitmenini Aç";
+"Open Team Settings…" = "Ekip Ayarlarını Aç…";
 "Open and click tracking is turned off for this digest." = "Bu özette açılma ve tıklama takibi kapalı.";
 "Open column" = "Sütunu aç";
 "Open episode" = "Bölümü aç";
@@ -3153,6 +3164,7 @@
 "Permanently delete account" = "Hesabı kalıcı olarak sil";
 "Permission scope" = "İzin kapsamı";
 "Person" = "Kişi";
+"Personal" = "Kişisel";
 "Personal [read mode]" = "Kişisel";
 "Personal blogs about restoring old houses" = "Eski evleri restore etmeyi anlatan kişisel bloglar";
 "Personal email" = "Kişisel e-posta";
@@ -3373,6 +3385,7 @@
 "Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it." = "Yalnızca okunur. Alaka düzeyi, son 30 gündeki okuma etkinliğinize göre bunları belirler. Bir siteyi kalıcı olarak değiştirmek için onu eğitin.";
 "Read personally or with read receipts" = "Kişisel olarak okuyun veya okundu bilgilerini kullanın";
 "Read personally or with read receipts, so the AI leaves this folder and its sites alone." = "Yapay zekânın bu klasörü ve içindeki siteleri dikkate almaması için haberleri kişisel olarak ya da okundu bilgileriyle okuyun.";
+"Read receipts" = "Okundu bilgileri";
 "Read receipts [read mode]" = "Okundu bilgisi";
 "Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders." = "Okundu bilgileri. Her biriniz kendi okundu durumunuzu korur ve her haberi kimin okuduğunu görürsünüz; ortak klasörlerde de bulunan %@ siteleri hariç.";
 "Read receipts. You each keep your own read status and see who has read each story." = "Okundu bilgileri. Her biriniz kendi okuma durumunuzu korur ve her haberi kimin okuduğunu görürsünüz.";
@@ -3589,6 +3602,7 @@
 "Revoke API key “%@”?" = "“%@” API anahtarı iptal edilsin mi?";
 "Revoking..." = "İptal ediliyor...";
 "Rich" = "Zengin";
+"Right" = "Sağ";
 "Right Footer" = "Sağ altbilgi";
 "Right footer hidden. Tap to show reading progress." = "Sağ altbilgi gizli. Okuma ilerlemesini göstermek için dokunun.";
 "River of News (reading by folder)" = "Haber Akışı (klasöre göre okuma)";
@@ -4057,6 +4071,7 @@
 "Small" = "Küçük";
 "Small [text size]" = "Küçük";
 "Smoked glass" = "Füme cam";
+"Snug" = "Sıkı";
 "So far" = "Şimdiye kadar";
 "Social" = "Sosyal";
 "Social OIDC sign-in updated." = "Sosyal OIDC oturum açma bilgileri güncellendi.";
@@ -4438,6 +4453,8 @@
 "Text from last hour" = "Son bir saatin metni";
 "Text from yesterday" = "Dünden kalan metin";
 "Text only" = "Yalnızca metin";
+"Text previews, image previews, image side, density, and row styles" = "Metin önizlemeleri, görsel önizlemeleri, görsel konumu, yoğunluk ve satır stilleri";
+"Text size" = "Metin boyutu";
 "Text view" = "Metin görünümü";
 "Text view conveniently extracts the story" = "Metin görünümü, haberin içeriğini kolayca ayıklar";
 "Texture" = "Doku";

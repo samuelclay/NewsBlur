@@ -644,6 +644,10 @@ msgstr[0] "%(actor)s membisukan %(site)s untuk tim selama %(days)s hari"
 msgstr[1] "%(actor)s membisukan %(site)s untuk tim selama %(days)s hari"
 
 #, python-format
+msgid "%(actor)s opened the team billing portal"
+msgstr "%(actor)s membuka portal penagihan tim"
+
+#, python-format
 msgid "%(actor)s put the team's notification limit back to the default of %(limit)s"
 msgstr "%(actor)s mengembalikan batas notifikasi tim ke nilai bawaan, yaitu %(limit)s"
 
@@ -922,8 +926,10 @@ msgstr[0] "%(actor)s mengatur Cakupan untuk menyoroti folder yang belum dibaca s
 msgstr[1] "%(actor)s mengatur Cakupan untuk menyoroti folder yang belum dibaca siapa pun dalam %(days)s hari"
 
 #, python-format
-msgid "%(actor)s set team data retention to %(days)s days"
-msgstr "%(actor)s menetapkan retensi data tim selama %(days)s hari"
+msgid "%(actor)s set team data retention to %(days)s day"
+msgid_plural "%(actor)s set team data retention to %(days)s days"
+msgstr[0] "%(actor)s menetapkan retensi data tim menjadi %(days)s hari"
+msgstr[1] "%(actor)s menetapkan retensi data tim menjadi %(days)s hari"
 
 #, python-format
 msgid "%(actor)s set team data retention to keep forever"
@@ -4147,6 +4153,9 @@ msgstr "Proposal untuk tim menunggu untuk ditinjau."
 msgid "A proposal is already being made."
 msgstr "Usulan sedang dibuat."
 
+msgid "A purchase order invoice was paid"
+msgstr "Tagihan pesanan pembelian telah dibayar"
+
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "Tahap kedua menggunakan petunjuk Anda untuk menemukan pola yang tepat di halaman."
 
@@ -4427,7 +4436,7 @@ msgid "About this team folder"
 msgstr "Tentang folder tim ini"
 
 msgid "Above"
-msgstr ""
+msgstr "Di atas"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Tentu. Buka pelatih, lalu hapus tanda suka atau tidak suka untuk mengatur ulang."
@@ -5005,9 +5014,6 @@ msgstr "Semua folder tim"
 
 msgid "All teammates"
 msgstr "Semua anggota tim"
-
-msgid "All time"
-msgstr "Sepanjang waktu"
 
 msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
@@ -5853,7 +5859,7 @@ msgid "Behavior"
 msgstr "Perilaku"
 
 msgid "Below"
-msgstr ""
+msgstr "Di bawah"
 
 msgid "Below the story"
 msgstr "Di bawah artikel"
@@ -6676,9 +6682,6 @@ msgstr "Pilih seberapa banyak yang ingin diubah, lalu coba lagi."
 
 msgid "Choose model"
 msgstr "Pilih model"
-
-msgid "Choose one of the supported languages for translation."
-msgstr "Pilih salah satu bahasa yang didukung untuk terjemahan."
 
 msgid "Choose sites"
 msgstr "Pilih situs"
@@ -7629,10 +7632,10 @@ msgid "Customize"
 msgstr "Sesuaikan"
 
 msgid "Customize Header"
-msgstr ""
+msgstr "Sesuaikan Header"
 
 msgid "Customize Story"
-msgstr ""
+msgstr "Sesuaikan Artikel"
 
 msgid "Customize auto-read by site or folder"
 msgstr "Sesuaikan baca otomatis berdasarkan situs atau folder"
@@ -7641,10 +7644,10 @@ msgid "Customize briefing sections and delivery schedule"
 msgstr "Sesuaikan bagian ringkasan dan jadwal pengiriman"
 
 msgid "Customize in Style →"
-msgstr ""
+msgstr "Sesuaikan di Gaya →"
 
 msgid "Customize story titles in Style →"
-msgstr ""
+msgstr "Sesuaikan judul artikel di Gaya →"
 
 msgid "Customize with Claude Code"
 msgstr "Sesuaikan dengan Claude Code"
@@ -7961,7 +7964,7 @@ msgid "Density"
 msgstr "Kepadatan"
 
 msgid "Density, fonts, and row styles live in the Style menu"
-msgstr ""
+msgstr "Kepadatan, font, dan gaya baris tersedia di menu Gaya"
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "Departemen, nomor vendor, atau petunjuk khusus faktur"
@@ -8658,7 +8661,7 @@ msgid "Enabled (teammates can push stories to this connector)"
 msgstr "Diaktifkan (rekan tim dapat mengirim artikel ke konektor ini)"
 
 msgid "End"
-msgstr ""
+msgstr "Akhir"
 
 msgid "End Time off"
 msgstr "Akhiri waktu cuti"
@@ -8755,9 +8758,6 @@ msgstr "Masukkan URL webhook SIEM https:// publik."
 
 msgid "Enter a public https:// webhook URL (up to 764 characters)."
 msgstr "Masukkan URL webhook https:// publik (maksimal 764 karakter)."
-
-msgid "Enter a search query to save."
-msgstr "Masukkan kueri penelusuran untuk disimpan."
 
 msgid "Enter a search query to search your team's archive."
 msgstr "Masukkan kueri penelusuran untuk menelusuri arsip tim Anda."
@@ -10428,9 +10428,6 @@ msgstr "Beri nama untuk grup ini."
 msgid "Give this page watcher a name."
 msgstr "Beri nama untuk pemantau halaman ini."
 
-msgid "Give this saved search a name."
-msgstr "Beri nama pada pencarian tersimpan ini."
-
 msgid "Give your AI agent the skill: npx skills add samuelclay/newsblur-cli-skill"
 msgstr "Berikan skill ini kepada agen AI Anda: npx skills add samuelclay/newsblur-cli-skill"
 
@@ -11001,10 +10998,10 @@ msgid "Image prompt"
 msgstr "Prompt gambar"
 
 msgid "Image side"
-msgstr ""
+msgstr "Sisi gambar"
 
 msgid "Image size"
-msgstr ""
+msgstr "Ukuran gambar"
 
 msgid "Images"
 msgstr "Gambar"
@@ -13036,7 +13033,7 @@ msgid "Microsoft Teams app"
 msgstr "Aplikasi Microsoft Teams"
 
 msgid "Middle"
-msgstr ""
+msgstr "Tengah"
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "Ukuran perubahan minimum harus antara 0 dan 5.000 karakter."
@@ -15895,14 +15892,8 @@ msgstr "Kata sandi + 2FA"
 msgid "Past 30 days"
 msgstr "30 hari terakhir"
 
-msgid "Past 7 days"
-msgstr "7 hari terakhir"
-
 msgid "Past 90 days"
 msgstr "90 hari terakhir"
-
-msgid "Past year"
-msgstr "Tahun lalu"
 
 msgid "Past year (365 days)"
 msgstr "Tahun lalu (365 hari)"
@@ -16152,9 +16143,6 @@ msgstr "Pilih kanal di Slack %(name)s"
 
 msgid "Pick a date"
 msgstr "Pilih tanggal"
-
-msgid "Pick a team story or enter a story hash to translate."
-msgstr "Pilih artikel tim atau masukkan hash artikel untuk diterjemahkan."
 
 msgid "Pick a teammate, at least one day, and valid start and end times."
 msgstr "Pilih anggota tim, minimal satu hari, serta waktu mulai dan selesai yang valid."
@@ -16612,7 +16600,7 @@ msgstr[0] "Mempratinjau selama %(seconds)s detik. Premium Archive membuka akses 
 msgstr[1] "Mempratinjau selama %(seconds)s detik. Premium Archive membuka akses ke artikel lengkap"
 
 msgid "Previews & style"
-msgstr ""
+msgstr "Pratinjau & gaya"
 
 msgid "Previous folder"
 msgstr "Folder sebelumnya"
@@ -16792,6 +16780,10 @@ msgstr "Publikasi & berbagi"
 
 msgid "Pullquote"
 msgstr "Kutipan blok"
+
+#, python-format
+msgid "Purchase order invoice %(invoice)s was paid"
+msgstr "Faktur pesanan pembelian %(invoice)s telah dibayar"
 
 msgid "Purchase orders & invoices"
 msgstr "Pesanan pembelian & faktur"
@@ -18518,10 +18510,6 @@ msgstr "Penelusuran \"%(name)s\" disimpan untuk tim."
 msgid "Saved search name"
 msgstr "Nama pencarian tersimpan"
 
-#, python-format
-msgid "Saved search names can be at most %(max)s characters."
-msgstr "Nama penelusuran tersimpan maksimal %(max)s karakter."
-
 msgid "Saved shared AI prompt filter."
 msgstr "Filter prompt AI bersama berhasil disimpan."
 
@@ -18787,10 +18775,6 @@ msgstr "Cari transkrip podcast dan video..."
 msgid "Search podcasts (e.g., \"technology\", \"true crime\", \"comedy\")..."
 msgstr "Cari podcast (misalnya, \"teknologi\", \"kejahatan nyata\", \"komedi\")..."
 
-#, python-format
-msgid "Search queries can be at most %(max)s characters."
-msgstr "Kueri penelusuran maksimal dapat berisi %(max)s karakter."
-
 msgid "Search results across subscriptions"
 msgstr "Hasil pencarian di seluruh langganan"
 
@@ -18836,13 +18820,6 @@ msgstr "Cari artikel Anda"
 #, python-format
 msgid "Search: \"%(value_1)s\""
 msgstr "Pencarian: \"%(value_1)s\""
-
-msgid ""
-"Searches cover only this team's visible folders and transcripts. Personal private subscriptions are never "
-"searched or exposed."
-msgstr ""
-"Pencarian hanya mencakup folder dan transkrip tim yang terlihat. Langganan pribadi dan privat tidak pernah "
-"dicari atau ditampilkan."
 
 msgid "Searches you run will be kept here."
 msgstr "Pencarian yang Anda lakukan akan tersimpan di sini."
@@ -20360,7 +20337,7 @@ msgid "Space bar page down distance as percentage of screen"
 msgstr "Jarak gulir ke bawah halaman dengan tombol spasi, sebagai persentase layar"
 
 msgid "Spacing & fonts"
-msgstr ""
+msgstr "Jarak & font"
 
 msgid "Spanish"
 msgstr "Bahasa Spanyol"
@@ -20531,7 +20508,7 @@ msgid "Stars"
 msgstr "Bintang"
 
 msgid "Start"
-msgstr ""
+msgstr "Mulai"
 
 msgid "Start Training Site by Site"
 msgstr "Mulai Latih per Situs"
@@ -21911,7 +21888,7 @@ msgid "Text only"
 msgstr "Teks saja"
 
 msgid "Text previews, image previews, image side, and row styles live in the Style menu"
-msgstr ""
+msgstr "Pratinjau teks, pratinjau gambar, posisi gambar, dan gaya baris tersedia di menu Gaya"
 
 msgid "Text size"
 msgstr "Ukuran teks"
@@ -24139,8 +24116,10 @@ msgid "Unread Stories"
 msgstr "Artikel Belum Dibaca"
 
 #, python-format
-msgid "Unread alert sent for %(folder)s (%(days)s days)"
-msgstr "Peringatan artikel belum dibaca dikirim untuk %(folder)s (%(days)s hari)"
+msgid "Unread alert sent for %(folder)s (%(days)s day)"
+msgid_plural "Unread alert sent for %(folder)s (%(days)s days)"
+msgstr[0] "Peringatan artikel belum dibaca dikirim untuk %(folder)s (%(days)s hari)"
+msgstr[1] "Peringatan artikel belum dibaca dikirim untuk %(folder)s (%(days)s hari)"
 
 msgid "Unread count"
 msgstr "Jumlah belum dibaca"
@@ -26355,6 +26334,9 @@ msgstr "menugaskan sebuah artikel kepada Anda"
 
 msgid "audio"
 msgstr "audio"
+
+msgid "automation"
+msgstr "otomatisasi"
 
 msgid "autonomous vehicles"
 msgstr "kendaraan otonom"

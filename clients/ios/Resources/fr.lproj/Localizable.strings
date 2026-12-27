@@ -80,6 +80,7 @@
 "%1$@ – %2$@" = "%1$@ – %2$@";
 "%1$@ – %2$@ (next day)" = "%1$@ – %2$@ (le lendemain)";
 "%1$@, %2$@" = "%1$@, %2$@";
+"%1$@, %2$@ unread" = "%1$@, %2$@ non lus";
 "%1$@, billed on %2$@" = "%1$@, facturé le %2$@";
 "%1$@, due %2$@" = "%1$@, échéance : %2$@";
 "%1$@, due %2$@, overdue" = "%1$@, échéance : %2$@, en retard";
@@ -345,7 +346,6 @@
 "%d skipped" = "%d ignoré";
 "%d stories" = "%d articles";
 "%d stories pushed" = "%d articles envoyés";
-"%d teammates" = "%d coéquipiers";
 "%d teammates read this" = "%d membres de l’équipe ont lu cet article";
 "%d transcripts" = "%d transcriptions";
 "%d valid Google Alerts" = "%d alertes Google valides";
@@ -381,7 +381,6 @@
 "1 seat" = "1 place";
 "1 story pushed" = "1 article envoyé";
 "1 story went unread for %d minutes." = "1 article est resté non lu pendant %d minutes.";
-"1 teammate" = "1 coéquipier";
 "1,000 stories" = "1 000 articles";
 "1-2-3 mosaic" = "Mosaïque 1-2-3";
 "10 hours" = "10 heures";
@@ -517,6 +516,7 @@
 "About NewsBlur" = "À propos de NewsBlur";
 "About this folder" = "À propos de ce dossier";
 "About this team folder" = "À propos de ce dossier d’équipe";
+"Above" = "Au-dessus";
 "Accent [voice filter]" = "Accent";
 "Accent color" = "Couleur d’accentuation";
 "Accept" = "Accepter";
@@ -846,6 +846,7 @@
 "Baseline captured." = "Référence enregistrée.";
 "Baseline snapshot captured." = "Instantané de référence capturé.";
 "Bearer auth token (write-only, optional)" = "Jeton d’authentification Bearer (écriture uniquement, facultatif)";
+"Below" = "En dessous";
 "Bento Tile" = "Tuile Bento";
 "Between team folders" = "Entre les dossiers de l’équipe";
 "Bike touring and long-distance cycling trip reports" = "Voyages à vélo et récits de longues randonnées cyclistes";
@@ -1272,8 +1273,11 @@
 "Custom server" = "Serveur personnalisé";
 "Custom title (optional)" = "Titre personnalisé (facultatif)";
 "Customize" = "Personnaliser";
+"Customize Header" = "Personnaliser l’en-tête";
+"Customize Story" = "Personnaliser l’article";
 "Customize actions…" = "Personnaliser les actions…";
 "Customize auto-read by site or folder" = "Personnaliser le marquage automatique comme lu par site ou dossier";
+"Customize story titles in Style" = "Personnaliser les titres des articles dans Style";
 "Cycling" = "Cyclisme";
 "DNS changes can take a few minutes to show up." = "La prise en compte des modifications DNS peut prendre quelques minutes.";
 "Daily" = "Quotidien";
@@ -1932,6 +1936,7 @@
 "Handoff — %@" = "Passation — %@";
 "Hands" = "Mains";
 "Have an invite link?" = "Vous avez un lien d’invitation ?";
+"Header pad" = "Marge de l’en-tête";
 "Headlines" = "Titres";
 "Health" = "Santé";
 "Hearts" = "Cœurs";
@@ -2009,6 +2014,7 @@
 "Image Classifier" = "Classificateur d’images";
 "Image actions" = "Actions sur les images";
 "Image classifier" = "Classificateur d’images";
+"Image side" = "Côté de l’image";
 "Images" = "Images";
 "Images from %@ days ago" = "Images datant d’il y a %@ jours";
 "Images from %@ hours ago" = "Images d’il y a %@ heures";
@@ -2295,6 +2301,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "L’entraînement « J’aime » ici envoie les notifications de l’équipe ; %@ envoie les articles prioritaires.";
 "Likely relevant" = "Probablement pertinent";
 "Limits" = "Limites";
+"Line space" = "Interligne";
 "Linen" = "Lin";
 "Link copied" = "Lien copié";
 "Link rotated. Old URLs stopped working immediately." = "Le lien a été renouvelé. Les anciennes URL ont cessé de fonctionner immédiatement.";
@@ -2356,6 +2363,7 @@
 "Long reads for later" = "Lectures longues pour plus tard";
 "Longer articles worth setting time aside for" = "Des articles plus longs qui méritent qu’on leur consacre du temps";
 "Lookbook" = "Lookbook";
+"Loose" = "Large";
 "Lower music while voice speaks" = "Baisser le volume de la musique pendant que la voix parle";
 "M" = "M";
 "MCP JSON snippet copied." = "Extrait JSON MCP copié.";
@@ -2510,6 +2518,7 @@
 "Microsoft Teams channel connected." = "Canal Microsoft Teams connecté.";
 "Microsoft Teams channel removed" = "Canal Microsoft Teams supprimé";
 "Microsoft Teams channel removed." = "Canal Microsoft Teams supprimé.";
+"Middle" = "Milieu";
 "Minimum change characters must be between 0 and 5,000." = "Le nombre de caractères de modification minimale doit être compris entre 0 et 5 000.";
 "Minimum changed characters" = "Nombre minimal de caractères modifiés";
 "Misc" = "Divers";
@@ -3023,10 +3032,12 @@
 "Open Digests & reports" = "Ouvrir les résumés et rapports";
 "Open Google Play subscriptions" = "Ouvrir les abonnements Google Play";
 "Open Integrations" = "Ouvrir les intégrations";
+"Open NewsBlur" = "Ouvrir NewsBlur";
 "Open Search & AI" = "Ouvrir Recherche et IA";
 "Open Settings" = "Ouvrir les paramètres";
 "Open Sources" = "Sources ouvertes";
 "Open Story Trainer" = "Ouvrir l’entraîneur d’articles";
+"Open Team Settings…" = "Ouvrir les paramètres de l’équipe…";
 "Open and click tracking is turned off for this digest." = "Le suivi des ouvertures et des clics est désactivé pour ce briefing.";
 "Open column" = "Ouvrir la colonne";
 "Open episode" = "Ouvrir l’épisode";
@@ -3153,6 +3164,7 @@
 "Permanently delete account" = "Supprimer définitivement le compte";
 "Permission scope" = "Portée des autorisations";
 "Person" = "Personne";
+"Personal" = "Personnel";
 "Personal [read mode]" = "Personnel";
 "Personal blogs about restoring old houses" = "Blogs personnels sur la restauration de vieilles maisons";
 "Personal email" = "Adresse e-mail personnelle";
@@ -3373,6 +3385,7 @@
 "Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it." = "Lecture uniquement. La pertinence les détermine à partir de vos lectures des 30 derniers jours. Pour modifier durablement un site, entraînez-le.";
 "Read personally or with read receipts" = "Lecture personnelle ou avec accusés de lecture";
 "Read personally or with read receipts, so the AI leaves this folder and its sites alone." = "Lisez les articles vous-même ou avec des accusés de lecture, afin que l’IA ne touche pas à ce dossier ni à ses sites.";
+"Read receipts" = "Accusés de lecture";
 "Read receipts [read mode]" = "Confirmations de lecture";
 "Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders." = "Accusés de lecture. Vous conservez chacun votre propre statut de lecture et voyez qui a lu chaque article, sauf sur les sites %@ qui se trouvent également dans des dossiers partagés.";
 "Read receipts. You each keep your own read status and see who has read each story." = "Accusés de lecture. Chacun conserve son propre statut de lecture et voit qui a lu chaque article.";
@@ -3589,6 +3602,7 @@
 "Revoke API key “%@”?" = "Révoquer la clé API « %@ » ?";
 "Revoking..." = "Révocation…";
 "Rich" = "Riche";
+"Right" = "À droite";
 "Right Footer" = "Pied de page droit";
 "Right footer hidden. Tap to show reading progress." = "Le pied de page droit est masqué. Touchez pour afficher la progression de lecture.";
 "River of News (reading by folder)" = "Fil d’actualité (lecture par dossier)";
@@ -4057,6 +4071,7 @@
 "Small" = "Petit";
 "Small [text size]" = "Petit";
 "Smoked glass" = "Verre fumé";
+"Snug" = "Serré";
 "So far" = "Jusqu’à présent";
 "Social" = "Réseaux sociaux";
 "Social OIDC sign-in updated." = "Connexion sociale OIDC mise à jour.";
@@ -4438,6 +4453,8 @@
 "Text from last hour" = "Texte de la dernière heure";
 "Text from yesterday" = "Texte d’hier";
 "Text only" = "Texte uniquement";
+"Text previews, image previews, image side, density, and row styles" = "Aperçus du texte et des images, position des images, densité et styles de lignes";
+"Text size" = "Taille du texte";
 "Text view" = "Vue texte";
 "Text view conveniently extracts the story" = "La vue texte extrait facilement l’article";
 "Texture" = "Texture";

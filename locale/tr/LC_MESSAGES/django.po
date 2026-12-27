@@ -442,6 +442,12 @@ msgstr ""
 " hesabınızda oturum açabilirsiniz."
 
 #, python-format
+msgid "%(team)s requires two-factor authentication. Set up an authenticator app before signing in with a password."
+msgstr ""
+"%(team)s iki faktörlü kimlik doğrulaması gerektiriyor. Şifreyle giriş yapmadan önce bir kimlik doğrulayıcı "
+"uygulama kurun."
+
+#, python-format
 msgid ""
 "%(team)s requires you to sign in through its own provider. Use \"Sign in with single sign-on\" with your "
 "%(team)s work email."
@@ -624,7 +630,7 @@ msgstr[0] "(ve arkanızda %(behind_display)s kişi var)"
 
 #, python-format
 msgid "+ $%(seat)s/month per active teammate"
-msgstr ""
+msgstr "Etkin ekip arkadaşı başına ayda + $%(seat)s"
 
 msgid "- The best stories from your friends and favorite blogs, all in one place."
 msgstr "- Arkadaşlarınızın ve favori bloglarınızın en iyi haberleri, hepsi tek bir yerde."
@@ -1867,7 +1873,7 @@ msgid "Active teammates for %(month)s: not charged"
 msgstr "%(month)s için etkin ekip arkadaşları: ücret alınmaz"
 
 msgid "Activity timeline, 7-day undo and SIEM streaming"
-msgstr ""
+msgstr "Etkinlik zaman çizelgesi, 7 günlük geri alma ve SIEM akışı"
 
 msgid "Add"
 msgstr "Ekle"
@@ -2707,6 +2713,9 @@ msgid ""
 "Microsoft Teams, Discord, Telegram, Google Chat, PagerDuty, Opsgenie or webhooks &mdash; with a live "
 "Checkup grid that confirms delivery."
 msgstr ""
+"Nöbet sorumluluklarını atayın, nöbet çizelgeleri oluşturun ve kritik haberleri telefonlara, tarayıcılara, "
+"e-postaya, Slack'e, Microsoft Teams'e, Discord'a, Telegram'a, Google Chat'e, PagerDuty'ye, Opsgenie'ye veya"
+" web kancalarına &mdash; ile ulaştırın; teslimatı doğrulayan canlı bir Kontrol tablosu kullanın."
 
 msgid ""
 "At 768 pixels wide or narrower, or on a phone held sideways, newsblur.com switches to its mobile version: "
@@ -2970,7 +2979,7 @@ msgid "Both sides of a debate"
 msgstr "Bir tartışmanın iki tarafı"
 
 msgid "Branded digests, briefings and publishing"
-msgstr ""
+msgstr "Markalı özetler, günlük özetler ve yayınlama"
 
 msgid "Branded email digests, Daily AI Team Briefing, team archive search, and Ask AI"
 msgstr "Markalı e-posta özetleri, Günlük Yapay Zekâ Ekip Özeti, ekip arşivinde arama ve Yapay Zekâya Sor"
@@ -2979,6 +2988,8 @@ msgid ""
 "Branded email digests, Daily AI Team Briefing, weekly PDF/Excel/CSV reports, public pages, RSS/JSON feeds "
 "and widgets"
 msgstr ""
+"Markalı e-posta özetleri, Günlük Yapay Zekâ Ekip Özeti, haftalık PDF/Excel/CSV raporları, herkese açık "
+"sayfalar, RSS/JSON akışları ve araç takımları"
 
 msgid "Breadcrumb"
 msgstr "İçerik haritası"
@@ -3102,6 +3113,8 @@ msgid ""
 "Bundle teammates into groups synced to folder audiences, organize client folders and alert channels into "
 "color-coded workspaces and preselect folders at invite time."
 msgstr ""
+"Ekip arkadaşlarını klasör hedef kitleleriyle eşitlenen gruplara ayırın; müşteri klasörlerini ve uyarı "
+"kanallarını renk kodlu çalışma alanlarında düzenleyin ve davet sırasında klasörleri önceden seçin."
 
 msgid "Business model"
 msgstr "İş modeli"
@@ -3488,6 +3501,10 @@ msgid ""
 "mode</b> for shared subscriptions with independent read state. Your personal folders, training and reading "
 "history stay strictly private."
 msgstr ""
+"Tek bir ekip okunmamış sayısı ve toplu işaretlemeleri 7 gün boyunca geri alma olanağı için <b>Paylaşılan "
+"okuma durumunu</b>; herkesin kendi okunmamış sayısını korurken her haberi kimin okuduğunu görmesi için "
+"<b>Okundu bilgilerini</b>; paylaşılan aboneliklerde okuma durumlarının kişiye özel olması içinse <b>Kişisel"
+" modu</b> seçin. Kişisel klasörleriniz, eğitiminiz ve okuma geçmişiniz kesinlikle gizli kalır."
 
 msgid ""
 "Choose Claude Sonnet 5.6, GPT-6 Luna, Gemini 4 Helium or Grok 4.7. If an answer feels off, <b>Re-ask</b> "
@@ -3697,6 +3714,10 @@ msgid ""
 "teammate. See who is reading a folder now, set a maximum team size ceiling and catch up fast with <b>While "
 "You Were Out</b>."
 msgstr ""
+"Bir haberi sahiplenin, durumunu belirleyin (Yeni, İnceleniyor, Tamamlandı), son tarih belirleyerek atayın, "
+"<b>Okunmalı</b> olarak işaretleyin ve onay takibini etkinleştirin, @bahsetmeler içeren özel ekip yorumları "
+"ekleyin, emojiyle tepki verin veya doğrudan bir ekip arkadaşınıza gönderin. Şu anda bir klasörü kimin "
+"okuduğunu görün, maksimum ekip büyüklüğünü belirleyin ve <b>Siz Yok Mutken</b> ile hızla gündemi yakalayın."
 
 msgid "Classification failed, please try again"
 msgstr "Sınıflandırma başarısız oldu, lütfen tekrar deneyin"
@@ -3926,6 +3947,9 @@ msgid ""
 "Collect RSS, newsletters, websites without RSS, page changes, Reddit, YouTube and podcasts in a shared team"
 " library &mdash; then search stories and transcripts or ask AI across any folder."
 msgstr ""
+"RSS akışlarını, bültenleri, RSS'siz web sitelerini, sayfa değişikliklerini, Reddit'i, YouTube'u ve "
+"podcast'leri paylaşılan bir ekip kitaplığında toplayın &mdash;; ardından haberleri ve dökümleri arayın ya "
+"da herhangi bir klasörde yapay zekâya sorun."
 
 msgid "Combine two readers"
 msgstr "İki haber okuyucuyu birleştirin"
@@ -4003,7 +4027,7 @@ msgid "Compare all readers"
 msgstr "Tüm okuyucuları karşılaştır"
 
 msgid "Compare personal plans"
-msgstr ""
+msgstr "Kişisel planları karşılaştır"
 
 msgid "Compare plans"
 msgstr "Planları karşılaştır"
@@ -4039,6 +4063,13 @@ msgid "Configurable data retention policy with automatic enforcement and one-cli
 msgstr ""
 "Otomatik uygulama ve tek tıklamayla tüm ekibi ZIP olarak dışa aktarma özelliğine sahip, yapılandırılabilir "
 "veri saklama politikası"
+
+#, python-format
+msgid "Confirm %(channel)s to receive team alerts for %(team)s?"
+msgstr "%(team)s için ekip uyarıları almak üzere %(channel)s onaylıyor musunuz?"
+
+msgid "Confirm address"
+msgstr "Adresi onayla"
 
 msgid "Confirm my personal email"
 msgstr "Kişisel e-postamı doğrula"
@@ -4082,12 +4113,15 @@ msgid "Connect AI agents with MCP server and CLI"
 msgstr "MCP sunucusu ve CLI ile yapay zekâ ajanlarını bağlayın"
 
 msgid "Connect AI agents with the MCP server"
-msgstr ""
+msgstr "Yapay zekâ ajanlarını MCP sunucusuna bağlayın"
 
 msgid ""
 "Connect AI agents, scripts, issue trackers and CRMs with team-owned API keys that keep working when "
 "teammates change &mdash; and handle cards, Purchase Orders and Tax IDs without a sales call."
 msgstr ""
+"Ekip tarafından yönetilen API anahtarlarıyla yapay zekâ aracılarını, betikleri, sorun takip sistemlerini ve"
+" CRM'leri bağlayın. Bu anahtarlar ekip üyeleri değiştiğinde de çalışmaya devam eder &mdash; ve satış "
+"ekibiyle görüşmeden kartları, Satın Alma Siparişlerini ve Vergi Kimlik Numaralarını işleyin."
 
 msgid ""
 "Connect Claude, Codex, Cursor or any MCP client to your RSS feeds at https://newsblur.com/mcp/. 28 tools to"
@@ -4219,13 +4253,15 @@ msgstr "Konum kaydedilemedi"
 
 msgid "Coverage grid, on-duty timetables, rotations, time off, handoffs, escalations and .ics calendar feed"
 msgstr ""
+"Kapsam tablosu, nöbet çizelgeleri, rotasyonlar, izinler, devirler, üst mercilere iletmeler ve .ics takvim "
+"akışı"
 
 #, python-format
 msgid "Coverage period: %(start)s &ndash; %(end)s"
 msgstr "Hizmet dönemi: %(start)s &ndash; %(end)s"
 
 msgid "Coverage schedules and verified alerts"
-msgstr ""
+msgstr "Nöbet programları ve doğrulanmış uyarılar"
 
 msgid ""
 "Craig Hockenberry deep-dives into why Canon printers constantly go \"Offline\" on Mac (broken Bonjour/mDNS "
@@ -4302,6 +4338,9 @@ msgstr "1.000'i aşan krediler"
 
 msgid "Crisp"
 msgstr "Net"
+
+msgid "Cross-site request verification failed."
+msgstr "Siteler arası istek doğrulaması başarısız oldu."
 
 #, python-format
 msgid ""
@@ -5050,6 +5089,9 @@ msgstr "Bir HTTP veya HTTPS site adresi girin."
 msgid "Enter valid IPv4 or IPv6 addresses or CIDR ranges (e.g. 203.0.113.0/24)."
 msgstr "Geçerli IPv4 veya IPv6 adresleri ya da CIDR aralıkları girin (ör. 203.0.113.0/24)."
 
+msgid "Enter your 6-digit authenticator code or a recovery code to sign in."
+msgstr "Oturum açmak için 6 haneli kimlik doğrulama kodunuzu veya kurtarma kodunuzu girin."
+
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "E-posta adresinizi girin; yeni bir şifre belirlemeniz için size bir bağlantı gönderelim."
 
@@ -5143,6 +5185,11 @@ msgid ""
 "Briefing, Web Feeds and native widgets. The team shares up to 10,000 distinct sites, 10 hours a week of "
 "Listen and at least 1,000 monthly AI credits (growing by 100 per active teammate)."
 msgstr ""
+"Her etkin ekip üyesi Web, Mobil Web, iPhone, iPad, Mac ve Android'de tüm Premium Pro özelliklerine sahip "
+"olur: akışların 5 ila 15 dakikada bir alınması, kalıcı haber arşivi, düzenli ifade ve yapay zekâ "
+"sınıflandırıcıları, Yapay Zekâya Sor, Günlük Özet, Web akışları ve yerel widget'lar. Ekip, 10.000'e kadar "
+"farklı siteyi, haftada 10 saat Dinle'yi ve ayda en az 1.000 yapay zekâ kredisi paylaşır (etkin ekip üyesi "
+"başına 100 artar)."
 
 msgid "Every backend service"
 msgstr "Her arka uç hizmeti"
@@ -5309,7 +5356,7 @@ msgstr ""
 "ekip planı satın alınamaz. Birkaç dakika sonra tekrar deneyin."
 
 msgid "Every teammate can organize folders, rules, digests, integrations and billing."
-msgstr ""
+msgstr "Her ekip üyesi klasörleri, kuralları, özetleri, entegrasyonları ve faturalandırmayı düzenleyebilir."
 
 msgid "Every unread story, only Focus stories, or one topic or author on a busy site."
 msgstr "Tüm okunmamış haberler, yalnızca Odak haberleri ya da yoğun bir siteden tek bir konu veya yazar."
@@ -5846,7 +5893,7 @@ msgid "Fixing rotation issues so you can watch a video and rotate without losing
 msgstr "Videoyu izlerken konumunuzu kaybetmeden döndürebilmeniz için döndürme sorunları gideriliyor."
 
 msgid "Flat permissions"
-msgstr ""
+msgstr "Düz izinler"
 
 msgid "Flipboard & Google News"
 msgstr "Flipboard ve Google News"
@@ -6520,6 +6567,8 @@ msgid ""
 "Full Premium Pro for every active teammate (5 to 15 min fetch, permanent archive, regex & AI classifiers, "
 "Ask AI, Web Feeds)"
 msgstr ""
+"Her etkin ekip üyesi için eksiksiz Premium Pro (5-15 dakikada bir akış getirme, kalıcı arşiv, düzenli ifade"
+" ve yapay zekâ sınıflandırıcıları, Yapay Zekâya Sor, Web Akışları)"
 
 msgid "Full article from source"
 msgstr "Kaynağın tam makalesi"
@@ -6605,6 +6654,12 @@ msgid ""
 "workflow natively on Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar quick-jump) and Android, plus Home "
 "Screen widgets."
 msgstr ""
+"NewsBlur REST API'si, barındırılan MCP sunucusu (Claude, Codex, Cursor, Windsurf) ve CLI üzerinden okuma, "
+"önceliklendirme ve yazma iş akışları için kapsamı belirlenmiş, ekibin sahip olduğu API anahtarları "
+"oluşturun. Haberleri doğrudan Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce veya HubSpot'a"
+" gönderin; Zapier, IFTTT ya da n8n'i bağlayın ve tüm ekip iş akışlarını Web, Mobil Web, iPhone, iPad, Mac "
+"(Menü Çubuğu hızlı geçişiyle) ve Android'de yerel olarak kullanın; ayrıca Ana Ekran araç takımlarından "
+"yararlanın."
 
 msgid "Gestures and images"
 msgstr "Hareketler ve görseller"
@@ -6777,7 +6832,7 @@ msgid "Google Reader's keys"
 msgstr "Google Reader tuşları"
 
 msgid "Google Workspace, Microsoft Entra ID, 2FA and Enterprise SSO"
-msgstr ""
+msgstr "Google Workspace, Microsoft Entra ID, iki faktörlü kimlik doğrulama ve Kurumsal SSO"
 
 #, python-format
 msgid ""
@@ -6825,15 +6880,17 @@ msgid "Grouping favorite topics in one feed"
 msgstr "Favori konuları tek bir akışta gruplama"
 
 msgid "Groups and Client Workspaces"
-msgstr ""
+msgstr "Gruplar ve İstemci Çalışma Alanları"
 
 msgid ""
 "Groups, Client Workspaces, Usage Dashboard, Google Workspace & Microsoft Entra ID sign-in and built-in TOTP"
 " 2FA"
 msgstr ""
+"Gruplar, İstemci Çalışma Alanları, Kullanım Kontrol Paneli, Google Workspace ve Microsoft Entra ID ile "
+"oturum açma ve yerleşik TOTP iki faktörlü kimlik doğrulama"
 
 msgid "Groups, usage and enterprise security"
-msgstr ""
+msgstr "Gruplar, kullanım ve kurumsal güvenlik"
 
 msgid "Guide"
 msgstr "Kılavuz"
@@ -7985,7 +8042,7 @@ msgid "Integrations (IFTTT & Zapier)"
 msgstr "Entegrasyonlar (IFTTT ve Zapier)"
 
 msgid "Integrations, native apps and transparent billing"
-msgstr ""
+msgstr "Entegrasyonlar, yerel uygulamalar ve şeffaf faturalandırma"
 
 msgid "Integrations: third-party apps, IFTTT and Zapier"
 msgstr "Entegrasyonlar: üçüncü taraf uygulamalar, IFTTT ve Zapier"
@@ -8507,6 +8564,11 @@ msgid ""
 "with verified domains, SCIM provisioning, instant sign-out, IdP group sync, IPv4/IPv6 IP allowlists and "
 "data retention policies."
 msgstr ""
+"Herhangi bir ekip planında ekip arkadaşlarınızın Google veya Microsoft ile giriş yapmasına izin verin ve "
+"kurtarma kodlarıyla yerleşik kimlik doğrulama uygulaması TOTP 2FA'yı zorunlu kılın. Premium Team "
+"Enterprise; doğrulanmış alan adlarıyla SAML 2.0'ı (şifrelenmiş bildirimlerle) ve OIDC SSO'yu, SCIM "
+"kullanıcı sağlamayı, anında çıkış yapmayı, IdP grup eşitlemesini, IPv4/IPv6 IP izin listelerini ve veri "
+"saklama politikalarını ekler."
 
 msgid "License"
 msgstr "Lisans"
@@ -8735,7 +8797,7 @@ msgid "Live sync"
 msgstr "Canlı eşitleme"
 
 msgid "Live triage, presence and While You Were Out"
-msgstr ""
+msgstr "Canlı önceliklendirme, çevrimiçi durumu ve Siz Yokken"
 
 msgid "Load stories from feeds, folders, or all"
 msgstr "Akışlardan, klasörlerden veya tümünden haberleri yükle"
@@ -8931,6 +8993,10 @@ msgid ""
 "shifts or automatic rotations, schedule time off with cover, leave handoff notes, subscribe to an "
 "<code>.ics</code> on-duty calendar feed and escalate stories left unread past your deadline."
 msgstr ""
+"Atanmamış klasörlerin hemen göze çarpması için Kapsama tablosunda ekip arkadaşlarınızı nöbet "
+"sorumluluklarıyla eşleştirin. Haftalık vardiyalar veya otomatik rotasyonlar oluşturun, yedek ayarlayarak "
+"izinleri planlayın, devir notları bırakın, <code>.ics</code> nöbet takvimi akışına abone olun ve son "
+"tarihiniz geçtiği hâlde okunmamış kalan haberleri üst kademeye iletin."
 
 msgid "Mark SVG"
 msgstr "SVG'yi işaretle"
@@ -9098,6 +9164,9 @@ msgid ""
 "Monitor the news together without burying your team in chat links. Shared folders, live story triage, "
 "verified alerts, branded digests, team AI search, integrations and enterprise security on every platform."
 msgstr ""
+"Ekibinizi sohbet bağlantılarına boğmadan haberleri birlikte takip edin. Paylaşılan klasörler, canlı haber "
+"değerlendirmesi, doğrulanmış uyarılar, markalı özetler, ekip yapay zekâ araması, entegrasyonlar ve her "
+"platformda kurumsal güvenlik."
 
 msgid "Monitor when a tool or service ships updates."
 msgstr "Bir araç veya hizmetin ne zaman güncelleme yayınladığını takip edin."
@@ -9567,7 +9636,7 @@ msgid "NewsBlur Premium Subscription"
 msgstr "NewsBlur Premium Aboneliği"
 
 msgid "NewsBlur Premium Team"
-msgstr ""
+msgstr "NewsBlur Premium Ekibi"
 
 msgid ""
 "NewsBlur Premium Team reader showing pinned team folders, coverage banners, must-read acknowledgements, "
@@ -9591,7 +9660,7 @@ msgstr ""
 " ekip yorumları içerir"
 
 msgid "NewsBlur Premium Team: Shared RSS Reader, Alerts and Enterprise SSO"
-msgstr ""
+msgstr "NewsBlur Premium Team: Paylaşımlı RSS Okuyucu, Uyarılar ve Kurumsal SSO"
 
 #, python-format
 msgid ""
@@ -10048,7 +10117,7 @@ msgstr ""
 "bağımsız bir CLI aracı da sunar."
 
 msgid "NewsBlur integrations and API"
-msgstr ""
+msgstr "NewsBlur entegrasyonlar ve API"
 
 msgid "NewsBlur integrations: third-party apps, IFTTT, Zapier and more"
 msgstr "NewsBlur entegrasyonlar: üçüncü taraf uygulamalar, IFTTT, Zapier ve daha fazlası"
@@ -10467,6 +10536,10 @@ msgid ""
 "configure notifications, digests, integrations and security, and manage billing and purchase orders. Only "
 "transferring team ownership to another teammate stays tied to the owner account."
 msgstr ""
+"NewsBlur yalın bir ekip modeli kullanır: etkin olan her ekip arkadaşı ekip klasörlerini düzenleyebilir, "
+"ekip arkadaşlarını davet edebilir, bildirimleri, özetleri, entegrasyonları ve güvenliği yapılandırabilir, "
+"ayrıca faturalandırmayı ve satın alma siparişlerini yönetebilir. Yalnızca ekip sahipliğinin başka bir ekip "
+"arkadaşına devredilmesi, sahip hesabına bağlı kalır."
 
 msgid ""
 "NewsBlur uses the permissive MIT license, Miniflux uses Apache 2.0, Tiny Tiny RSS uses GPL-3.0 and FreshRSS"
@@ -10867,6 +10940,8 @@ msgid ""
 "No seat packs, no sales calls and no charges for quiet accounts. Set a maximum team size so you always know"
 " your exact monthly ceiling."
 msgstr ""
+"Koltuk paketleri yok, satış görüşmeleri yok ve etkin olmayan hesaplar için ücret yok. Her zaman aylık üst "
+"limitinizi tam olarak bilmek için maksimum ekip büyüklüğünü belirleyin."
 
 msgid "No social features"
 msgstr "Sosyal özellik yok"
@@ -11056,15 +11131,19 @@ msgid "Nothing was marked as read"
 msgstr "Hiçbir şey okundu olarak işaretlenmedi"
 
 msgid "Notification Checkup and interactive channels"
-msgstr ""
+msgstr "Bildirim Kontrolü ve etkileşimli kanallar"
 
 msgid "Notification Checkup verifies push, email, Slack, Microsoft Teams, PagerDuty and webhooks."
 msgstr ""
+"Bildirim Kontrolü; anlık bildirimleri, e-postayı, Slack'i, Microsoft Teams'i, PagerDuty'yi ve web "
+"kancalarını doğrular."
 
 msgid ""
 "Notification Checkup, quiet hours, keyword & spike alerts, Slack, Microsoft Teams, Discord, Telegram, "
 "PagerDuty, Opsgenie and webhooks"
 msgstr ""
+"Bildirim Kontrolü, sessiz saatler, anahtar kelime ve ani artış uyarıları, Slack, Microsoft Teams, Discord, "
+"Telegram, PagerDuty, Opsgenie ve web kancaları"
 
 msgid "Notifications"
 msgstr "Bildirimler"
@@ -11501,7 +11580,7 @@ msgid "One sentence, bullet points or a full paragraph."
 msgstr "Tek cümle, madde işaretleri veya tam bir paragraf."
 
 msgid "One shared feed tree, three read modes"
-msgstr ""
+msgstr "Tek bir paylaşılan akış ağacı, üç okuma modu"
 
 msgid "One site or all of them"
 msgstr "Tek bir site veya tümü"
@@ -11538,6 +11617,9 @@ msgstr "Bu klasöre erişimi olan ekip arkadaşları yalnızca bu klasöre atana
 
 msgid "Only the person who claimed this story or a manager can release it."
 msgstr "Bu haberi sahiplendiren kişi veya yönetici dışında hiç kimse yayından kaldıramaz."
+
+msgid "Only the team owner can change this billing setting."
+msgstr "Bu faturalandırma ayarını yalnızca ekip sahibi değiştirebilir."
 
 msgid "Only the team's owner and managers can change the team's folders."
 msgstr "Ekibin klasörlerini yalnızca ekip sahibi ve yöneticileri değiştirebilir."
@@ -11899,6 +11981,9 @@ msgid ""
 "Organize beats with Groups and Client Workspaces, see which feeds your team actually reads, require two-"
 "factor authentication and connect your identity provider and SIEM when compliance requires it."
 msgstr ""
+"Gruplar ve Müşteri Çalışma Alanlarıyla iş akışlarınızı düzenleyin, ekibinizin hangi akışları gerçekten "
+"okuduğunu görün, iki faktörlü kimlik doğrulamayı zorunlu kılın ve uyumluluk gerektirdiğinde kimlik "
+"sağlayıcınızı ve SIEM'inizi bağlayın."
 
 msgid ""
 "Organize blogs, news sites, newsletters and podcasts into topic folders and read each folder as a single "
@@ -12119,6 +12204,9 @@ msgid ""
 "from the Team Billing tab, with EU VAT, US EIN, GST, ABN and 15 global Tax ID formats printed on every "
 "invoice and receipt."
 msgstr ""
+"Stripe üzerinden kartla aylık ödeme yapın veya Ekip Faturalandırma sekmesinden 15, 30, 45 ya da 60 günlük "
+"vadeli satın alma siparişi faturalarını kendiniz düzenleyin. Her faturada ve makbuzda AB KDV'si, ABD EIN'i,"
+" GST, ABN ve dünya çapında kullanılan 15 Vergi Kimlik Numarası biçimi yer alır."
 
 msgid "Pay online via Stripe Invoice"
 msgstr "Stripe faturasıyla çevrimiçi ödeme yapın"
@@ -12127,7 +12215,7 @@ msgid "Pay only for X posts you get"
 msgstr "Aldığınız X gönderileri için ödeme yapın"
 
 msgid "Pay only for active readers"
-msgstr ""
+msgstr "Yalnızca etkin okuyucular için ödeme yapın"
 
 msgid "Payment Due"
 msgstr "Ödeme vadesi geldi"
@@ -12218,6 +12306,8 @@ msgid ""
 "Pinned team folders sit above your personal feeds, with live claims, status, must-read acknowledgements, "
 "read receipts and private team comments right inside every story."
 msgstr ""
+"Sabitlenmiş ekip klasörleri kişisel akışlarınızın üzerinde görünür; her haberin içinde canlı iddialar, "
+"durum, Okunmalı onayları, okundu bilgileri ve özel ekip yorumları bulunur."
 
 msgid "Pipe the JSON to jq and on to any script, dashboard or notes app."
 msgstr "JSON'u jq'ya, oradan da istediğiniz bir betiğe, kontrol paneline veya not uygulamasına aktarın."
@@ -12593,6 +12683,11 @@ msgid ""
 "audit log CSV export, real-time SIEM JSON and CEF streaming, sign-in history, IP allowlists, configurable "
 "data retention and full ZIP exports."
 msgstr ""
+"Premium Team Enterprise; SAML 2.0 ve OIDC ile tek oturum açma, SCIM dizin sağlama ve IdP grup eşitlemesi, "
+"e-posta özetlerinde markalı görünüm, PDF ve Excel raporları, herkese açık sayfalar ve intranet araç "
+"takımları, denetim günlüğünü CSV olarak dışa aktarma, SIEM'e JSON ve CEF biçimlerinde gerçek zamanlı "
+"aktarım, oturum açma geçmişi, IP izin listeleri, yapılandırılabilir veri saklama ve eksiksiz ZIP dışa "
+"aktarımları sunar."
 
 #, python-format
 msgid ""
@@ -12602,6 +12697,11 @@ msgid ""
 "teammates who read nothing in a month cost nothing. You also set a maximum team size so your monthly spend "
 "always has a predictable ceiling."
 msgstr ""
+"Premium Team aylık $%(team_base)s tutarındadır; ayrıca o ay en az bir haber okuyan her ek ekip üyesi için "
+"$%(team_per_member)s alınır. Premium Team Enterprise aylık $%(enterprise_base)s tutarındadır; ayrıca etkin "
+"ekip üyesi başına $%(enterprise_per_member)s alınır. Ekip sahibi aylık temel ücrete dahildir; ay boyunca "
+"hiç haber okumayan ekip üyeleri için ücret alınmaz. Ayrıca ekip boyutu için bir üst sınır "
+"belirleyebilirsiniz; böylece aylık harcamanızın üst sınırı her zaman öngörülebilir olur."
 
 #, python-format
 msgid ""
@@ -12610,6 +12710,11 @@ msgid ""
 "shared folders, live triage, verified Slack &amp; Microsoft Teams alerts, branded digests, team AI search, "
 "integrations and Purchase Order invoices."
 msgstr ""
+"Premium Team aylık <b>$%(tb)s + etkin ekip üyesi başına $%(ts)s</b>. SAML/OIDC SSO, SCIM, White Label ve "
+"SIEM içeren Enterprise ise aylık <b>$%(eb)s + $%(es)s</b>. Her etkin ekip üyesi, paylaşılan klasörler, "
+"canlı önceliklendirme, doğrulanmış Slack &amp; Microsoft Teams uyarıları, markalı özetler, ekip yapay zekâ "
+"araması, entegrasyonlar ve Satın Alma Siparişi faturalarıyla birlikte tüm Premium Pro özelliklerine sahip "
+"olur."
 
 msgid "Premium Users"
 msgstr "Premium Kullanıcılar"
@@ -12825,7 +12930,7 @@ msgid "Privacy options for your blurblog"
 msgstr "Blurblog'unuz için gizlilik seçenekleri"
 
 msgid "Private feeds stay private"
-msgstr ""
+msgstr "Özel akışlar gizli kalır"
 
 msgid "Pro"
 msgstr "Pro"
@@ -12913,12 +13018,15 @@ msgid "Public blurblog sharing"
 msgstr "Blurblog'u herkese açık paylaşma"
 
 msgid "Public pages, RSS/JSON feeds and intranet widgets"
-msgstr ""
+msgstr "Herkese açık sayfalar, RSS/JSON akışları ve intranet bileşenleri"
 
 msgid ""
 "Publish any team folder as a clean read-only web page, RSS 2.0 or JSON Feed 1.1 stream, or auto-themed "
 "embeddable widget with rotatable tokens &mdash; strictly excluding private team comments and claims."
 msgstr ""
+"Herhangi bir ekip klasörünü; özel ekip yorumlarını ve iddialarını kesinlikle dışarıda tutarak, salt okunur "
+"ve sade bir web sayfası, RSS 2.0 veya JSON Feed 1.1 akışı ya da döndürülebilir belirteçlere sahip, teması "
+"otomatik ayarlanan ve sitelere gömülebilen bir bileşen olarak yayımlayın: &mdash;"
 
 msgid "Pull to refresh date is now localized"
 msgstr "Yenilemek için çekme tarihi artık yerelleştirildi"
@@ -12980,6 +13088,8 @@ msgstr "Hızlı başlangıç"
 
 msgid "Quiet teammates cost $0, with a team size cap and self-serve Purchase Orders."
 msgstr ""
+"Sessiz ekip üyeleri için ücret alınmaz; ekip boyutu sınırı ve kendi kendine oluşturulabilen satın alma "
+"siparişleri sunulur."
 
 msgid "Quote a passage when you share"
 msgstr "Paylaşırken bir bölümden alıntı yapın"
@@ -13145,6 +13255,11 @@ msgid ""
 "and Microsoft Teams, send branded digests, search team archives with AI and add Enterprise SSO, SCIM, White"
 " Label and SIEM. Starts at $%(tb)s/month plus $%(ts)s per active teammate."
 msgstr ""
+"Ekibinizi sohbet bağlantılarına boğmadan haberleri birlikte okuyup takip edin. Klasörleri Paylaşımlı, "
+"Okundu bilgisi veya Kişisel okuma modlarıyla paylaşın; özel akışlar gizli kalsın. Haberleri ayıklayın, "
+"Slack ve Microsoft Teams uyarılarını doğrulayın, markalı özetler gönderin, ekip arşivlerinde yapay zekâyla "
+"arama yapın; Kurumsal SSO, SCIM, White Label ve SIEM ekleyin. Fiyatlar aylık $%(tb)s tutarından başlar; her"
+" etkin ekip üyesi için $%(ts)s eklenir."
 
 msgid "Read and search your feeds"
 msgstr "Akışlarınızı okuyun ve arayın"
@@ -13724,6 +13839,9 @@ msgstr ""
 "Bu sayfadan destek forumunda veya e-postayla bildirin. NewsBlur açık kaynaklıdır; GitHub'da da bir sorun "
 "bildirebilirsiniz."
 
+msgid "Requests from this IP address aren't permitted by the team's IP allowlist."
+msgstr "Bu IP adresinden gelen isteklere ekibin IP izin listesi kapsamında izin verilmiyor."
+
 #, python-format
 msgid ""
 "Require single sign-on for %(count)s teammate? From now on they sign in only through your provider. "
@@ -13775,6 +13893,10 @@ msgid ""
 "export, real-time SIEM webhook streaming in JSON or CEF format, sign-in history and one-click full team ZIP"
 " exports."
 msgstr ""
+"Toplu işaretlemelerde 7 gün boyunca geri alma olanağıyla, tüm ekip değişikliklerini tek bir zaman "
+"çizelgesinde inceleyin. Enterprise; denetim günlüğünün tamamını CSV olarak dışa aktarma, JSON veya CEF "
+"biçiminde SIEM'e gerçek zamanlı webhook aktarımı, oturum açma geçmişi ve tüm ekibin ZIP dosyasını tek "
+"tıklamayla dışa aktarma özelliklerini ekler."
 
 msgid ""
 "Right-click any site and choose Statistics to see its average stories per month, how many people follow it,"
@@ -13903,7 +14025,7 @@ msgstr ""
 "Açma"
 
 msgid "SCIM automated directory provisioning, instant sign-out on removal and IdP group sync"
-msgstr ""
+msgstr "SCIM ile otomatik dizin sağlama, üyelik kaldırıldığında anında oturumu kapatma ve IdP grup eşitlemesi"
 
 msgid "SQLite, MySQL or PostgreSQL"
 msgstr "SQLite, MySQL veya PostgreSQL"
@@ -14113,7 +14235,7 @@ msgid "Say hello to your newest follower: %(username)s."
 msgstr "En yeni takipçinize merhaba deyin: %(username)s."
 
 msgid "Scheduled email digests, AI Daily Team Briefing and reports"
-msgstr ""
+msgstr "Zamanlanmış e-posta özetleri, yapay zekâ destekli Günlük Ekip Özeti ve raporlar"
 
 msgid "Scripting and automation"
 msgstr "Komut dosyaları ve otomasyon"
@@ -14170,6 +14292,11 @@ msgid ""
 "across 7, 14 or 30 days of any folder with grounded citations, translate stories in 20 languages (cached "
 "once for the team) or bring your own Anthropic, OpenAI, Google Gemini or xAI key."
 msgstr ""
+"Ekibinizin bugüne kadar aldığı tüm haberlerde ve podcast ya da video dökümlerinde arama yapın; kaydedilmiş "
+"aramaları paylaşın ve alternatif ad eşleştirmesiyle şirketleri, kişileri veya konuları takip edin. "
+"Paylaşılan doğal dil filtreleri çalıştırın; kaynak gösterimli yanıtlar almak için herhangi bir klasörde son"
+" 7, 14 veya 30 günlük içeriklerde yapay zekâya soru sorun. Haberleri 20 dilde çevirin (ekip için bir kez "
+"önbelleğe alınır) veya kendi Anthropic, OpenAI, Google Gemini ya da xAI anahtarınızı kullanın."
 
 msgid "Search every story you follow"
 msgstr "Takip ettiğiniz tüm haberlerde arama yapın"
@@ -14324,6 +14451,8 @@ msgstr "Premium Pro'yu Görüntüle"
 
 msgid "See active readers, most-read sites and dead feeds nobody opens so your team library stays sharp."
 msgstr ""
+"Ekibinizin kitaplığını güncel tutmak için aktif okuyucuları, en çok okunan siteleri ve kimsenin açmadığı "
+"çalışmayan akışları görün."
 
 msgid "See all frequently asked questions"
 msgstr "Sık sorulan tüm soruları gör"
@@ -14343,7 +14472,7 @@ msgid "See it in action"
 msgstr "Nasıl çalıştığını görün"
 
 msgid "See team pricing"
-msgstr ""
+msgstr "Ekip fiyatlandırmasını görün"
 
 msgid "See which readers filter by training, regex or AI, and which keep reading strictly minimal."
 msgstr ""
@@ -14415,6 +14544,10 @@ msgid ""
 "open and click stats and one-click unsubscribe. Generate a shared Daily AI Team Briefing and export weekly "
 "coverage reports as PDF, Excel (<code>.xlsx</code>) or CSV."
 msgstr ""
+"Açılma ve tıklanma istatistikleri ile tek tıkla abonelikten çıkma seçeneği sunan Magazine, Compact veya "
+"Executive (AI tarafından özetlenen) e-posta özetlerini şirket içi ya da dışı alıcılara gönderin. Ortak bir "
+"Günlük Yapay Zekâ Ekip Özeti oluşturun ve haftalık haber kapsamı raporlarını PDF, Excel "
+"(<code>.xlsx</code>) veya CSV olarak dışa aktarın."
 
 msgid "Send saved or tagged stories to Instapaper, Readwise, Notion or Evernote with IFTTT or Zapier."
 msgstr ""
@@ -14572,6 +14705,9 @@ msgid ""
 "Share the signal with leadership, clients or your company intranet without giving everyone a feed reader "
 "seat. Customize your logo, accent color and sender name &mdash; or go fully White Label on Enterprise."
 msgstr ""
+"Herkese bir akış okuyucu hesabı vermeden bu bilgiyi yöneticiler, müşteriler veya şirketinizin intranetiyle "
+"paylaşın. Logonuzu, vurgu renginizi ve gönderen adınızı &mdash; özelleştirin ya da Enterprise ile tamamen "
+"beyaz etiketli bir çözümü tercih edin."
 
 msgid "Share this story"
 msgstr "Bu haberi paylaş"
@@ -14589,12 +14725,16 @@ msgid ""
 "Shared folders, live story triage, verified Slack and Microsoft Teams alerts, branded digests, team archive"
 " search, Ask AI across folders and Enterprise SSO/SCIM."
 msgstr ""
+"Paylaşılan klasörler, canlı haber ayıklama, doğrulanmış Slack ve Microsoft Teams uyarıları, markalı "
+"özetler, ekip arşivi araması, klasörler genelinde Yapay Zekâya Sor ve Enterprise SSO/SCIM."
 
 msgid "Shared folders, read modes and live triage"
-msgstr ""
+msgstr "Paylaşılan klasörler, okuma modları ve canlı önceliklendirme"
 
 msgid "Shared pool of 10,000 distinct sites, 10 hrs/week Listen and 1,000+ monthly AI credits (100/active teammate)"
 msgstr ""
+"10.000 farklı siteden oluşan paylaşılan havuz, haftada 10 saat Dinle ve ayda 1.000+ yapay zekâ kredisi "
+"(etkin ekip üyesi başına 100)"
 
 msgid "Shared reading"
 msgstr "Paylaşılan okuma"
@@ -14726,8 +14866,12 @@ msgstr "Kaydol veya Giriş yap"
 msgid "Sign up with your NewsBlur address so new issues skip your inbox."
 msgstr "Yeni sayılar gelen kutunuzu atlasın diye NewsBlur adresinizle kaydolun."
 
+#, python-format
+msgid "Sign-in from this IP address isn't permitted by %(team)s's IP allowlist."
+msgstr "Bu IP adresinden %(team)s IP izin listesiyle giriş yapılmasına izin verilmiyor."
+
 msgid "Sign-in history, session length limits and IPv4/IPv6 CIDR IP allowlist"
-msgstr ""
+msgstr "Oturum açma geçmişi, oturum süresi sınırları ve IPv4/IPv6 CIDR IP izin listesi"
 
 #, python-format
 msgid "Signing in through your provider like this now signs you in to %(username)s. You can close this window."
@@ -14992,7 +15136,7 @@ msgid "Sources"
 msgstr "Kaynaklar"
 
 msgid "Sources, team archive search and AI"
-msgstr ""
+msgstr "Kaynaklar, ekip arşivi araması ve yapay zekâ"
 
 msgid ""
 "Space and Shift Space page through a story and move on to the next or previous unread one, n and p open the"
@@ -15319,7 +15463,7 @@ msgid "Story claims, Must read tracking, private team comments, and coverage rot
 msgstr "Haber talepleri, Okunmalı takibi, özel ekip yorumları ve kapsam rotasyonları"
 
 msgid "Story claims, assignments, statuses, Must read acknowledgements, comments, @mentions and shared story board"
-msgstr ""
+msgstr "Haber iddiaları, atamalar, durumlar, Okunmalı onayları, yorumlar, @bahsetmeler ve paylaşılan haber panosu"
 
 msgid ""
 "Story clustering shows the same story from different feeds once, with the other versions folded underneath."
@@ -15623,7 +15767,7 @@ msgid "Team"
 msgstr "Ekip"
 
 msgid "Team API keys, MCP Server, CLI and 1-click connectors"
-msgstr ""
+msgstr "Ekip API anahtarları, MCP Sunucusu, CLI ve tek tıkla bağlayıcılar"
 
 msgid ""
 "Team API keys, MCP Server, CLI, Jira/Linear/Asana/Trello/Notion/Sheets/Salesforce/HubSpot push, "
@@ -15669,6 +15813,8 @@ msgid ""
 "Team Library, newsletter addresses, Page Watchers, unified archive search, Ask AI across folders, "
 "translation, trackers and BYOK"
 msgstr ""
+"Ekip Kitaplığı, bülten adresleri, Sayfa İzleyicileri, birleşik arşiv araması, klasörlerde Yapay Zekâya Sor,"
+" çeviri, izleyiciler ve BYOK"
 
 msgid "Team Members tab showing team size ceiling, live folder presence, and While You Were Out settings"
 msgstr ""
@@ -15713,13 +15859,13 @@ msgid "Team folders are arranged in your team's folder settings."
 msgstr "Ekip klasörleri, ekibinizin klasör ayarlarında düzenlenir."
 
 msgid "Team folders sit above your personal feeds; private reading never mixes."
-msgstr ""
+msgstr "Ekip klasörleri kişisel akışlarınızın üzerinde yer alır; özel okuma etkinliğiniz asla karışmaz."
 
 msgid "Team folders while they're on Time off"
 msgstr "İzindeyken ekip klasörleri"
 
 msgid "Team library, newsletters and Page Watchers"
-msgstr ""
+msgstr "Ekip kütüphanesi, bültenler ve Sayfa İzleyicileri"
 
 msgid "Team not found."
 msgstr "Ekip bulunamadı."
@@ -17559,6 +17705,9 @@ msgstr ""
 "Bu ekip klasörü sizinle paylaşılmıyor; bu nedenle içine taşıdıklarınız akış listenizden çıkar. Erişiminiz "
 "olan bir klasör seçin veya önce bu klasörün sizinle paylaşılmasını sağlayın."
 
+msgid "This team has reached its daily transcription limit. Try again tomorrow."
+msgstr "Bu ekip günlük transkripsiyon sınırına ulaştı. Yarın tekrar deneyin."
+
 #, python-format
 msgid "This team has room for %(count)s more person, counting the invites still waiting."
 msgid_plural "This team has room for %(count)s more people, counting the invites still waiting."
@@ -17657,7 +17806,7 @@ msgid "Tidy"
 msgstr "Düzenli"
 
 msgid "Timetables, rotations, handoffs and escalations"
-msgstr ""
+msgstr "Zaman çizelgeleri, rotasyonlar, devir teslimler ve üst makama iletmeler"
 
 msgid "Tips"
 msgstr "İpuçları"
@@ -17810,6 +17959,9 @@ msgstr "Token kaydedildi."
 
 msgid "Tone and stopping"
 msgstr "Üslup ve durdurma"
+
+msgid "Too many failed two-factor attempts. Try again in 15 minutes."
+msgstr "İki faktörlü doğrulama için çok fazla başarısız deneme yapıldı. 15 dakika sonra yeniden deneyin."
 
 msgid "Too many purchase orders exist on this team."
 msgstr "Bu ekipte çok fazla satın alma siparişi var."
@@ -18067,6 +18219,10 @@ msgstr "Önce Tek oturum açmayı zorunlu tut ayarını kapatın."
 msgid "Turn off the weekly coverage report"
 msgstr "Haftalık kapsam raporunu kapat"
 
+#, python-format
+msgid "Turn off the weekly coverage report email for %(team)s?"
+msgstr "%(team)s için haftalık kapsam raporu e-postası kapatılsın mı?"
+
 msgid "Turn off the weekly coverage report:"
 msgstr "Haftalık kapsam raporunu kapatın:"
 
@@ -18114,6 +18270,9 @@ msgstr "Günde iki kez"
 
 msgid "Two of the four story patterns found on edf.org, each with three sample stories"
 msgstr "edf.org'da bulunan dört haber kalıbından ikisi; her biri için üç örnek haber"
+
+msgid "Two-factor authentication is already turned on for this account. Disable it first to reset."
+msgstr "Bu hesapta iki faktörlü kimlik doğrulama zaten açık. Sıfırlamak için önce kapatın."
 
 msgid "Two-factor authentication isn't available on this server right now."
 msgstr "Bu sunucuda şu anda iki faktörlü kimlik doğrulama kullanılamıyor."
@@ -18174,13 +18333,13 @@ msgid "Undo for 30 days"
 msgstr "30 gün boyunca geri alınabilir"
 
 msgid "Unified archive search, trackers and Ask AI across folders"
-msgstr ""
+msgstr "Klasörler genelinde birleşik arşiv araması, izleyiciler ve Yapay Zekâya Sor"
 
 msgid "Unknown Ask AI question"
 msgstr "Bilinmeyen yapay zekâ sorusu"
 
 msgid "Unlimited shared folders with Shared, Read receipts and Personal modes — private feeds stay private"
-msgstr ""
+msgstr "Sınırsız paylaşılan klasör; Paylaşılan, Okundu bilgisi ve Kişisel modlarıyla — özel akışlar gizli kalır"
 
 msgid "Unlimited sites"
 msgstr "Sınırsız site"
@@ -18218,8 +18377,16 @@ msgstr "Okunmamış haberler, arama, kaydedilen haberler ve günlük özetiniz."
 msgid "Unsubscribe"
 msgstr "Abonelikten çık"
 
+#, python-format
+msgid "Unsubscribe from %(digest)s?"
+msgstr "%(digest)s aboneliğini iptal etmek istiyor musunuz?"
+
 msgid "Unsubscribe from NewsBlur emails"
 msgstr "NewsBlur e-postalarının aboneliğinden çık"
+
+#, python-format
+msgid "Unsubscribe this address from %(channel)s alerts for %(team)s?"
+msgstr "%(channel)s uyarıları için %(team)s adresinin aboneliğini iptal etmek istiyor musunuz?"
 
 msgid "Unsubscribed"
 msgstr "Abonelikten çıkıldı"
@@ -18348,7 +18515,7 @@ msgid "Upload the .opml or .xml file your old reader exports."
 msgstr "Eski okuyucunuzun dışa aktardığı .opml veya .xml dosyasını yükleyin."
 
 msgid "Usage Dashboard"
-msgstr ""
+msgstr "Kullanım Kontrol Paneli"
 
 msgid "Usage billing isn't currently available for X feeds."
 msgstr "X akışları için kullanıma dayalı faturalandırma şu anda kullanılamıyor."
@@ -18369,7 +18536,7 @@ msgstr ""
 "Eğitimi</a> bölümlerine bakın."
 
 msgid "Usage billing, Purchase Orders and Tax IDs"
-msgstr ""
+msgstr "Kullanım ücretleri, satın alma siparişleri ve vergi kimlik numaraları"
 
 msgid "Usage credits"
 msgstr "Kullanım kredileri"
@@ -18476,7 +18643,7 @@ msgid "Username or email..."
 msgstr "Kullanıcı adı veya e-posta..."
 
 msgid "Verified alerts"
-msgstr ""
+msgstr "Doğrulanmış uyarılar"
 
 msgid "Verified alerts to phones, Slack, Microsoft Teams, Discord, PagerDuty, and webhooks"
 msgstr ""
@@ -18492,6 +18659,11 @@ msgid ""
 " and spike alerts, broken-feed alerts, interactive Slack buttons, Microsoft Teams Adaptive Cards and a "
 "14-day replayable delivery log."
 msgstr ""
+"Her ekip üyesinin anlık bildirimleri, tarayıcı uyarılarını ve e-posta uyarılarını gerçekten alıp "
+"alamadığını doğrulayın ve canlı bir test uyarısı gönderin. Sessiz saatlerle birlikte uyarıları hemen, 15 "
+"dakikada bir, saatte bir veya günde bir toplu olarak gönderin; yinelenen haberleri kümeleyin, anahtar "
+"kelime ve ani artış uyarıları ile bozuk akış uyarıları ayarlayın, etkileşimli Slack düğmelerini ve "
+"Microsoft Teams Adaptive Cards'ı kullanın ve 14 günlük, yeniden oynatılabilir bir gönderim kaydı tutun."
 
 msgid "Videos under three minutes carry a short video tag. Hide the tag to skip them."
 msgstr "Üç dakikadan kısa videolara kısa video etiketi eklenir. Bu videoları atlamak için etiketi gizleyin."
@@ -18764,7 +18936,7 @@ msgid "Web, Mobile Web, iOS, iPad, Mac, Android"
 msgstr "Web, Mobil Web, iOS, iPad, Mac, Android"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar), Android and Home Screen widgets"
-msgstr ""
+msgstr "Web, Mobil Web, iPhone, iPad, Mac (Menü Çubuğu ile), Android ve Ana Ekran araç takımları"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac and Android"
 msgstr "Web, Mobil Web, iPhone, iPad, Mac ve Android"
@@ -19305,6 +19477,8 @@ msgid ""
 "White Label branding removing NewsBlur logos and links from digests, reports, public pages, RSS/JSON feeds "
 "and widgets"
 msgstr ""
+"Özetlerdeki, raporlardaki, herkese açık sayfalardaki, RSS/JSON akışlarındaki ve bileşenlerdeki NewsBlur "
+"logolarını ve bağlantılarını kaldıran beyaz etiket markalaması"
 
 msgid "White label branding is available on Premium Team Enterprise."
 msgstr "Beyaz etiket markalama Premium Team Enterprise planında kullanılabilir."
@@ -20381,6 +20555,10 @@ msgid ""
 "subscriptions, reading history, personal training and saved stories are never visible to teammates, never "
 "appear in the team library or team search, and are never included in team exports."
 msgstr ""
+"Evet. Ekip klasörleri, kişisel klasörlerinizin üzerinde, kendilerine ait sabitlenmiş bir bölümde görünür. "
+"Özel abonelikleriniz, okuma geçmişiniz, kişisel eğitiminiz ve kaydedilen haberleriniz ekip arkadaşlarınıza "
+"hiçbir zaman görünmez; ekip kütüphanesinde veya ekip aramasında yer almaz ve ekip dışa aktarımlarına "
+"eklenmez."
 
 msgid ""
 "Yes. The Android app is open source under the MIT license, in the same GitHub repository as the rest of "
@@ -20513,6 +20691,10 @@ msgid ""
 "60 terms directly from the Team Billing tab. Add EU VAT, US EIN, GST, ABN or other regional Tax IDs once "
 "and they appear automatically on every invoice and receipt."
 msgstr ""
+"Evet. Stripe üzerinden kartla aylık ödeme yapabilir veya Ekip Faturalandırma sekmesinden doğrudan 15, 30, "
+"45 ya da 60 gün vadeli satın alma siparişi faturaları oluşturabilirsiniz. AB KDV numaranızı, ABD EIN "
+"numaranızı, GST, ABN veya diğer bölgesel vergi kimlik numaralarınızı bir kez ekleyin; her faturada ve "
+"makbuzda otomatik olarak görünürler."
 
 msgid ""
 "Yes. Your read stories, saved stories and training sync between the Mac, iPhone, iPad, Android and the web,"
@@ -21817,6 +21999,11 @@ msgstr "Ekibinizde bu adda bir çalışma alanı zaten var."
 msgid "Your team already has that Tax ID saved."
 msgstr "Ekibiniz bu Vergi Kimlik Numarasını zaten kaydetmiş."
 
+msgid "Your team has reached its Ask AI limit for now. Add a Bring Your Own AI Key or try again after it resets."
+msgstr ""
+"Ekibiniz şimdilik Yapay Zekâya Sor sınırına ulaştı. Kendi yapay zekâ anahtarınızı ekleyin veya sınır "
+"sıfırlandıktan sonra tekrar deneyin."
+
 msgid "Your team has sent 20 test notifications in the last 24 hours."
 msgstr "Ekibiniz son 24 saat içinde 20 test bildirimi gönderdi."
 
@@ -21975,7 +22162,7 @@ msgid "a former teammate"
 msgstr "eski bir ekip arkadaşı"
 
 msgid "a month"
-msgstr ""
+msgstr "bir ay"
 
 msgid "a team folder"
 msgstr "bir ekip klasörü"

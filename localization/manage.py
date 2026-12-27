@@ -57,6 +57,35 @@ VOID_TAGS = {"img", "br", "hr", "input", "meta", "link", "wbr"}
 COPIED_VERBATIM = re.compile(
     PRINTF.pattern + r"|\{\{.*?\}\}|\{[a-zA-Z_][\w.]*\}|</?[^>]+>|@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|" + URL_TOKEN
 )
+# manage.py flags leaked English 's possessives in languages that do not use an apostrophe possessive.
+# Dutch legitimately uses 's for plurals and possessives (komma's, pagina's); German colloquial contractions
+# like "Los geht’s" are legitimate too.
+APOSTROPHE_POSSESSIVE_LANGUAGES = {"nl"}
+GERMAN_ES_CONTRACTIONS = re.compile(
+    r"\b(?:geht|gibt|ist|war|wird|macht|hat|klappt|stimmt|tut)['’]s\b", re.IGNORECASE
+)
+ENGLISH_POSSESSIVE = re.compile(r"['’]s(?![A-Za-z])")
+# Languages where a stray unpaired apostrophe before whitespace, punctuation, CJK, or end of string indicates
+# a leaked English possessive fragment (e.g., "NewsBlur' 的", "%2$s'の設定", "팀'의", "Browser von %1$s'").
+# Excludes Hebrew (geresh), Dutch, Turkish, French, Italian, Ukrainian, and Indonesian.
+STRAY_TRAILING_APOSTROPHE_LANGUAGES = {
+    "es",
+    "de",
+    "pt-BR",
+    "pl",
+    "ru",
+    "ar",
+    "hi",
+    "vi",
+    "th",
+    "ja",
+    "ko",
+    "zh-Hans",
+    "zh-Hant",
+}
+STRAY_TRAILING_APOSTROPHE = re.compile(
+    r"[^\s'’]'(?=\s|[.,;:!?。、，！？]|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]|$)"
+)
 APPLE_STRING = re.compile(r'"((?:\\.|[^"\\])*)"\s*=\s*"((?:\\.|[^"\\])*)"\s*;')
 EXTRACTION_KEYWORDS = {
     **DEFAULT_KEYWORDS,
@@ -116,7 +145,8 @@ def android_nodes():
 
 def xml_text(node):
     value = (node.text or "") + "".join(ET.tostring(child, encoding="unicode") for child in node)
-    return value
+    # manage.py unescapes Android XML string quotes before translating; compile_catalogs re-escapes on output.
+    return value.replace(r"\'", "'").replace(r"\"", '"')
 
 
 def source_entries(code="en"):
@@ -262,7 +292,7 @@ def markup_nests(value):
     return not stack
 
 
-def validate(source, translated):
+def validate(source, translated, code=None):
     if not isinstance(translated, str) or not translated.strip():
         raise ValueError("Empty or non-string translation")
     if protected(source) != protected(translated):
@@ -287,11 +317,27 @@ def validate(source, translated):
         raise ValueError(f"Added double quote: {translated!r}")
     if PRINTF.search(source) and "%" in PRINTF.sub("", translated):
         raise ValueError(f"Stray % in a format string: {translated!r}")
+    if r"\'" in translated and r"\'" not in source:
+        raise ValueError(f"Stray escaped apostrophe: {translated!r}")
+    if r"\"" in translated and r"\"" not in source:
+        raise ValueError(f"Stray escaped quote: {translated!r}")
+    if code:
+        words = COPIED_VERBATIM.sub("\x00", translated)
+        if code not in APOSTROPHE_POSSESSIVE_LANGUAGES:
+            checked = GERMAN_ES_CONTRACTIONS.sub("", words) if code == "de" else words
+            if ENGLISH_POSSESSIVE.search(checked):
+                raise ValueError(f"Leaked English possessive in {code}: {translated!r}")
+        if (
+            code in STRAY_TRAILING_APOSTROPHE_LANGUAGES
+            and words.count("'") % 2 == 1
+            and STRAY_TRAILING_APOSTROPHE.search(words)
+        ):
+            raise ValueError(f"Stray apostrophe in {code}: {translated!r}")
 
 
 def is_valid(source, memory, key, code=None):
     try:
-        validate(source, memory[key])
+        validate(source, memory[key], code=code)
         if code and glossary_violation(code, source, memory[key]):
             return False
     except (KeyError, ValueError):
@@ -543,7 +589,7 @@ class Translator:
                     raise ValueError(f"Missing or repeated token {marker}")
                 value = value.replace(marker, token)
             values[key] = value
-            validate(source, value)
+            validate(source, value, code=code)
             violation = glossary_violation(code, source, value)
             if violation:
                 raise ValueError(f"Glossary: {violation}")

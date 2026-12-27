@@ -424,6 +424,10 @@ msgid "%(team)s requires single sign-on, so once you join you sign in to NewsBlu
 msgstr "%(team)s ではシングルサインオンが必要です。参加後は、NewsBlur へのサインインにそのプロバイダーのみを使用します。"
 
 #, python-format
+msgid "%(team)s requires two-factor authentication. Set up an authenticator app before signing in with a password."
+msgstr "%(team)sでは二要素認証が必要です。パスワードでログインする前に、認証アプリを設定してください。"
+
+#, python-format
 msgid ""
 "%(team)s requires you to sign in through its own provider. Use \"Sign in with single sign-on\" with your "
 "%(team)s work email."
@@ -593,7 +597,7 @@ msgstr[0] "（ほかに%(behind_display)s人があなたの後ろにいます）
 
 #, python-format
 msgid "+ $%(seat)s/month per active teammate"
-msgstr ""
+msgstr "アクティブなチームメンバー1人あたり月額 $%(seat)s の追加"
 
 msgid "- The best stories from your friends and favorite blogs, all in one place."
 msgstr "- 友人やお気に入りのブログから、選りすぐりの記事を一か所で読めます。"
@@ -1717,7 +1721,7 @@ msgid "Active teammates for %(month)s: not charged"
 msgstr "%(month)sのアクティブなチームメンバー：課金対象外"
 
 msgid "Activity timeline, 7-day undo and SIEM streaming"
-msgstr ""
+msgstr "アクティビティ履歴、7日間の取り消し、SIEMストリーミング"
 
 msgid "Add"
 msgstr "追加"
@@ -2459,6 +2463,8 @@ msgid ""
 "Microsoft Teams, Discord, Telegram, Google Chat, PagerDuty, Opsgenie or webhooks &mdash; with a live "
 "Checkup grid that confirms delivery."
 msgstr ""
+"担当分野を割り当て、オンコールの交代勤務を実施し、重要な記事をスマートフォン、ブラウザー、メール、Slack、Microsoft Teams、Discord、Telegram、Google "
+"Chat、PagerDuty、Opsgenie、またはウェブフック&mdash;に配信します。配信を確認できるライブチェックアップグリッドも利用できます。"
 
 msgid ""
 "At 768 pixels wide or narrower, or on a phone held sideways, newsblur.com switches to its mobile version: "
@@ -2696,7 +2702,7 @@ msgid "Both sides of a debate"
 msgstr "議論の両方の立場"
 
 msgid "Branded digests, briefings and publishing"
-msgstr ""
+msgstr "ブランド付きダイジェスト、ブリーフィング、配信"
 
 msgid "Branded email digests, Daily AI Team Briefing, team archive search, and Ask AI"
 msgstr "ブランド付きメールダイジェスト、デイリーAIチームブリーフィング、チームアーカイブ検索、AIに質問"
@@ -2704,7 +2710,7 @@ msgstr "ブランド付きメールダイジェスト、デイリーAIチーム�
 msgid ""
 "Branded email digests, Daily AI Team Briefing, weekly PDF/Excel/CSV reports, public pages, RSS/JSON feeds "
 "and widgets"
-msgstr ""
+msgstr "ブランド設定可能なメールダイジェスト、毎日のAIチームブリーフィング、週次PDF・Excel・CSVレポート、公開ページ、RSS・JSONフィード、ウィジェット"
 
 msgid "Breadcrumb"
 msgstr "パンくずリスト"
@@ -2817,7 +2823,7 @@ msgstr "箇条書き、流れるような編集記事、または見出しのみ
 msgid ""
 "Bundle teammates into groups synced to folder audiences, organize client folders and alert channels into "
 "color-coded workspaces and preselect folders at invite time."
-msgstr ""
+msgstr "チームメンバーをフォルダーの閲覧者に合わせたグループにまとめ、クライアント用フォルダーや通知チャンネルを色分けしたワークスペースに整理し、招待時にフォルダーをあらかじめ選択できます。"
 
 msgid "Business model"
 msgstr "ビジネスモデル"
@@ -3198,7 +3204,7 @@ msgid ""
 "receipts</b> so everyone keeps their own unread count while seeing who read each story, or <b>Personal "
 "mode</b> for shared subscriptions with independent read state. Your personal folders, training and reading "
 "history stay strictly private."
-msgstr ""
+msgstr "<b>共有既読ステータス</b>を選ぶと、チームで未読数を共有でき、一括操作を7日間取り消せます。<b>既読通知</b>を選ぶと、各自の未読数を維持しながら、誰が各記事を読んだかを確認できます。<b>個人モード</b>では、購読を共有しつつ既読状態を個別に管理できます。個人のフォルダー、学習データ、閲覧履歴は厳重に非公開のままです。"
 
 msgid ""
 "Choose Claude Sonnet 5.6, GPT-6 Luna, Gemini 4 Helium or Grok 4.7. If an answer feels off, <b>Re-ask</b> "
@@ -3392,7 +3398,7 @@ msgid ""
 "acknowledgement tracking, add private team comments with @mentions, react with emoji or send directly to a "
 "teammate. See who is reading a folder now, set a maximum team size ceiling and catch up fast with <b>While "
 "You Were Out</b>."
-msgstr ""
+msgstr "記事を担当し、ステータス（新規、確認中、完了）を設定し、期限を指定して割り当てできます。<b>要確認</b>のフラグを付けて確認状況を追跡したり、@メンション付きの非公開チームコメントを追加したり、絵文字でリアクションしたり、チームメンバーに直接送信したりできます。現在フォルダーを読んでいる人を確認し、チームの最大人数を設定して、<b>不在中の更新</b>ですばやくキャッチアップできます。"
 
 msgid "Classification failed, please try again"
 msgstr "分類に失敗しました。もう一度お試しください"
@@ -3583,7 +3589,7 @@ msgstr "すべてのフォルダーを折りたたむ"
 msgid ""
 "Collect RSS, newsletters, websites without RSS, page changes, Reddit, YouTube and podcasts in a shared team"
 " library &mdash; then search stories and transcripts or ask AI across any folder."
-msgstr ""
+msgstr "RSS、ニュースレター、RSSのないウェブサイト、ページの変更、Reddit、YouTube、ポッドキャストを共有チームライブラリ&mdash;に集約。記事や文字起こしを検索したり、任意のフォルダーについてAIに質問したりできます。"
 
 msgid "Combine two readers"
 msgstr "2つのリーダーを統合"
@@ -3661,7 +3667,7 @@ msgid "Compare all readers"
 msgstr "すべてのリーダーを比較"
 
 msgid "Compare personal plans"
-msgstr ""
+msgstr "個人プランを比較"
 
 msgid "Compare plans"
 msgstr "プランを比較"
@@ -3692,6 +3698,13 @@ msgstr "自信に満ちた"
 
 msgid "Configurable data retention policy with automatic enforcement and one-click full team ZIP export"
 msgstr "自動適用機能とワンクリックでのチーム全体のZIPエクスポートを備えた、設定可能なデータ保持ポリシー"
+
+#, python-format
+msgid "Confirm %(channel)s to receive team alerts for %(team)s?"
+msgstr "%(team)sのチームアラートを受け取るには、%(channel)sを確認してください。"
+
+msgid "Confirm address"
+msgstr "住所を確認"
 
 msgid "Confirm my personal email"
 msgstr "個人用メールアドレスを確認"
@@ -3731,12 +3744,12 @@ msgid "Connect AI agents with MCP server and CLI"
 msgstr "MCPサーバーとCLIでAIエージェントを接続"
 
 msgid "Connect AI agents with the MCP server"
-msgstr ""
+msgstr "MCPサーバーでAIエージェントを接続"
 
 msgid ""
 "Connect AI agents, scripts, issue trackers and CRMs with team-owned API keys that keep working when "
 "teammates change &mdash; and handle cards, Purchase Orders and Tax IDs without a sales call."
-msgstr ""
+msgstr "チーム管理のAPIキーを使ってAIエージェント、スクリプト、課題管理ツール、CRMを接続できます。チームメンバーが変わっても使い続けられ、営業への問い合わせなしでカード、発注書、納税者番号に対応します。&mdash;"
 
 msgid ""
 "Connect Claude, Codex, Cursor or any MCP client to your RSS feeds at https://newsblur.com/mcp/. 28 tools to"
@@ -3862,14 +3875,14 @@ msgid "Couldn't save the position"
 msgstr "位置を保存できませんでした"
 
 msgid "Coverage grid, on-duty timetables, rotations, time off, handoffs, escalations and .ics calendar feed"
-msgstr ""
+msgstr "カバレッジグリッド、当番表、交代勤務、休暇、引き継ぎ、エスカレーション、.icsカレンダーフィード"
 
 #, python-format
 msgid "Coverage period: %(start)s &ndash; %(end)s"
 msgstr "対象期間: %(start)s &ndash; %(end)s"
 
 msgid "Coverage schedules and verified alerts"
-msgstr ""
+msgstr "担当スケジュールと検証済みアラート"
 
 msgid ""
 "Craig Hockenberry deep-dives into why Canon printers constantly go \"Offline\" on Mac (broken Bonjour/mDNS "
@@ -3936,6 +3949,9 @@ msgstr "1,000件を超えるクレジット"
 
 msgid "Crisp"
 msgstr "明瞭"
+
+msgid "Cross-site request verification failed."
+msgstr "クロスサイトリクエストの検証に失敗しました。"
 
 #, python-format
 msgid ""
@@ -4626,6 +4642,9 @@ msgstr "HTTPまたはHTTPSのウェブサイトアドレスを入力してくだ
 msgid "Enter valid IPv4 or IPv6 addresses or CIDR ranges (e.g. 203.0.113.0/24)."
 msgstr "有効なIPv4またはIPv6アドレス、あるいはCIDR範囲を入力してください（例：203.0.113.0/24）。"
 
+msgid "Enter your 6-digit authenticator code or a recovery code to sign in."
+msgstr "サインインするには、6桁の認証コードまたはリカバリーコードを入力してください。"
+
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "メールアドレスを入力してください。新しいパスワードを設定するためのリンクをお送りします。"
 
@@ -4708,6 +4727,8 @@ msgid ""
 "Briefing, Web Feeds and native widgets. The team shares up to 10,000 distinct sites, 10 hours a week of "
 "Listen and at least 1,000 monthly AI credits (growing by 100 per active teammate)."
 msgstr ""
+"アクティブなチームメンバー全員が、ウェブ、モバイルウェブ、iPhone、iPad、Mac、Androidでプレミアム "
+"Proの全機能を利用できます。フィードの取得間隔は5～15分、記事のアーカイブは無期限、正規表現・AI分類器、AIに質問、デイリーブリーフィング、ウェブフィード、ネイティブウィジェットを利用できます。チームで最大10,000件の異なるサイト、週10時間のListen、月1,000件以上のAIクレジット（アクティブなチームメンバー1人につき100件増加）を共有します。"
 
 msgid "Every backend service"
 msgstr "すべてのバックエンドサービス"
@@ -4848,7 +4869,7 @@ msgid ""
 msgstr "各チームの月次期間は毎月1日のUTC午前0時に切り替わるため、その前の30分間はチームプランを購入できません。数分後にもう一度お試しください。"
 
 msgid "Every teammate can organize folders, rules, digests, integrations and billing."
-msgstr ""
+msgstr "すべてのメンバーがフォルダー、ルール、ダイジェスト、連携、請求を管理できます。"
 
 msgid "Every unread story, only Focus stories, or one topic or author on a busy site."
 msgstr "すべての未読記事、フォーカス記事、または更新の多いサイトの特定のトピックや著者"
@@ -5344,7 +5365,7 @@ msgid "Fixing rotation issues so you can watch a video and rotate without losing
 msgstr "動画を見ながら回転しても再生位置がずれないよう、回転に関する問題を修正しました。"
 
 msgid "Flat permissions"
-msgstr ""
+msgstr "一律の権限設定"
 
 msgid "Flipboard & Google News"
 msgstr "FlipboardとGoogleニュース"
@@ -5957,7 +5978,7 @@ msgstr "全記事クラスター"
 msgid ""
 "Full Premium Pro for every active teammate (5 to 15 min fetch, permanent archive, regex & AI classifiers, "
 "Ask AI, Web Feeds)"
-msgstr ""
+msgstr "アクティブなチームメンバー全員にプレミアム Pro の全機能を提供（取得間隔5〜15分、永久アーカイブ、正規表現・AI分類器、AIに質問、ウェブフィード）"
 
 msgid "Full article from source"
 msgstr "ソースの全文記事"
@@ -6040,6 +6061,10 @@ msgid ""
 "workflow natively on Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar quick-jump) and Android, plus Home "
 "Screen widgets."
 msgstr ""
+"NewsBlurのREST "
+"API、ホスト型MCPサーバー（Claude、Codex、Cursor、Windsurf）、CLIで、閲覧・トリアージ・書き込みのワークフローに使える、チーム所有のスコープ付きAPIキーを生成できます。記事をJira、Linear、Asana、Trello、Notion、Google"
+" "
+"Sheets、Salesforce、HubSpotに直接送信したり、Zapier、IFTTT、n8nに接続したりできます。Web、モバイルWeb、iPhone、iPad、Mac（メニューバーからのクイックジャンプ機能付き）、Androidでチームのワークフローをネイティブに利用でき、ホーム画面ウィジェットにも対応します。"
 
 msgid "Gestures and images"
 msgstr "ジェスチャーと画像"
@@ -6204,7 +6229,7 @@ msgid "Google Reader's keys"
 msgstr "Google Readerのキー"
 
 msgid "Google Workspace, Microsoft Entra ID, 2FA and Enterprise SSO"
-msgstr ""
+msgstr "Google Workspace、Microsoft Entra ID、2段階認証、エンタープライズSSO"
 
 #, python-format
 msgid ""
@@ -6251,15 +6276,15 @@ msgid "Grouping favorite topics in one feed"
 msgstr "お気に入りのトピックを1つのフィードにまとめる"
 
 msgid "Groups and Client Workspaces"
-msgstr ""
+msgstr "グループとクライアント用ワークスペース"
 
 msgid ""
 "Groups, Client Workspaces, Usage Dashboard, Google Workspace & Microsoft Entra ID sign-in and built-in TOTP"
 " 2FA"
-msgstr ""
+msgstr "グループ、クライアントワークスペース、利用状況ダッシュボード、Google WorkspaceとMicrosoft Entra IDでのログイン、組み込みTOTP 2段階認証"
 
 msgid "Groups, usage and enterprise security"
-msgstr ""
+msgstr "グループ、利用状況、エンタープライズセキュリティ"
 
 msgid "Guide"
 msgstr "ガイド"
@@ -7284,7 +7309,7 @@ msgid "Integrations (IFTTT & Zapier)"
 msgstr "連携機能（IFTTT、Zapier）"
 
 msgid "Integrations, native apps and transparent billing"
-msgstr ""
+msgstr "連携、ネイティブアプリ、透明性の高い請求"
 
 msgid "Integrations: third-party apps, IFTTT and Zapier"
 msgstr "連携：サードパーティ製アプリ、IFTTT、Zapier"
@@ -7784,6 +7809,9 @@ msgid ""
 "with verified domains, SCIM provisioning, instant sign-out, IdP group sync, IPv4/IPv6 IP allowlists and "
 "data retention policies."
 msgstr ""
+"どのチームプランでも、GoogleまたはMicrosoftでのログインを許可し、組み込みの認証アプリによるTOTP 2段階認証とリカバリーコードを必須にできます。プレミアムチーム エンタープライズでは、SAML "
+"2.0（暗号化されたアサーション付き）と、検証済みドメインに対応したOIDC SSO、SCIMプロビジョニング、即時ログアウト、IdPグループ同期、IPv4/IPv6 "
+"IP許可リスト、データ保持ポリシーを利用できます。"
 
 msgid "License"
 msgstr "ライセンス"
@@ -7991,7 +8019,7 @@ msgid "Live sync"
 msgstr "ライブ同期"
 
 msgid "Live triage, presence and While You Were Out"
-msgstr ""
+msgstr "リアルタイムのトリアージ、在席状況、あなたが不在の間の情報"
 
 msgid "Load stories from feeds, folders, or all"
 msgstr "フィード、フォルダー、またはすべてから記事を読み込む"
@@ -8185,7 +8213,7 @@ msgid ""
 "Map teammates to beats in the Coverage grid so unassigned folders stand out immediately. Build weekly "
 "shifts or automatic rotations, schedule time off with cover, leave handoff notes, subscribe to an "
 "<code>.ics</code> on-duty calendar feed and escalate stories left unread past your deadline."
-msgstr ""
+msgstr "カバレッジグリッドでメンバーを担当分野に割り当てると、担当者のいないフォルダーがすぐにわかります。週単位のシフトや自動交代勤務を設定し、代理担当付きの休暇を登録し、引き継ぎメモを残し、当番カレンダーフィード<code>.ics</code>を購読して、期限を過ぎても未読の記事をエスカレーションできます。"
 
 msgid "Mark SVG"
 msgstr "SVGにマーク"
@@ -8346,7 +8374,7 @@ msgstr "Google アラートの代わりに複数のキーワードを監視"
 msgid ""
 "Monitor the news together without burying your team in chat links. Shared folders, live story triage, "
 "verified alerts, branded digests, team AI search, integrations and enterprise security on every platform."
-msgstr ""
+msgstr "チャットリンクでチームを埋め尽くすことなく、一緒にニュースをチェックできます。すべてのプラットフォームで、共有フォルダー、リアルタイムの記事トリアージ、検証済みアラート、ブランド付きダイジェスト、チーム向けAI検索、連携機能、エンタープライズセキュリティを利用できます。"
 
 msgid "Monitor when a tool or service ships updates."
 msgstr "ツールやサービスの更新を監視します。"
@@ -8769,7 +8797,7 @@ msgid "NewsBlur Premium Subscription"
 msgstr "NewsBlurプレミアムサブスクリプション"
 
 msgid "NewsBlur Premium Team"
-msgstr ""
+msgstr "NewsBlur プレミアムチーム"
 
 msgid ""
 "NewsBlur Premium Team reader showing pinned team folders, coverage banners, must-read acknowledgements, "
@@ -8787,7 +8815,7 @@ msgid ""
 msgstr "NewsBlurのプレミアムチーム共有フォルダー。掲載状況の確認、必読記事の追跡、記事の担当割り当て、チームコメントに対応"
 
 msgid "NewsBlur Premium Team: Shared RSS Reader, Alerts and Enterprise SSO"
-msgstr ""
+msgstr "NewsBlur プレミアムチーム：共有RSSリーダー、アラート、エンタープライズSSO"
 
 #, python-format
 msgid ""
@@ -9179,7 +9207,7 @@ msgstr ""
 "2.0に対応したホスト型MCPサーバー（https://newsblur.com/mcp/）、読み取り専用の安全モードを備えたスタンドアロンCLIツール、AIエージェントスキルが含まれています。Claude、Codex、Cursorと連携できます。"
 
 msgid "NewsBlur integrations and API"
-msgstr ""
+msgstr "NewsBlur連携とAPI"
 
 msgid "NewsBlur integrations: third-party apps, IFTTT, Zapier and more"
 msgstr "NewsBlur連携：サードパーティ製アプリ、IFTTT、Zapierなど"
@@ -9521,7 +9549,7 @@ msgid ""
 "NewsBlur uses a flat team model: every active teammate can organize team folders, invite teammates, "
 "configure notifications, digests, integrations and security, and manage billing and purchase orders. Only "
 "transferring team ownership to another teammate stays tied to the owner account."
-msgstr ""
+msgstr "NewsBlurはフラットなチームモデルを採用しています。アクティブなチームメンバーは全員、チームフォルダーの整理、メンバーの招待、通知、ダイジェスト、連携機能、セキュリティの設定、請求と発注書の管理を行えます。チームの所有権を別のメンバーに移す操作のみ、オーナーアカウントに限定されます。"
 
 msgid ""
 "NewsBlur uses the permissive MIT license, Miniflux uses Apache 2.0, Tiny Tiny RSS uses GPL-3.0 and FreshRSS"
@@ -9866,7 +9894,7 @@ msgstr "おすすめ記事の宣伝も、エンゲージメントを煽る記事
 msgid ""
 "No seat packs, no sales calls and no charges for quiet accounts. Set a maximum team size so you always know"
 " your exact monthly ceiling."
-msgstr ""
+msgstr "シートパックも営業電話もなく、利用の少ないアカウントへの請求もありません。チームの最大人数を設定すれば、月額料金の上限を常に把握できます。"
 
 msgid "No social features"
 msgstr "ソーシャル機能なし"
@@ -10034,15 +10062,15 @@ msgid "Nothing was marked as read"
 msgstr "既読にした記事はありません"
 
 msgid "Notification Checkup and interactive channels"
-msgstr ""
+msgstr "通知チェックアップとインタラクティブな通知チャネル"
 
 msgid "Notification Checkup verifies push, email, Slack, Microsoft Teams, PagerDuty and webhooks."
-msgstr ""
+msgstr "通知チェックアップでは、プッシュ通知、メール、Slack、Microsoft Teams、PagerDuty、ウェブフックを確認します。"
 
 msgid ""
 "Notification Checkup, quiet hours, keyword & spike alerts, Slack, Microsoft Teams, Discord, Telegram, "
 "PagerDuty, Opsgenie and webhooks"
-msgstr ""
+msgstr "通知チェックアップ、静穏時間、キーワード・急増アラート、Slack、Microsoft Teams、Discord、Telegram、PagerDuty、Opsgenie、ウェブフック"
 
 msgid "Notifications"
 msgstr "通知"
@@ -10415,7 +10443,7 @@ msgid "One sentence, bullet points or a full paragraph."
 msgstr "1文、箇条書き、または段落全体。"
 
 msgid "One shared feed tree, three read modes"
-msgstr ""
+msgstr "1つの共有フィードツリー、3つの既読モード"
 
 msgid "One site or all of them"
 msgstr "1つのサイト、またはすべてのサイト"
@@ -10452,6 +10480,9 @@ msgstr "このフォルダーを取得しているチームメンバーのみ割
 
 msgid "Only the person who claimed this story or a manager can release it."
 msgstr "この記事を担当として取得した人またはマネージャーのみが、担当を解除できます。"
+
+msgid "Only the team owner can change this billing setting."
+msgstr "この請求設定を変更できるのはチームオーナーのみです。"
 
 msgid "Only the team's owner and managers can change the team's folders."
 msgstr "チームのフォルダーを変更できるのは、チームのオーナーとマネージャーのみです。"
@@ -10760,7 +10791,7 @@ msgstr "整理して学習させる"
 msgid ""
 "Organize beats with Groups and Client Workspaces, see which feeds your team actually reads, require two-"
 "factor authentication and connect your identity provider and SIEM when compliance requires it."
-msgstr ""
+msgstr "グループとクライアント用ワークスペースで担当分野を整理し、チームが実際に読んでいるフィードを確認できます。2要素認証を必須にし、コンプライアンス要件に応じてIDプロバイダーやSIEMに接続できます。"
 
 msgid ""
 "Organize blogs, news sites, newsletters and podcasts into topic folders and read each folder as a single "
@@ -10963,6 +10994,8 @@ msgid ""
 "from the Team Billing tab, with EU VAT, US EIN, GST, ABN and 15 global Tax ID formats printed on every "
 "invoice and receipt."
 msgstr ""
+"Stripeでカードによる月払いを行うか、チームの請求タブからセルフサービスで15日、30日、45日、60日払いの発注書請求書を発行できます。EU "
+"VAT、米国EIN、GST、ABN、および世界各地の15種類の納税者番号形式をすべての請求書と領収書に記載できます。"
 
 msgid "Pay online via Stripe Invoice"
 msgstr "Stripe請求書でオンライン決済"
@@ -10971,7 +11004,7 @@ msgid "Pay only for X posts you get"
 msgstr "受け取ったX件の投稿分だけお支払い"
 
 msgid "Pay only for active readers"
-msgstr ""
+msgstr "アクティブな読者分のみお支払い"
 
 msgid "Payment Due"
 msgstr "支払い期限"
@@ -11054,7 +11087,7 @@ msgstr "モデルを選択"
 msgid ""
 "Pinned team folders sit above your personal feeds, with live claims, status, must-read acknowledgements, "
 "read receipts and private team comments right inside every story."
-msgstr ""
+msgstr "ピン留めしたチームフォルダーは個人のフィードの上に表示されます。各記事内で、リアルタイムの担当申告、ステータス、必読確認、既読通知、非公開のチームコメントを確認できます。"
 
 msgid "Pipe the JSON to jq and on to any script, dashboard or notes app."
 msgstr "JSONをjqに渡し、さらに任意のスクリプト、ダッシュボード、メモアプリに渡せます。"
@@ -11384,6 +11417,8 @@ msgid ""
 "audit log CSV export, real-time SIEM JSON and CEF streaming, sign-in history, IP allowlists, configurable "
 "data retention and full ZIP exports."
 msgstr ""
+"プレミアム Team Enterpriseでは、SAML "
+"2.0とOIDCによるシングルサインオン、SCIMディレクトリのプロビジョニングとIdPグループ同期、メールダイジェストのホワイトラベル化、PDF・Excelレポート、公開ページとイントラネットウィジェット、監査ログのCSVエクスポート、SIEMへのリアルタイムJSON・CEFストリーミング、サインイン履歴、IP許可リスト、設定可能なデータ保持期間、完全なZIPエクスポートを利用できます。"
 
 #, python-format
 msgid ""
@@ -11393,6 +11428,8 @@ msgid ""
 "teammates who read nothing in a month cost nothing. You also set a maximum team size so your monthly spend "
 "always has a predictable ceiling."
 msgstr ""
+"Premium Teamは月額$%(team_base)sに加え、その月に少なくとも1件の記事を実際に読んだ追加メンバー1人につき$%(team_per_member)sです。Premium Team "
+"Enterpriseは月額$%(enterprise_base)sに加え、アクティブなメンバー1人につき$%(enterprise_per_member)sです。チームオーナーは月額基本料金に含まれ、その月に記事を読まなかったメンバーの料金はかかりません。また、チームの最大人数を設定できるため、毎月の支出に予測可能な上限を設けられます。"
 
 #, python-format
 msgid ""
@@ -11401,6 +11438,10 @@ msgid ""
 "shared folders, live triage, verified Slack &amp; Microsoft Teams alerts, branded digests, team AI search, "
 "integrations and Purchase Order invoices."
 msgstr ""
+"プレミアムチームは<b>$%(tb)s/月＋アクティブなチームメンバー1人あたり $%(ts)s</b>です（SAML/OIDC "
+"SSO、SCIM、ホワイトラベル、SIEMを含むエンタープライズは<b>$%(eb)s/月＋%(es)s</b>）。アクティブなチームメンバー全員が、プレミアム "
+"Proの全機能に加え、共有フォルダー、リアルタイムのトリアージ、検証済みのSlack &amp; Microsoft "
+"Teamsアラート、ブランド付きダイジェスト、チーム向けAI検索、連携機能、注文書払いの請求書を利用できます。"
 
 msgid "Premium Users"
 msgstr "プレミアムユーザー"
@@ -11592,7 +11633,7 @@ msgid "Privacy options for your blurblog"
 msgstr "あなたのBlurblogのプライバシー設定"
 
 msgid "Private feeds stay private"
-msgstr ""
+msgstr "プライベートフィードは非公開のまま"
 
 msgid "Pro"
 msgstr "Pro"
@@ -11678,12 +11719,14 @@ msgid "Public blurblog sharing"
 msgstr "Blurblogの公開共有"
 
 msgid "Public pages, RSS/JSON feeds and intranet widgets"
-msgstr ""
+msgstr "公開ページ、RSS/JSONフィード、イントラネットウィジェット"
 
 msgid ""
 "Publish any team folder as a clean read-only web page, RSS 2.0 or JSON Feed 1.1 stream, or auto-themed "
 "embeddable widget with rotatable tokens &mdash; strictly excluding private team comments and claims."
 msgstr ""
+"&mdash;のトークンを使い、チームの任意のフォルダーを、すっきりした読み取り専用のウェブページ、RSS 2.0またはJSON Feed "
+"1.1のストリーム、自動テーマ設定付きの埋め込み可能なウィジェットとして公開できます。非公開のチームコメントと担当申告は厳密に除外されます。"
 
 msgid "Pull to refresh date is now localized"
 msgstr "プルして更新する日付がローカライズされました"
@@ -11738,7 +11781,7 @@ msgid "Quick start"
 msgstr "クイックスタート"
 
 msgid "Quiet teammates cost $0, with a team size cap and self-serve Purchase Orders."
-msgstr ""
+msgstr "利用のないメンバーは無料です。チーム人数の上限を設定でき、注文書もセルフサービスで利用できます。"
 
 msgid "Quote a passage when you share"
 msgstr "共有時に一節を引用"
@@ -11895,6 +11938,9 @@ msgid ""
 "and Microsoft Teams, send branded digests, search team archives with AI and add Enterprise SSO, SCIM, White"
 " Label and SIEM. Starts at $%(tb)s/month plus $%(ts)s per active teammate."
 msgstr ""
+"チャットリンクでチームを埋もれさせずに、一緒にニュースを読み、モニタリングできます。共有、既読通知、個人用の閲覧モードでフォルダーを共有し、個人のフィードは非公開のままにできます。記事の確認、SlackやMicrosoft"
+" "
+"Teamsへの確認済みアラートの送信、ブランド付きダイジェストの配信、AIを使ったチームアーカイブの検索に加え、エンタープライズSSO、SCIM、ホワイトラベル、SIEMにも対応しています。料金は月額$%(tb)sからで、アクティブなチームメンバー1人につき$%(ts)sが加算されます。"
 
 msgid "Read and search your feeds"
 msgstr "フィードの記事を読んで検索"
@@ -12427,6 +12473,9 @@ msgid ""
 " issue on GitHub."
 msgstr "サポートフォーラム、またはこのページからメールで報告してください。NewsBlur はオープンソースなので、GitHub で Issue を作成することもできます。"
 
+msgid "Requests from this IP address aren't permitted by the team's IP allowlist."
+msgstr "このIPアドレスからのリクエストは、チームのIP許可リストで許可されていません。"
+
 #, python-format
 msgid ""
 "Require single sign-on for %(count)s teammate? From now on they sign in only through your provider. "
@@ -12473,7 +12522,7 @@ msgid ""
 "Review every team change in one timeline with 7-day undo on bulk marks. Enterprise adds full audit log CSV "
 "export, real-time SIEM webhook streaming in JSON or CEF format, sign-in history and one-click full team ZIP"
 " exports."
-msgstr ""
+msgstr "チームのすべての変更を1つのタイムラインで確認でき、一括操作による既読化は7日間取り消せます。Enterpriseでは、監査ログ全体のCSVエクスポート、JSONまたはCEF形式でのSIEMへのリアルタイムWebhookストリーミング、サインイン履歴、チーム全体のZIPエクスポートをワンクリックで利用できます。"
 
 msgid ""
 "Right-click any site and choose Statistics to see its average stories per month, how many people follow it,"
@@ -12586,7 +12635,7 @@ msgid "SAML 2.0 (with encrypted assertions) and OIDC Single Sign-On with verifie
 msgstr "SAML 2.0（暗号化されたアサーションを使用）およびOIDCシングルサインオン。検証済みドメインとSSO必須に対応"
 
 msgid "SCIM automated directory provisioning, instant sign-out on removal and IdP group sync"
-msgstr ""
+msgstr "SCIMによるディレクトリの自動プロビジョニング、削除時の即時サインアウト、IdPグループ同期"
 
 msgid "SQLite, MySQL or PostgreSQL"
 msgstr "SQLite、MySQL、PostgreSQL"
@@ -12776,7 +12825,7 @@ msgid "Say hello to your newest follower: %(username)s."
 msgstr "新しいフォロワーを歓迎しましょう：%(username)sさん。"
 
 msgid "Scheduled email digests, AI Daily Team Briefing and reports"
-msgstr ""
+msgstr "メールの定期ダイジェスト、AIデイリーブリーフィング、レポート"
 
 msgid "Scripting and automation"
 msgstr "スクリプトと自動化"
@@ -12830,6 +12879,8 @@ msgid ""
 "across 7, 14 or 30 days of any folder with grounded citations, translate stories in 20 languages (cached "
 "once for the team) or bring your own Anthropic, OpenAI, Google Gemini or xAI key."
 msgstr ""
+"チームがこれまでに受信したすべての記事、ポッドキャストや動画の文字起こしを検索し、共有した保存済み検索をピン留めして、別名の照合で企業、人、トピックを追跡できます。自然言語による共有フィルターを実行し、任意のフォルダーの過去7日、14日、30日分の内容について、根拠となる引用付きでAIに質問できます。記事を20言語に翻訳（チーム内で一度だけキャッシュ）するか、Anthropic、OpenAI、Google"
+" Gemini、xAIのAPIキーを使用できます。"
 
 msgid "Search every story you follow"
 msgstr "フォローしているすべての記事を検索"
@@ -12974,7 +13025,7 @@ msgid "See Premium Pro"
 msgstr "プレミアム Pro を見る"
 
 msgid "See active readers, most-read sites and dead feeds nobody opens so your team library stays sharp."
-msgstr ""
+msgstr "アクティブな読者、最も読まれているサイト、誰も開かない停止中のフィードを確認して、チームのライブラリを最新の状態に保てます。"
 
 msgid "See all frequently asked questions"
 msgstr "よくある質問をすべて見る"
@@ -12992,7 +13043,7 @@ msgid "See it in action"
 msgstr "実際の動作を見る"
 
 msgid "See team pricing"
-msgstr ""
+msgstr "チームの料金を見る"
 
 msgid "See which readers filter by training, regex or AI, and which keep reading strictly minimal."
 msgstr "学習、正規表現、AIでフィルタリングするリーダーと、シンプルな閲覧に徹するリーダーを比較できます。"
@@ -13057,7 +13108,7 @@ msgid ""
 "Send Magazine, Compact or Executive (AI-summarized) email digests to internal or external recipients with "
 "open and click stats and one-click unsubscribe. Generate a shared Daily AI Team Briefing and export weekly "
 "coverage reports as PDF, Excel (<code>.xlsx</code>) or CSV."
-msgstr ""
+msgstr "マガジン、コンパクト、またはエグゼクティブ（AI要約付き）のメールダイジェストを、社内外の宛先に配信できます。開封数とクリック数の統計、およびワンクリックでの配信停止にも対応しています。共有のデイリーAIチームブリーフィングを作成し、週間報道レポートをPDF、Excel（<code>.xlsx</code>）、またはCSVでエクスポートできます。"
 
 msgid "Send saved or tagged stories to Instapaper, Readwise, Notion or Evernote with IFTTT or Zapier."
 msgstr "IFTTT または Zapier を使って、保存した記事やタグ付きの記事を Instapaper、Readwise、Notion、Evernote に送信できます。"
@@ -13188,7 +13239,7 @@ msgstr "フォルダーをチーム全体または選択したチームメンバ
 msgid ""
 "Share the signal with leadership, clients or your company intranet without giving everyone a feed reader "
 "seat. Customize your logo, accent color and sender name &mdash; or go fully White Label on Enterprise."
-msgstr ""
+msgstr "フィードリーダーの利用枠を全員に付与せずに、情報を経営陣、クライアント、社内イントラネットと共有できます。ロゴ、アクセントカラー、送信者名（&mdash;）をカスタマイズするか、Enterpriseで完全なホワイトラベルにできます。"
 
 msgid "Share this story"
 msgstr "この記事を共有"
@@ -13206,12 +13257,14 @@ msgid ""
 "Shared folders, live story triage, verified Slack and Microsoft Teams alerts, branded digests, team archive"
 " search, Ask AI across folders and Enterprise SSO/SCIM."
 msgstr ""
+"共有フォルダー、リアルタイムの記事振り分け、認証済みSlack・Microsoft Teams通知、ブランド付きダイジェスト、チームアーカイブ検索、フォルダー横断のAIへの質問、Enterprise "
+"SSO／SCIM。"
 
 msgid "Shared folders, read modes and live triage"
-msgstr ""
+msgstr "共有フォルダー、閲覧モード、リアルタイムのトリアージ"
 
 msgid "Shared pool of 10,000 distinct sites, 10 hrs/week Listen and 1,000+ monthly AI credits (100/active teammate)"
-msgstr ""
+msgstr "共有枠：異なるサイト10,000件、Listenは週10時間、AIクレジットは月1,000件以上（アクティブなチームメンバー1人あたり100件）"
 
 msgid "Shared reading"
 msgstr "共有した記事"
@@ -13337,8 +13390,12 @@ msgstr "登録またはログイン"
 msgid "Sign up with your NewsBlur address so new issues skip your inbox."
 msgstr "新着号が受信トレイに届かないよう、NewsBlurのアドレスで登録してください。"
 
+#, python-format
+msgid "Sign-in from this IP address isn't permitted by %(team)s's IP allowlist."
+msgstr "%(team)sのIP許可リストにより、このIPアドレスからのログインは許可されていません。"
+
 msgid "Sign-in history, session length limits and IPv4/IPv6 CIDR IP allowlist"
-msgstr ""
+msgstr "サインイン履歴、セッション時間の上限、IPv4/IPv6 CIDR IP許可リスト"
 
 #, python-format
 msgid "Signing in through your provider like this now signs you in to %(username)s. You can close this window."
@@ -13574,7 +13631,7 @@ msgid "Sources"
 msgstr "ソース"
 
 msgid "Sources, team archive search and AI"
-msgstr ""
+msgstr "ソース、チームアーカイブ検索、AI"
 
 msgid ""
 "Space and Shift Space page through a story and move on to the next or previous unread one, n and p open the"
@@ -13873,7 +13930,7 @@ msgid "Story claims, Must read tracking, private team comments, and coverage rot
 msgstr "記事の担当指定、必読記事の追跡、非公開のチームコメント、担当ローテーション"
 
 msgid "Story claims, assignments, statuses, Must read acknowledgements, comments, @mentions and shared story board"
-msgstr ""
+msgstr "記事の担当申告、割り当て、ステータス、「必読」の確認、コメント、@メンション、共有記事ボード"
 
 msgid ""
 "Story clustering shows the same story from different feeds once, with the other versions folded underneath."
@@ -14150,7 +14207,7 @@ msgid "Team"
 msgstr "チーム"
 
 msgid "Team API keys, MCP Server, CLI and 1-click connectors"
-msgstr ""
+msgstr "チームAPIキー、MCPサーバー、CLI、ワンクリックコネクター"
 
 msgid ""
 "Team API keys, MCP Server, CLI, Jira/Linear/Asana/Trello/Notion/Sheets/Salesforce/HubSpot push, "
@@ -14183,7 +14240,7 @@ msgstr "スコープ付きチームAPIキーと、ホスト型MCPサーバーの
 msgid ""
 "Team Library, newsletter addresses, Page Watchers, unified archive search, Ask AI across folders, "
 "translation, trackers and BYOK"
-msgstr ""
+msgstr "チームライブラリ、ニュースレター用アドレス、ページウォッチャー、統合アーカイブ検索、フォルダー横断のAI質問、翻訳、トラッカー、BYOK"
 
 msgid "Team Members tab showing team size ceiling, live folder presence, and While You Were Out settings"
 msgstr "チームメンバータブに、チームの最大人数、フォルダーの現在の状況、「不在中」の設定を表示"
@@ -14218,13 +14275,13 @@ msgid "Team folders are arranged in your team's folder settings."
 msgstr "チームフォルダーは、チームのフォルダー設定で整理できます。"
 
 msgid "Team folders sit above your personal feeds; private reading never mixes."
-msgstr ""
+msgstr "チームフォルダーは個人のフィードとは別に管理されるため、個人的な閲覧内容が混在することはありません。"
 
 msgid "Team folders while they're on Time off"
 msgstr "休暇中のチームフォルダー"
 
 msgid "Team library, newsletters and Page Watchers"
-msgstr ""
+msgstr "チームライブラリ、ニュースレター、ページウォッチャー"
 
 msgid "Team not found."
 msgstr "チームが見つかりません。"
@@ -15833,6 +15890,9 @@ msgid ""
 "folder you get, or have this one shared with you first."
 msgstr "このチームフォルダーはあなたと共有されていないため、ここに移動したものはフィード一覧から消えます。アクセスできるフォルダーを選ぶか、先にこのフォルダーを共有してもらってください。"
 
+msgid "This team has reached its daily transcription limit. Try again tomorrow."
+msgstr "このチームは本日の文字起こし上限に達しました。明日もう一度お試しください。"
+
 #, python-format
 msgid "This team has room for %(count)s more person, counting the invites still waiting."
 msgid_plural "This team has room for %(count)s more people, counting the invites still waiting."
@@ -15925,7 +15985,7 @@ msgid "Tidy"
 msgstr "整える"
 
 msgid "Timetables, rotations, handoffs and escalations"
-msgstr ""
+msgstr "スケジュール、ローテーション、引き継ぎ、エスカレーション"
 
 msgid "Tips"
 msgstr "ヒント"
@@ -16055,6 +16115,9 @@ msgstr "トークンを保存しました。"
 
 msgid "Tone and stopping"
 msgstr "トーンと停止"
+
+msgid "Too many failed two-factor attempts. Try again in 15 minutes."
+msgstr "2段階認証の試行に何度も失敗しました。15分後にもう一度お試しください。"
 
 msgid "Too many purchase orders exist on this team."
 msgstr "このチームには発注書が多すぎます。"
@@ -16299,6 +16362,10 @@ msgstr "先にシングルサインオン必須設定をオフにしてくださ
 msgid "Turn off the weekly coverage report"
 msgstr "週次カバレッジレポートを停止"
 
+#, python-format
+msgid "Turn off the weekly coverage report email for %(team)s?"
+msgstr "%(team)sの週次カバレッジレポートメールを停止しますか？"
+
 msgid "Turn off the weekly coverage report:"
 msgstr "週次カバレッジレポートを停止："
 
@@ -16336,6 +16403,9 @@ msgstr "1日2回"
 
 msgid "Two of the four story patterns found on edf.org, each with three sample stories"
 msgstr "edf.org で見つかった4種類の記事パターンのうち2つ。それぞれにサンプル記事が3件あります"
+
+msgid "Two-factor authentication is already turned on for this account. Disable it first to reset."
+msgstr "このアカウントでは二要素認証がすでに有効です。リセットするには、先に無効にしてください。"
 
 msgid "Two-factor authentication isn't available on this server right now."
 msgstr "現在、このサーバーでは二要素認証を利用できません。"
@@ -16394,13 +16464,13 @@ msgid "Undo for 30 days"
 msgstr "30日間取り消し可能"
 
 msgid "Unified archive search, trackers and Ask AI across folders"
-msgstr ""
+msgstr "フォルダーを横断する統合アーカイブ検索、トラッカー、AIへの質問"
 
 msgid "Unknown Ask AI question"
 msgstr "不明な質問の種類です"
 
 msgid "Unlimited shared folders with Shared, Read receipts and Personal modes — private feeds stay private"
-msgstr ""
+msgstr "共有フォルダーは無制限。共有、既読通知、個人モードに対応し、プライベートフィードは非公開のままです"
 
 msgid "Unlimited sites"
 msgstr "サイト数無制限"
@@ -16436,8 +16506,16 @@ msgstr "未読記事、検索、保存した記事、デイリーブリーフィ
 msgid "Unsubscribe"
 msgstr "配信を停止"
 
+#, python-format
+msgid "Unsubscribe from %(digest)s?"
+msgstr "%(digest)sの購読を解除しますか？"
+
 msgid "Unsubscribe from NewsBlur emails"
 msgstr "NewsBlurからのメール配信を停止"
+
+#, python-format
+msgid "Unsubscribe this address from %(channel)s alerts for %(team)s?"
+msgstr "%(team)sの%(channel)sアラートについて、このメールアドレスの購読を解除しますか？"
 
 msgid "Unsubscribed"
 msgstr "配信を停止しました"
@@ -16560,7 +16638,7 @@ msgid "Upload the .opml or .xml file your old reader exports."
 msgstr "以前のリーダーからエクスポートした.opmlまたは.xmlファイルをアップロードしてください。"
 
 msgid "Usage Dashboard"
-msgstr ""
+msgstr "利用状況ダッシュボード"
 
 msgid "Usage billing isn't currently available for X feeds."
 msgstr "現在、Xフィードの従量課金は利用できません。"
@@ -16577,7 +16655,7 @@ msgstr ""
 " href=\"%(reddit_url)s\">Reddit &amp; Xフィード</a>と<a href=\"%(training_url)s\">インテリジェンス学習</a>をご覧ください。"
 
 msgid "Usage billing, Purchase Orders and Tax IDs"
-msgstr ""
+msgstr "従量課金、発注書、納税者番号"
 
 msgid "Usage credits"
 msgstr "利用クレジット"
@@ -16672,7 +16750,7 @@ msgid "Username or email..."
 msgstr "ユーザー名またはメールアドレス..."
 
 msgid "Verified alerts"
-msgstr ""
+msgstr "確認済みアラート"
 
 msgid "Verified alerts to phones, Slack, Microsoft Teams, Discord, PagerDuty, and webhooks"
 msgstr "電話、Slack、Microsoft Teams、Discord、PagerDuty、ウェブフックへの検証済みアラート"
@@ -16686,6 +16764,8 @@ msgid ""
 " and spike alerts, broken-feed alerts, interactive Slack buttons, Microsoft Teams Adaptive Cards and a "
 "14-day replayable delivery log."
 msgstr ""
+"チームメンバー全員がプッシュ通知、ブラウザー通知、メールアラートを実際に受信できるか確認し、テストアラートを送信できます。即時、15分ごと、1時間ごと、毎日の一括送信を設定でき、静穏時間、重複記事のクラスター化、キーワード・急増アラート、フィード障害アラート、Slackのインタラクティブボタン、Microsoft"
+" TeamsのAdaptive Cards、14日間の再生可能な配信ログにも対応しています。"
 
 msgid "Videos under three minutes carry a short video tag. Hide the tag to skip them."
 msgstr "3分未満の動画には「短い動画」タグが付きます。タグを非表示にすると、該当する動画をスキップできます。"
@@ -16930,7 +17010,7 @@ msgid "Web, Mobile Web, iOS, iPad, Mac, Android"
 msgstr "ウェブ、モバイルウェブ、iOS、iPad、Mac、Android"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar), Android and Home Screen widgets"
-msgstr ""
+msgstr "ウェブ、モバイルウェブ、iPhone、iPad、Mac（メニューバー対応）、Android、ホーム画面ウィジェット"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac and Android"
 msgstr "ウェブ、モバイルウェブ、iPhone、iPad、Mac、Android"
@@ -17456,7 +17536,7 @@ msgstr "Listenではどの音声を使えますか？"
 msgid ""
 "White Label branding removing NewsBlur logos and links from digests, reports, public pages, RSS/JSON feeds "
 "and widgets"
-msgstr ""
+msgstr "ダイジェスト、レポート、公開ページ、RSS/JSONフィード、ウィジェットからNewsBlurのロゴとリンクを取り除くホワイトラベル設定"
 
 msgid "White label branding is available on Premium Team Enterprise."
 msgstr "ホワイトラベルのブランディングはプレミアム Team Enterpriseでご利用いただけます。"
@@ -18313,7 +18393,7 @@ msgid ""
 "Yes. Team folders appear in their own pinned section above your personal folders. Your private "
 "subscriptions, reading history, personal training and saved stories are never visible to teammates, never "
 "appear in the team library or team search, and are never included in team exports."
-msgstr ""
+msgstr "はい。チームフォルダーは、個人用フォルダーの上に専用のピン留めセクションとして表示されます。個人の購読、閲覧履歴、学習データ、保存した記事はメンバーに表示されず、チームライブラリやチーム検索にも現れず、チームのエクスポートにも含まれません。"
 
 msgid ""
 "Yes. The Android app is open source under the MIT license, in the same GitHub repository as the rest of "
@@ -18409,6 +18489,8 @@ msgid ""
 "60 terms directly from the Team Billing tab. Add EU VAT, US EIN, GST, ABN or other regional Tax IDs once "
 "and they appear automatically on every invoice and receipt."
 msgstr ""
+"はい。Stripe経由でカードによる月払いができるほか、チームの請求タブから支払期限15日、30日、45日、60日の注文書払い請求書を発行できます。EU "
+"VAT、米国EIN、GST、ABNなどの地域別納税者番号を一度追加すると、すべての請求書と領収書に自動で記載されます。"
 
 msgid ""
 "Yes. Your read stories, saved stories and training sync between the Mac, iPhone, iPad, Android and the web,"
@@ -19560,6 +19642,9 @@ msgstr "この名前のワークスペースは、すでにチームに存在し
 msgid "Your team already has that Tax ID saved."
 msgstr "この納税者番号は、すでにチームに保存されています。"
 
+msgid "Your team has reached its Ask AI limit for now. Add a Bring Your Own AI Key or try again after it resets."
+msgstr "チームのAIに質問の利用上限に達しました。自分のAIキーを追加するか、上限がリセットされた後にもう一度お試しください。"
+
 msgid "Your team has sent 20 test notifications in the last 24 hours."
 msgstr "チームは過去24時間にテスト通知を20件送信しました。"
 
@@ -19694,7 +19779,7 @@ msgid "a former teammate"
 msgstr "元チームメンバー"
 
 msgid "a month"
-msgstr ""
+msgstr "1か月"
 
 msgid "a team folder"
 msgstr "チームのフォルダー"

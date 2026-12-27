@@ -636,6 +636,10 @@ msgstr[0] "%(actor)s השתק/ה את %(site)s עבור הצוות למשך %(da
 msgstr[1] "%(actor)s השתק/ה את %(site)s עבור הצוות למשך %(days)s ימים"
 
 #, python-format
+msgid "%(actor)s opened the team billing portal"
+msgstr "%(actor)s פתח/ה את פורטל החיוב של הצוות"
+
+#, python-format
 msgid "%(actor)s put the team's notification limit back to the default of %(limit)s"
 msgstr "%(actor)s החזיר את מגבלת ההתראות של הצוות לברירת המחדל, %(limit)s"
 
@@ -908,8 +912,10 @@ msgstr[0] "%(actor)s הגדיר/ה את הסיקור להתריע על תיקי�
 msgstr[1] "%(actor)s הגדיר/ה את הסיקור להתריע על תיקיות שאיש לא קרא בהן במשך %(days)s ימים"
 
 #, python-format
-msgid "%(actor)s set team data retention to %(days)s days"
-msgstr "%(actor)s הגדירו שמירת נתוני צוות למשך %(days)s ימים"
+msgid "%(actor)s set team data retention to %(days)s day"
+msgid_plural "%(actor)s set team data retention to %(days)s days"
+msgstr[0] "%(actor)s הגדיר/ה שמירת נתוני צוות למשך %(days)s יום"
+msgstr[1] "%(actor)s הגדיר/ה שמירת נתוני צוות למשך %(days)s ימים"
 
 #, python-format
 msgid "%(actor)s set team data retention to keep forever"
@@ -4076,6 +4082,9 @@ msgstr "הצעה לצוות ממתינה לבדיקה."
 msgid "A proposal is already being made."
 msgstr "כבר מתבצעת הכנת הצעה."
 
+msgid "A purchase order invoice was paid"
+msgstr "התשלום עבור חשבונית הזמנת הרכש הושלם"
+
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "במעבר נוסף נעשה שימוש ברמז שלך כדי למצוא את התבנית המתאימה בדף."
 
@@ -4331,7 +4340,7 @@ msgid "About this team folder"
 msgstr "על תיקיית הצוות הזו"
 
 msgid "Above"
-msgstr ""
+msgstr "מעל"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "בהחלט. פתחו את כלי האימון והסירו כל סימון של אגודל למעלה או למטה כדי לאפס אותו."
@@ -4903,9 +4912,6 @@ msgstr "כל תיקיות הצוות"
 
 msgid "All teammates"
 msgstr "כל חברי הצוות"
-
-msgid "All time"
-msgstr "כל הזמנים"
 
 msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
@@ -5729,7 +5735,7 @@ msgid "Behavior"
 msgstr "התנהגות"
 
 msgid "Below"
-msgstr ""
+msgstr "למטה"
 
 msgid "Below the story"
 msgstr "מתחת לכתבה"
@@ -6542,9 +6548,6 @@ msgstr "בחרו כמה לשנות, ואז נסו שוב."
 
 msgid "Choose model"
 msgstr "בחירת מודל"
-
-msgid "Choose one of the supported languages for translation."
-msgstr "בחרו שפה נתמכת לתרגום."
 
 msgid "Choose sites"
 msgstr "בחירת אתרים"
@@ -7481,10 +7484,10 @@ msgid "Customize"
 msgstr "התאמה אישית"
 
 msgid "Customize Header"
-msgstr ""
+msgstr "התאמה אישית של הכותרת"
 
 msgid "Customize Story"
-msgstr ""
+msgstr "התאמה אישית של הכתבה"
 
 msgid "Customize auto-read by site or folder"
 msgstr "התאימו אישית קריאה אוטומטית לפי אתר או תיקייה"
@@ -7493,10 +7496,10 @@ msgid "Customize briefing sections and delivery schedule"
 msgstr "התאימו אישית את מקטעי התדריך ואת לוח הזמנים לשליחה"
 
 msgid "Customize in Style →"
-msgstr ""
+msgstr "התאמה אישית בתפריט Style →"
 
 msgid "Customize story titles in Style →"
-msgstr ""
+msgstr "התאמת כותרות כתבות בסגנון →"
 
 msgid "Customize with Claude Code"
 msgstr "התאמה אישית באמצעות Claude Code"
@@ -7812,7 +7815,7 @@ msgid "Density"
 msgstr "צפיפות"
 
 msgid "Density, fonts, and row styles live in the Style menu"
-msgstr ""
+msgstr "הצפיפות, הגופנים וסגנונות השורות נמצאים בתפריט Style"
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "מחלקה, מספר ספק או הוראות מיוחדות לחשבונית"
@@ -8492,7 +8495,7 @@ msgid "Enabled (teammates can push stories to this connector)"
 msgstr "מופעל (חברי הצוות יכולים לשלוח כתבות למחבר הזה)"
 
 msgid "End"
-msgstr ""
+msgstr "סוף"
 
 msgid "End Time off"
 msgstr "סיום החופשה"
@@ -8585,9 +8588,6 @@ msgstr "יש להזין כתובת URL ציבורית של webhook ל־SIEM מס
 
 msgid "Enter a public https:// webhook URL (up to 764 characters)."
 msgstr "יש להזין כתובת URL ציבורית של webhook מסוג https:// (עד 764 תווים)."
-
-msgid "Enter a search query to save."
-msgstr "יש להזין שאילתת חיפוש לשמירה."
 
 msgid "Enter a search query to search your team's archive."
 msgstr "הקלידו שאילתת חיפוש כדי לחפש בארכיון הצוות."
@@ -10223,9 +10223,6 @@ msgstr "תנו לקבוצה הזו שם."
 msgid "Give this page watcher a name."
 msgstr "תנו לשומר הדף הזה שם."
 
-msgid "Give this saved search a name."
-msgstr "צריך לתת שם לחיפוש השמור הזה."
-
 msgid "Give your AI agent the skill: npx skills add samuelclay/newsblur-cli-skill"
 msgstr "הקנו לסוכן ה-AI שלכם את המיומנות: npx skills add samuelclay/newsblur-cli-skill"
 
@@ -10788,10 +10785,10 @@ msgid "Image prompt"
 msgstr "הנחיה לתמונה"
 
 msgid "Image side"
-msgstr ""
+msgstr "צד התמונה"
 
 msgid "Image size"
-msgstr ""
+msgstr "גודל התמונה"
 
 msgid "Images"
 msgstr "תמונות"
@@ -12780,7 +12777,7 @@ msgid "Microsoft Teams app"
 msgstr "אפליקציית Microsoft Teams"
 
 msgid "Middle"
-msgstr ""
+msgstr "בינוני"
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "גודל השינוי המינימלי חייב להיות בין 0 ל־5,000 תווים."
@@ -15573,14 +15570,8 @@ msgstr "סיסמה ואימות דו־שלבי"
 msgid "Past 30 days"
 msgstr "30 הימים האחרונים"
 
-msgid "Past 7 days"
-msgstr "7 הימים האחרונים"
-
 msgid "Past 90 days"
 msgstr "90 הימים האחרונים"
-
-msgid "Past year"
-msgstr "השנה האחרונה"
 
 msgid "Past year (365 days)"
 msgstr "השנה האחרונה (365 ימים)"
@@ -15825,9 +15816,6 @@ msgstr "בחירת ערוץ ב־Slack של %(name)s"
 
 msgid "Pick a date"
 msgstr "בחירת תאריך"
-
-msgid "Pick a team story or enter a story hash to translate."
-msgstr "בחרו כתבה של הצוות או הזינו מזהה כתבה כדי לתרגם."
 
 msgid "Pick a teammate, at least one day, and valid start and end times."
 msgstr "בחרו חבר צוות, יום אחד לפחות ושעות התחלה וסיום תקינות."
@@ -16281,7 +16269,7 @@ msgstr[0] "תצוגה מקדימה של %(seconds)s שנייה. Premium Archive 
 msgstr[1] "תצוגה מקדימה של %(seconds)s שניות. Premium Archive פותח גישה לכתבות המלאות"
 
 msgid "Previews & style"
-msgstr ""
+msgstr "תצוגות מקדימות וסגנון"
 
 msgid "Previous folder"
 msgstr "התיקייה הקודמת"
@@ -16461,6 +16449,10 @@ msgstr "פרסום ושיתוף"
 
 msgid "Pullquote"
 msgstr "ציטוט בולט"
+
+#, python-format
+msgid "Purchase order invoice %(invoice)s was paid"
+msgstr "חשבונית הזמנת הרכש %(invoice)s שולמה"
 
 msgid "Purchase orders & invoices"
 msgstr "הזמנות רכש וחשבוניות"
@@ -18158,10 +18150,6 @@ msgstr "החיפוש ״%(name)s״ נשמר עבור הצוות."
 msgid "Saved search name"
 msgstr "שם החיפוש השמור"
 
-#, python-format
-msgid "Saved search names can be at most %(max)s characters."
-msgstr "שמות חיפושים שמורים יכולים להכיל עד %(max)s תווים."
-
 msgid "Saved shared AI prompt filter."
 msgstr "מסנן בקשות AI משותפות נשמר."
 
@@ -18423,10 +18411,6 @@ msgstr "חיפוש בתמלולים של פודקאסטים וסרטונים..."
 msgid "Search podcasts (e.g., \"technology\", \"true crime\", \"comedy\")..."
 msgstr "חיפוש פודקאסטים (למשל, \"טכנולוגיה\", \"פשע אמיתי\", \"קומדיה\")..."
 
-#, python-format
-msgid "Search queries can be at most %(max)s characters."
-msgstr "שאילתות החיפוש יכולות להכיל עד %(max)s תווים."
-
 msgid "Search results across subscriptions"
 msgstr "תוצאות חיפוש בכל המינויים"
 
@@ -18472,11 +18456,6 @@ msgstr "חיפוש בכתבות שלכם"
 #, python-format
 msgid "Search: \"%(value_1)s\""
 msgstr "חיפוש: \"%(value_1)s\""
-
-msgid ""
-"Searches cover only this team's visible folders and transcripts. Personal private subscriptions are never "
-"searched or exposed."
-msgstr "החיפושים כוללים רק תיקיות ותמלולים גלויים לצוות הזה. מינויים אישיים פרטיים לעולם לא ייחפשו ולא ייחשפו."
 
 msgid "Searches you run will be kept here."
 msgstr "החיפושים שתבצע יישמרו כאן."
@@ -19958,7 +19937,7 @@ msgid "Space bar page down distance as percentage of screen"
 msgstr "מרחק הגלילה מטה של העמוד באמצעות מקש הרווח, באחוזים מגובה המסך"
 
 msgid "Spacing & fonts"
-msgstr ""
+msgstr "מרווחים וגופנים"
 
 msgid "Spanish"
 msgstr "ספרדית"
@@ -20127,7 +20106,7 @@ msgid "Stars"
 msgstr "כוכבים"
 
 msgid "Start"
-msgstr ""
+msgstr "התחלה"
 
 msgid "Start Training Site by Site"
 msgstr "התחל אימון אתר אחר אתר"
@@ -21478,7 +21457,7 @@ msgid "Text only"
 msgstr "טקסט בלבד"
 
 msgid "Text previews, image previews, image side, and row styles live in the Style menu"
-msgstr ""
+msgstr "תצוגות מקדימות של טקסט ותמונות, צד התמונה וסגנונות שורות נמצאים בתפריט הסגנון"
 
 msgid "Text size"
 msgstr "גודל הטקסט"
@@ -23620,8 +23599,10 @@ msgid "Unread Stories"
 msgstr "כתבות שלא נקראו"
 
 #, python-format
-msgid "Unread alert sent for %(folder)s (%(days)s days)"
-msgstr "נשלחה התראת כתבות שלא נקראו עבור %(folder)s (%(days)s ימים)"
+msgid "Unread alert sent for %(folder)s (%(days)s day)"
+msgid_plural "Unread alert sent for %(folder)s (%(days)s days)"
+msgstr[0] "נשלחה התראת כתבות שלא נקראו עבור %(folder)s (%(days)s יום)"
+msgstr[1] "נשלחה התראת כתבות שלא נקראו עבור %(folder)s (%(days)s ימים)"
 
 msgid "Unread count"
 msgstr "מספר כתבות שלא נקראו"
@@ -25765,6 +25746,9 @@ msgstr "הקצה לך כתבה"
 
 msgid "audio"
 msgstr "שמע"
+
+msgid "automation"
+msgstr "אוטומציה"
 
 msgid "autonomous vehicles"
 msgstr "כלי רכב אוטונומיים"

@@ -424,6 +424,10 @@ msgid "%(team)s requires single sign-on, so once you join you sign in to NewsBlu
 msgstr "%(team)s 要求使用单点登录，因此加入后，你只能通过其身份提供方登录 NewsBlur。"
 
 #, python-format
+msgid "%(team)s requires two-factor authentication. Set up an authenticator app before signing in with a password."
+msgstr "%(team)s 要求启用双重身份验证。请先设置身份验证器应用，再使用密码登录。"
+
+#, python-format
 msgid ""
 "%(team)s requires you to sign in through its own provider. Use \"Sign in with single sign-on\" with your "
 "%(team)s work email."
@@ -593,7 +597,7 @@ msgstr[0] "（你后面还有 %(behind_display)s 人）"
 
 #, python-format
 msgid "+ $%(seat)s/month per active teammate"
-msgstr ""
+msgstr "每位活跃团队成员每月另加 $%(seat)s"
 
 msgid "- The best stories from your friends and favorite blogs, all in one place."
 msgstr "- 汇集好友和喜爱博客的精选文章，一处尽览。"
@@ -1714,7 +1718,7 @@ msgid "Active teammates for %(month)s: not charged"
 msgstr "%(month)s 的活跃团队成员：不收费"
 
 msgid "Activity timeline, 7-day undo and SIEM streaming"
-msgstr ""
+msgstr "活动时间线、7 天撤销和 SIEM 流式传输"
 
 msgid "Add"
 msgstr "添加"
@@ -2455,6 +2459,8 @@ msgid ""
 "Microsoft Teams, Discord, Telegram, Google Chat, PagerDuty, Opsgenie or webhooks &mdash; with a live "
 "Checkup grid that confirms delivery."
 msgstr ""
+"分配值班任务、安排轮班，并将重要文章发送到手机、浏览器、电子邮件、Slack、Microsoft Teams、Discord、Telegram、Google Chat、PagerDuty、Opsgenie 或 "
+"webhook &mdash;；实时检查网格会确认送达情况。"
 
 msgid ""
 "At 768 pixels wide or narrower, or on a phone held sideways, newsblur.com switches to its mobile version: "
@@ -2695,7 +2701,7 @@ msgid "Both sides of a debate"
 msgstr "辩论双方的观点"
 
 msgid "Branded digests, briefings and publishing"
-msgstr ""
+msgstr "品牌化摘要、简报和发布"
 
 msgid "Branded email digests, Daily AI Team Briefing, team archive search, and Ask AI"
 msgstr "品牌定制邮件摘要、每日 AI 团队简报、团队归档搜索和询问 AI"
@@ -2703,7 +2709,7 @@ msgstr "品牌定制邮件摘要、每日 AI 团队简报、团队归档搜索�
 msgid ""
 "Branded email digests, Daily AI Team Briefing, weekly PDF/Excel/CSV reports, public pages, RSS/JSON feeds "
 "and widgets"
-msgstr ""
+msgstr "带品牌标识的电子邮件简报、每日 AI 团队简报、每周 PDF/Excel/CSV 报表、公开页面、RSS/JSON 订阅源和小组件"
 
 msgid "Breadcrumb"
 msgstr "面包屑导航"
@@ -2813,7 +2819,7 @@ msgstr "项目符号、流畅的编辑式行文，或仅显示标题。"
 msgid ""
 "Bundle teammates into groups synced to folder audiences, organize client folders and alert channels into "
 "color-coded workspaces and preselect folders at invite time."
-msgstr ""
+msgstr "将团队成员归入与文件夹受众同步的群组，将客户文件夹和提醒频道整理到颜色区分的工作区，并在邀请时预先选择文件夹。"
 
 msgid "Business model"
 msgstr "商业模式"
@@ -3192,6 +3198,8 @@ msgid ""
 "mode</b> for shared subscriptions with independent read state. Your personal folders, training and reading "
 "history stay strictly private."
 msgstr ""
+"选择 <b>共享已读状态</b>，让全团队共用未读计数，并可在批量标记后 7 天内撤销；选择 <b>已读回执</b>，让每个人保留自己的未读计数，同时查看谁读过每篇文章；或选择 "
+"<b>个人模式</b>，共享订阅源但各自保留阅读状态。你的个人文件夹、训练数据和阅读历史始终严格保密。"
 
 msgid ""
 "Choose Claude Sonnet 5.6, GPT-6 Luna, Gemini 4 Helium or Grok 4.7. If an answer feels off, <b>Re-ask</b> "
@@ -3385,6 +3393,8 @@ msgid ""
 "teammate. See who is reading a folder now, set a maximum team size ceiling and catch up fast with <b>While "
 "You Were Out</b>."
 msgstr ""
+"认领文章，设置状态（新建、审核中、已完成），分配负责人并设置截止日期；标记为 <b>必读</b> 并跟踪确认情况，添加带 "
+"@提及的团队私密评论，用表情符号回应，或直接发送给团队成员。查看当前正在阅读文件夹的成员，设置团队人数上限，并通过 <b>你离开期间</b> 快速了解最新动态。"
 
 msgid "Classification failed, please try again"
 msgstr "分类失败，请重试"
@@ -3569,7 +3579,7 @@ msgstr "折叠所有文件夹"
 msgid ""
 "Collect RSS, newsletters, websites without RSS, page changes, Reddit, YouTube and podcasts in a shared team"
 " library &mdash; then search stories and transcripts or ask AI across any folder."
-msgstr ""
+msgstr "将 RSS、邮件简报、无 RSS 的网站、网页变更、Reddit、YouTube 和播客汇集到共享团队资料库 &mdash;，然后搜索文章和文字稿，或跨任意文件夹询问 AI。"
 
 msgid "Combine two readers"
 msgstr "合并两个阅读器"
@@ -3647,7 +3657,7 @@ msgid "Compare all readers"
 msgstr "比较所有阅读器"
 
 msgid "Compare personal plans"
-msgstr ""
+msgstr "比较个人套餐"
 
 msgid "Compare plans"
 msgstr "比较套餐"
@@ -3678,6 +3688,13 @@ msgstr "自信"
 
 msgid "Configurable data retention policy with automatic enforcement and one-click full team ZIP export"
 msgstr "可配置的数据保留政策，自动执行，并支持一键导出包含整个团队数据的 ZIP 文件"
+
+#, python-format
+msgid "Confirm %(channel)s to receive team alerts for %(team)s?"
+msgstr "确认 %(channel)s，以接收有关 %(team)s 的团队提醒？"
+
+msgid "Confirm address"
+msgstr "确认地址"
 
 msgid "Confirm my personal email"
 msgstr "确认我的个人电子邮件"
@@ -3717,12 +3734,12 @@ msgid "Connect AI agents with MCP server and CLI"
 msgstr "通过 MCP 服务器和 CLI 连接 AI 代理"
 
 msgid "Connect AI agents with the MCP server"
-msgstr ""
+msgstr "通过 MCP 服务器连接 AI 代理"
 
 msgid ""
 "Connect AI agents, scripts, issue trackers and CRMs with team-owned API keys that keep working when "
 "teammates change &mdash; and handle cards, Purchase Orders and Tax IDs without a sales call."
-msgstr ""
+msgstr "通过团队所有的 API 密钥连接 AI 智能体、脚本、问题跟踪工具和 CRM。队友变更 &mdash; 后，密钥仍可使用；无需联系销售即可处理卡片、采购订单和税号。"
 
 msgid ""
 "Connect Claude, Codex, Cursor or any MCP client to your RSS feeds at https://newsblur.com/mcp/. 28 tools to"
@@ -3846,14 +3863,14 @@ msgid "Couldn't save the position"
 msgstr "无法保存播放位置"
 
 msgid "Coverage grid, on-duty timetables, rotations, time off, handoffs, escalations and .ics calendar feed"
-msgstr ""
+msgstr "值班覆盖网格、值班时间表、轮班、休假、交接、升级处理和 .ics 日历订阅源"
 
 #, python-format
 msgid "Coverage period: %(start)s &ndash; %(end)s"
 msgstr "涵盖时段：%(start)s &ndash; %(end)s"
 
 msgid "Coverage schedules and verified alerts"
-msgstr ""
+msgstr "值班安排和经验证的提醒"
 
 msgid ""
 "Craig Hockenberry deep-dives into why Canon printers constantly go \"Offline\" on Mac (broken Bonjour/mDNS "
@@ -3922,6 +3939,9 @@ msgstr "超过 1,000 的积分"
 
 msgid "Crisp"
 msgstr "清晰"
+
+msgid "Cross-site request verification failed."
+msgstr "跨网站请求验证失败。"
 
 #, python-format
 msgid ""
@@ -4603,6 +4623,9 @@ msgstr "请输入 HTTP 或 HTTPS 网站地址。"
 msgid "Enter valid IPv4 or IPv6 addresses or CIDR ranges (e.g. 203.0.113.0/24)."
 msgstr "请输入有效的 IPv4 或 IPv6 地址或 CIDR 范围（例如 203.0.113.0/24）。"
 
+msgid "Enter your 6-digit authenticator code or a recovery code to sign in."
+msgstr "输入 6 位身份验证器代码或恢复代码以登录。"
+
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "输入你的电子邮箱地址，我们会向你发送设置新密码的链接。"
 
@@ -4683,6 +4706,8 @@ msgid ""
 "Briefing, Web Feeds and native widgets. The team shares up to 10,000 distinct sites, 10 hours a week of "
 "Listen and at least 1,000 monthly AI credits (growing by 100 per active teammate)."
 msgstr ""
+"每位活跃团队成员均可在 Web、移动 Web、iPhone、iPad、Mac 和 Android 上使用完整的高级专业版功能：每 5 到 15 分钟抓取订阅源、永久文章归档、正则表达式和 AI 分类器、询问 "
+"AI、每日简报、网页订阅源和原生小组件。团队最多可共享 10,000 个不同的网站、每周 10 小时的朗读时长，以及每月至少 1,000 个 AI 点数（每增加一位活跃团队成员，点数增加 100）。"
 
 msgid "Every backend service"
 msgstr "所有后端服务"
@@ -4821,7 +4846,7 @@ msgid ""
 msgstr "每个团队的月份都会在 UTC 时间每月 1 日午夜切换，因此切换前半小时内无法购买团队套餐。请几分钟后重试。"
 
 msgid "Every teammate can organize folders, rules, digests, integrations and billing."
-msgstr ""
+msgstr "每位队友都可以管理文件夹、规则、摘要、集成和账单。"
 
 msgid "Every unread story, only Focus stories, or one topic or author on a busy site."
 msgstr "查看所有未读文章、仅查看聚焦文章，或筛选繁忙网站中的某个主题或作者。"
@@ -5318,7 +5343,7 @@ msgid "Fixing rotation issues so you can watch a video and rotate without losing
 msgstr "修复旋转问题，让你观看视频时旋转设备也不会丢失播放位置。"
 
 msgid "Flat permissions"
-msgstr ""
+msgstr "统一权限"
 
 msgid "Flipboard & Google News"
 msgstr "Flipboard 和 Google News"
@@ -5926,7 +5951,7 @@ msgstr "完整报道聚类"
 msgid ""
 "Full Premium Pro for every active teammate (5 to 15 min fetch, permanent archive, regex & AI classifiers, "
 "Ask AI, Web Feeds)"
-msgstr ""
+msgstr "每位活跃团队成员均可使用完整的高级专业版（5 至 15 分钟抓取间隔、永久归档、正则表达式和 AI 分类器、询问 AI、网页订阅源）"
 
 msgid "Full article from source"
 msgstr "来源的完整文章"
@@ -6007,6 +6032,9 @@ msgid ""
 "workflow natively on Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar quick-jump) and Android, plus Home "
 "Screen widgets."
 msgstr ""
+"生成限定范围、归团队所有的 API 密钥，用于通过 NewsBlur 的 REST API、托管 MCP 服务器（Claude、Codex、Cursor、Windsurf）和 CLI "
+"执行读取、分流和写入工作流。将任意文章直接推送到 Jira、Linear、Asana、Trello、Notion、Google Sheets、Salesforce 或 HubSpot，连接 Zapier、IFTTT"
+" 或 n8n，并在 Web、移动网页、iPhone、iPad、Mac（可通过菜单栏快速跳转）和 Android 上原生使用所有团队工作流，还可使用主屏幕小组件。"
 
 msgid "Gestures and images"
 msgstr "手势和图片"
@@ -6171,7 +6199,7 @@ msgid "Google Reader's keys"
 msgstr "Google Reader 的快捷键"
 
 msgid "Google Workspace, Microsoft Entra ID, 2FA and Enterprise SSO"
-msgstr ""
+msgstr "Google Workspace、Microsoft Entra ID、双重身份验证和企业单点登录"
 
 #, python-format
 msgid ""
@@ -6218,15 +6246,15 @@ msgid "Grouping favorite topics in one feed"
 msgstr "将喜爱的主题归为一个订阅源"
 
 msgid "Groups and Client Workspaces"
-msgstr ""
+msgstr "群组和客户工作区"
 
 msgid ""
 "Groups, Client Workspaces, Usage Dashboard, Google Workspace & Microsoft Entra ID sign-in and built-in TOTP"
 " 2FA"
-msgstr ""
+msgstr "群组、客户工作区、用量控制面板、Google Workspace 和 Microsoft Entra ID 登录，以及内置 TOTP 双重验证"
 
 msgid "Groups, usage and enterprise security"
-msgstr ""
+msgstr "群组、使用情况和企业安全"
 
 msgid "Guide"
 msgstr "指南"
@@ -7259,7 +7287,7 @@ msgid "Integrations (IFTTT & Zapier)"
 msgstr "集成（IFTTT 和 Zapier）"
 
 msgid "Integrations, native apps and transparent billing"
-msgstr ""
+msgstr "集成、原生应用和透明计费"
 
 msgid "Integrations: third-party apps, IFTTT and Zapier"
 msgstr "集成：第三方应用、IFTTT 和 Zapier"
@@ -7757,6 +7785,8 @@ msgid ""
 "with verified domains, SCIM provisioning, instant sign-out, IdP group sync, IPv4/IPv6 IP allowlists and "
 "data retention policies."
 msgstr ""
+"任何团队套餐都支持让团队成员通过 Google 或 Microsoft 登录，并启用内置身份验证器应用的 TOTP 双重身份验证和恢复代码。高级团队企业版还提供 SAML 2.0（加密断言）和 OIDC "
+"单点登录、已验证域名、SCIM 配置、即时退出登录、身份提供商群组同步、IPv4/IPv6 IP 允许列表及数据保留政策。"
 
 msgid "License"
 msgstr "许可证"
@@ -7964,7 +7994,7 @@ msgid "Live sync"
 msgstr "实时同步"
 
 msgid "Live triage, presence and While You Were Out"
-msgstr ""
+msgstr "实时分诊、在线状态和“你不在时”"
 
 msgid "Load stories from feeds, folders, or all"
 msgstr "从订阅源、文件夹或全部内容加载文章"
@@ -8159,6 +8189,8 @@ msgid ""
 "shifts or automatic rotations, schedule time off with cover, leave handoff notes, subscribe to an "
 "<code>.ics</code> on-duty calendar feed and escalate stories left unread past your deadline."
 msgstr ""
+"在值班覆盖网格中为队友分配值班任务，让未分配的文件夹一目了然。创建每周班次或自动轮班，安排休假并指定替班人员，留下交接备注，订阅 <code>.ics</code> "
+"值班日历订阅源，并升级处理超过截止时间仍未读的文章。"
 
 msgid "Mark SVG"
 msgstr "标记 SVG"
@@ -8318,7 +8350,7 @@ msgstr "监控多个关键词，替代 Google Alerts"
 msgid ""
 "Monitor the news together without burying your team in chat links. Shared folders, live story triage, "
 "verified alerts, branded digests, team AI search, integrations and enterprise security on every platform."
-msgstr ""
+msgstr "一起关注新闻，不让聊天链接淹没团队。所有平台均提供共享文件夹、实时文章分流、经验证的提醒、品牌化简报、团队 AI 搜索、集成和企业级安全保障。"
 
 msgid "Monitor when a tool or service ships updates."
 msgstr "监控工具或服务何时发布更新。"
@@ -8738,7 +8770,7 @@ msgid "NewsBlur Premium Subscription"
 msgstr "NewsBlur 高级订阅"
 
 msgid "NewsBlur Premium Team"
-msgstr ""
+msgstr "NewsBlur 高级版团队"
 
 msgid ""
 "NewsBlur Premium Team reader showing pinned team folders, coverage banners, must-read acknowledgements, "
@@ -8756,7 +8788,7 @@ msgid ""
 msgstr "NewsBlur 高级版团队共享文件夹，提供报道覆盖状态、必读跟踪、文章认领和团队评论"
 
 msgid "NewsBlur Premium Team: Shared RSS Reader, Alerts and Enterprise SSO"
-msgstr ""
+msgstr "NewsBlur 高级团队版：共享 RSS 阅读器、提醒和企业单点登录"
 
 #, python-format
 msgid ""
@@ -9155,7 +9187,7 @@ msgstr ""
 "CLI 工具，包含只读安全模式和 AI 代理技能。"
 
 msgid "NewsBlur integrations and API"
-msgstr ""
+msgstr "NewsBlur 集成和 API"
 
 msgid "NewsBlur integrations: third-party apps, IFTTT, Zapier and more"
 msgstr "NewsBlur 集成：第三方应用、IFTTT、Zapier 等"
@@ -9497,7 +9529,7 @@ msgid ""
 "NewsBlur uses a flat team model: every active teammate can organize team folders, invite teammates, "
 "configure notifications, digests, integrations and security, and manage billing and purchase orders. Only "
 "transferring team ownership to another teammate stays tied to the owner account."
-msgstr ""
+msgstr "NewsBlur采用扁平化团队模式：每位活跃团队成员都可以整理团队文件夹、邀请成员、配置通知、邮件简报、集成和安全设置，并管理账单和采购订单。只有将团队所有权转让给其他成员仍须由所有者账户操作。"
 
 msgid ""
 "NewsBlur uses the permissive MIT license, Miniflux uses Apache 2.0, Tiny Tiny RSS uses GPL-3.0 and FreshRSS"
@@ -9846,7 +9878,7 @@ msgstr "没有推广文章、诱导互动的内容，也不会追踪你的阅读
 msgid ""
 "No seat packs, no sales calls and no charges for quiet accounts. Set a maximum team size so you always know"
 " your exact monthly ceiling."
-msgstr ""
+msgstr "无需购买席位包，无需销售人员联系，也不会向不活跃账户收费。设置团队人数上限，随时掌握每月最高费用。"
 
 msgid "No social features"
 msgstr "无社交功能"
@@ -10007,15 +10039,15 @@ msgid "Nothing was marked as read"
 msgstr "没有将任何内容标记为已读"
 
 msgid "Notification Checkup and interactive channels"
-msgstr ""
+msgstr "通知检查与交互式渠道"
 
 msgid "Notification Checkup verifies push, email, Slack, Microsoft Teams, PagerDuty and webhooks."
-msgstr ""
+msgstr "通知检查会验证推送通知、电子邮件、Slack、Microsoft Teams、PagerDuty 和 webhook。"
 
 msgid ""
 "Notification Checkup, quiet hours, keyword & spike alerts, Slack, Microsoft Teams, Discord, Telegram, "
 "PagerDuty, Opsgenie and webhooks"
-msgstr ""
+msgstr "通知检查、免打扰时段、关键词和激增提醒、Slack、Microsoft Teams、Discord、Telegram、PagerDuty、Opsgenie 和 Webhook"
 
 msgid "Notifications"
 msgstr "通知"
@@ -10384,7 +10416,7 @@ msgid "One sentence, bullet points or a full paragraph."
 msgstr "一个句子、项目符号列表或完整段落。"
 
 msgid "One shared feed tree, three read modes"
-msgstr ""
+msgstr "一棵共享订阅源树，三种阅读模式"
 
 msgid "One site or all of them"
 msgstr "一个或所有网站"
@@ -10421,6 +10453,9 @@ msgstr "只有能访问此文件夹的队友才能被分配到此文件夹。"
 
 msgid "Only the person who claimed this story or a manager can release it."
 msgstr "只有认领了这篇文章的人或管理员才能解除认领。"
+
+msgid "Only the team owner can change this billing setting."
+msgstr "只有团队所有者可以更改此账单设置。"
 
 msgid "Only the team's owner and managers can change the team's folders."
 msgstr "只有团队所有者和管理员可以更改团队文件夹。"
@@ -10727,7 +10762,7 @@ msgstr "整理并训练"
 msgid ""
 "Organize beats with Groups and Client Workspaces, see which feeds your team actually reads, require two-"
 "factor authentication and connect your identity provider and SIEM when compliance requires it."
-msgstr ""
+msgstr "使用群组和客户工作区整理工作主题，查看团队实际阅读了哪些订阅源；在合规要求时，强制启用双重身份验证并连接身份提供商和 SIEM。"
 
 msgid ""
 "Organize blogs, news sites, newsletters and podcasts into topic folders and read each folder as a single "
@@ -10927,6 +10962,8 @@ msgid ""
 "from the Team Billing tab, with EU VAT, US EIN, GST, ABN and 15 global Tax ID formats printed on every "
 "invoice and receipt."
 msgstr ""
+"可通过 Stripe 按月使用银行卡付款，也可在“团队账单”标签页自行开具 Net 15、30、45 或 60 天的采购订单发票。每张发票和收据均可列印欧盟增值税号、美国雇主识别号、GST、ABN 和 15 "
+"种全球税号格式。"
 
 msgid "Pay online via Stripe Invoice"
 msgstr "通过 Stripe 发票在线付款"
@@ -10935,7 +10972,7 @@ msgid "Pay only for X posts you get"
 msgstr "只为你获取的 X 帖子付费"
 
 msgid "Pay only for active readers"
-msgstr ""
+msgstr "仅为活跃读者付费"
 
 msgid "Payment Due"
 msgstr "待付款"
@@ -11021,7 +11058,7 @@ msgstr "选择你的型号"
 msgid ""
 "Pinned team folders sit above your personal feeds, with live claims, status, must-read acknowledgements, "
 "read receipts and private team comments right inside every story."
-msgstr ""
+msgstr "置顶的团队文件夹显示在你的个人订阅源上方；每篇文章中都可直接查看实时认领、状态、必读确认、已读回执和私密团队评论。"
 
 msgid "Pipe the JSON to jq and on to any script, dashboard or notes app."
 msgstr "将 JSON 传给 jq，再传给任意脚本、控制面板或笔记应用。"
@@ -11352,6 +11389,8 @@ msgid ""
 "audit log CSV export, real-time SIEM JSON and CEF streaming, sign-in history, IP allowlists, configurable "
 "data retention and full ZIP exports."
 msgstr ""
+"高级版团队企业版新增 SAML 2.0 和 OIDC 单点登录、SCIM 目录配置和 IdP 用户组同步、电子邮件简报的白标品牌定制、PDF 和 Excel 报表、公开页面和内联网小组件、审计日志 CSV "
+"导出、实时 SIEM JSON 和 CEF 流式传输、登录历史、IP 允许列表、可配置的数据保留期限以及完整 ZIP 导出。"
 
 #, python-format
 msgid ""
@@ -11361,6 +11400,9 @@ msgid ""
 "teammates who read nothing in a month cost nothing. You also set a maximum team size so your monthly spend "
 "always has a predictable ceiling."
 msgstr ""
+"高级团队版每月 $%(team_base)s，此外每位当月至少阅读一篇文章的额外队友需支付 $%(team_per_member)s。高级团队企业版每月 "
+"$%(enterprise_base)s，此外每位活跃队友需支付 "
+"$%(enterprise_per_member)s。团队所有者已包含在每月基础费用中，当月未阅读任何文章的队友不产生费用。你还可以设置团队人数上限，确保每月支出始终有明确上限。"
 
 #, python-format
 msgid ""
@@ -11369,6 +11411,9 @@ msgid ""
 "shared folders, live triage, verified Slack &amp; Microsoft Teams alerts, branded digests, team AI search, "
 "integrations and Purchase Order invoices."
 msgstr ""
+"高级团队版每月 <b>$%(tb)s，每位活跃团队成员另加 $%(ts)s</b>。企业版（含 SAML/OIDC 单点登录、SCIM、白标和 SIEM）每月 <b>$%(eb)s，每位活跃团队成员另加 "
+"$%(es)s</b>。每位活跃团队成员均可使用完整的高级专业版功能，以及共享文件夹、实时文章分流、经验证的 Slack &amp; Microsoft Teams 提醒、品牌化简报、团队 AI "
+"搜索、集成和采购订单发票。"
 
 msgid "Premium Users"
 msgstr "高级用户"
@@ -11561,7 +11606,7 @@ msgid "Privacy options for your blurblog"
 msgstr "你的 Blurblog 隐私选项"
 
 msgid "Private feeds stay private"
-msgstr ""
+msgstr "私人订阅源始终保密"
 
 msgid "Pro"
 msgstr "专业版"
@@ -11647,12 +11692,12 @@ msgid "Public blurblog sharing"
 msgstr "在公开 Blurblog 上分享"
 
 msgid "Public pages, RSS/JSON feeds and intranet widgets"
-msgstr ""
+msgstr "公开页面、RSS/JSON 订阅源和内网小组件"
 
 msgid ""
 "Publish any team folder as a clean read-only web page, RSS 2.0 or JSON Feed 1.1 stream, or auto-themed "
 "embeddable widget with rotatable tokens &mdash; strictly excluding private team comments and claims."
-msgstr ""
+msgstr "将任意团队文件夹发布为简洁的只读网页、RSS 2.0 或 JSON Feed 1.1 订阅流，或可自动适配主题并嵌入的小组件；可轮换令牌 &mdash;，并严格排除私密团队评论和认领信息。"
 
 msgid "Pull to refresh date is now localized"
 msgstr "下拉刷新日期现已本地化"
@@ -11707,7 +11752,7 @@ msgid "Quick start"
 msgstr "快速入门"
 
 msgid "Quiet teammates cost $0, with a team size cap and self-serve Purchase Orders."
-msgstr ""
+msgstr "不活跃的队友费用为 $0，并设有团队人数上限，还可自助使用采购订单。"
 
 msgid "Quote a passage when you share"
 msgstr "分享时引用一段文字"
@@ -11864,6 +11909,8 @@ msgid ""
 "and Microsoft Teams, send branded digests, search team archives with AI and add Enterprise SSO, SCIM, White"
 " Label and SIEM. Starts at $%(tb)s/month plus $%(ts)s per active teammate."
 msgstr ""
+"一起阅读和监控新闻，不必让团队聊天里充斥链接。分享文件夹，并选择共享、已读回执或个人阅读模式；个人订阅源仍保持私密。还可处理文章、验证发送到 Slack 和 Microsoft Teams "
+"的提醒、发送品牌化摘要、借助 AI 搜索团队归档，并添加企业单点登录、SCIM、白标和 SIEM。起价为每月 $%(tb)s，另加每位活跃队友 $%(ts)s。"
 
 msgid "Read and search your feeds"
 msgstr "阅读和搜索订阅源"
@@ -12389,6 +12436,9 @@ msgid ""
 " issue on GitHub."
 msgstr "你可以在此页面的支持论坛或通过电子邮件报告问题。NewsBlur 是开源项目，你也可以在 GitHub 上提交问题。"
 
+msgid "Requests from this IP address aren't permitted by the team's IP allowlist."
+msgstr "团队的 IP 允许列表不允许来自此 IP 地址的请求。"
+
 #, python-format
 msgid ""
 "Require single sign-on for %(count)s teammate? From now on they sign in only through your provider. "
@@ -12438,6 +12488,8 @@ msgid ""
 "export, real-time SIEM webhook streaming in JSON or CEF format, sign-in history and one-click full team ZIP"
 " exports."
 msgstr ""
+"在一个时间线上查看团队的每项变更，批量标记后可在 7 天内撤销。企业版还提供完整的审计日志 CSV 导出、JSON 或 CEF 格式的实时 SIEM Webhook 流式传输、登录历史，以及一键导出完整团队 ZIP"
+" 文件。"
 
 msgid ""
 "Right-click any site and choose Statistics to see its average stories per month, how many people follow it,"
@@ -12550,7 +12602,7 @@ msgid "SAML 2.0 (with encrypted assertions) and OIDC Single Sign-On with verifie
 msgstr "SAML 2.0（支持加密断言）和 OIDC 单点登录，支持已验证域名和强制使用单点登录"
 
 msgid "SCIM automated directory provisioning, instant sign-out on removal and IdP group sync"
-msgstr ""
+msgstr "SCIM 自动目录配置，移除成员后立即退出登录，并同步 IdP 用户组"
 
 msgid "SQLite, MySQL or PostgreSQL"
 msgstr "SQLite、MySQL 或 PostgreSQL"
@@ -12738,7 +12790,7 @@ msgid "Say hello to your newest follower: %(username)s."
 msgstr "来看看最新关注你的用户：%(username)s。"
 
 msgid "Scheduled email digests, AI Daily Team Briefing and reports"
-msgstr ""
+msgstr "定时邮件摘要、AI 每日团队简报和报告"
 
 msgid "Scripting and automation"
 msgstr "脚本与自动化"
@@ -12790,6 +12842,8 @@ msgid ""
 "across 7, 14 or 30 days of any folder with grounded citations, translate stories in 20 languages (cached "
 "once for the team) or bring your own Anthropic, OpenAI, Google Gemini or xAI key."
 msgstr ""
+"搜索团队收到过的所有文章，以及播客或视频的文字稿；固定共享的已保存搜索，并通过别名匹配跟踪公司、人物或主题。运行共享的自然语言筛选条件，针对任意文件夹中 7、14 或 30 天的文章向 AI "
+"提问，并获取有依据的引用；将文章翻译成 20 种语言（团队只需缓存一次），或使用你自己的 Anthropic、OpenAI、Google Gemini 或 xAI 密钥。"
 
 msgid "Search every story you follow"
 msgstr "搜索你关注的所有文章"
@@ -12928,7 +12982,7 @@ msgid "See Premium Pro"
 msgstr "查看高级专业版"
 
 msgid "See active readers, most-read sites and dead feeds nobody opens so your team library stays sharp."
-msgstr ""
+msgstr "查看活跃读者、阅读量最高的网站和无人打开的失效订阅源，让团队资料库始终保持精简。"
 
 msgid "See all frequently asked questions"
 msgstr "查看所有常见问题"
@@ -12946,7 +13000,7 @@ msgid "See it in action"
 msgstr "查看实际效果"
 
 msgid "See team pricing"
-msgstr ""
+msgstr "查看团队定价"
 
 msgid "See which readers filter by training, regex or AI, and which keep reading strictly minimal."
 msgstr "了解哪些阅读器支持通过训练、正则表达式或 AI 筛选，以及哪些坚持极简阅读体验。"
@@ -13012,6 +13066,8 @@ msgid ""
 "open and click stats and one-click unsubscribe. Generate a shared Daily AI Team Briefing and export weekly "
 "coverage reports as PDF, Excel (<code>.xlsx</code>) or CSV."
 msgstr ""
+"向内部或外部收件人发送杂志式、精简式或高管版（AI 摘要）电子邮件简报，并查看打开和点击统计，还可一键取消订阅。生成共享的每日 AI 团队简报，并将每周报道报告导出为 "
+"PDF、Excel（<code>.xlsx</code>）或 CSV。"
 
 msgid "Send saved or tagged stories to Instapaper, Readwise, Notion or Evernote with IFTTT or Zapier."
 msgstr "通过 IFTTT 或 Zapier 将已保存或已添加标签的文章发送到 Instapaper、Readwise、Notion 或 Evernote。"
@@ -13142,7 +13198,7 @@ msgstr "与整个团队或指定队友分享此文件夹。"
 msgid ""
 "Share the signal with leadership, clients or your company intranet without giving everyone a feed reader "
 "seat. Customize your logo, accent color and sender name &mdash; or go fully White Label on Enterprise."
-msgstr ""
+msgstr "无需为所有人开通订阅源阅读器席位，即可与管理层、客户或公司内网分享重要信息。自定义徽标、强调色和发件人名称 &mdash;，也可以选择企业版的完全白标服务。"
 
 msgid "Share this story"
 msgstr "分享这篇文章"
@@ -13159,13 +13215,13 @@ msgstr "已分享的文章"
 msgid ""
 "Shared folders, live story triage, verified Slack and Microsoft Teams alerts, branded digests, team archive"
 " search, Ask AI across folders and Enterprise SSO/SCIM."
-msgstr ""
+msgstr "共享文件夹、实时文章筛选、已验证的 Slack 和 Microsoft Teams 提醒、品牌化邮件简报、团队归档搜索、跨文件夹询问 AI，以及企业版 SSO/SCIM。"
 
 msgid "Shared folders, read modes and live triage"
-msgstr ""
+msgstr "共享文件夹、阅读模式和实时分流"
 
 msgid "Shared pool of 10,000 distinct sites, 10 hrs/week Listen and 1,000+ monthly AI credits (100/active teammate)"
-msgstr ""
+msgstr "共享池包含 10,000 个不同的网站、每周 10 小时的朗读时长，以及每月 1,000 个以上的 AI 点数（每位活跃团队成员 100 个）"
 
 msgid "Shared reading"
 msgstr "共享阅读"
@@ -13291,8 +13347,12 @@ msgstr "注册或登录"
 msgid "Sign up with your NewsBlur address so new issues skip your inbox."
 msgstr "使用你的 NewsBlur 地址注册，新期刊就不会进入你的收件箱。"
 
+#, python-format
+msgid "Sign-in from this IP address isn't permitted by %(team)s's IP allowlist."
+msgstr "%(team)s 的 IP 允许列表不允许从此 IP 地址登录。"
+
 msgid "Sign-in history, session length limits and IPv4/IPv6 CIDR IP allowlist"
-msgstr ""
+msgstr "登录历史、会话时长限制和 IPv4/IPv6 CIDR IP 允许列表"
 
 #, python-format
 msgid "Signing in through your provider like this now signs you in to %(username)s. You can close this window."
@@ -13529,7 +13589,7 @@ msgid "Sources"
 msgstr "来源"
 
 msgid "Sources, team archive search and AI"
-msgstr ""
+msgstr "订阅源、团队归档搜索和 AI"
 
 msgid ""
 "Space and Shift Space page through a story and move on to the next or previous unread one, n and p open the"
@@ -13824,7 +13884,7 @@ msgid "Story claims, Must read tracking, private team comments, and coverage rot
 msgstr "文章认领、必读追踪、团队私密评论和报道轮换"
 
 msgid "Story claims, assignments, statuses, Must read acknowledgements, comments, @mentions and shared story board"
-msgstr ""
+msgstr "文章认领、分配、状态、“必须阅读”确认、评论、@提及和共享文章看板"
 
 msgid ""
 "Story clustering shows the same story from different feeds once, with the other versions folded underneath."
@@ -14101,7 +14161,7 @@ msgid "Team"
 msgstr "团队"
 
 msgid "Team API keys, MCP Server, CLI and 1-click connectors"
-msgstr ""
+msgstr "团队 API 密钥、MCP 服务器、CLI 和一键连接器"
 
 msgid ""
 "Team API keys, MCP Server, CLI, Jira/Linear/Asana/Trello/Notion/Sheets/Salesforce/HubSpot push, "
@@ -14134,7 +14194,7 @@ msgstr "“团队集成”标签页，显示限定范围的团队 API 密钥和�
 msgid ""
 "Team Library, newsletter addresses, Page Watchers, unified archive search, Ask AI across folders, "
 "translation, trackers and BYOK"
-msgstr ""
+msgstr "团队资料库、邮件简报地址、页面监控器、统一归档搜索、跨文件夹询问 AI、翻译、跟踪器和自带密钥（BYOK）"
 
 msgid "Team Members tab showing team size ceiling, live folder presence, and While You Were Out settings"
 msgstr "团队成员选项卡，显示团队人数上限、实时文件夹状态和「你离开期间」设置"
@@ -14169,13 +14229,13 @@ msgid "Team folders are arranged in your team's folder settings."
 msgstr "团队文件夹在团队的文件夹设置中进行管理。"
 
 msgid "Team folders sit above your personal feeds; private reading never mixes."
-msgstr ""
+msgstr "团队文件夹位于你的个人订阅源上方；个人阅读内容彼此隔离。"
 
 msgid "Team folders while they're on Time off"
 msgstr "他们休假期间的团队文件夹"
 
 msgid "Team library, newsletters and Page Watchers"
-msgstr ""
+msgstr "团队资料库、邮件简报和页面监视器"
 
 msgid "Team not found."
 msgstr "未找到团队。"
@@ -15771,6 +15831,9 @@ msgid ""
 "folder you get, or have this one shared with you first."
 msgstr "此团队文件夹未与你共享，因此移入其中的内容会从你的订阅源列表中移除。请选择你有权访问的文件夹，或先让团队将此文件夹共享给你。"
 
+msgid "This team has reached its daily transcription limit. Try again tomorrow."
+msgstr "此团队已达到每日转录上限。请明天再试。"
+
 #, python-format
 msgid "This team has room for %(count)s more person, counting the invites still waiting."
 msgid_plural "This team has room for %(count)s more people, counting the invites still waiting."
@@ -15863,7 +15926,7 @@ msgid "Tidy"
 msgstr "整洁"
 
 msgid "Timetables, rotations, handoffs and escalations"
-msgstr ""
+msgstr "排班表、轮班、交接和升级处理"
 
 msgid "Tips"
 msgstr "提示"
@@ -15996,6 +16059,9 @@ msgstr "令牌已保存。"
 
 msgid "Tone and stopping"
 msgstr "语气与停止条件"
+
+msgid "Too many failed two-factor attempts. Try again in 15 minutes."
+msgstr "双重验证失败次数过多。请在 15 分钟后重试。"
 
 msgid "Too many purchase orders exist on this team."
 msgstr "此团队的采购订单过多。"
@@ -16238,6 +16304,10 @@ msgstr "请先关闭“要求使用单点登录”。"
 msgid "Turn off the weekly coverage report"
 msgstr "关闭每周报道"
 
+#, python-format
+msgid "Turn off the weekly coverage report email for %(team)s?"
+msgstr "要关闭发送给 %(team)s 的每周报道邮件吗？"
+
 msgid "Turn off the weekly coverage report:"
 msgstr "关闭每周报道报告："
 
@@ -16275,6 +16345,9 @@ msgstr "每天两次"
 
 msgid "Two of the four story patterns found on edf.org, each with three sample stories"
 msgstr "edf.org 上发现的四种文章模式中的两种，每种附有三篇示例文章"
+
+msgid "Two-factor authentication is already turned on for this account. Disable it first to reset."
+msgstr "此账户已启用双重身份验证。请先将其关闭，然后再重置。"
 
 msgid "Two-factor authentication isn't available on this server right now."
 msgstr "此服务器目前不支持双重身份验证。"
@@ -16333,13 +16406,13 @@ msgid "Undo for 30 days"
 msgstr "可撤销操作，保留 30 天"
 
 msgid "Unified archive search, trackers and Ask AI across folders"
-msgstr ""
+msgstr "跨文件夹统一搜索归档、跟踪器和询问 AI"
 
 msgid "Unknown Ask AI question"
 msgstr "未知的“询问 AI”问题"
 
 msgid "Unlimited shared folders with Shared, Read receipts and Personal modes — private feeds stay private"
-msgstr ""
+msgstr "无限共享文件夹，支持“共享”“已读回执”和“个人”模式——私人订阅源始终保密"
 
 msgid "Unlimited sites"
 msgstr "网站数量不限"
@@ -16375,8 +16448,16 @@ msgstr "未读文章、搜索、已保存的文章和每日简报。"
 msgid "Unsubscribe"
 msgstr "取消订阅"
 
+#, python-format
+msgid "Unsubscribe from %(digest)s?"
+msgstr "要取消订阅 %(digest)s 吗？"
+
 msgid "Unsubscribe from NewsBlur emails"
 msgstr "取消订阅 NewsBlur 邮件"
+
+#, python-format
+msgid "Unsubscribe this address from %(channel)s alerts for %(team)s?"
+msgstr "要将此邮箱地址从 %(team)s 的 %(channel)s 警报中取消订阅吗？"
 
 msgid "Unsubscribed"
 msgstr "已取消订阅"
@@ -16495,7 +16576,7 @@ msgid "Upload the .opml or .xml file your old reader exports."
 msgstr "上传旧阅读器导出的 .opml 或 .xml 文件。"
 
 msgid "Usage Dashboard"
-msgstr ""
+msgstr "使用情况控制面板"
 
 msgid "Usage billing isn't currently available for X feeds."
 msgstr "目前无法为 X 订阅源启用按用量计费。"
@@ -16513,7 +16594,7 @@ msgstr ""
 "href=\"%(training_url)s\">智能训练</a>。"
 
 msgid "Usage billing, Purchase Orders and Tax IDs"
-msgstr ""
+msgstr "按用量计费、采购订单和税号"
 
 msgid "Usage credits"
 msgstr "使用额度"
@@ -16608,7 +16689,7 @@ msgid "Username or email..."
 msgstr "用户名或邮箱…"
 
 msgid "Verified alerts"
-msgstr ""
+msgstr "已验证的提醒"
 
 msgid "Verified alerts to phones, Slack, Microsoft Teams, Discord, PagerDuty, and webhooks"
 msgstr "向手机、Slack、Microsoft Teams、Discord、PagerDuty 和 Webhook 发送经过验证的提醒"
@@ -16622,6 +16703,8 @@ msgid ""
 " and spike alerts, broken-feed alerts, interactive Slack buttons, Microsoft Teams Adaptive Cards and a "
 "14-day replayable delivery log."
 msgstr ""
+"确认每位队友是否确实能收到推送、浏览器和电子邮件提醒，并发送实时测试提醒。可选择立即、每 15 分钟、每小时或每天批量发送，并设置免打扰时段、重复提醒聚类、关键词和激增提醒、订阅源故障提醒、Slack "
+"交互式按钮、Microsoft Teams 自适应卡片，以及可回放 14 天的发送记录。"
 
 msgid "Videos under three minutes carry a short video tag. Hide the tag to skip them."
 msgstr "时长不到三分钟的视频会带有“短视频”标签。隐藏此标签即可跳过这些视频。"
@@ -16866,7 +16949,7 @@ msgid "Web, Mobile Web, iOS, iPad, Mac, Android"
 msgstr "网页、移动网页、iOS、iPad、Mac、Android"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar), Android and Home Screen widgets"
-msgstr ""
+msgstr "网页、移动网页、iPhone、iPad、Mac（含菜单栏）、Android 和主屏幕小组件"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac and Android"
 msgstr "网页、移动网页、iPhone、iPad、Mac 和 Android"
@@ -17390,7 +17473,7 @@ msgstr "Listen 使用哪些语音？"
 msgid ""
 "White Label branding removing NewsBlur logos and links from digests, reports, public pages, RSS/JSON feeds "
 "and widgets"
-msgstr ""
+msgstr "白标品牌功能可从简报、报告、公开页面、RSS/JSON 订阅源和小组件中移除 NewsBlur 的徽标和链接"
 
 msgid "White label branding is available on Premium Team Enterprise."
 msgstr "高级版团队企业版提供白标品牌定制功能。"
@@ -18231,7 +18314,7 @@ msgid ""
 "Yes. Team folders appear in their own pinned section above your personal folders. Your private "
 "subscriptions, reading history, personal training and saved stories are never visible to teammates, never "
 "appear in the team library or team search, and are never included in team exports."
-msgstr ""
+msgstr "是。团队文件夹会显示在独立的固定区域中，位于你的个人文件夹上方。你的私人订阅、阅读历史、个人训练数据和已保存的文章对队友始终不可见，不会出现在团队资料库或团队搜索结果中，也不会包含在团队导出内容中。"
 
 msgid ""
 "Yes. The Android app is open source under the MIT license, in the same GitHub repository as the rest of "
@@ -18329,6 +18412,8 @@ msgid ""
 "60 terms directly from the Team Billing tab. Add EU VAT, US EIN, GST, ABN or other regional Tax IDs once "
 "and they appear automatically on every invoice and receipt."
 msgstr ""
+"可以。你可以通过 Stripe 使用银行卡按月付款，也可以直接在“团队账单”标签页生成采购订单发票，并选择 Net 15、30、45 或 60 天付款期限。只需添加一次欧盟 VAT、美国 EIN、GST、ABN "
+"或其他地区税号，它们就会自动显示在每张发票和收据上。"
 
 msgid ""
 "Yes. Your read stories, saved stories and training sync between the Mac, iPhone, iPad, Android and the web,"
@@ -19482,6 +19567,9 @@ msgstr "你的团队已经有一个同名工作区。"
 msgid "Your team already has that Tax ID saved."
 msgstr "你的团队已保存该税号。"
 
+msgid "Your team has reached its Ask AI limit for now. Add a Bring Your Own AI Key or try again after it resets."
+msgstr "你的团队目前已达到询问 AI 的使用上限。请添加自带 AI 密钥，或等上限重置后再试。"
+
 msgid "Your team has sent 20 test notifications in the last 24 hours."
 msgstr "你的团队在过去 24 小时内已发送 20 条测试通知。"
 
@@ -19614,7 +19702,7 @@ msgid "a former teammate"
 msgstr "前队友"
 
 msgid "a month"
-msgstr ""
+msgstr "一个月"
 
 msgid "a team folder"
 msgstr "团队文件夹"

@@ -452,6 +452,10 @@ msgid "%(team)s requires single sign-on, so once you join you sign in to NewsBlu
 msgstr "%(team)s מחייב התחברות יחידה (SSO), ולכן לאחר ההצטרפות תתחברו אל NewsBlur רק דרך ספק הזהויות שלו."
 
 #, python-format
+msgid "%(team)s requires two-factor authentication. Set up an authenticator app before signing in with a password."
+msgstr "%(team)s מחייב אימות דו־שלבי. יש להגדיר אפליקציית אימות לפני התחברות באמצעות סיסמה."
+
+#, python-format
 msgid ""
 "%(team)s requires you to sign in through its own provider. Use \"Sign in with single sign-on\" with your "
 "%(team)s work email."
@@ -626,7 +630,7 @@ msgstr[1] "(ועוד %(behind_display)s אנשים אחריכם)"
 
 #, python-format
 msgid "+ $%(seat)s/month per active teammate"
-msgstr ""
+msgstr "+ $%(seat)s לחודש לכל חבר צוות פעיל"
 
 msgid "- The best stories from your friends and favorite blogs, all in one place."
 msgstr "- הכתבות הטובות ביותר מהחברים ומהבלוגים האהובים עליך, כולן במקום אחד."
@@ -1829,7 +1833,7 @@ msgid "Active teammates for %(month)s: not charged"
 msgstr "חברי צוות פעילים עבור %(month)s: ללא חיוב"
 
 msgid "Activity timeline, 7-day undo and SIEM streaming"
-msgstr ""
+msgstr "ציר זמן של פעילות, אפשרות לביטול למשך 7 ימים והזרמה ל-SIEM"
 
 msgid "Add"
 msgstr "הוספה"
@@ -2625,6 +2629,9 @@ msgid ""
 "Microsoft Teams, Discord, Telegram, Google Chat, PagerDuty, Opsgenie or webhooks &mdash; with a live "
 "Checkup grid that confirms delivery."
 msgstr ""
+"להקצות תחומי אחריות, להפעיל רוטציות כוננות ולשלוח כתבות קריטיות לטלפונים, לדפדפנים, לאימייל, ל-Slack, "
+"ל-Microsoft Teams, ל-Discord, ל-Telegram, ל-Google Chat, ל-PagerDuty, ל-Opsgenie או לוובהוקים &mdash;, "
+"באמצעות לוח Checkup חי שמאשר את המסירה."
 
 msgid ""
 "At 768 pixels wide or narrower, or on a phone held sideways, newsblur.com switches to its mobile version: "
@@ -2889,7 +2896,7 @@ msgid "Both sides of a debate"
 msgstr "שני הצדדים של ויכוח"
 
 msgid "Branded digests, briefings and publishing"
-msgstr ""
+msgstr "תקצירים ממותגים, תדריכים ופרסום"
 
 msgid "Branded email digests, Daily AI Team Briefing, team archive search, and Ask AI"
 msgstr "תקצירי אימייל ממותגים, תדריך AI יומי לצוות, חיפוש בארכיון הצוות ושאלו את ה-AI"
@@ -2898,6 +2905,8 @@ msgid ""
 "Branded email digests, Daily AI Team Briefing, weekly PDF/Excel/CSV reports, public pages, RSS/JSON feeds "
 "and widgets"
 msgstr ""
+"תקצירי אימייל ממותגים, תדריך יומי של צוות AI, דוחות שבועיים ב-PDF/Excel/CSV, דפים ציבוריים, פידי RSS/JSON "
+"ווידג׳טים"
 
 msgid "Breadcrumb"
 msgstr "פירורי ניווט"
@@ -3017,6 +3026,8 @@ msgid ""
 "Bundle teammates into groups synced to folder audiences, organize client folders and alert channels into "
 "color-coded workspaces and preselect folders at invite time."
 msgstr ""
+"ארגנו חברי צוות בקבוצות המסונכרנות עם קהלי תיקיות, ארגנו תיקיות לקוחות וערוצי התראות בסביבות עבודה המקודדות"
+" בצבע, ובחרו תיקיות מראש בעת שליחת הזמנה."
 
 msgid "Business model"
 msgstr "מודל עסקי"
@@ -3401,6 +3412,10 @@ msgid ""
 "mode</b> for shared subscriptions with independent read state. Your personal folders, training and reading "
 "history stay strictly private."
 msgstr ""
+"בחרו ב-<b>סטטוס קריאה משותף</b> כדי להשתמש בספירת כתבות לא נקראו אחת לכל הצוות ולבטל כל סימון גורף במשך 7 "
+"ימים, ב-<b>אישורי קריאה</b> כדי שלכל אחד תהיה ספירה משלו של כתבות שלא נקראו, תוך הצגת מי קרא כל כתבה, או "
+"ב-<b>מצב אישי</b> כדי לשתף מינויים עם סטטוס קריאה נפרד. התיקיות האישיות שלך, אימון הבינה והיסטוריית הקריאה "
+"שלך נשארים פרטיים לחלוטין."
 
 msgid ""
 "Choose Claude Sonnet 5.6, GPT-6 Luna, Gemini 4 Helium or Grok 4.7. If an answer feels off, <b>Re-ask</b> "
@@ -3604,6 +3619,9 @@ msgid ""
 "teammate. See who is reading a folder now, set a maximum team size ceiling and catch up fast with <b>While "
 "You Were Out</b>."
 msgstr ""
+"שייכו כתבה, הגדירו סטטוס (חדשה, בבדיקה, הושלמה), הקצו אותה עם תאריך יעד, סמנו כ-<b>חובה לקרוא</b> ועקבו אחר"
+" אישור הקריאה, הוסיפו תגובות צוות פרטיות עם אזכורי @, הגיבו באימוג׳י או שלחו ישירות לחבר צוות. ראו מי קורא "
+"עכשיו תיקייה, הגדירו תקרת גודל לצוות והתעדכנו במהירות עם <b>בזמן שלא הייתם</b>."
 
 msgid "Classification failed, please try again"
 msgstr "הסיווג נכשל, נסו שוב"
@@ -3823,6 +3841,8 @@ msgid ""
 "Collect RSS, newsletters, websites without RSS, page changes, Reddit, YouTube and podcasts in a shared team"
 " library &mdash; then search stories and transcripts or ask AI across any folder."
 msgstr ""
+"אספו פידי RSS, ניוזלטרים, אתרים ללא RSS, שינויים בדפים, Reddit, YouTube ופודקאסטים לספרייה משותפת של הצוות "
+"&mdash; ואז חפשו כתבות ותמלולים או שאלו את ה-AI בכל תיקייה."
 
 msgid "Combine two readers"
 msgstr "מיזוג שני קוראי חדשות"
@@ -3900,7 +3920,7 @@ msgid "Compare all readers"
 msgstr "השוואה בין כל הקוראים"
 
 msgid "Compare personal plans"
-msgstr ""
+msgstr "השוואת מסלולים אישיים"
 
 msgid "Compare plans"
 msgstr "השוואת מסלולים"
@@ -3933,6 +3953,13 @@ msgstr "בטוח"
 
 msgid "Configurable data retention policy with automatic enforcement and one-click full team ZIP export"
 msgstr "מדיניות שמירת נתונים להגדרה, עם אכיפה אוטומטית וייצוא ZIP מלא של הצוות בלחיצה אחת"
+
+#, python-format
+msgid "Confirm %(channel)s to receive team alerts for %(team)s?"
+msgstr "לאשר את %(channel)s כדי לקבל התראות צוות עבור %(team)s?"
+
+msgid "Confirm address"
+msgstr "אישור כתובת"
 
 msgid "Confirm my personal email"
 msgstr "אישור כתובת האימייל האישית שלי"
@@ -3974,12 +4001,14 @@ msgid "Connect AI agents with MCP server and CLI"
 msgstr "חיבור סוכני AI לשרת MCP ול-CLI"
 
 msgid "Connect AI agents with the MCP server"
-msgstr ""
+msgstr "חברו סוכני AI לשרת MCP"
 
 msgid ""
 "Connect AI agents, scripts, issue trackers and CRMs with team-owned API keys that keep working when "
 "teammates change &mdash; and handle cards, Purchase Orders and Tax IDs without a sales call."
 msgstr ""
+"חברו סוכני AI, סקריפטים, מערכות מעקב אחר תקלות ו־CRM באמצעות מפתחות API שבבעלות הצוות וממשיכים לפעול כשחברי"
+" צוות מתחלפים &mdash;, וטפלו בכרטיסים, בהזמנות רכש ובמספרי זיהוי לצורכי מס ללא שיחת מכירה."
 
 msgid ""
 "Connect Claude, Codex, Cursor or any MCP client to your RSS feeds at https://newsblur.com/mcp/. 28 tools to"
@@ -4109,14 +4138,14 @@ msgid "Couldn't save the position"
 msgstr "אי אפשר לשמור את המיקום"
 
 msgid "Coverage grid, on-duty timetables, rotations, time off, handoffs, escalations and .ics calendar feed"
-msgstr ""
+msgstr "לוח כיסוי משמרות, לוחות זמנים לכוננות, רוטציות, חופשות, העברת משמרת, הסלמות ופיד יומן ‎.ics"
 
 #, python-format
 msgid "Coverage period: %(start)s &ndash; %(end)s"
 msgstr "תקופת הכיסוי: %(start)s &ndash; %(end)s"
 
 msgid "Coverage schedules and verified alerts"
-msgstr ""
+msgstr "לוחות זמנים לסיקור והתראות מאומתות"
 
 msgid ""
 "Craig Hockenberry deep-dives into why Canon printers constantly go \"Offline\" on Mac (broken Bonjour/mDNS "
@@ -4189,6 +4218,9 @@ msgstr "קרדיטים מעבר ל־1,000"
 
 msgid "Crisp"
 msgstr "חד"
+
+msgid "Cross-site request verification failed."
+msgstr "אימות בקשה בין אתרים נכשל."
 
 #, python-format
 msgid ""
@@ -4919,6 +4951,9 @@ msgstr "יש להזין כתובת אתר HTTP או HTTPS."
 msgid "Enter valid IPv4 or IPv6 addresses or CIDR ranges (e.g. 203.0.113.0/24)."
 msgstr "יש להזין כתובות IPv4 או IPv6 תקינות או טווחי CIDR (לדוגמה: 203.0.113.0/24)."
 
+msgid "Enter your 6-digit authenticator code or a recovery code to sign in."
+msgstr "הזינו את קוד האימות בן 6 הספרות או קוד שחזור כדי להתחבר."
+
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "הזן את כתובת הדוא״ל שלך ונשלח לך קישור להגדרת סיסמה חדשה."
 
@@ -5009,6 +5044,10 @@ msgid ""
 "Briefing, Web Feeds and native widgets. The team shares up to 10,000 distinct sites, 10 hours a week of "
 "Listen and at least 1,000 monthly AI credits (growing by 100 per active teammate)."
 msgstr ""
+"כל חבר צוות פעיל מקבל את מלוא התכונות של Premium Pro ב־Web, ב־Mobile Web, ב־iPhone, ב־iPad, ב־Mac "
+"וב־Android: אחזור פידים כל 5 עד 15 דקות, ארכיון קבוע של כתבות, מסווגי regex ו־AI, שאלו את ה-AI, תדריך יומי,"
+" פידי אינטרנט ווידג׳טים מקוריים. הצוות יכול לשתף עד 10,000 אתרים ייחודיים, 10 שעות האזנה בשבוע ולפחות 1,000"
+" קרדיטים חודשיים ל־AI (תוספת של 100 לכל חבר צוות פעיל)."
 
 msgid "Every backend service"
 msgstr "כל שירותי הקצה"
@@ -5168,7 +5207,7 @@ msgstr ""
 "בעוד כמה דקות."
 
 msgid "Every teammate can organize folders, rules, digests, integrations and billing."
-msgstr ""
+msgstr "כל חבר צוות יכול לארגן תיקיות, כללים, תקצירים, אינטגרציות וחיוב."
 
 msgid "Every unread story, only Focus stories, or one topic or author on a busy site."
 msgstr "כל הכתבות שלא נקראו, רק כתבות במיקוד, או נושא או מחבר אחד באתר עמוס."
@@ -5686,7 +5725,7 @@ msgid "Fixing rotation issues so you can watch a video and rotate without losing
 msgstr "מתקנים בעיות סיבוב כדי שתוכל לצפות בסרטון ולסובב את המכשיר בלי לאבד את המיקום."
 
 msgid "Flat permissions"
-msgstr ""
+msgstr "הרשאות אחידות"
 
 msgid "Flipboard & Google News"
 msgstr "Flipboard ו-Google News"
@@ -6340,6 +6379,8 @@ msgid ""
 "Full Premium Pro for every active teammate (5 to 15 min fetch, permanent archive, regex & AI classifiers, "
 "Ask AI, Web Feeds)"
 msgstr ""
+"כל תכונות Premium Pro לכל חבר צוות פעיל (אחזור כל 5 עד 15 דקות, ארכיון קבוע, מסווגי regex ובינה מלאכותית, "
+"שאלו את ה-AI, פידי אינטרנט)"
 
 msgid "Full article from source"
 msgstr "הכתבה המלאה מהמקור"
@@ -6424,6 +6465,11 @@ msgid ""
 "workflow natively on Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar quick-jump) and Android, plus Home "
 "Screen widgets."
 msgstr ""
+"צרו מפתחות API בהיקף מוגבל שבבעלות הצוות, לתהליכי קריאה, מיון וכתיבה דרך REST API של NewsBlur, שרת MCP "
+"מתארח (Claude, Codex, Cursor, Windsurf) וממשק שורת הפקודה. שלחו כל כתבה ישירות ל-Jira, Linear, Asana, "
+"Trello, Notion, Google Sheets, Salesforce או HubSpot, חברו את Zapier, IFTTT או n8n, והשתמשו בכל תהליכי "
+"העבודה של הצוות באופן מובנה באינטרנט, באינטרנט לנייד, ב-iPhone, ב-iPad, ב-Mac (עם מעבר מהיר משורת התפריטים)"
+" וב-Android, וגם בווידג'טים במסך הבית."
 
 msgid "Gestures and images"
 msgstr "מחוות ותמונות"
@@ -6590,7 +6636,7 @@ msgid "Google Reader's keys"
 msgstr "המקשים של Google Reader"
 
 msgid "Google Workspace, Microsoft Entra ID, 2FA and Enterprise SSO"
-msgstr ""
+msgstr "Google Workspace, Microsoft Entra ID, אימות דו-שלבי ו-SSO ארגוני"
 
 #, python-format
 msgid ""
@@ -6638,15 +6684,17 @@ msgid "Grouping favorite topics in one feed"
 msgstr "קיבוץ נושאים מועדפים בפיד אחד"
 
 msgid "Groups and Client Workspaces"
-msgstr ""
+msgstr "קבוצות וסביבות עבודה ללקוחות"
 
 msgid ""
 "Groups, Client Workspaces, Usage Dashboard, Google Workspace & Microsoft Entra ID sign-in and built-in TOTP"
 " 2FA"
 msgstr ""
+"קבוצות, סביבות עבודה ללקוחות, לוח בקרה לשימוש, התחברות ל-Google Workspace ול-Microsoft Entra ID ואימות "
+"דו־שלבי מובנה באמצעות TOTP"
 
 msgid "Groups, usage and enterprise security"
-msgstr ""
+msgstr "קבוצות, שימוש ואבטחה לארגונים"
 
 msgid "Guide"
 msgstr "מדריך"
@@ -7759,7 +7807,7 @@ msgid "Integrations (IFTTT & Zapier)"
 msgstr "אינטגרציות (IFTTT ו-Zapier)"
 
 msgid "Integrations, native apps and transparent billing"
-msgstr ""
+msgstr "אינטגרציות, אפליקציות מקוריות וחיוב שקוף"
 
 msgid "Integrations: third-party apps, IFTTT and Zapier"
 msgstr "אינטגרציות: אפליקציות צד שלישי, IFTTT ו-Zapier"
@@ -8279,6 +8327,10 @@ msgid ""
 "with verified domains, SCIM provisioning, instant sign-out, IdP group sync, IPv4/IPv6 IP allowlists and "
 "data retention policies."
 msgstr ""
+"אפשרו לחברי הצוות להתחבר באמצעות Google או Microsoft בכל מסלול צוות, ואכפו אימות TOTP דו-שלבי מובנה באמצעות"
+" אפליקציית אימות וקודי שחזור. Premium Team Enterprise מוסיף SAML 2.0 (עם הצהרות מוצפנות) ו-SSO באמצעות OIDC"
+" עם דומיינים מאומתים, הקצאת משתמשים דרך SCIM, התנתקות מיידית, סנכרון קבוצות מספק הזהויות, רשימות היתרים "
+"לכתובות IP מסוג IPv4/IPv6 ומדיניות שמירת נתונים."
 
 msgid "License"
 msgstr "רישיון"
@@ -8499,7 +8551,7 @@ msgid "Live sync"
 msgstr "סנכרון בזמן אמת"
 
 msgid "Live triage, presence and While You Were Out"
-msgstr ""
+msgstr "מיון בזמן אמת, נוכחות ומה קרה בזמן שלא הייתם"
 
 msgid "Load stories from feeds, folders, or all"
 msgstr "טעינת כתבות מפידים, מתיקיות או מכולם"
@@ -8695,6 +8747,9 @@ msgid ""
 "shifts or automatic rotations, schedule time off with cover, leave handoff notes, subscribe to an "
 "<code>.ics</code> on-duty calendar feed and escalate stories left unread past your deadline."
 msgstr ""
+"שייכו חברי צוות לתחומי כיסוי ברשת הכיסוי, כדי שתיקיות שלא שויכו יבלטו מיד. צרו משמרות שבועיות או סבבים "
+"אוטומטיים, תזמנו חופשות עם מחליף, השאירו הערות להעברת משמרת, הירשמו לפיד יומן הכוננות <code>.ics</code> "
+"והסלימו כתבות שנותרו לא נקראו אחרי המועד האחרון."
 
 msgid "Mark SVG"
 msgstr "סימון SVG"
@@ -8858,6 +8913,8 @@ msgid ""
 "Monitor the news together without burying your team in chat links. Shared folders, live story triage, "
 "verified alerts, branded digests, team AI search, integrations and enterprise security on every platform."
 msgstr ""
+"עקבו אחר החדשות יחד, בלי להציף את הצוות בקישורים בצ׳אט. תיקיות משותפות, מיון כתבות בזמן אמת, התראות "
+"מאומתות, תקצירים ממותגים, חיפוש AI לצוות, אינטגרציות ואבטחה ארגונית בכל הפלטפורמות."
 
 msgid "Monitor when a tool or service ships updates."
 msgstr "עקבו אחרי השקות של עדכונים לכלי או לשירות."
@@ -9311,7 +9368,7 @@ msgid "NewsBlur Premium Subscription"
 msgstr "מינוי NewsBlur Premium"
 
 msgid "NewsBlur Premium Team"
-msgstr ""
+msgstr "NewsBlur צוות Premium"
 
 msgid ""
 "NewsBlur Premium Team reader showing pinned team folders, coverage banners, must-read acknowledgements, "
@@ -9333,7 +9390,7 @@ msgstr ""
 "צוות"
 
 msgid "NewsBlur Premium Team: Shared RSS Reader, Alerts and Enterprise SSO"
-msgstr ""
+msgstr "NewsBlur צוות Premium: קורא RSS משותף, התראות וכניסה יחידה לארגונים"
 
 #, python-format
 msgid ""
@@ -9773,7 +9830,7 @@ msgstr ""
 "ו-Cursor, וכן כלי CLI עצמאי עם מצב בטוח לקריאה בלבד ומיומנות לסוכן AI."
 
 msgid "NewsBlur integrations and API"
-msgstr ""
+msgstr "NewsBlur אינטגרציות ו-API"
 
 msgid "NewsBlur integrations: third-party apps, IFTTT, Zapier and more"
 msgstr "NewsBlur אינטגרציות: אפליקציות צד שלישי, IFTTT, ‏Zapier ועוד"
@@ -10165,6 +10222,9 @@ msgid ""
 "configure notifications, digests, integrations and security, and manage billing and purchase orders. Only "
 "transferring team ownership to another teammate stays tied to the owner account."
 msgstr ""
+"NewsBlur פועל במבנה צוות שטוח: כל חברי הצוות הפעילים יכולים לארגן תיקיות צוות, להזמין חברי צוות, להגדיר "
+"התראות, תקצירים, אינטגרציות ואבטחה, ולנהל חיוב והזמנות רכש. רק העברת הבעלות על הצוות לחבר צוות אחר נשארת "
+"קשורה לחשבון הבעלים."
 
 msgid ""
 "NewsBlur uses the permissive MIT license, Miniflux uses Apache 2.0, Tiny Tiny RSS uses GPL-3.0 and FreshRSS"
@@ -10549,6 +10609,8 @@ msgid ""
 "No seat packs, no sales calls and no charges for quiet accounts. Set a maximum team size so you always know"
 " your exact monthly ceiling."
 msgstr ""
+"אין חבילות מושבים, שיחות מכירה או חיובים לחשבונות לא פעילים. הגדירו גודל צוות מרבי כדי לדעת תמיד מהי תקרת "
+"ההוצאה החודשית המדויקת."
 
 msgid "No social features"
 msgstr "ללא תכונות חברתיות"
@@ -10726,15 +10788,17 @@ msgid "Nothing was marked as read"
 msgstr "אף פריט לא סומן כנקרא"
 
 msgid "Notification Checkup and interactive channels"
-msgstr ""
+msgstr "בדיקת התראות וערוצים אינטראקטיביים"
 
 msgid "Notification Checkup verifies push, email, Slack, Microsoft Teams, PagerDuty and webhooks."
-msgstr ""
+msgstr "בדיקת ההתראות מאמתת התראות בדחיפה, אימייל, Slack, Microsoft Teams, PagerDuty ו-webhooks."
 
 msgid ""
 "Notification Checkup, quiet hours, keyword & spike alerts, Slack, Microsoft Teams, Discord, Telegram, "
 "PagerDuty, Opsgenie and webhooks"
 msgstr ""
+"בדיקת התראות, שעות שקטות, התראות על מילות מפתח ועל זינוקים, Slack, Microsoft Teams, Discord, Telegram, "
+"PagerDuty, Opsgenie ו־webhooks"
 
 msgid "Notifications"
 msgstr "התראות"
@@ -11151,7 +11215,7 @@ msgid "One sentence, bullet points or a full paragraph."
 msgstr "משפט אחד, נקודות או פסקה שלמה."
 
 msgid "One shared feed tree, three read modes"
-msgstr ""
+msgstr "עץ פידים משותף אחד, שלושה מצבי קריאה"
 
 msgid "One site or all of them"
 msgstr "אתר אחד או כולם"
@@ -11190,6 +11254,9 @@ msgstr "אפשר לשייך לתיקייה רק חברי צוות שיש להם 
 
 msgid "Only the person who claimed this story or a manager can release it."
 msgstr "רק מי שתפס את הכתבה הזו או מנהל יכולים לשחרר אותה."
+
+msgid "Only the team owner can change this billing setting."
+msgstr "רק בעל הצוות יכול לשנות את הגדרת החיוב הזו."
 
 msgid "Only the team's owner and managers can change the team's folders."
 msgstr "רק בעל הצוות והמנהלים יכולים לשנות את תיקיות הצוות."
@@ -11533,6 +11600,8 @@ msgid ""
 "Organize beats with Groups and Client Workspaces, see which feeds your team actually reads, require two-"
 "factor authentication and connect your identity provider and SIEM when compliance requires it."
 msgstr ""
+"ארגנו תחומי עניין באמצעות Groups ו-Client Workspaces, בדקו אילו פידים הצוות באמת קורא, דרשו אימות דו-שלבי "
+"וחברו את ספק הזהויות ואת מערכת SIEM שלכם כשדרישות התאימות מחייבות זאת."
 
 msgid ""
 "Organize blogs, news sites, newsletters and podcasts into topic folders and read each folder as a single "
@@ -11747,6 +11816,9 @@ msgid ""
 "from the Team Billing tab, with EU VAT, US EIN, GST, ABN and 15 global Tax ID formats printed on every "
 "invoice and receipt."
 msgstr ""
+"תשלום חודשי בכרטיס דרך Stripe, או הפקת חשבוניות הזמנה עצמית לתשלום תוך 15, 30, 45 או 60 יום, ישירות "
+"בכרטיסייה לחיוב צוותים. בכל חשבונית וקבלה יודפסו פרטי מע״מ באיחוד האירופי, EIN בארה״ב, GST, ABN ופורמטים של"
+" מספרי מס מ־15 מדינות."
 
 msgid "Pay online via Stripe Invoice"
 msgstr "תשלום מקוון באמצעות חשבונית Stripe"
@@ -11755,7 +11827,7 @@ msgid "Pay only for X posts you get"
 msgstr "משלמים רק על X הפוסטים שמקבלים"
 
 msgid "Pay only for active readers"
-msgstr ""
+msgstr "משלמים רק על קוראים פעילים"
 
 msgid "Payment Due"
 msgstr "התשלום לתשלום"
@@ -11844,6 +11916,8 @@ msgid ""
 "Pinned team folders sit above your personal feeds, with live claims, status, must-read acknowledgements, "
 "read receipts and private team comments right inside every story."
 msgstr ""
+"תיקיות צוות מוצמדות מופיעות מעל הפידים האישיים שלך, עם תביעות פעילות, סטטוסים, אישורי קריאה חובה, אישורי "
+"קריאה ותגובות פרטיות של הצוות בתוך כל כתבה."
 
 msgid "Pipe the JSON to jq and on to any script, dashboard or notes app."
 msgstr "העבירו את ה-JSON אל jq ומשם לכל סקריפט, לוח בקרה או אפליקציית פתקים."
@@ -12210,6 +12284,10 @@ msgid ""
 "audit log CSV export, real-time SIEM JSON and CEF streaming, sign-in history, IP allowlists, configurable "
 "data retention and full ZIP exports."
 msgstr ""
+"Premium Team Enterprise מוסיף כניסה יחידה דרך SAML 2.0 ו-OIDC, הקצאת חשבונות דרך SCIM וסנכרון קבוצות IdP, "
+"מיתוג White Label בסיכומי אימייל, דוחות PDF ו-Excel, דפים ציבוריים ווידג'טים לאינטראנט, ייצוא יומן ביקורת "
+"ל-CSV, הזרמת SIEM בזמן אמת בפורמט JSON ו-CEF, היסטוריית כניסות, רשימות היתרים של כתובות IP, הגדרת תקופת "
+"שמירת נתונים וייצוא מלא בפורמט ZIP."
 
 #, python-format
 msgid ""
@@ -12219,6 +12297,10 @@ msgid ""
 "teammates who read nothing in a month cost nothing. You also set a maximum team size so your monthly spend "
 "always has a predictable ceiling."
 msgstr ""
+"Premium Team עולה $%(team_base)s לחודש, בתוספת $%(team_per_member)s לכל חבר צוות נוסף שקורא לפחות כתבה אחת "
+"באותו חודש. Premium Team Enterprise עולה $%(enterprise_base)s לחודש, בתוספת $%(enterprise_per_member)s לכל "
+"חבר צוות פעיל. בעלות הצוות כלולה במחיר החודשי הבסיסי, וחברי צוות שלא קוראים דבר במהלך החודש אינם עולים כסף."
+" אפשר גם להגדיר מגבלה על גודל הצוות, כדי שתמיד תהיה תקרה צפויה להוצאה החודשית שלך."
 
 #, python-format
 msgid ""
@@ -12227,6 +12309,10 @@ msgid ""
 "shared folders, live triage, verified Slack &amp; Microsoft Teams alerts, branded digests, team AI search, "
 "integrations and Purchase Order invoices."
 msgstr ""
+"Premium Team עולה <b>$%(tb)s/לחודש + $%(ts)s</b> לכל חבר צוות פעיל (Enterprise עם SSO באמצעות SAML/OIDC, "
+"SCIM, White Label ו־SIEM עולה <b>$%(eb)s/לחודש + $%(es)s</b>). כל חבר צוות פעיל מקבל את מלוא התכונות של "
+"Premium Pro, לצד תיקיות משותפות, תעדוף בזמן אמת, התראות מאומתות ב־Slack &amp; Microsoft Teams, תקצירים "
+"ממותגים, חיפוש צוותי באמצעות AI, אינטגרציות וחשבוניות הזמנה."
 
 msgid "Premium Users"
 msgstr "משתמשי Premium"
@@ -12438,7 +12524,7 @@ msgid "Privacy options for your blurblog"
 msgstr "אפשרויות הפרטיות של הבלוג שלך"
 
 msgid "Private feeds stay private"
-msgstr ""
+msgstr "פידים פרטיים נשארים פרטיים"
 
 msgid "Pro"
 msgstr "Pro"
@@ -12526,12 +12612,14 @@ msgid "Public blurblog sharing"
 msgstr "שיתוף ציבורי ב־Blurblog"
 
 msgid "Public pages, RSS/JSON feeds and intranet widgets"
-msgstr ""
+msgstr "עמודים ציבוריים, פידי RSS/JSON ווידג׳טים לאינטראנט"
 
 msgid ""
 "Publish any team folder as a clean read-only web page, RSS 2.0 or JSON Feed 1.1 stream, or auto-themed "
 "embeddable widget with rotatable tokens &mdash; strictly excluding private team comments and claims."
 msgstr ""
+"פרסמו כל תיקיית צוות כדף אינטרנט נקי לקריאה בלבד, כפיד RSS 2.0 או כזרם JSON Feed 1.1, או כווידג׳ט מוטמע "
+"בעיצוב אוטומטי עם אסימונים מתחלפים &mdash;, תוך החרגה מוחלטת של תגובות צוות פרטיות ושל טענות."
 
 msgid "Pull to refresh date is now localized"
 msgstr "התאריך של משיכה לרענון מותאם כעת לאזור המקומי"
@@ -12588,7 +12676,7 @@ msgid "Quick start"
 msgstr "התחלה מהירה"
 
 msgid "Quiet teammates cost $0, with a team size cap and self-serve Purchase Orders."
-msgstr ""
+msgstr "חברי צוות לא פעילים אינם עולים כסף, עם הגבלת גודל צוות והזמנה עצמאית של הזמנות רכש."
 
 msgid "Quote a passage when you share"
 msgstr "ציטוט קטע כשמשתפים"
@@ -12752,6 +12840,10 @@ msgid ""
 "and Microsoft Teams, send branded digests, search team archives with AI and add Enterprise SSO, SCIM, White"
 " Label and SIEM. Starts at $%(tb)s/month plus $%(ts)s per active teammate."
 msgstr ""
+"קראו ועקבו יחד אחר החדשות בלי להציף את הצוות בקישורים בצ׳אט. שתפו תיקיות עם מצבי שיתוף, אישורי קריאה או "
+"קריאה אישית, תוך שמירה על פרטיות של פידים פרטיים; תעדפו כתבות, אמתו התראות ל־Slack ול־Microsoft Teams, שלחו"
+" תקצירים ממותגים, חפשו בארכיוני הצוות בעזרת AI והוסיפו SSO ארגוני, SCIM, White Label ו־SIEM. החל "
+"מ־$%(tb)s/לחודש, בתוספת $%(ts)s לכל חבר צוות פעיל."
 
 msgid "Read and search your feeds"
 msgstr "קריאה וחיפוש בפידים שלך"
@@ -13313,6 +13405,9 @@ msgstr ""
 "דווחו על כך בפורום התמיכה או באימייל דרך הדף הזה. NewsBlur הוא בקוד פתוח, כך שאפשר גם לפתוח דיווח תקלה "
 "ב־GitHub."
 
+msgid "Requests from this IP address aren't permitted by the team's IP allowlist."
+msgstr "בקשות מכתובת ה-IP הזו אינן מורשות לפי רשימת ההיתרים של כתובות ה-IP של הצוות."
+
 #, python-format
 msgid ""
 "Require single sign-on for %(count)s teammate? From now on they sign in only through your provider. "
@@ -13367,6 +13462,9 @@ msgid ""
 "export, real-time SIEM webhook streaming in JSON or CEF format, sign-in history and one-click full team ZIP"
 " exports."
 msgstr ""
+"בדקו כל שינוי בצוות בציר זמן אחד, עם אפשרות לבטל סימונים גורפים במשך 7 ימים. Enterprise מוסיף ייצוא מלא של "
+"יומן הביקורת ל-CSV, הזרמת webhooks של SIEM בזמן אמת בפורמט JSON או CEF, היסטוריית כניסות וייצוא ZIP מלא של "
+"הצוות בלחיצה אחת."
 
 msgid ""
 "Right-click any site and choose Statistics to see its average stories per month, how many people follow it,"
@@ -13492,7 +13590,7 @@ msgid "SAML 2.0 (with encrypted assertions) and OIDC Single Sign-On with verifie
 msgstr "כניסה יחידה באמצעות SAML 2.0 (עם הצהרות מוצפנות) ו-OIDC, עם דומיינים מאומתים ודרישת SSO"
 
 msgid "SCIM automated directory provisioning, instant sign-out on removal and IdP group sync"
-msgstr ""
+msgstr "הקצאת חשבונות אוטומטית דרך SCIM, יציאה מיידית בעת הסרה וסנכרון קבוצות IdP"
 
 msgid "SQLite, MySQL or PostgreSQL"
 msgstr "SQLite, MySQL או PostgreSQL"
@@ -13694,7 +13792,7 @@ msgid "Say hello to your newest follower: %(username)s."
 msgstr "ברכו לשלום את העוקב החדש שלך: %(username)s."
 
 msgid "Scheduled email digests, AI Daily Team Briefing and reports"
-msgstr ""
+msgstr "תקצירי אימייל מתוזמנים, תדריך יומי לצוות בעזרת AI ודוחות"
 
 msgid "Scripting and automation"
 msgstr "סקריפטים ואוטומציה"
@@ -13750,6 +13848,10 @@ msgid ""
 "across 7, 14 or 30 days of any folder with grounded citations, translate stories in 20 languages (cached "
 "once for the team) or bring your own Anthropic, OpenAI, Google Gemini or xAI key."
 msgstr ""
+"חפשו בכל כתבה ובכל תמלול של פודקאסט או סרטון שהצוות קיבל אי פעם, הצמידו חיפושים שמורים משותפים ועקבו אחר "
+"חברות, אנשים או נושאים באמצעות התאמה לכינויים. הפעילו מסנני שפה טבעית משותפים, שאלו את ה-AI על פני 7, 14 או"
+" 30 ימים בכל תיקייה עם ציטוטים מבוססים, תרגמו כתבות ל-20 שפות (נשמר במטמון פעם אחת עבור הצוות) או השתמשו "
+"במפתח Anthropic, OpenAI, Google Gemini או xAI משלכם."
 
 msgid "Search every story you follow"
 msgstr "חיפוש בכל הכתבות שבמעקב שלך"
@@ -13900,7 +14002,7 @@ msgid "See Premium Pro"
 msgstr "מידע על Premium Pro"
 
 msgid "See active readers, most-read sites and dead feeds nobody opens so your team library stays sharp."
-msgstr ""
+msgstr "צפו בקוראים הפעילים, באתרים הנקראים ביותר ובפידים לא פעילים שאיש לא פותח, כדי שספריית הצוות תישאר מעודכנת."
 
 msgid "See all frequently asked questions"
 msgstr "הצגת כל השאלות הנפוצות"
@@ -13918,7 +14020,7 @@ msgid "See it in action"
 msgstr "צפו בזה בפעולה"
 
 msgid "See team pricing"
-msgstr ""
+msgstr "הצגת תמחור לצוותים"
 
 msgid "See which readers filter by training, regex or AI, and which keep reading strictly minimal."
 msgstr ""
@@ -13988,6 +14090,9 @@ msgid ""
 "open and click stats and one-click unsubscribe. Generate a shared Daily AI Team Briefing and export weekly "
 "coverage reports as PDF, Excel (<code>.xlsx</code>) or CSV."
 msgstr ""
+"שלחו תקצירי אימייל בסגנון מגזין, קומפקטי או מנהלים (מסוכם באמצעות AI) לנמענים פנימיים או חיצוניים, עם נתוני"
+" פתיחה והקלקות ואפשרות להסרה מרשימת התפוצה בלחיצה אחת. צרו תדריך יומי משותף של צוות ה־AI וייצאו דוחות סיקור"
+" שבועיים כ־PDF, Excel (<code>.xlsx</code>) או CSV."
 
 msgid "Send saved or tagged stories to Instapaper, Readwise, Notion or Evernote with IFTTT or Zapier."
 msgstr "שלחו כתבות שמורות או כתבות עם תגיות אל Instapaper, Readwise, Notion או Evernote באמצעות IFTTT או Zapier."
@@ -14136,6 +14241,8 @@ msgid ""
 "Share the signal with leadership, clients or your company intranet without giving everyone a feed reader "
 "seat. Customize your logo, accent color and sender name &mdash; or go fully White Label on Enterprise."
 msgstr ""
+"שתפו את המידע עם ההנהלה, הלקוחות או ברשת האינטראנט של החברה, בלי לתת לכולם גישה לקורא פידים. התאימו אישית "
+"את הלוגו, צבע ההדגשה ושם השולח &mdash; או עברו למיתוג לבן מלא בתוכנית Enterprise."
 
 msgid "Share this story"
 msgstr "שתפו את הכתבה"
@@ -14153,12 +14260,16 @@ msgid ""
 "Shared folders, live story triage, verified Slack and Microsoft Teams alerts, branded digests, team archive"
 " search, Ask AI across folders and Enterprise SSO/SCIM."
 msgstr ""
+"תיקיות משותפות, מיון כתבות בזמן אמת, התראות מאומתות ב-Slack וב-Microsoft Teams, תקצירים ממותגים, חיפוש "
+"בארכיון הצוות, שאלו את ה-AI בכל התיקיות ו-SSO/SCIM ל-Enterprise."
 
 msgid "Shared folders, read modes and live triage"
-msgstr ""
+msgstr "תיקיות משותפות, מצבי קריאה ומיון בזמן אמת"
 
 msgid "Shared pool of 10,000 distinct sites, 10 hrs/week Listen and 1,000+ monthly AI credits (100/active teammate)"
 msgstr ""
+"מאגר משותף של 10,000 אתרים ייחודיים, 10 שעות האזנה בשבוע ויותר מ־1,000 קרדיטים חודשיים ל־AI (100 לכל חבר "
+"צוות פעיל)"
 
 msgid "Shared reading"
 msgstr "קריאה משותפת"
@@ -14289,8 +14400,12 @@ msgstr "הרשמה או התחברות"
 msgid "Sign up with your NewsBlur address so new issues skip your inbox."
 msgstr "הירשמו עם כתובת ה־NewsBlur שלכם כדי שגיליונות חדשים לא יגיעו לתיבת הדואר הנכנס."
 
+#, python-format
+msgid "Sign-in from this IP address isn't permitted by %(team)s's IP allowlist."
+msgstr "התחברות מכתובת ה-IP הזו אינה מותרת לפי רשימת כתובות ה-IP המורשות של %(team)s."
+
 msgid "Sign-in history, session length limits and IPv4/IPv6 CIDR IP allowlist"
-msgstr ""
+msgstr "היסטוריית כניסות, הגבלות על משך הפעלה ורשימת כתובות IP מותרות ב־IPv4/IPv6 CIDR"
 
 #, python-format
 msgid "Signing in through your provider like this now signs you in to %(username)s. You can close this window."
@@ -14547,7 +14662,7 @@ msgid "Sources"
 msgstr "מקורות"
 
 msgid "Sources, team archive search and AI"
-msgstr ""
+msgstr "מקורות, חיפוש בארכיון הצוות ו-AI"
 
 msgid ""
 "Space and Shift Space page through a story and move on to the next or previous unread one, n and p open the"
@@ -14859,7 +14974,7 @@ msgid "Story claims, Must read tracking, private team comments, and coverage rot
 msgstr "תביעות בעלות על כתבות, מעקב אחר קריאות חובה, תגובות פרטיות בצוות וסבבי סיקור"
 
 msgid "Story claims, assignments, statuses, Must read acknowledgements, comments, @mentions and shared story board"
-msgstr ""
+msgstr "שיוכים של כתבות, הקצאות, סטטוסים, אישורי ״חובה לקרוא״, תגובות, אזכורי @ ולוח כתבות משותף"
 
 msgid ""
 "Story clustering shows the same story from different feeds once, with the other versions folded underneath."
@@ -15151,7 +15266,7 @@ msgid "Team"
 msgstr "צוות"
 
 msgid "Team API keys, MCP Server, CLI and 1-click connectors"
-msgstr ""
+msgstr "מפתחות API לצוות, שרת MCP, ממשק שורת פקודה ומחברים בלחיצה אחת"
 
 msgid ""
 "Team API keys, MCP Server, CLI, Jira/Linear/Asana/Trello/Notion/Sheets/Salesforce/HubSpot push, "
@@ -15187,6 +15302,8 @@ msgid ""
 "Team Library, newsletter addresses, Page Watchers, unified archive search, Ask AI across folders, "
 "translation, trackers and BYOK"
 msgstr ""
+"ספריית הצוות, כתובות ניוזלטר, עוקבי דפים, חיפוש מאוחד בארכיון, שאלו את ה-AI בכל התיקיות, תרגום, עוקבים "
+"ו-BYOK"
 
 msgid "Team Members tab showing team size ceiling, live folder presence, and While You Were Out settings"
 msgstr "הכרטיסייה ״חברי צוות״ מציגה את מגבלת גודל הצוות, את הנוכחות בתיקיות בזמן אמת ואת ההגדרות של ״בזמן שלא הייתם״"
@@ -15225,13 +15342,13 @@ msgid "Team folders are arranged in your team's folder settings."
 msgstr "סידור תיקיות הצוות נקבע בהגדרות התיקיות של הצוות."
 
 msgid "Team folders sit above your personal feeds; private reading never mixes."
-msgstr ""
+msgstr "תיקיות הצוות מופיעות מעל הפידים האישיים שלך; הקריאה הפרטית נשארת נפרדת."
 
 msgid "Team folders while they're on Time off"
 msgstr "תיקיות צוות בזמן חופשה"
 
 msgid "Team library, newsletters and Page Watchers"
-msgstr ""
+msgstr "ספריית צוות, ניוזלטרים ומשגיחי עמודים"
 
 msgid "Team not found."
 msgstr "הצוות לא נמצא."
@@ -16968,6 +17085,9 @@ msgstr ""
 "תיקיית הצוות הזו לא משותפת איתך, ולכן כל מה שתעביר אליה ייעלם מרשימת הפידים שלך. בחרו תיקייה שיש לך גישה "
 "אליה, או בקשו לשתף איתך את התיקייה הזו תחילה."
 
+msgid "This team has reached its daily transcription limit. Try again tomorrow."
+msgstr "הצוות הזה הגיע למגבלת התמלול היומית. נסו שוב מחר."
+
 #, python-format
 msgid "This team has room for %(count)s more person, counting the invites still waiting."
 msgid_plural "This team has room for %(count)s more people, counting the invites still waiting."
@@ -17063,7 +17183,7 @@ msgid "Tidy"
 msgstr "מסודר"
 
 msgid "Timetables, rotations, handoffs and escalations"
-msgstr ""
+msgstr "לוחות זמנים, סבבים, העברת משמרות והסלמות"
 
 msgid "Tips"
 msgstr "טיפים"
@@ -17206,6 +17326,9 @@ msgstr "האסימון נשמר."
 
 msgid "Tone and stopping"
 msgstr "טון ועצירה"
+
+msgid "Too many failed two-factor attempts. Try again in 15 minutes."
+msgstr "יותר מדי ניסיונות כושלים באימות דו־שלבי. נסו שוב בעוד 15 דקות."
 
 msgid "Too many purchase orders exist on this team."
 msgstr "יש יותר מדי הזמנות רכש בצוות הזה."
@@ -17460,6 +17583,10 @@ msgstr "יש לכבות תחילה את דרישת הכניסה באמצעות S
 msgid "Turn off the weekly coverage report"
 msgstr "כיבוי דוח הסיקור השבועי"
 
+#, python-format
+msgid "Turn off the weekly coverage report email for %(team)s?"
+msgstr "להפסיק את שליחת אימייל דוח הסיקור השבועי עבור %(team)s?"
+
 msgid "Turn off the weekly coverage report:"
 msgstr "כדי להפסיק את קבלת דוח הכיסוי השבועי:"
 
@@ -17503,6 +17630,9 @@ msgstr "פעמיים ביום"
 
 msgid "Two of the four story patterns found on edf.org, each with three sample stories"
 msgstr "שתיים מתוך ארבע תבניות הכתבות שנמצאו ב־edf.org, עם שלוש כתבות לדוגמה בכל אחת"
+
+msgid "Two-factor authentication is already turned on for this account. Disable it first to reset."
+msgstr "האימות הדו־שלבי כבר מופעל בחשבון הזה. יש להשבית אותו לפני האיפוס."
 
 msgid "Two-factor authentication isn't available on this server right now."
 msgstr "אימות דו־שלבי אינו זמין כרגע בשרת הזה."
@@ -17563,13 +17693,13 @@ msgid "Undo for 30 days"
 msgstr "אפשרות הביטול זמינה למשך 30 יום"
 
 msgid "Unified archive search, trackers and Ask AI across folders"
-msgstr ""
+msgstr "חיפוש מאוחד בארכיון, מעקבים ושאלו את ה-AI בכל התיקיות"
 
 msgid "Unknown Ask AI question"
 msgstr "שאלה לא ידועה ל״שאלו את ה-AI״"
 
 msgid "Unlimited shared folders with Shared, Read receipts and Personal modes — private feeds stay private"
-msgstr ""
+msgstr "תיקיות משותפות ללא הגבלה במצבי Shared, Read receipts ו-Personal — פידים פרטיים נשארים פרטיים"
 
 msgid "Unlimited sites"
 msgstr "אתרים ללא הגבלה"
@@ -17605,8 +17735,16 @@ msgstr "כתבות שלא נקראו, חיפוש, כתבות שמורות והת
 msgid "Unsubscribe"
 msgstr "הסרה מרשימת התפוצה"
 
+#, python-format
+msgid "Unsubscribe from %(digest)s?"
+msgstr "להסיר את %(digest)s מרשימת התפוצה?"
+
 msgid "Unsubscribe from NewsBlur emails"
 msgstr "ביטול ההרשמה לאימיילים של NewsBlur"
+
+#, python-format
+msgid "Unsubscribe this address from %(channel)s alerts for %(team)s?"
+msgstr "להסיר את הכתובת הזו מהתראות של %(channel)s עבור %(team)s?"
 
 msgid "Unsubscribed"
 msgstr "ההרשמה בוטלה"
@@ -17729,7 +17867,7 @@ msgid "Upload the .opml or .xml file your old reader exports."
 msgstr "העלו את קובץ ה־.opml או ה־.xml שהקורא הישן שלכם מייצא."
 
 msgid "Usage Dashboard"
-msgstr ""
+msgstr "לוח בקרה של שימוש"
 
 msgid "Usage billing isn't currently available for X feeds."
 msgstr "חיוב לפי שימוש עבור פידי X אינו זמין כרגע."
@@ -17748,7 +17886,7 @@ msgstr ""
 "href=\"%(reddit_url)s\">Reddit &amp; X Feeds</a> וב־<a href=\"%(training_url)s\">Intelligence Training</a>."
 
 msgid "Usage billing, Purchase Orders and Tax IDs"
-msgstr ""
+msgstr "חיוב לפי שימוש, הזמנות רכש ומספרי זיהוי לצורכי מס"
 
 msgid "Usage credits"
 msgstr "קרדיטים לשימוש"
@@ -17850,7 +17988,7 @@ msgid "Username or email..."
 msgstr "שם משתמש או אימייל..."
 
 msgid "Verified alerts"
-msgstr ""
+msgstr "התראות מאומתות"
 
 msgid "Verified alerts to phones, Slack, Microsoft Teams, Discord, PagerDuty, and webhooks"
 msgstr "התראות מאומתות לטלפונים, ל-Slack, ל-Microsoft Teams, ל-Discord, ל-PagerDuty ול-webhooks"
@@ -17864,6 +18002,10 @@ msgid ""
 " and spike alerts, broken-feed alerts, interactive Slack buttons, Microsoft Teams Adaptive Cards and a "
 "14-day replayable delivery log."
 msgstr ""
+"בדקו אם כל חברי הצוות יכולים לקבל בפועל התראות בדחיפה, בדפדפן ובאימייל, ושלחו התראת בדיקה בזמן אמת. שלחו "
+"מיד, כל 15 דקות, מדי שעה או מדי יום, עם שעות שקטות, קיבוץ כפילויות, התראות על מילות מפתח ועל זינוקים, "
+"התראות על פידים תקולים, כפתורי Slack אינטראקטיביים, כרטיסי Adaptive Cards של Microsoft Teams ויומן מסירות "
+"שאפשר להפעיל בו מחדש את ההתראות במשך 14 יום."
 
 msgid "Videos under three minutes carry a short video tag. Hide the tag to skip them."
 msgstr "לסרטונים שאורכם פחות משלוש דקות מוצמדת תגית ״סרטון קצר״. הסתירו את התגית כדי לדלג עליהם."
@@ -18122,7 +18264,7 @@ msgid "Web, Mobile Web, iOS, iPad, Mac, Android"
 msgstr "Web, Web למובייל, iOS, iPad, Mac, Android"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar), Android and Home Screen widgets"
-msgstr ""
+msgstr "אינטרנט, אינטרנט לנייד, iPhone, iPad, Mac (עם שורת תפריטים), Android ווידג'טים במסך הבית"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac and Android"
 msgstr "אתר, אתר לנייד, iPhone, iPad, Mac ו־Android"
@@ -18657,6 +18799,8 @@ msgid ""
 "White Label branding removing NewsBlur logos and links from digests, reports, public pages, RSS/JSON feeds "
 "and widgets"
 msgstr ""
+"מיתוג White Label שמסיר את הלוגואים והקישורים של NewsBlur מתקצירים, דוחות, דפים ציבוריים, פידי RSS/JSON "
+"ווידג׳טים"
 
 msgid "White label branding is available on Premium Team Enterprise."
 msgstr "מיתוג ללא ציון מותג זמין בתוכנית Premium Team Enterprise."
@@ -19664,6 +19808,9 @@ msgid ""
 "subscriptions, reading history, personal training and saved stories are never visible to teammates, never "
 "appear in the team library or team search, and are never included in team exports."
 msgstr ""
+"כן. תיקיות הצוות מופיעות באזור מוצמד משלהן מעל התיקיות האישיות שלך. המינויים הפרטיים שלך, היסטוריית הקריאה,"
+" אימון הבינה והכתבות השמורות שלך לעולם אינם גלויים לחברי הצוות, אינם מופיעים בספריית הצוות או בחיפוש הצוות,"
+" ואינם נכללים בייצואי הצוות."
 
 msgid ""
 "Yes. The Android app is open source under the MIT license, in the same GitHub repository as the rest of "
@@ -19786,6 +19933,9 @@ msgid ""
 "60 terms directly from the Team Billing tab. Add EU VAT, US EIN, GST, ABN or other regional Tax IDs once "
 "and they appear automatically on every invoice and receipt."
 msgstr ""
+"כן. אפשר לשלם מדי חודש בכרטיס דרך Stripe או להפיק חשבוניות הזמנת רכש בתנאי תשלום של 15, 30, 45 או 60 ימים "
+"ישירות בכרטיסיית חיוב הצוות. מוסיפים פעם אחת את מספר המע״מ של האיחוד האירופי, מספר EIN של ארה״ב, GST, ABN "
+"או מזהי מס אזוריים אחרים, והם יופיעו אוטומטית בכל חשבונית וקבלה."
 
 msgid ""
 "Yes. Your read stories, saved stories and training sync between the Mac, iPhone, iPad, Android and the web,"
@@ -21056,6 +21206,9 @@ msgstr "לצוות שלך כבר יש סביבת עבודה בשם הזה."
 msgid "Your team already has that Tax ID saved."
 msgstr "מספר הזיהוי לצורכי מס הזה כבר שמור אצל הצוות שלך."
 
+msgid "Your team has reached its Ask AI limit for now. Add a Bring Your Own AI Key or try again after it resets."
+msgstr "הצוות שלך הגיע כרגע למגבלת שאלו את ה-AI. הוסיפו מפתח AI משלכם או נסו שוב לאחר איפוס המגבלה."
+
 msgid "Your team has sent 20 test notifications in the last 24 hours."
 msgstr "הצוות שלך שלח 20 התראות בדיקה ב־24 השעות האחרונות."
 
@@ -21209,7 +21362,7 @@ msgid "a former teammate"
 msgstr "חבר צוות לשעבר"
 
 msgid "a month"
-msgstr ""
+msgstr "חודש"
 
 msgid "a team folder"
 msgstr "תיקיית צוות"

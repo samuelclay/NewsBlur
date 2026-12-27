@@ -630,6 +630,10 @@ msgid_plural "%(actor)s muted %(site)s for the team for %(days)s days"
 msgstr[0] "%(actor)s, %(site)s sitesini ekip için %(days)s günlüğüne sessize aldı."
 
 #, python-format
+msgid "%(actor)s opened the team billing portal"
+msgstr "%(actor)s ekip faturalandırma portalını açtı"
+
+#, python-format
 msgid "%(actor)s put the team's notification limit back to the default of %(limit)s"
 msgstr "%(actor)s, ekibin bildirim sınırını %(limit)s varsayılan değerine geri döndürdü"
 
@@ -910,8 +914,9 @@ msgid_plural "%(actor)s set Coverage to call out folders nobody has read in %(da
 msgstr[0] "%(actor)s, Kapsam ayarını %(days)s gündür kimsenin okumadığı klasörleri belirtmesi için değiştirdi"
 
 #, python-format
-msgid "%(actor)s set team data retention to %(days)s days"
-msgstr "%(actor)s, ekip verilerinin saklama süresini %(days)s gün olarak ayarladı"
+msgid "%(actor)s set team data retention to %(days)s day"
+msgid_plural "%(actor)s set team data retention to %(days)s days"
+msgstr[0] "%(actor)s ekip veri saklama süresini %(days)s gün olarak ayarladı"
 
 #, python-format
 msgid "%(actor)s set team data retention to keep forever"
@@ -3857,6 +3862,9 @@ msgstr "Ekip için incelenmeyi bekleyen bir öneri var."
 msgid "A proposal is already being made."
 msgstr "Bir öneri zaten hazırlanıyor."
 
+msgid "A purchase order invoice was paid"
+msgstr "Satın alma siparişi faturası ödendi"
+
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "İkinci geçişte, sayfadaki doğru deseni bulmak için verdiğiniz ipucu kullanılır."
 
@@ -4131,7 +4139,7 @@ msgid "About this team folder"
 msgstr "Bu takım klasörü hakkında"
 
 msgid "Above"
-msgstr ""
+msgstr "Üst"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Elbette. Eğiticiyi açın ve sıfırlamak için beğeni ya da beğenmeme işaretlerini kaldırın."
@@ -4703,9 +4711,6 @@ msgstr "Tüm ekip klasörleri"
 
 msgid "All teammates"
 msgstr "Tüm ekip arkadaşları"
-
-msgid "All time"
-msgstr "Tüm zamanlar"
 
 msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
@@ -5523,7 +5528,7 @@ msgid "Behavior"
 msgstr "Davranış"
 
 msgid "Below"
-msgstr ""
+msgstr "Aşağıda"
 
 msgid "Below the story"
 msgstr "Haberin altında"
@@ -6342,9 +6347,6 @@ msgstr "Ne kadar değişiklik istediğinizi seçin, ardından yeniden deneyin."
 
 msgid "Choose model"
 msgstr "Model seç"
-
-msgid "Choose one of the supported languages for translation."
-msgstr "Çeviri için desteklenen dillerden birini seçin."
 
 msgid "Choose sites"
 msgstr "Siteleri seç"
@@ -7298,10 +7300,10 @@ msgid "Customize"
 msgstr "Özelleştir"
 
 msgid "Customize Header"
-msgstr ""
+msgstr "Üst Bilgiyi Özelleştir"
 
 msgid "Customize Story"
-msgstr ""
+msgstr "Haberi Özelleştir"
 
 msgid "Customize auto-read by site or folder"
 msgstr "Otomatik okumayı siteye veya klasöre göre özelleştirin"
@@ -7310,10 +7312,10 @@ msgid "Customize briefing sections and delivery schedule"
 msgstr "Özet bölümlerini ve gönderim zamanlamasını özelleştirin"
 
 msgid "Customize in Style →"
-msgstr ""
+msgstr "Stil bölümünden özelleştirin →"
 
 msgid "Customize story titles in Style →"
-msgstr ""
+msgstr "Haber başlıklarını Stil bölümünde özelleştirin →"
 
 msgid "Customize with Claude Code"
 msgstr "Claude Code ile özelleştirin"
@@ -7630,7 +7632,7 @@ msgid "Density"
 msgstr "Yoğunluk"
 
 msgid "Density, fonts, and row styles live in the Style menu"
-msgstr ""
+msgstr "Yoğunluk, yazı tipleri ve satır stilleri Stil menüsünde bulunur"
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "Departman, satıcı numarası veya faturaya ilişkin özel talimatlar"
@@ -8324,7 +8326,7 @@ msgid "Enabled (teammates can push stories to this connector)"
 msgstr "Etkin (takım arkadaşları bu bağlayıcıya haber gönderebilir)"
 
 msgid "End"
-msgstr ""
+msgstr "Son"
 
 msgid "End Time off"
 msgstr "İzin süresini bitir"
@@ -8420,9 +8422,6 @@ msgstr "Herkese açık bir https:// SIEM webhook URL'si girin."
 
 msgid "Enter a public https:// webhook URL (up to 764 characters)."
 msgstr "Herkese açık bir https:// webhook URL'si girin (en fazla 764 karakter)."
-
-msgid "Enter a search query to save."
-msgstr "Kaydetmek için bir arama sorgusu girin."
 
 msgid "Enter a search query to search your team's archive."
 msgstr "Ekibinizin arşivinde arama yapmak için bir arama sorgusu girin."
@@ -10074,9 +10073,6 @@ msgstr "Bu gruba bir ad verin."
 msgid "Give this page watcher a name."
 msgstr "Bu sayfa izleyicisine bir ad verin."
 
-msgid "Give this saved search a name."
-msgstr "Bu kaydedilmiş aramaya bir ad verin."
-
 msgid "Give your AI agent the skill: npx skills add samuelclay/newsblur-cli-skill"
 msgstr "Yapay zekâ aracınıza bu beceriyi ekleyin: npx skills add samuelclay/newsblur-cli-skill"
 
@@ -10643,10 +10639,10 @@ msgid "Image prompt"
 msgstr "Görsel istemi"
 
 msgid "Image side"
-msgstr ""
+msgstr "Görsel tarafı"
 
 msgid "Image size"
-msgstr ""
+msgstr "Görsel boyutu"
 
 msgid "Images"
 msgstr "Görseller"
@@ -12621,7 +12617,7 @@ msgid "Microsoft Teams app"
 msgstr "Microsoft Teams uygulaması"
 
 msgid "Middle"
-msgstr ""
+msgstr "Orta"
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "Minimum değişiklik boyutu 0 ile 5.000 karakter arasında olmalıdır."
@@ -15445,14 +15441,8 @@ msgstr "Şifre + 2FA"
 msgid "Past 30 days"
 msgstr "Son 30 gün"
 
-msgid "Past 7 days"
-msgstr "Son 7 gün"
-
 msgid "Past 90 days"
 msgstr "Son 90 gün"
-
-msgid "Past year"
-msgstr "Geçen yıl"
 
 msgid "Past year (365 days)"
 msgstr "Geçen yıl (365 gün)"
@@ -15699,9 +15689,6 @@ msgstr "%(name)s Slack'te bir kanal seçin"
 
 msgid "Pick a date"
 msgstr "Bir tarih seçin"
-
-msgid "Pick a team story or enter a story hash to translate."
-msgstr "Çevirmek için bir ekip haberi seçin veya haber karması girin."
 
 msgid "Pick a teammate, at least one day, and valid start and end times."
 msgstr "Bir ekip arkadaşı, en az bir gün ve geçerli başlangıç ve bitiş saatleri seçin."
@@ -16160,7 +16147,7 @@ msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stori
 msgstr[0] "%(seconds)s saniyelik önizleme. Premium Archive haberlerin tamamının sesli okunmasını sağlar"
 
 msgid "Previews & style"
-msgstr ""
+msgstr "Önizlemeler ve stil"
 
 msgid "Previous folder"
 msgstr "Önceki klasör"
@@ -16340,6 +16327,10 @@ msgstr "Yayınlama ve paylaşım"
 
 msgid "Pullquote"
 msgstr "Alıntı"
+
+#, python-format
+msgid "Purchase order invoice %(invoice)s was paid"
+msgstr "%(invoice)s numaralı satın alma siparişi faturası ödendi"
 
 msgid "Purchase orders & invoices"
 msgstr "Satın alma siparişleri ve faturalar"
@@ -18043,10 +18034,6 @@ msgstr "\"%(name)s\" araması ekip için kaydedildi."
 msgid "Saved search name"
 msgstr "Kaydedilen aramanın adı"
 
-#, python-format
-msgid "Saved search names can be at most %(max)s characters."
-msgstr "Kaydedilen arama adları en fazla %(max)s karakter olabilir."
-
 msgid "Saved shared AI prompt filter."
 msgstr "Paylaşılan AI istem filtresi kaydedildi."
 
@@ -18315,10 +18302,6 @@ msgstr "Podcast ve video dökümlerinde ara..."
 msgid "Search podcasts (e.g., \"technology\", \"true crime\", \"comedy\")..."
 msgstr "Podcast ara (ör. \"teknoloji\", \"gerçek suç\", \"komedi\")..."
 
-#, python-format
-msgid "Search queries can be at most %(max)s characters."
-msgstr "Arama sorguları en fazla %(max)s karakter olabilir."
-
 msgid "Search results across subscriptions"
 msgstr "Abonelikler genelinde arama sonuçları"
 
@@ -18364,13 +18347,6 @@ msgstr "Haberlerinizde arama yapın"
 #, python-format
 msgid "Search: \"%(value_1)s\""
 msgstr "Arama: \"%(value_1)s\""
-
-msgid ""
-"Searches cover only this team's visible folders and transcripts. Personal private subscriptions are never "
-"searched or exposed."
-msgstr ""
-"Aramalar yalnızca ekibin görebildiği klasörleri ve dökümleri kapsar. Kişisel, özel abonelikler asla aranmaz"
-" veya gösterilmez."
 
 msgid "Searches you run will be kept here."
 msgstr "Yaptığınız aramalar burada tutulur."
@@ -19862,7 +19838,7 @@ msgid "Space bar page down distance as percentage of screen"
 msgstr "Boşluk çubuğuyla sayfa aşağı kaydırma mesafesi (ekran yüzdesi)"
 
 msgid "Spacing & fonts"
-msgstr ""
+msgstr "Boşluk ve yazı tipleri"
 
 msgid "Spanish"
 msgstr "İspanyolca"
@@ -20030,7 +20006,7 @@ msgid "Stars"
 msgstr "Yıldızlar"
 
 msgid "Start"
-msgstr ""
+msgstr "Başlat"
 
 msgid "Start Training Site by Site"
 msgstr "Site Site Eğitmeye Başla"
@@ -21376,7 +21352,7 @@ msgid "Text only"
 msgstr "Yalnızca metin"
 
 msgid "Text previews, image previews, image side, and row styles live in the Style menu"
-msgstr ""
+msgstr "Metin önizlemeleri, görsel önizlemeleri, görselin konumu ve satır stilleri Stil menüsündedir"
 
 msgid "Text size"
 msgstr "Metin boyutu"
@@ -23551,8 +23527,9 @@ msgid "Unread Stories"
 msgstr "Okunmamış Haberler"
 
 #, python-format
-msgid "Unread alert sent for %(folder)s (%(days)s days)"
-msgstr "%(folder)s için okunmamış haber uyarısı gönderildi (%(days)s gün)"
+msgid "Unread alert sent for %(folder)s (%(days)s day)"
+msgid_plural "Unread alert sent for %(folder)s (%(days)s days)"
+msgstr[0] "%(folder)s için okunmamış uyarısı gönderildi (%(days)s gün)"
 
 msgid "Unread count"
 msgstr "Okunmamış haber sayısı"
@@ -25720,6 +25697,9 @@ msgstr "size bir haber atadı"
 
 msgid "audio"
 msgstr "ses"
+
+msgid "automation"
+msgstr "otomasyon"
 
 msgid "autonomous vehicles"
 msgstr "otonom araçlar"

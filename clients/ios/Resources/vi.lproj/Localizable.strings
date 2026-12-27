@@ -80,6 +80,7 @@
 "%1$@ – %2$@" = "%1$@ – %2$@";
 "%1$@ – %2$@ (next day)" = "%1$@ – %2$@ (ngày hôm sau)";
 "%1$@, %2$@" = "%1$@, %2$@";
+"%1$@, %2$@ unread" = "%1$@, %2$@ chưa đọc";
 "%1$@, billed on %2$@" = "%1$@, thanh toán vào %2$@";
 "%1$@, due %2$@" = "%1$@, đến hạn %2$@";
 "%1$@, due %2$@, overdue" = "%1$@, đến hạn %2$@, quá hạn";
@@ -345,7 +346,6 @@
 "%d skipped" = "Đã bỏ qua %d";
 "%d stories" = "%d bài viết";
 "%d stories pushed" = "Đã đẩy %d bài viết";
-"%d teammates" = "%d thành viên nhóm";
 "%d teammates read this" = "%d đồng đội đã đọc bài viết này";
 "%d transcripts" = "%d bản ghi lời nói";
 "%d valid Google Alerts" = "%d Google Alerts hợp lệ";
@@ -381,7 +381,6 @@
 "1 seat" = "1 chỗ";
 "1 story pushed" = "Đã đẩy 1 bài viết";
 "1 story went unread for %d minutes." = "1 bài viết chưa được đọc trong %d phút.";
-"1 teammate" = "1 thành viên nhóm";
 "1,000 stories" = "1.000 bài viết";
 "1-2-3 mosaic" = "Khảm 1-2-3";
 "10 hours" = "10 giờ";
@@ -517,6 +516,7 @@
 "About NewsBlur" = "Giới thiệu về NewsBlur";
 "About this folder" = "Giới thiệu về thư mục này";
 "About this team folder" = "Giới thiệu về thư mục nhóm này";
+"Above" = "Phía trên";
 "Accent [voice filter]" = "Giọng vùng miền";
 "Accent color" = "Màu nhấn";
 "Accept" = "Chấp nhận";
@@ -846,6 +846,7 @@
 "Baseline captured." = "Đã ghi nhận mốc chuẩn.";
 "Baseline snapshot captured." = "Đã ghi lại ảnh chụp nhanh cơ sở.";
 "Bearer auth token (write-only, optional)" = "Mã thông báo xác thực Bearer (chỉ ghi, không bắt buộc)";
+"Below" = "Phía dưới";
 "Bento Tile" = "Ô Bento";
 "Between team folders" = "Giữa các thư mục của nhóm";
 "Bike touring and long-distance cycling trip reports" = "Du lịch bằng xe đạp và ký sự những chuyến đạp xe đường dài";
@@ -1272,8 +1273,11 @@
 "Custom server" = "Máy chủ tùy chỉnh";
 "Custom title (optional)" = "Tiêu đề tùy chỉnh (không bắt buộc)";
 "Customize" = "Tùy chỉnh";
+"Customize Header" = "Tùy chỉnh tiêu đề";
+"Customize Story" = "Tùy chỉnh bài viết";
 "Customize actions…" = "Tùy chỉnh thao tác…";
 "Customize auto-read by site or folder" = "Tùy chỉnh chế độ tự động đánh dấu đã đọc theo trang hoặc thư mục";
+"Customize story titles in Style" = "Tùy chỉnh tiêu đề bài viết trong mục Kiểu";
 "Cycling" = "Đạp xe";
 "DNS changes can take a few minutes to show up." = "Các thay đổi DNS có thể mất vài phút mới hiển thị.";
 "Daily" = "Hằng ngày";
@@ -1932,6 +1936,7 @@
 "Handoff — %@" = "Bàn giao — %@";
 "Hands" = "Bàn tay";
 "Have an invite link?" = "Bạn có liên kết lời mời không?";
+"Header pad" = "Khoảng đệm đầu trang";
 "Headlines" = "Tiêu đề";
 "Health" = "Sức khỏe";
 "Hearts" = "Lượt thích";
@@ -2009,6 +2014,7 @@
 "Image Classifier" = "Bộ phân loại hình ảnh";
 "Image actions" = "Thao tác với hình ảnh";
 "Image classifier" = "Bộ phân loại hình ảnh";
+"Image side" = "Vị trí ảnh";
 "Images" = "Hình ảnh";
 "Images from %@ days ago" = "Hình ảnh từ %@ ngày trước";
 "Images from %@ hours ago" = "Hình ảnh từ %@ giờ trước";
@@ -2295,6 +2301,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "Việc huấn luyện dựa trên lượt thích ở đây sẽ gửi thông báo của nhóm: %@ gửi bài viết Tập trung.";
 "Likely relevant" = "Có thể liên quan";
 "Limits" = "Giới hạn";
+"Line space" = "Khoảng cách dòng";
 "Linen" = "Vải lanh";
 "Link copied" = "Đã sao chép liên kết";
 "Link rotated. Old URLs stopped working immediately." = "Liên kết đã được thay mới. Các URL cũ ngừng hoạt động ngay lập tức.";
@@ -2356,6 +2363,7 @@
 "Long reads for later" = "Bài đọc dài để xem sau";
 "Longer articles worth setting time aside for" = "Bài viết dài đáng dành thời gian đọc";
 "Lookbook" = "Lookbook";
+"Loose" = "Rộng";
 "Lower music while voice speaks" = "Giảm âm lượng nhạc khi giọng nói phát";
 "M" = "M";
 "MCP JSON snippet copied." = "Đã sao chép đoạn mã JSON MCP.";
@@ -2510,6 +2518,7 @@
 "Microsoft Teams channel connected." = "Đã kết nối kênh Microsoft Teams.";
 "Microsoft Teams channel removed" = "Đã xóa kênh Microsoft Teams";
 "Microsoft Teams channel removed." = "Đã xóa kênh Microsoft Teams.";
+"Middle" = "Vừa";
 "Minimum change characters must be between 0 and 5,000." = "Số ký tự thay đổi tối thiểu phải từ 0 đến 5.000.";
 "Minimum changed characters" = "Số ký tự thay đổi tối thiểu";
 "Misc" = "Khác";
@@ -3023,10 +3032,12 @@
 "Open Digests & reports" = "Mở Bản tin tổng hợp và báo cáo";
 "Open Google Play subscriptions" = "Mở gói đăng ký Google Play";
 "Open Integrations" = "Mở mục tích hợp";
+"Open NewsBlur" = "Mở NewsBlur";
 "Open Search & AI" = "Mở Tìm kiếm & AI";
 "Open Settings" = "Mở Cài đặt";
 "Open Sources" = "Mở nguồn";
 "Open Story Trainer" = "Mở công cụ huấn luyện bài viết";
+"Open Team Settings…" = "Mở tùy chọn nhóm…";
 "Open and click tracking is turned off for this digest." = "Tính năng theo dõi lượt mở và lượt nhấp đã bị tắt cho bản tin tổng hợp này.";
 "Open column" = "Mở cột";
 "Open episode" = "Mở tập";
@@ -3153,6 +3164,7 @@
 "Permanently delete account" = "Xóa tài khoản vĩnh viễn";
 "Permission scope" = "Phạm vi quyền";
 "Person" = "Người";
+"Personal" = "Cá nhân";
 "Personal [read mode]" = "Cá nhân";
 "Personal blogs about restoring old houses" = "Blog cá nhân về việc cải tạo nhà cũ";
 "Personal email" = "Email cá nhân";
@@ -3373,6 +3385,7 @@
 "Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it." = "Chỉ đọc. Tính năng Mức độ liên quan xác định các mục này dựa trên hoạt động đọc của bạn trong 30 ngày qua. Để thay đổi vĩnh viễn một trang web, hãy huấn luyện trang đó.";
 "Read personally or with read receipts" = "Đọc riêng hoặc bật thông báo đã đọc";
 "Read personally or with read receipts, so the AI leaves this folder and its sites alone." = "Tự đọc hoặc bật xác nhận đã đọc để AI không động đến thư mục này và các trang web trong đó.";
+"Read receipts" = "Biên nhận đã đọc";
 "Read receipts [read mode]" = "Xác nhận đã đọc";
 "Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders." = "Thông báo đã đọc. Mỗi người giữ trạng thái đã đọc riêng và có thể xem ai đã đọc từng bài viết, ngoại trừ trên %@ trang web cũng nằm trong các thư mục dùng chung.";
 "Read receipts. You each keep your own read status and see who has read each story." = "Biên nhận đã đọc. Mỗi người giữ trạng thái đọc riêng và có thể xem ai đã đọc từng bài viết.";
@@ -3589,6 +3602,7 @@
 "Revoke API key “%@”?" = "Thu hồi khóa API “%@”?";
 "Revoking..." = "Đang thu hồi...";
 "Rich" = "Phong phú";
+"Right" = "Phải";
 "Right Footer" = "Chân trang bên phải";
 "Right footer hidden. Tap to show reading progress." = "Chân trang bên phải đang ẩn. Nhấn để hiển thị tiến độ đọc.";
 "River of News (reading by folder)" = "Dòng tin (đọc theo thư mục)";
@@ -4057,6 +4071,7 @@
 "Small" = "Nhỏ";
 "Small [text size]" = "Nhỏ";
 "Smoked glass" = "Kính khói";
+"Snug" = "Vừa khít";
 "So far" = "Tính đến hiện tại";
 "Social" = "Mạng xã hội";
 "Social OIDC sign-in updated." = "Đã cập nhật đăng nhập Social OIDC.";
@@ -4438,6 +4453,8 @@
 "Text from last hour" = "Văn bản trong giờ qua";
 "Text from yesterday" = "Văn bản từ hôm qua";
 "Text only" = "Chỉ văn bản";
+"Text previews, image previews, image side, density, and row styles" = "Bản xem trước văn bản, bản xem trước hình ảnh, vị trí hình ảnh, mật độ và kiểu hàng";
+"Text size" = "Cỡ chữ";
 "Text view" = "Chế độ xem văn bản";
 "Text view conveniently extracts the story" = "Chế độ xem Văn bản trích xuất nội dung bài viết một cách tiện lợi";
 "Texture" = "Kết cấu";

@@ -644,6 +644,10 @@ msgstr[0] "%(actor)s ने टीम के लिए %(site)s को %(days)s 
 msgstr[1] "%(actor)s ने टीम के लिए %(site)s को %(days)s दिनों के लिए म्यूट किया"
 
 #, python-format
+msgid "%(actor)s opened the team billing portal"
+msgstr "%(actor)s ने टीम का बिलिंग पोर्टल खोला"
+
+#, python-format
 msgid "%(actor)s put the team's notification limit back to the default of %(limit)s"
 msgstr "%(actor)s ने टीम की सूचना सीमा को डिफ़ॉल्ट %(limit)s पर वापस सेट किया"
 
@@ -926,8 +930,10 @@ msgstr[1] ""
 "पढ़ा है"
 
 #, python-format
-msgid "%(actor)s set team data retention to %(days)s days"
-msgstr "%(actor)s ने टीम का डेटा प्रतिधारण %(days)s दिनों पर सेट किया"
+msgid "%(actor)s set team data retention to %(days)s day"
+msgid_plural "%(actor)s set team data retention to %(days)s days"
+msgstr[0] "%(actor)s ने टीम के डेटा को %(days)s दिन तक बनाए रखने की अवधि निर्धारित की"
+msgstr[1] "%(actor)s ने टीम के डेटा को %(days)s दिनों तक बनाए रखने की अवधि निर्धारित की"
 
 #, python-format
 msgid "%(actor)s set team data retention to keep forever"
@@ -4124,6 +4130,9 @@ msgstr "टीम का एक प्रस्ताव समीक्षा �
 msgid "A proposal is already being made."
 msgstr "एक प्रस्ताव पहले से बनाया जा रहा है।"
 
+msgid "A purchase order invoice was paid"
+msgstr "खरीद आदेश का इनवॉइस चुका दिया गया"
+
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "दूसरे चरण में, पृष्ठ पर सही पैटर्न खोजने के लिए आपके संकेत का उपयोग किया जाता है।"
 
@@ -4396,7 +4405,7 @@ msgid "About this team folder"
 msgstr "इस टीम फ़ोल्डर के बारे में"
 
 msgid "Above"
-msgstr ""
+msgstr "ऊपर"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "बिल्कुल। ट्रेनर खोलें और उसे रीसेट करने के लिए कोई भी थम्स अप या थम्स डाउन हटा दें।"
@@ -4968,9 +4977,6 @@ msgstr "टीम के सभी फ़ोल्डर"
 
 msgid "All teammates"
 msgstr "टीम के सभी सदस्य"
-
-msgid "All time"
-msgstr "पूरे समय का"
 
 msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
@@ -5814,7 +5820,7 @@ msgid "Behavior"
 msgstr "व्यवहार"
 
 msgid "Below"
-msgstr ""
+msgstr "नीचे"
 
 msgid "Below the story"
 msgstr "लेख के नीचे"
@@ -6636,9 +6642,6 @@ msgstr "बदलाव की मात्रा चुनें, फिर द
 
 msgid "Choose model"
 msgstr "मॉडल चुनें"
-
-msgid "Choose one of the supported languages for translation."
-msgstr "अनुवाद के लिए समर्थित भाषाओं में से कोई एक चुनें।"
 
 msgid "Choose sites"
 msgstr "साइटें चुनें"
@@ -7581,10 +7584,10 @@ msgid "Customize"
 msgstr "अनुकूलित करें"
 
 msgid "Customize Header"
-msgstr ""
+msgstr "हेडर अनुकूलित करें"
 
 msgid "Customize Story"
-msgstr ""
+msgstr "लेख को अनुकूलित करें"
 
 msgid "Customize auto-read by site or folder"
 msgstr "साइट या फ़ोल्डर के अनुसार ऑटो-रीड कस्टमाइज़ करें"
@@ -7593,10 +7596,10 @@ msgid "Customize briefing sections and delivery schedule"
 msgstr "ब्रीफ़िंग के अनुभाग और डिलीवरी शेड्यूल अनुकूलित करें"
 
 msgid "Customize in Style →"
-msgstr ""
+msgstr "शैली में अनुकूलित करें →"
 
 msgid "Customize story titles in Style →"
-msgstr ""
+msgstr "Style → में लेख के शीर्षक कस्टमाइज़ करें"
 
 msgid "Customize with Claude Code"
 msgstr "Claude Code से अनुकूलित करें"
@@ -7912,7 +7915,7 @@ msgid "Density"
 msgstr "घनत्व"
 
 msgid "Density, fonts, and row styles live in the Style menu"
-msgstr ""
+msgstr "घनत्व, फ़ॉन्ट और पंक्ति शैलियाँ शैली मेनू में हैं"
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "विभाग, विक्रेता संख्या या इनवॉइस के लिए विशेष निर्देश"
@@ -8605,7 +8608,7 @@ msgid "Enabled (teammates can push stories to this connector)"
 msgstr "सक्षम (टीम के साथी इस कनेक्टर पर लेख भेज सकते हैं)"
 
 msgid "End"
-msgstr ""
+msgstr "समाप्ति"
 
 msgid "End Time off"
 msgstr "समय-अवकाश समाप्त करें"
@@ -8700,9 +8703,6 @@ msgstr "एक सार्वजनिक https:// SIEM webhook URL दर्�
 
 msgid "Enter a public https:// webhook URL (up to 764 characters)."
 msgstr "सार्वजनिक https:// webhook URL दर्ज करें (अधिकतम 764 अक्षर)।"
-
-msgid "Enter a search query to save."
-msgstr "सहेजने के लिए खोज क्वेरी दर्ज करें।"
 
 msgid "Enter a search query to search your team's archive."
 msgstr "अपनी टीम के संग्रह में खोजने के लिए कोई खोज क्वेरी दर्ज करें।"
@@ -10358,9 +10358,6 @@ msgstr "इस समूह को एक नाम दें।"
 msgid "Give this page watcher a name."
 msgstr "इस पेज वॉचर को एक नाम दें।"
 
-msgid "Give this saved search a name."
-msgstr "इस सहेजी गई खोज को एक नाम दें।"
-
 msgid "Give your AI agent the skill: npx skills add samuelclay/newsblur-cli-skill"
 msgstr "अपने AI एजेंट को यह स्किल दें: npx skills add samuelclay/newsblur-cli-skill"
 
@@ -10927,10 +10924,10 @@ msgid "Image prompt"
 msgstr "छवि प्रॉम्प्ट"
 
 msgid "Image side"
-msgstr ""
+msgstr "छवि की ओर"
 
 msgid "Image size"
-msgstr ""
+msgstr "छवि का आकार"
 
 msgid "Images"
 msgstr "छवियाँ"
@@ -12936,7 +12933,7 @@ msgid "Microsoft Teams app"
 msgstr "Microsoft Teams ऐप"
 
 msgid "Middle"
-msgstr ""
+msgstr "मध्यम"
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "न्यूनतम बदलाव का आकार 0 से 5,000 वर्णों के बीच होना चाहिए।"
@@ -15786,14 +15783,8 @@ msgstr "पासवर्ड + 2FA"
 msgid "Past 30 days"
 msgstr "पिछले 30 दिन"
 
-msgid "Past 7 days"
-msgstr "पिछले 7 दिन"
-
 msgid "Past 90 days"
 msgstr "पिछले 90 दिन"
-
-msgid "Past year"
-msgstr "पिछला साल"
 
 msgid "Past year (365 days)"
 msgstr "पिछला वर्ष (365 दिन)"
@@ -16039,9 +16030,6 @@ msgstr "%(name)s Slack में कोई चैनल चुनें"
 
 msgid "Pick a date"
 msgstr "तारीख चुनें"
-
-msgid "Pick a team story or enter a story hash to translate."
-msgstr "अनुवाद के लिए टीम का कोई लेख चुनें या लेख का हैश दर्ज करें।"
 
 msgid "Pick a teammate, at least one day, and valid start and end times."
 msgstr "एक साथी चुनें, कम-से-कम एक दिन और शुरू तथा समाप्ति का मान्य समय चुनें।"
@@ -16497,7 +16485,7 @@ msgstr[0] "%(seconds)s सेकंड का प्रीव्यू चल �
 msgstr[1] "%(seconds)s सेकंड का प्रीव्यू चल रहा है। Premium Archive से पूरे लेख सुनने की सुविधा मिलती है"
 
 msgid "Previews & style"
-msgstr ""
+msgstr "पूर्वावलोकन और शैली"
 
 msgid "Previous folder"
 msgstr "पिछला फ़ोल्डर"
@@ -16677,6 +16665,10 @@ msgstr "प्रकाशित करना & साझा करना"
 
 msgid "Pullquote"
 msgstr "उद्धृत अंश"
+
+#, python-format
+msgid "Purchase order invoice %(invoice)s was paid"
+msgstr "Purchase order invoice %(invoice)s का भुगतान हो गया"
 
 msgid "Purchase orders & invoices"
 msgstr "खरीद आदेश और इनवॉइस"
@@ -18397,10 +18389,6 @@ msgstr "टीम के लिए “%(name)s” खोज सहेजी ग�
 msgid "Saved search name"
 msgstr "सहेजी गई खोज का नाम"
 
-#, python-format
-msgid "Saved search names can be at most %(max)s characters."
-msgstr "सहेजी गई खोज के नाम अधिकतम %(max)s वर्णों के हो सकते हैं।"
-
 msgid "Saved shared AI prompt filter."
 msgstr "साझा AI प्रॉम्प्ट फ़िल्टर सहेजा गया।"
 
@@ -18665,10 +18653,6 @@ msgstr "पॉडकास्ट और वीडियो के प्रत�
 msgid "Search podcasts (e.g., \"technology\", \"true crime\", \"comedy\")..."
 msgstr "पॉडकास्ट खोजें (उदा., \"technology\", \"true crime\", \"comedy\")..."
 
-#, python-format
-msgid "Search queries can be at most %(max)s characters."
-msgstr "खोज क्वेरी अधिकतम %(max)s अक्षरों की हो सकती हैं।"
-
 msgid "Search results across subscriptions"
 msgstr "सदस्यता वाली फ़ीडों में खोज के नतीजे"
 
@@ -18714,13 +18698,6 @@ msgstr "अपने लेख खोजें"
 #, python-format
 msgid "Search: \"%(value_1)s\""
 msgstr "खोजें: \"%(value_1)s\""
-
-msgid ""
-"Searches cover only this team's visible folders and transcripts. Personal private subscriptions are never "
-"searched or exposed."
-msgstr ""
-"खोज में केवल इस टीम के दिखाई देने वाले फ़ोल्डर और ट्रांसक्रिप्ट शामिल हैं। निजी सदस्यताएँ कभी खोजी या उजागर"
-" नहीं की जातीं।"
 
 msgid "Searches you run will be kept here."
 msgstr "आपकी चलाई गई खोजें यहाँ रखी जाएँगी।"
@@ -20232,7 +20209,7 @@ msgid "Space bar page down distance as percentage of screen"
 msgstr "स्पेसबार से पेज नीचे करने की दूरी, स्क्रीन के प्रतिशत के रूप में"
 
 msgid "Spacing & fonts"
-msgstr ""
+msgstr "स्पेसिंग और फ़ॉन्ट"
 
 msgid "Spanish"
 msgstr "स्पैनिश"
@@ -20403,7 +20380,7 @@ msgid "Stars"
 msgstr "स्टार"
 
 msgid "Start"
-msgstr ""
+msgstr "शुरू करें"
 
 msgid "Start Training Site by Site"
 msgstr "हर साइट के लिए अलग-अलग प्रशिक्षण शुरू करें"
@@ -21772,7 +21749,7 @@ msgid "Text only"
 msgstr "केवल टेक्स्ट"
 
 msgid "Text previews, image previews, image side, and row styles live in the Style menu"
-msgstr ""
+msgstr "पाठ पूर्वावलोकन, छवि पूर्वावलोकन, छवि की स्थिति और पंक्ति शैलियाँ Style मेनू में हैं"
 
 msgid "Text size"
 msgstr "पाठ का आकार"
@@ -23977,8 +23954,10 @@ msgid "Unread Stories"
 msgstr "अपठित लेख"
 
 #, python-format
-msgid "Unread alert sent for %(folder)s (%(days)s days)"
-msgstr "%(folder)s के लिए अपठित अलर्ट भेजा गया (%(days)s दिन)"
+msgid "Unread alert sent for %(folder)s (%(days)s day)"
+msgid_plural "Unread alert sent for %(folder)s (%(days)s days)"
+msgstr[0] "%(folder)s के लिए अपठित अलर्ट भेजा गया (%(days)s दिन)"
+msgstr[1] "%(folder)s के लिए अपठित अलर्ट भेजा गया (%(days)s दिन)"
 
 msgid "Unread count"
 msgstr "अपठित लेखों की संख्या"
@@ -26165,6 +26144,9 @@ msgstr "ने आपको एक लेख सौंपा"
 
 msgid "audio"
 msgstr "ऑडियो"
+
+msgid "automation"
+msgstr "स्वचालन"
 
 msgid "autonomous vehicles"
 msgstr "स्वचालित वाहन"

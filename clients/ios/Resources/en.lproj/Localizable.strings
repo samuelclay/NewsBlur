@@ -80,6 +80,7 @@
 "%1$@ – %2$@" = "%1$@ – %2$@";
 "%1$@ – %2$@ (next day)" = "%1$@ – %2$@ (next day)";
 "%1$@, %2$@" = "%1$@, %2$@";
+"%1$@, %2$@ unread" = "%1$@, %2$@ unread";
 "%1$@, billed on %2$@" = "%1$@, billed on %2$@";
 "%1$@, due %2$@" = "%1$@, due %2$@";
 "%1$@, due %2$@, overdue" = "%1$@, due %2$@, overdue";
@@ -345,7 +346,6 @@
 "%d skipped" = "%d skipped";
 "%d stories" = "%d stories";
 "%d stories pushed" = "%d stories pushed";
-"%d teammates" = "%d teammates";
 "%d teammates read this" = "%d teammates read this";
 "%d transcripts" = "%d transcripts";
 "%d valid Google Alerts" = "%d valid Google Alerts";
@@ -381,7 +381,6 @@
 "1 seat" = "1 seat";
 "1 story pushed" = "1 story pushed";
 "1 story went unread for %d minutes." = "1 story went unread for %d minutes.";
-"1 teammate" = "1 teammate";
 "1,000 stories" = "1,000 stories";
 "1-2-3 mosaic" = "1-2-3 mosaic";
 "10 hours" = "10 hours";
@@ -3033,10 +3032,12 @@
 "Open Digests & reports" = "Open Digests & reports";
 "Open Google Play subscriptions" = "Open Google Play subscriptions";
 "Open Integrations" = "Open Integrations";
+"Open NewsBlur" = "Open NewsBlur";
 "Open Search & AI" = "Open Search & AI";
 "Open Settings" = "Open Settings";
 "Open Sources" = "Open Sources";
 "Open Story Trainer" = "Open Story Trainer";
+"Open Team Settings…" = "Open Team Settings…";
 "Open and click tracking is turned off for this digest." = "Open and click tracking is turned off for this digest.";
 "Open column" = "Open column";
 "Open episode" = "Open episode";
@@ -3163,6 +3164,7 @@
 "Permanently delete account" = "Permanently delete account";
 "Permission scope" = "Permission scope";
 "Person" = "Person";
+"Personal" = "Personal";
 "Personal [read mode]" = "Personal";
 "Personal blogs about restoring old houses" = "Personal blogs about restoring old houses";
 "Personal email" = "Personal email";
@@ -3383,6 +3385,7 @@
 "Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it." = "Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it.";
 "Read personally or with read receipts" = "Read personally or with read receipts";
 "Read personally or with read receipts, so the AI leaves this folder and its sites alone." = "Read personally or with read receipts, so the AI leaves this folder and its sites alone.";
+"Read receipts" = "Read receipts";
 "Read receipts [read mode]" = "Read receipts";
 "Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders." = "Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders.";
 "Read receipts. You each keep your own read status and see who has read each story." = "Read receipts. You each keep your own read status and see who has read each story.";

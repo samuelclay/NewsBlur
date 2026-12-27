@@ -442,6 +442,10 @@ msgstr ""
 "qua nhà cung cấp của nhóm."
 
 #, python-format
+msgid "%(team)s requires two-factor authentication. Set up an authenticator app before signing in with a password."
+msgstr "%(team)s yêu cầu xác thực hai yếu tố. Hãy thiết lập ứng dụng xác thực trước khi đăng nhập bằng mật khẩu."
+
+#, python-format
 msgid ""
 "%(team)s requires you to sign in through its own provider. Use \"Sign in with single sign-on\" with your "
 "%(team)s work email."
@@ -620,7 +624,7 @@ msgstr[0] "(và %(behind_display)s người phía sau bạn)"
 
 #, python-format
 msgid "+ $%(seat)s/month per active teammate"
-msgstr ""
+msgstr "+ $%(seat)s/tháng cho mỗi thành viên đang hoạt động"
 
 msgid "- The best stories from your friends and favorite blogs, all in one place."
 msgstr "- Những bài viết hay nhất từ bạn bè và blog yêu thích, tất cả ở cùng một nơi."
@@ -1855,7 +1859,7 @@ msgid "Active teammates for %(month)s: not charged"
 msgstr "Thành viên đang hoạt động cho %(month)s: không tính phí"
 
 msgid "Activity timeline, 7-day undo and SIEM streaming"
-msgstr ""
+msgstr "Dòng thời gian hoạt động, hoàn tác trong 7 ngày và truyền dữ liệu SIEM"
 
 msgid "Add"
 msgstr "Thêm"
@@ -2693,6 +2697,9 @@ msgid ""
 "Microsoft Teams, Discord, Telegram, Google Chat, PagerDuty, Opsgenie or webhooks &mdash; with a live "
 "Checkup grid that confirms delivery."
 msgstr ""
+"Phân công phụ trách, tổ chức luân phiên trực và gửi bài viết quan trọng đến điện thoại, trình duyệt, email,"
+" Slack, Microsoft Teams, Discord, Telegram, Google Chat, PagerDuty, Opsgenie hoặc webhook &mdash; bằng lưới"
+" kiểm tra trực tiếp xác nhận việc gửi."
 
 msgid ""
 "At 768 pixels wide or narrower, or on a phone held sideways, newsblur.com switches to its mobile version: "
@@ -2954,7 +2961,7 @@ msgid "Both sides of a debate"
 msgstr "Hai phía của một cuộc tranh luận"
 
 msgid "Branded digests, briefings and publishing"
-msgstr ""
+msgstr "Bản tin tóm tắt, bản tin hằng ngày và tính năng xuất bản mang thương hiệu"
 
 msgid "Branded email digests, Daily AI Team Briefing, team archive search, and Ask AI"
 msgstr "Bản tin email có thương hiệu, Bản tin AI hằng ngày của nhóm, tìm kiếm kho lưu trữ nhóm và Hỏi AI"
@@ -2963,6 +2970,8 @@ msgid ""
 "Branded email digests, Daily AI Team Briefing, weekly PDF/Excel/CSV reports, public pages, RSS/JSON feeds "
 "and widgets"
 msgstr ""
+"Bản tin email có thương hiệu, Bản tin hằng ngày của nhóm do AI tạo, báo cáo PDF/Excel/CSV hằng tuần, trang "
+"công khai, nguồn cấp RSS/JSON và tiện ích"
 
 msgid "Breadcrumb"
 msgstr "Đường dẫn điều hướng"
@@ -3086,6 +3095,8 @@ msgid ""
 "Bundle teammates into groups synced to folder audiences, organize client folders and alert channels into "
 "color-coded workspaces and preselect folders at invite time."
 msgstr ""
+"Gom thành viên vào các nhóm được đồng bộ với đối tượng nhận của thư mục, sắp xếp thư mục khách hàng và kênh"
+" cảnh báo vào các không gian làm việc phân biệt bằng màu, đồng thời chọn trước thư mục khi mời."
 
 msgid "Business model"
 msgstr "Mô hình kinh doanh"
@@ -3473,6 +3484,11 @@ msgid ""
 "mode</b> for shared subscriptions with independent read state. Your personal folders, training and reading "
 "history stay strictly private."
 msgstr ""
+"Chọn <b>Trạng thái đã đọc dùng chung</b> để dùng chung số bài chưa đọc trong nhóm và hoàn tác mọi thao tác "
+"đánh dấu hàng loạt trong 7 ngày; chọn <b>Xác nhận đã đọc</b> để mỗi người có số bài chưa đọc riêng nhưng "
+"vẫn thấy ai đã đọc từng bài viết; hoặc chọn <b>Chế độ cá nhân</b> để dùng chung đăng ký nhưng giữ trạng "
+"thái đã đọc riêng. Thư mục cá nhân, quá trình huấn luyện và lịch sử đọc của bạn luôn được giữ kín tuyệt "
+"đối."
 
 msgid ""
 "Choose Claude Sonnet 5.6, GPT-6 Luna, Gemini 4 Helium or Grok 4.7. If an answer feels off, <b>Re-ask</b> "
@@ -3681,6 +3697,10 @@ msgid ""
 "teammate. See who is reading a folder now, set a maximum team size ceiling and catch up fast with <b>While "
 "You Were Out</b>."
 msgstr ""
+"Nhận phụ trách bài viết, đặt trạng thái (Mới, Đang xem xét, Hoàn tất), giao việc kèm hạn chót, đánh dấu "
+"<b>Cần đọc</b> với tính năng theo dõi xác nhận, thêm bình luận riêng tư cho nhóm có @lượt nhắc, bày tỏ cảm "
+"xúc bằng emoji hoặc gửi trực tiếp cho đồng đội. Xem ai đang đọc thư mục, đặt giới hạn số thành viên tối đa "
+"của nhóm và nhanh chóng cập nhật với <b>Trong lúc bạn vắng mặt</b>."
 
 msgid "Classification failed, please try again"
 msgstr "Phân loại không thành công, vui lòng thử lại"
@@ -3907,6 +3927,8 @@ msgid ""
 "Collect RSS, newsletters, websites without RSS, page changes, Reddit, YouTube and podcasts in a shared team"
 " library &mdash; then search stories and transcripts or ask AI across any folder."
 msgstr ""
+"Thu thập RSS, bản tin email, trang web không có RSS, thay đổi trang, Reddit, YouTube và podcast vào thư "
+"viện nhóm dùng chung &mdash; rồi tìm kiếm bài viết, bản ghi hoặc hỏi AI trong bất kỳ thư mục nào."
 
 msgid "Combine two readers"
 msgstr "Kết hợp hai trình đọc"
@@ -3984,7 +4006,7 @@ msgid "Compare all readers"
 msgstr "So sánh tất cả trình đọc"
 
 msgid "Compare personal plans"
-msgstr ""
+msgstr "So sánh các gói cá nhân"
 
 msgid "Compare plans"
 msgstr "So sánh các gói"
@@ -4019,6 +4041,13 @@ msgid "Configurable data retention policy with automatic enforcement and one-cli
 msgstr ""
 "Chính sách lưu giữ dữ liệu có thể cấu hình, được tự động thực thi, cùng tính năng xuất toàn bộ nhóm dưới "
 "dạng ZIP chỉ với một lần nhấp"
+
+#, python-format
+msgid "Confirm %(channel)s to receive team alerts for %(team)s?"
+msgstr "Xác nhận %(channel)s để nhận cảnh báo nhóm cho %(team)s?"
+
+msgid "Confirm address"
+msgstr "Xác nhận địa chỉ"
 
 msgid "Confirm my personal email"
 msgstr "Xác nhận email cá nhân của tôi"
@@ -4060,12 +4089,15 @@ msgid "Connect AI agents with MCP server and CLI"
 msgstr "Kết nối các tác nhân AI với máy chủ MCP và CLI"
 
 msgid "Connect AI agents with the MCP server"
-msgstr ""
+msgstr "Kết nối tác nhân AI với máy chủ MCP"
 
 msgid ""
 "Connect AI agents, scripts, issue trackers and CRMs with team-owned API keys that keep working when "
 "teammates change &mdash; and handle cards, Purchase Orders and Tax IDs without a sales call."
 msgstr ""
+"Kết nối tác nhân AI, tập lệnh, trình theo dõi vấn đề và CRM bằng khóa API do nhóm sở hữu, vẫn hoạt động khi"
+" thành viên nhóm thay đổi &mdash;, đồng thời xử lý thẻ, đơn đặt hàng và mã số thuế mà không cần liên hệ bộ "
+"phận bán hàng."
 
 msgid ""
 "Connect Claude, Codex, Cursor or any MCP client to your RSS feeds at https://newsblur.com/mcp/. 28 tools to"
@@ -4197,14 +4229,14 @@ msgid "Couldn't save the position"
 msgstr "Không thể lưu vị trí"
 
 msgid "Coverage grid, on-duty timetables, rotations, time off, handoffs, escalations and .ics calendar feed"
-msgstr ""
+msgstr "Lưới phân công, lịch trực, luân phiên, nghỉ phép, bàn giao, chuyển cấp và nguồn cấp lịch .ics"
 
 #, python-format
 msgid "Coverage period: %(start)s &ndash; %(end)s"
 msgstr "Khoảng thời gian: %(start)s &ndash; %(end)s"
 
 msgid "Coverage schedules and verified alerts"
-msgstr ""
+msgstr "Lịch phạm vi phủ sóng và cảnh báo đã xác minh"
 
 msgid ""
 "Craig Hockenberry deep-dives into why Canon printers constantly go \"Offline\" on Mac (broken Bonjour/mDNS "
@@ -4280,6 +4312,9 @@ msgstr "Tín dụng vượt quá 1.000"
 
 msgid "Crisp"
 msgstr "Trong trẻo"
+
+msgid "Cross-site request verification failed."
+msgstr "Xác minh yêu cầu liên trang không thành công."
 
 #, python-format
 msgid ""
@@ -5027,6 +5062,9 @@ msgstr "Nhập địa chỉ trang web HTTP hoặc HTTPS."
 msgid "Enter valid IPv4 or IPv6 addresses or CIDR ranges (e.g. 203.0.113.0/24)."
 msgstr "Nhập địa chỉ IPv4 hoặc IPv6 hợp lệ hay dải CIDR (ví dụ: 203.0.113.0/24)."
 
+msgid "Enter your 6-digit authenticator code or a recovery code to sign in."
+msgstr "Nhập mã xác thực 6 chữ số hoặc mã khôi phục để đăng nhập."
+
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Nhập địa chỉ email của bạn, chúng tôi sẽ gửi cho bạn liên kết để đặt mật khẩu mới."
 
@@ -5120,6 +5158,11 @@ msgid ""
 "Briefing, Web Feeds and native widgets. The team shares up to 10,000 distinct sites, 10 hours a week of "
 "Listen and at least 1,000 monthly AI credits (growing by 100 per active teammate)."
 msgstr ""
+"Mọi thành viên nhóm đang hoạt động đều có đầy đủ tính năng Premium Pro trên Web, Web di động, iPhone, iPad,"
+" Mac và Android: lấy nguồn cấp sau mỗi 5 đến 15 phút, kho lưu trữ bài viết vĩnh viễn, bộ phân loại regex và"
+" AI, Hỏi AI, Bản tin hằng ngày, Nguồn cấp web và tiện ích gốc. Nhóm có thể chia sẻ tối đa 10.000 trang web "
+"riêng biệt, 10 giờ Nghe mỗi tuần và ít nhất 1.000 tín dụng AI mỗi tháng (tăng thêm 100 cho mỗi thành viên "
+"đang hoạt động)."
 
 msgid "Every backend service"
 msgstr "Mọi dịch vụ backend"
@@ -5285,7 +5328,7 @@ msgstr ""
 "nửa giờ trước thời điểm đó. Hãy thử lại sau vài phút."
 
 msgid "Every teammate can organize folders, rules, digests, integrations and billing."
-msgstr ""
+msgstr "Mọi thành viên đều có thể sắp xếp thư mục, quy tắc, bản tin email, tích hợp và thanh toán."
 
 msgid "Every unread story, only Focus stories, or one topic or author on a busy site."
 msgstr "Mọi bài viết chưa đọc, chỉ bài viết Tập trung, hoặc một chủ đề hay tác giả trên trang web có nhiều bài."
@@ -5817,7 +5860,7 @@ msgid "Fixing rotation issues so you can watch a video and rotate without losing
 msgstr "Khắc phục sự cố xoay để bạn có thể xem video và xoay màn hình mà không bị mất vị trí."
 
 msgid "Flat permissions"
-msgstr ""
+msgstr "Quyền phẳng"
 
 msgid "Flipboard & Google News"
 msgstr "Flipboard và Google News"
@@ -6493,6 +6536,8 @@ msgid ""
 "Full Premium Pro for every active teammate (5 to 15 min fetch, permanent archive, regex & AI classifiers, "
 "Ask AI, Web Feeds)"
 msgstr ""
+"Premium Pro đầy đủ cho mỗi thành viên nhóm đang hoạt động (tìm nạp sau 5–15 phút, kho lưu trữ vĩnh viễn, bộ"
+" phân loại regex và AI, Hỏi AI, Nguồn cấp web)"
 
 msgid "Full article from source"
 msgstr "Toàn văn bài viết từ nguồn"
@@ -6583,6 +6628,11 @@ msgid ""
 "workflow natively on Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar quick-jump) and Android, plus Home "
 "Screen widgets."
 msgstr ""
+"Tạo khóa API có phạm vi do nhóm quản lý cho quy trình đọc, phân loại và ghi trên REST API của NewsBlur, máy"
+" chủ MCP được lưu trữ (Claude, Codex, Cursor, Windsurf) và CLI. Gửi thẳng bất kỳ bài viết nào đến Jira, "
+"Linear, Asana, Trello, Notion, Google Sheets, Salesforce hoặc HubSpot; kết nối Zapier, IFTTT hoặc n8n; và "
+"sử dụng mọi quy trình của nhóm trực tiếp trên Web, Web di động, iPhone, iPad, Mac (với tính năng chuyển "
+"nhanh từ thanh menu) và Android, cùng các tiện ích Màn hình chính."
 
 msgid "Gestures and images"
 msgstr "Thao tác vuốt và hình ảnh"
@@ -6753,7 +6803,7 @@ msgid "Google Reader's keys"
 msgstr "Các phím tắt của Google Reader"
 
 msgid "Google Workspace, Microsoft Entra ID, 2FA and Enterprise SSO"
-msgstr ""
+msgstr "Google Workspace, Microsoft Entra ID, xác thực 2 bước và SSO Enterprise"
 
 #, python-format
 msgid ""
@@ -6801,15 +6851,17 @@ msgid "Grouping favorite topics in one feed"
 msgstr "Gom các chủ đề yêu thích vào một nguồn cấp"
 
 msgid "Groups and Client Workspaces"
-msgstr ""
+msgstr "Nhóm và không gian làm việc cho khách hàng"
 
 msgid ""
 "Groups, Client Workspaces, Usage Dashboard, Google Workspace & Microsoft Entra ID sign-in and built-in TOTP"
 " 2FA"
 msgstr ""
+"Nhóm, không gian làm việc cho khách hàng, bảng điều khiển mức sử dụng, đăng nhập Google Workspace và "
+"Microsoft Entra ID, cùng xác thực hai yếu tố TOTP tích hợp"
 
 msgid "Groups, usage and enterprise security"
-msgstr ""
+msgstr "Nhóm, mức sử dụng và bảo mật doanh nghiệp"
 
 msgid "Guide"
 msgstr "Hướng dẫn"
@@ -7952,7 +8004,7 @@ msgid "Integrations (IFTTT & Zapier)"
 msgstr "Tích hợp (IFTTT & Zapier)"
 
 msgid "Integrations, native apps and transparent billing"
-msgstr ""
+msgstr "Tích hợp, ứng dụng gốc và thanh toán minh bạch"
 
 msgid "Integrations: third-party apps, IFTTT and Zapier"
 msgstr "Tích hợp: ứng dụng bên thứ ba, IFTTT và Zapier"
@@ -8477,6 +8529,10 @@ msgid ""
 "with verified domains, SCIM provisioning, instant sign-out, IdP group sync, IPv4/IPv6 IP allowlists and "
 "data retention policies."
 msgstr ""
+"Cho phép đồng đội đăng nhập bằng Google hoặc Microsoft trong mọi gói nhóm và bắt buộc xác thực hai yếu tố "
+"TOTP bằng ứng dụng xác thực tích hợp, kèm mã khôi phục. Premium Team Enterprise bổ sung SAML 2.0 (với xác "
+"nhận được mã hóa) và đăng nhập một lần OIDC với miền đã xác minh, cấp phép SCIM, đăng xuất tức thì, đồng bộ"
+" nhóm IdP, danh sách IP được phép IPv4/IPv6 và chính sách lưu giữ dữ liệu."
 
 msgid "License"
 msgstr "Giấy phép"
@@ -8704,7 +8760,7 @@ msgid "Live sync"
 msgstr "Đồng bộ trực tiếp"
 
 msgid "Live triage, presence and While You Were Out"
-msgstr ""
+msgstr "Phân loại trực tiếp, trạng thái hiện diện và Trong lúc bạn vắng mặt"
 
 msgid "Load stories from feeds, folders, or all"
 msgstr "Tải bài viết từ các nguồn cấp, thư mục hoặc tất cả"
@@ -8902,6 +8958,9 @@ msgid ""
 "shifts or automatic rotations, schedule time off with cover, leave handoff notes, subscribe to an "
 "<code>.ics</code> on-duty calendar feed and escalate stories left unread past your deadline."
 msgstr ""
+"Gán thành viên vào các nhiệm vụ trong lưới phân công để dễ dàng nhận ra các thư mục chưa được phân công. "
+"Tạo ca trực hằng tuần hoặc luân phiên tự động, lên lịch nghỉ phép và người thay thế, ghi chú bàn giao, đăng"
+" ký lịch trực <code>.ics</code> và chuyển cấp các bài viết còn chưa đọc quá hạn."
 
 msgid "Mark SVG"
 msgstr "Đánh dấu SVG"
@@ -9068,6 +9127,9 @@ msgid ""
 "Monitor the news together without burying your team in chat links. Shared folders, live story triage, "
 "verified alerts, branded digests, team AI search, integrations and enterprise security on every platform."
 msgstr ""
+"Cùng theo dõi tin tức mà không khiến nhóm ngập trong liên kết trò chuyện. Thư mục dùng chung, xử lý bài "
+"viết trực tiếp, cảnh báo đã xác minh, bản tin email có thương hiệu, tìm kiếm AI cho nhóm, tích hợp và bảo "
+"mật doanh nghiệp trên mọi nền tảng."
 
 msgid "Monitor when a tool or service ships updates."
 msgstr "Theo dõi thời điểm công cụ hoặc dịch vụ phát hành bản cập nhật."
@@ -9538,7 +9600,7 @@ msgid "NewsBlur Premium Subscription"
 msgstr "Gói đăng ký NewsBlur Premium"
 
 msgid "NewsBlur Premium Team"
-msgstr ""
+msgstr "Nhóm Premium NewsBlur"
 
 msgid ""
 "NewsBlur Premium Team reader showing pinned team folders, coverage banners, must-read acknowledgements, "
@@ -9562,7 +9624,7 @@ msgstr ""
 "nhận quyền xử lý bài viết và bình luận nhóm"
 
 msgid "NewsBlur Premium Team: Shared RSS Reader, Alerts and Enterprise SSO"
-msgstr ""
+msgstr "NewsBlur Premium Team: Trình đọc RSS dùng chung, cảnh báo và SSO doanh nghiệp"
 
 #, python-format
 msgid ""
@@ -10016,7 +10078,7 @@ msgstr ""
 "Codex và Cursor, cùng công cụ CLI độc lập có chế độ an toàn chỉ đọc và kỹ năng cho tác nhân AI."
 
 msgid "NewsBlur integrations and API"
-msgstr ""
+msgstr "Tích hợp NewsBlur và API"
 
 msgid "NewsBlur integrations: third-party apps, IFTTT, Zapier and more"
 msgstr "NewsBlur tích hợp: ứng dụng bên thứ ba, IFTTT, Zapier và nhiều dịch vụ khác"
@@ -10429,6 +10491,9 @@ msgid ""
 "configure notifications, digests, integrations and security, and manage billing and purchase orders. Only "
 "transferring team ownership to another teammate stays tied to the owner account."
 msgstr ""
+"NewsBlur áp dụng mô hình nhóm phẳng: mọi thành viên đang hoạt động đều có thể sắp xếp thư mục nhóm, mời "
+"thành viên, cấu hình thông báo, bản tóm tắt, tích hợp và bảo mật, cũng như quản lý thanh toán và đơn đặt "
+"hàng. Chỉ việc chuyển quyền sở hữu nhóm cho thành viên khác vẫn gắn với tài khoản chủ sở hữu."
 
 msgid ""
 "NewsBlur uses the permissive MIT license, Miniflux uses Apache 2.0, Tiny Tiny RSS uses GPL-3.0 and FreshRSS"
@@ -10824,6 +10889,8 @@ msgid ""
 "No seat packs, no sales calls and no charges for quiet accounts. Set a maximum team size so you always know"
 " your exact monthly ceiling."
 msgstr ""
+"Không cần mua thêm chỗ ngồi, không bị gọi chào hàng và không tính phí cho các tài khoản không hoạt động. "
+"Đặt quy mô nhóm tối đa để bạn luôn biết chính xác mức phí hàng tháng cao nhất."
 
 msgid "No social features"
 msgstr "Không có tính năng mạng xã hội"
@@ -11008,15 +11075,17 @@ msgid "Nothing was marked as read"
 msgstr "Không có mục nào được đánh dấu là đã đọc"
 
 msgid "Notification Checkup and interactive channels"
-msgstr ""
+msgstr "Kiểm tra thông báo và các kênh tương tác"
 
 msgid "Notification Checkup verifies push, email, Slack, Microsoft Teams, PagerDuty and webhooks."
-msgstr ""
+msgstr "Tính năng kiểm tra thông báo xác minh thông báo đẩy, email, Slack, Microsoft Teams, PagerDuty và webhook."
 
 msgid ""
 "Notification Checkup, quiet hours, keyword & spike alerts, Slack, Microsoft Teams, Discord, Telegram, "
 "PagerDuty, Opsgenie and webhooks"
 msgstr ""
+"Kiểm tra thông báo, giờ yên lặng, cảnh báo từ khóa và đột biến, Slack, Microsoft Teams, Discord, Telegram, "
+"PagerDuty, Opsgenie và webhook"
 
 msgid "Notifications"
 msgstr "Thông báo"
@@ -11447,7 +11516,7 @@ msgid "One sentence, bullet points or a full paragraph."
 msgstr "Một câu, các gạch đầu dòng hoặc cả đoạn văn."
 
 msgid "One shared feed tree, three read modes"
-msgstr ""
+msgstr "Một cây nguồn cấp dùng chung, ba chế độ đọc"
 
 msgid "One site or all of them"
 msgstr "Một trang web hoặc tất cả"
@@ -11486,6 +11555,9 @@ msgstr "Chỉ thành viên nhóm được cấp quyền truy cập thư mục n�
 
 msgid "Only the person who claimed this story or a manager can release it."
 msgstr "Chỉ người đã nhận bài viết này hoặc quản lý mới có thể nhả bài viết."
+
+msgid "Only the team owner can change this billing setting."
+msgstr "Chỉ chủ sở hữu nhóm mới có thể thay đổi cài đặt thanh toán này."
 
 msgid "Only the team's owner and managers can change the team's folders."
 msgstr "Chỉ chủ sở hữu và quản lý nhóm mới có thể thay đổi thư mục của nhóm."
@@ -11839,6 +11911,8 @@ msgid ""
 "Organize beats with Groups and Client Workspaces, see which feeds your team actually reads, require two-"
 "factor authentication and connect your identity provider and SIEM when compliance requires it."
 msgstr ""
+"Sắp xếp các mảng công việc bằng Nhóm và Không gian làm việc khách hàng, xem nhóm thực sự đọc những nguồn "
+"cấp nào, yêu cầu xác thực hai yếu tố và kết nối nhà cung cấp danh tính cùng SIEM khi cần tuân thủ quy định."
 
 msgid ""
 "Organize blogs, news sites, newsletters and podcasts into topic folders and read each folder as a single "
@@ -12054,6 +12128,9 @@ msgid ""
 "from the Team Billing tab, with EU VAT, US EIN, GST, ABN and 15 global Tax ID formats printed on every "
 "invoice and receipt."
 msgstr ""
+"Thanh toán hằng tháng bằng thẻ qua Stripe hoặc tự xuất hóa đơn đơn đặt hàng có hạn thanh toán 15, 30, 45 "
+"hoặc 60 ngày ngay trong tab Thanh toán nhóm. Mỗi hóa đơn và biên nhận đều có VAT EU, EIN Hoa Kỳ, GST, ABN "
+"và 15 định dạng mã số thuế quốc tế."
 
 msgid "Pay online via Stripe Invoice"
 msgstr "Thanh toán trực tuyến qua hóa đơn Stripe"
@@ -12062,7 +12139,7 @@ msgid "Pay only for X posts you get"
 msgstr "Chỉ trả tiền cho X bài đăng bạn nhận được"
 
 msgid "Pay only for active readers"
-msgstr ""
+msgstr "Chỉ trả phí cho người đọc đang hoạt động"
 
 msgid "Payment Due"
 msgstr "Đến hạn thanh toán"
@@ -12153,6 +12230,8 @@ msgid ""
 "Pinned team folders sit above your personal feeds, with live claims, status, must-read acknowledgements, "
 "read receipts and private team comments right inside every story."
 msgstr ""
+"Thư mục nhóm được ghim nằm phía trên các nguồn cấp cá nhân của bạn, với yêu cầu nhận xử lý, trạng thái trực"
+" tiếp, xác nhận đã đọc bắt buộc, xác nhận đã đọc và bình luận riêng của nhóm ngay trong từng bài viết."
 
 msgid "Pipe the JSON to jq and on to any script, dashboard or notes app."
 msgstr "Chuyển JSON qua jq rồi đến bất kỳ tập lệnh, bảng điều khiển hoặc ứng dụng ghi chú nào."
@@ -12526,6 +12605,11 @@ msgid ""
 "audit log CSV export, real-time SIEM JSON and CEF streaming, sign-in history, IP allowlists, configurable "
 "data retention and full ZIP exports."
 msgstr ""
+"Premium Team Enterprise bổ sung đăng nhập một lần SAML 2.0 và OIDC, cấp quyền thư mục SCIM và đồng bộ nhóm "
+"IdP, nhận diện thương hiệu White Label trên bản tin email tóm tắt, báo cáo PDF và Excel, trang công khai và"
+" tiện ích mạng nội bộ, xuất nhật ký kiểm tra CSV, truyền dữ liệu SIEM theo thời gian thực ở định dạng JSON "
+"và CEF, lịch sử đăng nhập, danh sách IP cho phép, thời hạn lưu giữ dữ liệu có thể cấu hình và xuất ZIP đầy "
+"đủ."
 
 #, python-format
 msgid ""
@@ -12535,6 +12619,11 @@ msgid ""
 "teammates who read nothing in a month cost nothing. You also set a maximum team size so your monthly spend "
 "always has a predictable ceiling."
 msgstr ""
+"Premium Team có giá $%(team_base)s mỗi tháng, cộng thêm $%(team_per_member)s cho mỗi thành viên bổ sung "
+"thực sự đọc ít nhất một bài viết trong tháng đó. Premium Team Enterprise có giá $%(enterprise_base)s mỗi "
+"tháng, cộng thêm $%(enterprise_per_member)s cho mỗi thành viên đang hoạt động. Chủ sở hữu nhóm đã được tính"
+" trong phí cơ bản hằng tháng; thành viên không đọc bài nào trong tháng sẽ không mất phí. Bạn cũng đặt giới "
+"hạn số thành viên để khoản chi hằng tháng luôn có mức trần dễ dự đoán."
 
 #, python-format
 msgid ""
@@ -12543,6 +12632,11 @@ msgid ""
 "shared folders, live triage, verified Slack &amp; Microsoft Teams alerts, branded digests, team AI search, "
 "integrations and Purchase Order invoices."
 msgstr ""
+"Premium Team có giá <b>$%(tb)s/tháng + $%(ts)s</b> cho mỗi thành viên nhóm đang hoạt động (Enterprise với "
+"SSO SAML/OIDC, SCIM, nhãn trắng và SIEM có giá <b>$%(eb)s/tháng + $%(es)s</b>). Mỗi thành viên đang hoạt "
+"động có đầy đủ tính năng Premium Pro cùng thư mục dùng chung, xử lý bài viết trực tiếp, cảnh báo Slack "
+"&amp; Microsoft Teams đã xác minh, bản tin email có thương hiệu, tìm kiếm AI cho nhóm, tích hợp và hóa đơn "
+"đơn đặt hàng."
 
 msgid "Premium Users"
 msgstr "Người dùng Premium"
@@ -12758,7 +12852,7 @@ msgid "Privacy options for your blurblog"
 msgstr "Tùy chọn quyền riêng tư cho blurblog của bạn"
 
 msgid "Private feeds stay private"
-msgstr ""
+msgstr "Các nguồn cấp riêng tư luôn được giữ riêng tư"
 
 msgid "Pro"
 msgstr "Pro"
@@ -12846,12 +12940,15 @@ msgid "Public blurblog sharing"
 msgstr "Chia sẻ blurblog công khai"
 
 msgid "Public pages, RSS/JSON feeds and intranet widgets"
-msgstr ""
+msgstr "Trang công khai, nguồn cấp RSS/JSON và tiện ích mạng nội bộ"
 
 msgid ""
 "Publish any team folder as a clean read-only web page, RSS 2.0 or JSON Feed 1.1 stream, or auto-themed "
 "embeddable widget with rotatable tokens &mdash; strictly excluding private team comments and claims."
 msgstr ""
+"Xuất bản mọi thư mục nhóm thành trang web chỉ đọc gọn gàng, luồng RSS 2.0 hoặc JSON Feed 1.1, hoặc tiện ích"
+" nhúng tự động áp dụng giao diện với các mã có thể xoay vòng &mdash;, tuyệt đối không bao gồm nhận xét và "
+"thông tin xác nhận riêng tư của nhóm."
 
 msgid "Pull to refresh date is now localized"
 msgstr "Ngày làm mới bằng thao tác kéo giờ đã được bản địa hóa"
@@ -12911,7 +13008,7 @@ msgid "Quick start"
 msgstr "Bắt đầu nhanh"
 
 msgid "Quiet teammates cost $0, with a team size cap and self-serve Purchase Orders."
-msgstr ""
+msgstr "Thành viên không hoạt động không mất phí, có giới hạn số thành viên và có thể tự đặt đơn đặt hàng."
 
 msgid "Quote a passage when you share"
 msgstr "Trích dẫn một đoạn khi chia sẻ"
@@ -13077,6 +13174,11 @@ msgid ""
 "and Microsoft Teams, send branded digests, search team archives with AI and add Enterprise SSO, SCIM, White"
 " Label and SIEM. Starts at $%(tb)s/month plus $%(ts)s per active teammate."
 msgstr ""
+"Cùng đọc và theo dõi tin tức mà không khiến nhóm của bạn ngập trong liên kết trò chuyện. Chia sẻ thư mục "
+"với chế độ dùng chung, xác nhận đã đọc hoặc đọc cá nhân trong khi vẫn giữ riêng tư các nguồn cấp dữ liệu "
+"riêng tư; phân loại bài viết, xác minh cảnh báo trên Slack và Microsoft Teams, gửi bản tin tóm tắt mang "
+"thương hiệu, tìm kiếm kho lưu trữ nhóm bằng AI và bổ sung SSO doanh nghiệp, SCIM, nhãn trắng và SIEM. Bắt "
+"đầu từ $%(tb)s/tháng, cộng $%(ts)s cho mỗi thành viên đang hoạt động."
 
 msgid "Read and search your feeds"
 msgstr "Đọc và tìm kiếm trong các nguồn cấp của bạn"
@@ -13650,6 +13752,9 @@ msgstr ""
 "Báo cáo trên diễn đàn hỗ trợ hoặc gửi email từ trang này. NewsBlur là phần mềm mã nguồn mở, nên bạn cũng có"
 " thể gửi báo cáo lỗi trên GitHub."
 
+msgid "Requests from this IP address aren't permitted by the team's IP allowlist."
+msgstr "Nhóm không cho phép yêu cầu từ địa chỉ IP này theo danh sách cho phép IP."
+
 #, python-format
 msgid ""
 "Require single sign-on for %(count)s teammate? From now on they sign in only through your provider. "
@@ -13701,6 +13806,10 @@ msgid ""
 "export, real-time SIEM webhook streaming in JSON or CEF format, sign-in history and one-click full team ZIP"
 " exports."
 msgstr ""
+"Xem lại mọi thay đổi của nhóm trong một dòng thời gian, với khả năng hoàn tác trong 7 ngày đối với các thao"
+" tác đánh dấu hàng loạt. Enterprise bổ sung khả năng xuất đầy đủ nhật ký kiểm tra CSV, truyền webhook SIEM "
+"theo thời gian thực ở định dạng JSON hoặc CEF, lịch sử đăng nhập và xuất toàn bộ nhóm thành ZIP chỉ với một"
+" cú nhấp."
 
 msgid ""
 "Right-click any site and choose Statistics to see its average stories per month, how many people follow it,"
@@ -13828,7 +13937,7 @@ msgstr ""
 " SSO"
 
 msgid "SCIM automated directory provisioning, instant sign-out on removal and IdP group sync"
-msgstr ""
+msgstr "Cấp quyền tự động cho thư mục bằng SCIM, đăng xuất tức thì khi bị xóa và đồng bộ nhóm IdP"
 
 msgid "SQLite, MySQL or PostgreSQL"
 msgstr "SQLite, MySQL hoặc PostgreSQL"
@@ -14041,7 +14150,7 @@ msgid "Say hello to your newest follower: %(username)s."
 msgstr "Hãy chào người theo dõi mới nhất của bạn: %(username)s."
 
 msgid "Scheduled email digests, AI Daily Team Briefing and reports"
-msgstr ""
+msgstr "Bản tin email theo lịch, Bản tin hằng ngày AI cho nhóm và báo cáo"
 
 msgid "Scripting and automation"
 msgstr "Lập trình và tự động hóa"
@@ -14098,6 +14207,11 @@ msgid ""
 "across 7, 14 or 30 days of any folder with grounded citations, translate stories in 20 languages (cached "
 "once for the team) or bring your own Anthropic, OpenAI, Google Gemini or xAI key."
 msgstr ""
+"Tìm kiếm mọi bài viết và bản chép lời podcast hoặc video mà nhóm từng nhận, ghim các tìm kiếm đã lưu dùng "
+"chung và theo dõi công ty, người hoặc chủ đề bằng cách khớp bí danh. Tạo bộ lọc ngôn ngữ tự nhiên dùng "
+"chung, hỏi AI dựa trên bài viết trong thư mục bất kỳ ở khoảng thời gian 7, 14 hoặc 30 ngày với trích dẫn có"
+" căn cứ, dịch bài viết sang 20 ngôn ngữ (lưu vào bộ nhớ đệm một lần cho cả nhóm) hoặc dùng khóa Anthropic, "
+"OpenAI, Google Gemini hay xAI của riêng bạn."
 
 msgid "Search every story you follow"
 msgstr "Tìm kiếm mọi bài viết bạn theo dõi"
@@ -14251,6 +14365,8 @@ msgstr "Xem Premium Pro"
 
 msgid "See active readers, most-read sites and dead feeds nobody opens so your team library stays sharp."
 msgstr ""
+"Xem những người đọc đang hoạt động, các trang web được đọc nhiều nhất và những nguồn cấp đã ngừng hoạt động"
+" mà không ai mở để thư viện nhóm luôn hữu ích."
 
 msgid "See all frequently asked questions"
 msgstr "Xem tất cả câu hỏi thường gặp"
@@ -14270,7 +14386,7 @@ msgid "See it in action"
 msgstr "Xem cách hoạt động"
 
 msgid "See team pricing"
-msgstr ""
+msgstr "Xem giá nhóm"
 
 msgid "See which readers filter by training, regex or AI, and which keep reading strictly minimal."
 msgstr ""
@@ -14344,6 +14460,10 @@ msgid ""
 "open and click stats and one-click unsubscribe. Generate a shared Daily AI Team Briefing and export weekly "
 "coverage reports as PDF, Excel (<code>.xlsx</code>) or CSV."
 msgstr ""
+"Gửi bản tin email dạng Tạp chí, Rút gọn hoặc Điều hành (do AI tóm tắt) cho người nhận nội bộ hoặc bên "
+"ngoài, kèm thống kê lượt mở và lượt nhấp cùng tùy chọn hủy đăng ký chỉ bằng một lần nhấp. Tạo Bản tin hằng "
+"ngày AI dùng chung cho nhóm và xuất báo cáo theo dõi tin tức hằng tuần dưới dạng PDF, Excel "
+"(<code>.xlsx</code>) hoặc CSV."
 
 msgid "Send saved or tagged stories to Instapaper, Readwise, Notion or Evernote with IFTTT or Zapier."
 msgstr "Gửi bài viết đã lưu hoặc gắn thẻ đến Instapaper, Readwise, Notion hoặc Evernote bằng IFTTT hoặc Zapier."
@@ -14496,6 +14616,9 @@ msgid ""
 "Share the signal with leadership, clients or your company intranet without giving everyone a feed reader "
 "seat. Customize your logo, accent color and sender name &mdash; or go fully White Label on Enterprise."
 msgstr ""
+"Chia sẻ thông tin quan trọng với lãnh đạo, khách hàng hoặc mạng nội bộ công ty mà không cần cấp cho mọi "
+"người quyền sử dụng trình đọc nguồn cấp. Tùy chỉnh logo, màu nhấn và tên người gửi &mdash; hoặc sử dụng "
+"nhãn hiệu riêng hoàn toàn với gói Enterprise."
 
 msgid "Share this story"
 msgstr "Chia sẻ bài viết này"
@@ -14513,12 +14636,16 @@ msgid ""
 "Shared folders, live story triage, verified Slack and Microsoft Teams alerts, branded digests, team archive"
 " search, Ask AI across folders and Enterprise SSO/SCIM."
 msgstr ""
+"Thư mục dùng chung, phân loại bài viết trực tiếp, cảnh báo Slack và Microsoft Teams đã xác minh, bản tóm "
+"tắt có thương hiệu, tìm kiếm kho lưu trữ nhóm, Hỏi AI trên mọi thư mục và SSO/SCIM Enterprise."
 
 msgid "Shared folders, read modes and live triage"
-msgstr ""
+msgstr "Thư mục dùng chung, chế độ đọc và phân loại trực tiếp"
 
 msgid "Shared pool of 10,000 distinct sites, 10 hrs/week Listen and 1,000+ monthly AI credits (100/active teammate)"
 msgstr ""
+"Dùng chung 10.000 trang web riêng biệt, 10 giờ Nghe mỗi tuần và hơn 1.000 tín dụng AI mỗi tháng (100 cho "
+"mỗi thành viên nhóm đang hoạt động)"
 
 msgid "Shared reading"
 msgstr "Chia sẻ nội dung đã đọc"
@@ -14648,8 +14775,12 @@ msgstr "Đăng ký hoặc Đăng nhập"
 msgid "Sign up with your NewsBlur address so new issues skip your inbox."
 msgstr "Đăng ký bằng địa chỉ NewsBlur để số mới không vào hộp thư đến."
 
+#, python-format
+msgid "Sign-in from this IP address isn't permitted by %(team)s's IP allowlist."
+msgstr "Không được phép đăng nhập từ địa chỉ IP này vì địa chỉ IP không nằm trong danh sách cho phép của %(team)s."
+
 msgid "Sign-in history, session length limits and IPv4/IPv6 CIDR IP allowlist"
-msgstr ""
+msgstr "Lịch sử đăng nhập, giới hạn thời lượng phiên và danh sách IP được phép theo CIDR IPv4/IPv6"
 
 #, python-format
 msgid "Signing in through your provider like this now signs you in to %(username)s. You can close this window."
@@ -14906,7 +15037,7 @@ msgid "Sources"
 msgstr "Nguồn"
 
 msgid "Sources, team archive search and AI"
-msgstr ""
+msgstr "Nguồn cấp, tìm kiếm kho lưu trữ nhóm và AI"
 
 msgid ""
 "Space and Shift Space page through a story and move on to the next or previous unread one, n and p open the"
@@ -15235,6 +15366,8 @@ msgstr ""
 
 msgid "Story claims, assignments, statuses, Must read acknowledgements, comments, @mentions and shared story board"
 msgstr ""
+"Yêu cầu nhận bài viết, phân công, trạng thái, xác nhận bắt buộc đọc, bình luận, @nhắc tên và bảng bài viết "
+"đã chia sẻ"
 
 msgid ""
 "Story clustering shows the same story from different feeds once, with the other versions folded underneath."
@@ -15538,7 +15671,7 @@ msgid "Team"
 msgstr "Nhóm"
 
 msgid "Team API keys, MCP Server, CLI and 1-click connectors"
-msgstr ""
+msgstr "Khóa API nhóm, máy chủ MCP, CLI và trình kết nối chỉ với một cú nhấp"
 
 msgid ""
 "Team API keys, MCP Server, CLI, Jira/Linear/Asana/Trello/Notion/Sheets/Salesforce/HubSpot push, "
@@ -15586,6 +15719,8 @@ msgid ""
 "Team Library, newsletter addresses, Page Watchers, unified archive search, Ask AI across folders, "
 "translation, trackers and BYOK"
 msgstr ""
+"Thư viện nhóm, địa chỉ bản tin email, trình theo dõi trang, tìm kiếm kho lưu trữ hợp nhất, Hỏi AI trên các "
+"thư mục, dịch thuật, trình theo dõi và BYOK"
 
 msgid "Team Members tab showing team size ceiling, live folder presence, and While You Were Out settings"
 msgstr ""
@@ -15631,12 +15766,14 @@ msgstr "Thư mục nhóm được sắp xếp trong phần cài đặt thư mụ
 
 msgid "Team folders sit above your personal feeds; private reading never mixes."
 msgstr ""
+"Thư mục nhóm nằm phía trên các nguồn cấp dữ liệu cá nhân của bạn; nội dung đọc riêng tư không bao giờ bị "
+"trộn lẫn."
 
 msgid "Team folders while they're on Time off"
 msgstr "Thư mục nhóm khi họ nghỉ phép"
 
 msgid "Team library, newsletters and Page Watchers"
-msgstr ""
+msgstr "Thư viện nhóm, bản tin email và Trình theo dõi trang"
 
 msgid "Team not found."
 msgstr "Không tìm thấy nhóm."
@@ -17468,6 +17605,9 @@ msgstr ""
 "Thư mục nhóm này chưa được chia sẻ với bạn, nên những gì bạn chuyển vào đó sẽ rời khỏi danh sách nguồn cấp "
 "của bạn. Hãy chọn một thư mục bạn được chia sẻ hoặc yêu cầu chia sẻ thư mục này với bạn trước."
 
+msgid "This team has reached its daily transcription limit. Try again tomorrow."
+msgstr "Nhóm này đã đạt giới hạn phiên âm hằng ngày. Hãy thử lại vào ngày mai."
+
 #, python-format
 msgid "This team has room for %(count)s more person, counting the invites still waiting."
 msgid_plural "This team has room for %(count)s more people, counting the invites still waiting."
@@ -17566,7 +17706,7 @@ msgid "Tidy"
 msgstr "Gọn gàng"
 
 msgid "Timetables, rotations, handoffs and escalations"
-msgstr ""
+msgstr "Lịch làm việc, luân phiên, bàn giao và chuyển cấp"
 
 msgid "Tips"
 msgstr "Mẹo"
@@ -17716,6 +17856,9 @@ msgstr "Đã lưu mã thông báo."
 
 msgid "Tone and stopping"
 msgstr "Giọng điệu và điểm dừng"
+
+msgid "Too many failed two-factor attempts. Try again in 15 minutes."
+msgstr "Bạn đã thử xác thực hai yếu tố thất bại quá nhiều lần. Hãy thử lại sau 15 phút."
 
 msgid "Too many purchase orders exist on this team."
 msgstr "Nhóm này có quá nhiều đơn đặt hàng."
@@ -17971,6 +18114,10 @@ msgstr "Trước tiên, hãy tắt yêu cầu đăng nhập một lần."
 msgid "Turn off the weekly coverage report"
 msgstr "Tắt báo cáo phạm vi bao phủ hằng tuần"
 
+#, python-format
+msgid "Turn off the weekly coverage report email for %(team)s?"
+msgstr "Tắt email báo cáo mức độ bao phủ hằng tuần cho %(team)s?"
+
 msgid "Turn off the weekly coverage report:"
 msgstr "Tắt báo cáo tin bài hằng tuần:"
 
@@ -18016,6 +18163,9 @@ msgstr "Hai lần mỗi ngày"
 
 msgid "Two of the four story patterns found on edf.org, each with three sample stories"
 msgstr "Hai trong số bốn kiểu bài viết được tìm thấy trên edf.org, mỗi kiểu có ba bài viết mẫu"
+
+msgid "Two-factor authentication is already turned on for this account. Disable it first to reset."
+msgstr "Xác thực hai yếu tố đã được bật cho tài khoản này. Hãy tắt tính năng này trước khi đặt lại."
 
 msgid "Two-factor authentication isn't available on this server right now."
 msgstr "Hiện máy chủ này không hỗ trợ xác thực hai yếu tố."
@@ -18076,13 +18226,15 @@ msgid "Undo for 30 days"
 msgstr "Có thể hoàn tác trong 30 ngày"
 
 msgid "Unified archive search, trackers and Ask AI across folders"
-msgstr ""
+msgstr "Tìm kiếm kho lưu trữ thống nhất, trình theo dõi và Hỏi AI trên mọi thư mục"
 
 msgid "Unknown Ask AI question"
 msgstr "Câu hỏi không xác định cho Hỏi AI"
 
 msgid "Unlimited shared folders with Shared, Read receipts and Personal modes — private feeds stay private"
 msgstr ""
+"Thư mục dùng chung không giới hạn với các chế độ Chia sẻ, Biên nhận đã đọc và Cá nhân — nguồn cấp riêng tư "
+"vẫn được giữ riêng tư"
 
 msgid "Unlimited sites"
 msgstr "Không giới hạn trang web"
@@ -18118,8 +18270,16 @@ msgstr "Bài viết chưa đọc, tìm kiếm, bài viết đã lưu và bản t
 msgid "Unsubscribe"
 msgstr "Hủy đăng ký"
 
+#, python-format
+msgid "Unsubscribe from %(digest)s?"
+msgstr "Hủy đăng ký khỏi %(digest)s?"
+
 msgid "Unsubscribe from NewsBlur emails"
 msgstr "Hủy đăng ký nhận email từ NewsBlur"
+
+#, python-format
+msgid "Unsubscribe this address from %(channel)s alerts for %(team)s?"
+msgstr "Hủy đăng ký nhận thông báo của %(channel)s cho %(team)s từ địa chỉ này?"
 
 msgid "Unsubscribed"
 msgstr "Đã hủy đăng ký"
@@ -18248,7 +18408,7 @@ msgid "Upload the .opml or .xml file your old reader exports."
 msgstr "Tải lên tệp .opml hoặc .xml được trình đọc cũ của bạn xuất ra."
 
 msgid "Usage Dashboard"
-msgstr ""
+msgstr "Bảng điều khiển mức sử dụng"
 
 msgid "Usage billing isn't currently available for X feeds."
 msgstr "Hiện không hỗ trợ thanh toán theo mức sử dụng cho nguồn cấp X."
@@ -18269,7 +18429,7 @@ msgstr ""
 " có thêm thông tin."
 
 msgid "Usage billing, Purchase Orders and Tax IDs"
-msgstr ""
+msgstr "Thanh toán theo mức sử dụng, đơn đặt hàng và mã số thuế"
 
 msgid "Usage credits"
 msgstr "Tín dụng sử dụng"
@@ -18372,7 +18532,7 @@ msgid "Username or email..."
 msgstr "Tên người dùng hoặc email..."
 
 msgid "Verified alerts"
-msgstr ""
+msgstr "Cảnh báo đã xác minh"
 
 msgid "Verified alerts to phones, Slack, Microsoft Teams, Discord, PagerDuty, and webhooks"
 msgstr "Thông báo đã xác minh đến điện thoại, Slack, Microsoft Teams, Discord, PagerDuty và webhook"
@@ -18386,6 +18546,10 @@ msgid ""
 " and spike alerts, broken-feed alerts, interactive Slack buttons, Microsoft Teams Adaptive Cards and a "
 "14-day replayable delivery log."
 msgstr ""
+"Xác minh xem mọi thành viên trong nhóm có thực sự nhận được cảnh báo đẩy, trình duyệt và email hay không, "
+"rồi gửi cảnh báo thử trực tiếp. Gửi theo lô ngay lập tức, mỗi 15 phút, mỗi giờ hoặc hằng ngày kèm giờ yên "
+"lặng, gom nhóm mục trùng lặp, cảnh báo từ khóa và đột biến, cảnh báo nguồn cấp bị lỗi, nút Slack tương tác,"
+" Adaptive Cards của Microsoft Teams và nhật ký gửi có thể phát lại trong 14 ngày."
 
 msgid "Videos under three minutes carry a short video tag. Hide the tag to skip them."
 msgstr "Video dài dưới ba phút có thẻ video ngắn. Ẩn thẻ để bỏ qua chúng."
@@ -18551,9 +18715,9 @@ msgid ""
 "We love pull requests. To add an endpoint, change output or make something better, send one to <a "
 "href=\"https://github.com/samuelclay/NewsBlur\">NewsBlur's repo on GitHub</a>."
 msgstr ""
-"Chúng tôi rất trân trọng các yêu cầu đóng góp. Để thêm điểm cuối, thay đổi đầu ra hoặc cải thiện bất cứ "
-"điều gì, hãy gửi yêu cầu đến kho lưu trữ GitHub của <a "
-"href=\"https://github.com/samuelclay/NewsBlur\">NewsBlur's repo trên GitHub</a>."
+"Chúng tôi rất hoan nghênh các yêu cầu đóng góp. Để thêm điểm cuối, thay đổi đầu ra hoặc cải thiện điều gì "
+"đó, hãy gửi yêu cầu đến kho mã của <a href=\"https://github.com/samuelclay/NewsBlur\">NewsBlur trên "
+"GitHub</a>."
 
 msgid ""
 "We reserve the right to revise these guidelines. If you violate the spirit of these terms, expect to be "
@@ -18659,7 +18823,7 @@ msgid "Web, Mobile Web, iOS, iPad, Mac, Android"
 msgstr "Web, web di động, iOS, iPad, Mac, Android"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar), Android and Home Screen widgets"
-msgstr ""
+msgstr "Web, web di động, iPhone, iPad, Mac (có thanh menu), Android và tiện ích màn hình chính"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac and Android"
 msgstr "Web, web di động, iPhone, iPad, Mac và Android"
@@ -19201,6 +19365,8 @@ msgid ""
 "White Label branding removing NewsBlur logos and links from digests, reports, public pages, RSS/JSON feeds "
 "and widgets"
 msgstr ""
+"Thương hiệu nhãn trắng loại bỏ logo và liên kết NewsBlur khỏi bản tin tổng hợp, báo cáo, trang công khai, "
+"nguồn cấp RSS/JSON và tiện ích"
 
 msgid "White label branding is available on Premium Team Enterprise."
 msgstr "Có thể dùng thương hiệu nhãn trắng trong gói Premium Team Enterprise."
@@ -20260,6 +20426,10 @@ msgid ""
 "subscriptions, reading history, personal training and saved stories are never visible to teammates, never "
 "appear in the team library or team search, and are never included in team exports."
 msgstr ""
+"Có. Thư mục nhóm xuất hiện trong một mục ghim riêng phía trên các thư mục cá nhân của bạn. Các gói đăng ký "
+"riêng tư, lịch sử đọc, dữ liệu huấn luyện cá nhân và bài viết đã lưu của bạn không bao giờ hiển thị với "
+"thành viên nhóm, xuất hiện trong thư viện hoặc kết quả tìm kiếm của nhóm hay được đưa vào bản xuất dữ liệu "
+"của nhóm."
 
 msgid ""
 "Yes. The Android app is open source under the MIT license, in the same GitHub repository as the rest of "
@@ -20390,6 +20560,9 @@ msgid ""
 "60 terms directly from the Team Billing tab. Add EU VAT, US EIN, GST, ABN or other regional Tax IDs once "
 "and they appear automatically on every invoice and receipt."
 msgstr ""
+"Có. Bạn có thể thanh toán hằng tháng bằng thẻ qua Stripe hoặc tạo hóa đơn đơn đặt hàng với kỳ hạn Net 15, "
+"30, 45 hoặc 60 ngày ngay trong tab Thanh toán nhóm. Thêm mã số thuế VAT EU, EIN Hoa Kỳ, GST, ABN hoặc mã số"
+" thuế khu vực khác một lần; các mã này sẽ tự động xuất hiện trên mọi hóa đơn và biên nhận."
 
 msgid ""
 "Yes. Your read stories, saved stories and training sync between the Mac, iPhone, iPad, Android and the web,"
@@ -21693,6 +21866,11 @@ msgstr "Nhóm của bạn đã có không gian làm việc mang tên đó."
 msgid "Your team already has that Tax ID saved."
 msgstr "Nhóm của bạn đã lưu mã số thuế đó."
 
+msgid "Your team has reached its Ask AI limit for now. Add a Bring Your Own AI Key or try again after it resets."
+msgstr ""
+"Hiện tại, nhóm của bạn đã đạt giới hạn Hỏi AI. Hãy thêm khóa AI của riêng bạn hoặc thử lại sau khi giới hạn"
+" được đặt lại."
+
 msgid "Your team has sent 20 test notifications in the last 24 hours."
 msgstr "Nhóm của bạn đã gửi 20 thông báo thử nghiệm trong 24 giờ qua."
 
@@ -21849,7 +22027,7 @@ msgid "a former teammate"
 msgstr "một thành viên cũ trong nhóm"
 
 msgid "a month"
-msgstr ""
+msgstr "một tháng"
 
 msgid "a team folder"
 msgstr "một thư mục nhóm"

@@ -80,6 +80,7 @@
 "%1$@ – %2$@" = "%1$@ – %2$@";
 "%1$@ – %2$@ (next day)" = "%1$@ – %2$@ (다음 날)";
 "%1$@, %2$@" = "%1$@, %2$@";
+"%1$@, %2$@ unread" = "%1$@, 읽지 않은 항목 %2$@개";
 "%1$@, billed on %2$@" = "%1$@, 청구일 %2$@";
 "%1$@, due %2$@" = "%1$@, 납부 기한 %2$@";
 "%1$@, due %2$@, overdue" = "%1$@, 기한: %2$@, 기한 초과";
@@ -345,7 +346,6 @@
 "%d skipped" = "%d개 건너뜀";
 "%d stories" = "%d개 스토리";
 "%d stories pushed" = "스토리 %d개 푸시됨";
-"%d teammates" = "%d명의 팀원";
 "%d teammates read this" = "%d명의 팀원이 읽음";
 "%d transcripts" = "%d개 녹취록";
 "%d valid Google Alerts" = "유효한 Google 알림 %d개";
@@ -381,7 +381,6 @@
 "1 seat" = "좌석 1개";
 "1 story pushed" = "스토리 1개 전송됨";
 "1 story went unread for %d minutes." = "스토리 1개가 %d분 동안 읽지 않은 상태였습니다.";
-"1 teammate" = "팀원 1명";
 "1,000 stories" = "스토리 1,000개";
 "1-2-3 mosaic" = "1-2-3 모자이크";
 "10 hours" = "10시간";
@@ -517,6 +516,7 @@
 "About NewsBlur" = "NewsBlur 소개";
 "About this folder" = "이 폴더 정보";
 "About this team folder" = "이 팀 폴더 정보";
+"Above" = "위";
 "Accent [voice filter]" = "억양";
 "Accent color" = "강조 색상";
 "Accept" = "수락";
@@ -846,6 +846,7 @@
 "Baseline captured." = "기준선이 기록되었습니다.";
 "Baseline snapshot captured." = "기준 스냅샷을 캡처했습니다.";
 "Bearer auth token (write-only, optional)" = "Bearer 인증 토큰 (쓰기 전용, 선택 사항)";
+"Below" = "아래";
 "Bento Tile" = "벤토 타일";
 "Between team folders" = "팀 폴더 간";
 "Bike touring and long-distance cycling trip reports" = "자전거 여행과 장거리 라이딩 여행기";
@@ -1272,8 +1273,11 @@
 "Custom server" = "사용자 지정 서버";
 "Custom title (optional)" = "사용자 지정 제목 (선택 사항)";
 "Customize" = "맞춤 설정";
+"Customize Header" = "헤더 맞춤 설정";
+"Customize Story" = "스토리 맞춤 설정";
 "Customize actions…" = "작업 맞춤설정…";
 "Customize auto-read by site or folder" = "사이트 또는 폴더별 자동 읽음 설정";
+"Customize story titles in Style" = "스타일에서 스토리 제목 맞춤 설정";
 "Cycling" = "자전거 타기";
 "DNS changes can take a few minutes to show up." = "DNS 변경 사항이 반영되기까지 몇 분 정도 걸릴 수 있습니다.";
 "Daily" = "매일";
@@ -1932,6 +1936,7 @@
 "Handoff — %@" = "인계 — %@";
 "Hands" = "손";
 "Have an invite link?" = "초대 링크가 있으신가요?";
+"Header pad" = "헤더 여백";
 "Headlines" = "헤드라인";
 "Health" = "상태";
 "Hearts" = "하트";
@@ -2009,6 +2014,7 @@
 "Image Classifier" = "이미지 분류기";
 "Image actions" = "이미지 작업";
 "Image classifier" = "이미지 분류기";
+"Image side" = "이미지 위치";
 "Images" = "이미지";
 "Images from %@ days ago" = "%@일 전 이미지";
 "Images from %@ hours ago" = "%@시간 전 이미지";
@@ -2295,6 +2301,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "여기에서 좋아요 학습을 하면 팀 알림이 전송됩니다. %@에서 집중 스토리를 전송합니다.";
 "Likely relevant" = "관련성이 높을 가능성";
 "Limits" = "한도";
+"Line space" = "줄 간격";
 "Linen" = "리넨";
 "Link copied" = "링크가 복사되었습니다";
 "Link rotated. Old URLs stopped working immediately." = "링크가 변경되었습니다. 이전 URL은 즉시 작동하지 않게 되었습니다.";
@@ -2356,6 +2363,7 @@
 "Long reads for later" = "나중에 읽을 긴 글";
 "Longer articles worth setting time aside for" = "시간을 내어 읽을 만한 긴 기사";
 "Lookbook" = "룩북";
+"Loose" = "여유";
 "Lower music while voice speaks" = "음성 안내 중 음악 음량 낮추기";
 "M" = "M";
 "MCP JSON snippet copied." = "MCP JSON 스니펫을 복사했습니다.";
@@ -2510,6 +2518,7 @@
 "Microsoft Teams channel connected." = "Microsoft Teams 채널이 연결되었습니다.";
 "Microsoft Teams channel removed" = "Microsoft Teams 채널이 삭제되었습니다.";
 "Microsoft Teams channel removed." = "Microsoft Teams 채널이 삭제되었습니다.";
+"Middle" = "중간";
 "Minimum change characters must be between 0 and 5,000." = "최소 변경 글자 수는 0~5,000자여야 합니다.";
 "Minimum changed characters" = "변경 문자 최소 개수";
 "Misc" = "기타";
@@ -3023,10 +3032,12 @@
 "Open Digests & reports" = "다이제스트 및 보고서 열기";
 "Open Google Play subscriptions" = "Google Play 구독 열기";
 "Open Integrations" = "통합 기능 열기";
+"Open NewsBlur" = "NewsBlur 열기";
 "Open Search & AI" = "검색 및 AI 열기";
 "Open Settings" = "설정 열기";
 "Open Sources" = "소스 열기";
 "Open Story Trainer" = "스토리 트레이너 열기";
+"Open Team Settings…" = "팀 설정 열기…";
 "Open and click tracking is turned off for this digest." = "이 다이제스트에서는 열기 및 클릭 추적이 꺼져 있습니다.";
 "Open column" = "열 열기";
 "Open episode" = "에피소드 열기";
@@ -3153,6 +3164,7 @@
 "Permanently delete account" = "계정 영구 삭제";
 "Permission scope" = "권한 범위";
 "Person" = "사람";
+"Personal" = "개인";
 "Personal [read mode]" = "개인";
 "Personal blogs about restoring old houses" = "오래된 집을 복원하는 개인 블로그";
 "Personal email" = "개인 이메일";
@@ -3373,6 +3385,7 @@
 "Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it." = "읽기 전용입니다. 관련성은 지난 30일간의 읽기 기록을 바탕으로 이를 계산합니다. 사이트 설정을 계속 변경하려면 학습시키세요.";
 "Read personally or with read receipts" = "개인적으로 읽거나 읽음 확인 기능을 사용합니다";
 "Read personally or with read receipts, so the AI leaves this folder and its sites alone." = "직접 읽거나 읽음 확인을 사용하면 AI가 이 폴더와 폴더의 사이트를 건드리지 않습니다.";
+"Read receipts" = "읽음 확인";
 "Read receipts [read mode]" = "읽음 확인";
 "Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders." = "읽음 확인. 각자 읽음 상태를 따로 관리하고 각 스토리를 누가 읽었는지 확인할 수 있습니다. 단, 공유 폴더에도 포함된 %@ 사이트에서는 예외입니다.";
 "Read receipts. You each keep your own read status and see who has read each story." = "읽음 확인. 각자 읽음 상태를 개별적으로 유지하며 누가 각 스토리를 읽었는지 확인할 수 있습니다.";
@@ -3589,6 +3602,7 @@
 "Revoke API key “%@”?" = "API 키 “%@”을(를) 폐기하시겠습니까?";
 "Revoking..." = "권한 취소 중...";
 "Rich" = "풍부한";
+"Right" = "오른쪽";
 "Right Footer" = "오른쪽 푸터";
 "Right footer hidden. Tap to show reading progress." = "오른쪽 하단 바가 숨겨져 있습니다. 읽기 진행 상황을 보려면 탭하세요.";
 "River of News (reading by folder)" = "뉴스 스트림(폴더별로 읽기)";
@@ -4057,6 +4071,7 @@
 "Small" = "작게";
 "Small [text size]" = "작게";
 "Smoked glass" = "스모크 유리";
+"Snug" = "촘촘";
 "So far" = "현재까지";
 "Social" = "소셜";
 "Social OIDC sign-in updated." = "소셜 OIDC 로그인이 업데이트되었습니다.";
@@ -4438,6 +4453,8 @@
 "Text from last hour" = "지난 1시간의 텍스트";
 "Text from yesterday" = "어제의 텍스트";
 "Text only" = "텍스트만";
+"Text previews, image previews, image side, density, and row styles" = "텍스트 미리보기, 이미지 미리보기, 이미지 위치, 밀도 및 행 스타일";
+"Text size" = "텍스트 크기";
 "Text view" = "텍스트 보기";
 "Text view conveniently extracts the story" = "텍스트 보기는 스토리 내용을 편리하게 추출합니다";
 "Texture" = "질감";

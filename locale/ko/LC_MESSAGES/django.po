@@ -424,6 +424,10 @@ msgid "%(team)s requires single sign-on, so once you join you sign in to NewsBlu
 msgstr "%(team)s에는 싱글 사인온이 필요하므로, 가입한 후에는 해당 제공업체를 통해서만 NewsBlur에 로그인할 수 있습니다."
 
 #, python-format
+msgid "%(team)s requires two-factor authentication. Set up an authenticator app before signing in with a password."
+msgstr "%(team)s에는 2단계 인증이 필요합니다. 비밀번호로 로그인하기 전에 인증 앱을 설정하세요."
+
+#, python-format
 msgid ""
 "%(team)s requires you to sign in through its own provider. Use \"Sign in with single sign-on\" with your "
 "%(team)s work email."
@@ -595,7 +599,7 @@ msgstr[0] "(뒤에 %(behind_display)s명 더 있음)"
 
 #, python-format
 msgid "+ $%(seat)s/month per active teammate"
-msgstr ""
+msgstr "활성 팀원당 월 $%(seat)s 추가"
 
 msgid "- The best stories from your friends and favorite blogs, all in one place."
 msgstr "- 친구와 즐겨 찾는 블로그의 베스트 스토리를 한곳에서 확인하세요."
@@ -1749,7 +1753,7 @@ msgid "Active teammates for %(month)s: not charged"
 msgstr "%(month)s의 활성 팀원: 요금이 청구되지 않음"
 
 msgid "Activity timeline, 7-day undo and SIEM streaming"
-msgstr ""
+msgstr "활동 타임라인, 7일간 되돌리기 및 SIEM 스트리밍"
 
 msgid "Add"
 msgstr "추가"
@@ -2504,6 +2508,8 @@ msgid ""
 "Microsoft Teams, Discord, Telegram, Google Chat, PagerDuty, Opsgenie or webhooks &mdash; with a live "
 "Checkup grid that confirms delivery."
 msgstr ""
+"담당 분야를 지정하고 당직 순환 근무를 운영해 중요한 스토리를 휴대폰, 브라우저, 이메일, Slack, Microsoft Teams, Discord, Telegram, Google Chat, "
+"PagerDuty, Opsgenie 또는 웹후크 &mdash;로 전달하세요. 실시간 상태 확인 그리드에서 전달 여부를 확인할 수 있습니다."
 
 msgid ""
 "At 768 pixels wide or narrower, or on a phone held sideways, newsblur.com switches to its mobile version: "
@@ -2750,7 +2756,7 @@ msgid "Both sides of a debate"
 msgstr "논쟁의 양측"
 
 msgid "Branded digests, briefings and publishing"
-msgstr ""
+msgstr "브랜딩된 다이제스트, 브리핑 및 게시"
 
 msgid "Branded email digests, Daily AI Team Briefing, team archive search, and Ask AI"
 msgstr "브랜드 이메일 요약, 데일리 AI 팀 브리핑, 팀 보관함 검색 및 AI에게 질문"
@@ -2758,7 +2764,7 @@ msgstr "브랜드 이메일 요약, 데일리 AI 팀 브리핑, 팀 보관함 �
 msgid ""
 "Branded email digests, Daily AI Team Briefing, weekly PDF/Excel/CSV reports, public pages, RSS/JSON feeds "
 "and widgets"
-msgstr ""
+msgstr "브랜드 맞춤 이메일 다이제스트, 일일 AI 팀 브리핑, 주간 PDF/Excel/CSV 보고서, 공개 페이지, RSS/JSON 피드 및 위젯"
 
 msgid "Breadcrumb"
 msgstr "탐색 경로"
@@ -2870,7 +2876,7 @@ msgstr "글머리 기호, 매끄러운 편집 문장 또는 제목만 표시합�
 msgid ""
 "Bundle teammates into groups synced to folder audiences, organize client folders and alert channels into "
 "color-coded workspaces and preselect folders at invite time."
-msgstr ""
+msgstr "팀원을 폴더 대상 그룹과 동기화되는 그룹으로 묶고, 고객 폴더와 알림 채널을 색상으로 구분된 작업 공간에 정리하고, 초대 시 폴더를 미리 선택하세요."
 
 msgid "Business model"
 msgstr "비즈니스 모델"
@@ -3252,6 +3258,8 @@ msgid ""
 "mode</b> for shared subscriptions with independent read state. Your personal folders, training and reading "
 "history stay strictly private."
 msgstr ""
+"팀 전체의 읽지 않은 스토리 수를 공유하고 대량 표시를 7일 이내에 되돌릴 수 있는 <b>공유 읽음 상태</b>를 선택하거나, 각 스토리를 누가 읽었는지 확인하면서 각자 읽지 않은 스토리 수를"
+" 유지하는 <b>읽음 확인</b>을 선택하거나, 구독을 공유하면서 읽음 상태는 따로 유지하는 <b>개인 모드</b>를 선택하세요. 개인 폴더, 학습 및 읽기 기록은 엄격히 비공개로 유지됩니다."
 
 msgid ""
 "Choose Claude Sonnet 5.6, GPT-6 Luna, Gemini 4 Helium or Grok 4.7. If an answer feels off, <b>Re-ask</b> "
@@ -3451,6 +3459,8 @@ msgid ""
 "teammate. See who is reading a folder now, set a maximum team size ceiling and catch up fast with <b>While "
 "You Were Out</b>."
 msgstr ""
+"스토리 담당자를 지정하고 상태(신규, 검토 중, 완료)를 설정하며 마감일과 함께 배정할 수 있습니다. <b>꼭 읽기</b>로 표시하고 확인 여부를 추적하며, 비공개 팀 댓글에 @멘션을 추가하고"
+" 이모지로 반응하거나 팀원에게 직접 보낼 수 있습니다. 지금 폴더를 읽고 있는 사람을 확인하고, 팀 최대 인원 한도를 설정하고, <b>부재중이셨을 때</b>를 통해 빠르게 따라잡으세요."
 
 msgid "Classification failed, please try again"
 msgstr "분류에 실패했습니다. 다시 시도해 주세요."
@@ -3653,6 +3663,8 @@ msgid ""
 "Collect RSS, newsletters, websites without RSS, page changes, Reddit, YouTube and podcasts in a shared team"
 " library &mdash; then search stories and transcripts or ask AI across any folder."
 msgstr ""
+"RSS, 뉴스레터, RSS가 없는 웹사이트, 페이지 변경 사항, Reddit, YouTube 및 팟캐스트를 공유 팀 라이브러리 &mdash;에 모으고, 스토리와 대본을 검색하거나 모든 폴더에서"
+" AI에게 질문하세요."
 
 msgid "Combine two readers"
 msgstr "두 리더 통합"
@@ -3730,7 +3742,7 @@ msgid "Compare all readers"
 msgstr "모든 리더 비교"
 
 msgid "Compare personal plans"
-msgstr ""
+msgstr "개인 요금제 비교"
 
 msgid "Compare plans"
 msgstr "요금제 비교"
@@ -3761,6 +3773,13 @@ msgstr "자신감 있는"
 
 msgid "Configurable data retention policy with automatic enforcement and one-click full team ZIP export"
 msgstr "자동 적용 기능과 한 번의 클릭으로 전체 팀 데이터를 ZIP으로 내보내는 기능을 갖춘 데이터 보존 정책"
+
+#, python-format
+msgid "Confirm %(channel)s to receive team alerts for %(team)s?"
+msgstr "팀 알림을 받으려면 %(team)s에 대해 %(channel)s을(를) 확인하시겠습니까?"
+
+msgid "Confirm address"
+msgstr "주소 확인"
 
 msgid "Confirm my personal email"
 msgstr "개인 이메일 확인"
@@ -3800,12 +3819,14 @@ msgid "Connect AI agents with MCP server and CLI"
 msgstr "MCP 서버 및 CLI로 AI 에이전트 연결"
 
 msgid "Connect AI agents with the MCP server"
-msgstr ""
+msgstr "MCP 서버로 AI 에이전트 연결"
 
 msgid ""
 "Connect AI agents, scripts, issue trackers and CRMs with team-owned API keys that keep working when "
 "teammates change &mdash; and handle cards, Purchase Orders and Tax IDs without a sales call."
 msgstr ""
+"팀 소유 API 키를 사용해 AI 에이전트, 스크립트, 이슈 추적기 및 CRM을 연결하세요. 팀원이 &mdash;을 변경해도 계속 작동하며, 영업팀에 문의하지 않고도 카드, 구매 주문서 및 "
+"납세자 ID를 처리할 수 있습니다."
 
 msgid ""
 "Connect Claude, Codex, Cursor or any MCP client to your RSS feeds at https://newsblur.com/mcp/. 28 tools to"
@@ -3931,14 +3952,14 @@ msgid "Couldn't save the position"
 msgstr "위치를 저장하지 못했습니다"
 
 msgid "Coverage grid, on-duty timetables, rotations, time off, handoffs, escalations and .ics calendar feed"
-msgstr ""
+msgstr "담당 범위 그리드, 당직 일정표, 순환 근무, 휴무, 인수인계, 에스컬레이션 및 .ics 캘린더 피드"
 
 #, python-format
 msgid "Coverage period: %(start)s &ndash; %(end)s"
 msgstr "기간: %(start)s &ndash; %(end)s"
 
 msgid "Coverage schedules and verified alerts"
-msgstr ""
+msgstr "담당 일정 및 검증된 알림"
 
 msgid ""
 "Craig Hockenberry deep-dives into why Canon printers constantly go \"Offline\" on Mac (broken Bonjour/mDNS "
@@ -4007,6 +4028,9 @@ msgstr "1,000개 초과 시 크레딧"
 
 msgid "Crisp"
 msgstr "선명함"
+
+msgid "Cross-site request verification failed."
+msgstr "사이트 간 요청 확인에 실패했습니다."
 
 #, python-format
 msgid ""
@@ -4706,6 +4730,9 @@ msgstr "HTTP 또는 HTTPS 웹사이트 주소를 입력하세요."
 msgid "Enter valid IPv4 or IPv6 addresses or CIDR ranges (e.g. 203.0.113.0/24)."
 msgstr "유효한 IPv4 또는 IPv6 주소나 CIDR 범위를 입력하세요(예: 203.0.113.0/24)."
 
+msgid "Enter your 6-digit authenticator code or a recovery code to sign in."
+msgstr "로그인하려면 6자리 인증 코드 또는 복구 코드를 입력하세요."
+
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "이메일 주소를 입력하시면 새 비밀번호를 설정할 수 있는 링크를 보내드립니다."
 
@@ -4791,6 +4818,9 @@ msgid ""
 "Briefing, Web Feeds and native widgets. The team shares up to 10,000 distinct sites, 10 hours a week of "
 "Listen and at least 1,000 monthly AI credits (growing by 100 per active teammate)."
 msgstr ""
+"모든 활성 팀원은 웹, 모바일 웹, iPhone, iPad, Mac 및 Android에서 프리미엄 프로의 모든 기능을 이용할 수 있습니다. 피드를 5~15분 간격으로 가져오고, 스토리 "
+"아카이브를 영구 보관하며, 정규식 및 AI 분류기, AI에게 질문, 데일리 브리핑, 웹 피드 및 기본 위젯을 사용할 수 있습니다. 팀은 서로 다른 사이트를 최대 10,000개까지 공유하고, "
+"주당 10시간의 듣기 기능과 월간 AI 크레딧을 최소 1,000개(활성 팀원당 100개씩 증가) 공유합니다."
 
 msgid "Every backend service"
 msgstr "모든 백엔드 서비스"
@@ -4939,7 +4969,7 @@ msgid ""
 msgstr "모든 팀의 월은 매월 1일 00:00 UTC에 시작되므로, 그 직전 30분 동안은 팀 요금제를 구매할 수 없습니다. 몇 분 후에 다시 시도하세요."
 
 msgid "Every teammate can organize folders, rules, digests, integrations and billing."
-msgstr ""
+msgstr "모든 팀원은 폴더, 규칙, 요약, 연동 및 결제를 관리할 수 있습니다."
 
 msgid "Every unread story, only Focus stories, or one topic or author on a busy site."
 msgstr "읽지 않은 모든 스토리, 집중 스토리만 또는 업데이트가 많은 사이트의 특정 주제나 작성자를 선택할 수 있습니다."
@@ -5443,7 +5473,7 @@ msgid "Fixing rotation issues so you can watch a video and rotate without losing
 msgstr "동영상 시청 중 회전해도 재생 위치를 잃지 않도록 회전 문제를 해결했습니다."
 
 msgid "Flat permissions"
-msgstr ""
+msgstr "간편한 권한 설정"
 
 msgid "Flipboard & Google News"
 msgstr "Flipboard 및 Google 뉴스"
@@ -6068,7 +6098,7 @@ msgstr "전체 보도 클러스터"
 msgid ""
 "Full Premium Pro for every active teammate (5 to 15 min fetch, permanent archive, regex & AI classifiers, "
 "Ask AI, Web Feeds)"
-msgstr ""
+msgstr "활성 팀원 모두에게 풀 프리미엄 프로 제공 (5~15분 간격 가져오기, 영구 아카이브, 정규식 및 AI 분류기, AI에게 질문, 웹 피드)"
 
 msgid "Full article from source"
 msgstr "원본 사이트의 전체 기사"
@@ -6151,6 +6181,10 @@ msgid ""
 "workflow natively on Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar quick-jump) and Android, plus Home "
 "Screen widgets."
 msgstr ""
+"NewsBlur의 REST API, 호스팅 MCP 서버(Claude, Codex, Cursor, Windsurf) 및 CLI에서 읽기, 분류 및 쓰기 워크플로에 사용할 범위 제한 팀 소유 "
+"API 키를 생성하세요. 스토리를 Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce 또는 HubSpot으로 바로 보내고, "
+"Zapier, IFTTT 또는 n8n을 연결하세요. 웹, 모바일 웹, iPhone, iPad, Mac(메뉴 막대 빠른 이동 기능 포함), Android에서 모든 팀 워크플로를 기본 기능으로 "
+"사용하고 홈 화면 위젯도 이용하세요."
 
 msgid "Gestures and images"
 msgstr "제스처 및 이미지"
@@ -6315,7 +6349,7 @@ msgid "Google Reader's keys"
 msgstr "Google Reader 단축키"
 
 msgid "Google Workspace, Microsoft Entra ID, 2FA and Enterprise SSO"
-msgstr ""
+msgstr "Google Workspace, Microsoft Entra ID, 2단계 인증 및 엔터프라이즈 SSO"
 
 #, python-format
 msgid ""
@@ -6362,15 +6396,15 @@ msgid "Grouping favorite topics in one feed"
 msgstr "좋아하는 주제를 하나의 피드로 모으기"
 
 msgid "Groups and Client Workspaces"
-msgstr ""
+msgstr "그룹 및 클라이언트 작업 공간"
 
 msgid ""
 "Groups, Client Workspaces, Usage Dashboard, Google Workspace & Microsoft Entra ID sign-in and built-in TOTP"
 " 2FA"
-msgstr ""
+msgstr "그룹, 클라이언트 작업 공간, 사용량 대시보드, Google Workspace 및 Microsoft Entra ID 로그인, 내장 TOTP 2단계 인증"
 
 msgid "Groups, usage and enterprise security"
-msgstr ""
+msgstr "그룹, 사용량 및 엔터프라이즈 보안"
 
 msgid "Guide"
 msgstr "가이드"
@@ -7432,7 +7466,7 @@ msgid "Integrations (IFTTT & Zapier)"
 msgstr "연동 서비스 (IFTTT 및 Zapier)"
 
 msgid "Integrations, native apps and transparent billing"
-msgstr ""
+msgstr "연동, 네이티브 앱 및 투명한 청구"
 
 msgid "Integrations: third-party apps, IFTTT and Zapier"
 msgstr "연동: 타사 앱, IFTTT, Zapier"
@@ -7936,6 +7970,9 @@ msgid ""
 "with verified domains, SCIM provisioning, instant sign-out, IdP group sync, IPv4/IPv6 IP allowlists and "
 "data retention policies."
 msgstr ""
+"모든 팀 요금제에서 팀원이 Google 또는 Microsoft 계정으로 로그인할 수 있으며, 복구 코드를 포함한 내장 인증 앱 TOTP 2단계 인증을 적용할 수 있습니다. 프리미엄 팀 "
+"엔터프라이즈는 SAML 2.0(암호화된 어설션 포함) 및 검증된 도메인 기반 OIDC SSO, SCIM 프로비저닝, 즉시 로그아웃, IdP 그룹 동기화, IPv4/IPv6 IP 허용 목록, "
+"데이터 보존 정책을 추가로 제공합니다."
 
 msgid "License"
 msgstr "라이선스"
@@ -8145,7 +8182,7 @@ msgid "Live sync"
 msgstr "실시간 동기화"
 
 msgid "Live triage, presence and While You Were Out"
-msgstr ""
+msgstr "실시간 분류, 접속 상태 및 부재 중 확인"
 
 msgid "Load stories from feeds, folders, or all"
 msgstr "피드, 폴더 또는 전체에서 스토리 불러오기"
@@ -8340,6 +8377,8 @@ msgid ""
 "shifts or automatic rotations, schedule time off with cover, leave handoff notes, subscribe to an "
 "<code>.ics</code> on-duty calendar feed and escalate stories left unread past your deadline."
 msgstr ""
+"담당 범위 그리드에서 팀원을 담당 분야에 배정하면 담당자가 없는 폴더를 바로 확인할 수 있습니다. 주간 근무조나 자동 순환 근무를 만들고, 대체 담당자를 지정해 휴무를 예약하고, 인수인계 "
+"메모를 남기고, 당직 캘린더 웹 피드 <code>.ics</code>를 구독하고, 마감 시간을 넘겨 읽지 않은 스토리를 에스컬레이션하세요."
 
 msgid "Mark SVG"
 msgstr "마크 SVG"
@@ -8503,6 +8542,8 @@ msgid ""
 "Monitor the news together without burying your team in chat links. Shared folders, live story triage, "
 "verified alerts, branded digests, team AI search, integrations and enterprise security on every platform."
 msgstr ""
+"팀 채팅에 링크를 쌓아두지 않고 함께 뉴스를 살펴보세요. 모든 플랫폼에서 공유 폴더, 실시간 스토리 분류, 인증된 알림, 브랜드 다이제스트, 팀 AI 검색, 통합 및 엔터프라이즈 보안을 이용할"
+" 수 있습니다."
 
 msgid "Monitor when a tool or service ships updates."
 msgstr "도구나 서비스의 업데이트 출시를 모니터링하세요."
@@ -8937,7 +8978,7 @@ msgid "NewsBlur Premium Subscription"
 msgstr "NewsBlur 프리미엄 구독"
 
 msgid "NewsBlur Premium Team"
-msgstr ""
+msgstr "NewsBlur 프리미엄 팀"
 
 msgid ""
 "NewsBlur Premium Team reader showing pinned team folders, coverage banners, must-read acknowledgements, "
@@ -8955,7 +8996,7 @@ msgid ""
 msgstr "NewsBlur 프리미엄 팀 공유 폴더: 취재 현황, 필독 추적, 스토리 할당 및 팀 댓글 제공"
 
 msgid "NewsBlur Premium Team: Shared RSS Reader, Alerts and Enterprise SSO"
-msgstr ""
+msgstr "NewsBlur 프리미엄 팀: 공유 RSS 리더, 알림 및 엔터프라이즈 SSO"
 
 #, python-format
 msgid ""
@@ -9367,7 +9408,7 @@ msgstr ""
 "OAuth 2.0을 지원하며, 읽기 전용 안전 모드가 있는 독립형 CLI 도구와 AI 에이전트 스킬도 제공합니다."
 
 msgid "NewsBlur integrations and API"
-msgstr ""
+msgstr "NewsBlur 연동 및 API"
 
 msgid "NewsBlur integrations: third-party apps, IFTTT, Zapier and more"
 msgstr "NewsBlur 통합 기능: 타사 앱, IFTTT, Zapier 등"
@@ -9730,6 +9771,8 @@ msgid ""
 "configure notifications, digests, integrations and security, and manage billing and purchase orders. Only "
 "transferring team ownership to another teammate stays tied to the owner account."
 msgstr ""
+"NewsBlur은 수평적인 팀 모델을 사용합니다. 활성 상태인 모든 팀원이 팀 폴더를 정리하고, 팀원을 초대하며, 알림, 요약, 연동 및 보안을 설정하고, 청구와 구매 주문서를 관리할 수 "
+"있습니다. 팀 소유권을 다른 팀원에게 이전하는 작업만 소유자 계정에 한정됩니다."
 
 msgid ""
 "NewsBlur uses the permissive MIT license, Miniflux uses Apache 2.0, Tiny Tiny RSS uses GPL-3.0 and FreshRSS"
@@ -10097,7 +10140,7 @@ msgstr "홍보 스토리도, 참여를 유도하는 미끼도 없으며 읽기 �
 msgid ""
 "No seat packs, no sales calls and no charges for quiet accounts. Set a maximum team size so you always know"
 " your exact monthly ceiling."
-msgstr ""
+msgstr "좌석 패키지도, 영업 전화도, 활동이 없는 계정에 대한 요금도 없습니다. 팀 최대 인원을 설정해 매월 청구될 수 있는 정확한 최대 금액을 항상 확인하세요."
 
 msgid "No social features"
 msgstr "소셜 기능 없음"
@@ -10266,15 +10309,15 @@ msgid "Nothing was marked as read"
 msgstr "읽음으로 표시된 항목이 없습니다"
 
 msgid "Notification Checkup and interactive channels"
-msgstr ""
+msgstr "알림 점검 및 대화형 채널"
 
 msgid "Notification Checkup verifies push, email, Slack, Microsoft Teams, PagerDuty and webhooks."
-msgstr ""
+msgstr "알림 상태 확인 기능은 푸시 알림, 이메일, Slack, Microsoft Teams, PagerDuty 및 웹후크를 확인합니다."
 
 msgid ""
 "Notification Checkup, quiet hours, keyword & spike alerts, Slack, Microsoft Teams, Discord, Telegram, "
 "PagerDuty, Opsgenie and webhooks"
-msgstr ""
+msgstr "알림 점검, 방해 금지 시간, 키워드 및 급증 알림, Slack, Microsoft Teams, Discord, Telegram, PagerDuty, Opsgenie 및 웹훅"
 
 msgid "Notifications"
 msgstr "알림"
@@ -10664,7 +10707,7 @@ msgid "One sentence, bullet points or a full paragraph."
 msgstr "한 문장, 글머리 기호 또는 전체 단락으로 작성하세요."
 
 msgid "One shared feed tree, three read modes"
-msgstr ""
+msgstr "공유 피드 트리 하나, 세 가지 읽기 모드"
 
 msgid "One site or all of them"
 msgstr "사이트 하나 또는 전체"
@@ -10701,6 +10744,9 @@ msgstr "이 폴더를 받는 팀원만 담당자로 지정할 수 있습니다."
 
 msgid "Only the person who claimed this story or a manager can release it."
 msgstr "이 스토리를 가져간 사람이나 관리 담당자만 해제할 수 있습니다."
+
+msgid "Only the team owner can change this billing setting."
+msgstr "이 청구 설정은 팀 소유자만 변경할 수 있습니다."
 
 msgid "Only the team's owner and managers can change the team's folders."
 msgstr "팀 소유자와 관리자만 팀 폴더를 변경할 수 있습니다."
@@ -11023,7 +11069,7 @@ msgstr "정리 및 학습시키기"
 msgid ""
 "Organize beats with Groups and Client Workspaces, see which feeds your team actually reads, require two-"
 "factor authentication and connect your identity provider and SIEM when compliance requires it."
-msgstr ""
+msgstr "그룹과 클라이언트 작업 공간으로 담당 분야를 정리하고, 팀이 실제로 읽는 피드를 확인하며, 2단계 인증을 필수로 설정하고, 규정 준수에 필요한 경우 ID 공급자와 SIEM을 연결하세요."
 
 msgid ""
 "Organize blogs, news sites, newsletters and podcasts into topic folders and read each folder as a single "
@@ -11231,6 +11277,8 @@ msgid ""
 "from the Team Billing tab, with EU VAT, US EIN, GST, ABN and 15 global Tax ID formats printed on every "
 "invoice and receipt."
 msgstr ""
+"Stripe를 통해 카드로 매월 결제하거나 팀 결제 탭에서 직접 Net 15, 30, 45 또는 60 구매 주문서 송장을 발행하세요. EU VAT, 미국 EIN, GST, ABN 및 전 세계 "
+"15가지 납세자 ID 형식이 모든 송장과 영수증에 인쇄됩니다."
 
 msgid "Pay online via Stripe Invoice"
 msgstr "Stripe 청구서로 온라인 결제"
@@ -11239,7 +11287,7 @@ msgid "Pay only for X posts you get"
 msgstr "받은 X 게시물 수만큼만 결제"
 
 msgid "Pay only for active readers"
-msgstr ""
+msgstr "활성 독자에 대해서만 요금을 지불하세요"
 
 msgid "Payment Due"
 msgstr "결제 기한"
@@ -11325,7 +11373,7 @@ msgstr "모델 선택"
 msgid ""
 "Pinned team folders sit above your personal feeds, with live claims, status, must-read acknowledgements, "
 "read receipts and private team comments right inside every story."
-msgstr ""
+msgstr "고정된 팀 폴더는 개인 피드 위에 표시되며, 모든 스토리 안에서 실시간 담당 지정, 상태, 필독 확인, 읽음 확인 및 비공개 팀 댓글을 볼 수 있습니다."
 
 msgid "Pipe the JSON to jq and on to any script, dashboard or notes app."
 msgstr "JSON을 jq로 전달한 다음 원하는 스크립트, 대시보드 또는 메모 앱으로 보내세요."
@@ -11665,6 +11713,9 @@ msgid ""
 "audit log CSV export, real-time SIEM JSON and CEF streaming, sign-in history, IP allowlists, configurable "
 "data retention and full ZIP exports."
 msgstr ""
+"프리미엄 팀 엔터프라이즈에는 SAML 2.0 및 OIDC 싱글 사인온, SCIM 디렉터리 프로비저닝 및 IdP 그룹 동기화, 이메일 다이제스트의 화이트 라벨 브랜딩, PDF 및 Excel "
+"보고서, 공개 페이지 및 인트라넷 위젯, 감사 로그 CSV 내보내기, 실시간 SIEM JSON 및 CEF 스트리밍, 로그인 기록, IP 허용 목록, 설정 가능한 데이터 보존 기간, 전체 ZIP"
+" 내보내기가 포함됩니다."
 
 #, python-format
 msgid ""
@@ -11674,6 +11725,9 @@ msgid ""
 "teammates who read nothing in a month cost nothing. You also set a maximum team size so your monthly spend "
 "always has a predictable ceiling."
 msgstr ""
+"프리미엄 팀은 월 $%(team_base)s에, 해당 월에 스토리를 하나 이상 읽은 추가 팀원마다 $%(team_per_member)s이 더해집니다. 프리미엄 팀 엔터프라이즈는 월 "
+"$%(enterprise_base)s에 활성 팀원마다 $%(enterprise_per_member)s이 더해집니다. 팀 소유자는 월 기본 요금에 포함되며, 한 달 동안 스토리를 읽지 않은 "
+"팀원에게는 요금이 부과되지 않습니다. 또한 최대 팀 규모를 설정하여 월 지출 한도를 예측 가능하게 관리할 수 있습니다."
 
 #, python-format
 msgid ""
@@ -11682,6 +11736,9 @@ msgid ""
 "shared folders, live triage, verified Slack &amp; Microsoft Teams alerts, branded digests, team AI search, "
 "integrations and Purchase Order invoices."
 msgstr ""
+"프리미엄 팀은 월 $%(tb)s(<b>$)에 활성 팀원당 $%(ts)s</b>가 추가됩니다. SAML/OIDC SSO, SCIM, 화이트 라벨 및 SIEM을 포함한 엔터프라이즈는 월 "
+"$%(eb)s(<b>$)에 활성 팀원당 $%(es)s</b>가 추가됩니다. 모든 활성 팀원에게 프리미엄 프로의 모든 기능과 공유 폴더, 실시간 분류, 인증된 Slack &amp; "
+"Microsoft Teams 알림, 브랜드 다이제스트, 팀 AI 검색, 통합 및 구매 주문서 청구서를 제공합니다."
 
 msgid "Premium Users"
 msgstr "프리미엄 사용자"
@@ -11877,7 +11934,7 @@ msgid "Privacy options for your blurblog"
 msgstr "Blurblog 개인정보 보호 옵션"
 
 msgid "Private feeds stay private"
-msgstr ""
+msgstr "비공개 피드는 계속 비공개로 유지됩니다"
 
 msgid "Pro"
 msgstr "프로"
@@ -11963,12 +12020,14 @@ msgid "Public blurblog sharing"
 msgstr "공개 Blurblog 공유"
 
 msgid "Public pages, RSS/JSON feeds and intranet widgets"
-msgstr ""
+msgstr "공개 페이지, RSS/JSON 피드 및 인트라넷 위젯"
 
 msgid ""
 "Publish any team folder as a clean read-only web page, RSS 2.0 or JSON Feed 1.1 stream, or auto-themed "
 "embeddable widget with rotatable tokens &mdash; strictly excluding private team comments and claims."
 msgstr ""
+"팀 폴더를 깔끔한 읽기 전용 웹 페이지, RSS 2.0 또는 JSON Feed 1.1 스트림, 토큰을 변경할 수 있는 자동 테마 임베드 위젯으로 게시하세요. &mdash; 비공개 팀 댓글과 "
+"담당 지정은 엄격히 제외됩니다."
 
 msgid "Pull to refresh date is now localized"
 msgstr "당겨서 새로고침할 때 표시되는 날짜가 현지화되었습니다"
@@ -12025,7 +12084,7 @@ msgid "Quick start"
 msgstr "빠른 시작"
 
 msgid "Quiet teammates cost $0, with a team size cap and self-serve Purchase Orders."
-msgstr ""
+msgstr "활동이 없는 팀원에게는 요금이 부과되지 않습니다. 팀 규모 한도와 셀프 서비스 구매 주문서를 이용할 수 있습니다."
 
 msgid "Quote a passage when you share"
 msgstr "공유할 때 문구 인용"
@@ -12184,6 +12243,9 @@ msgid ""
 "and Microsoft Teams, send branded digests, search team archives with AI and add Enterprise SSO, SCIM, White"
 " Label and SIEM. Starts at $%(tb)s/month plus $%(ts)s per active teammate."
 msgstr ""
+"팀 채팅에 링크를 쌓아두지 않고 함께 뉴스를 읽고 모니터링하세요. 공유, 읽음 확인 또는 개인 읽기 모드로 폴더를 공유하면서 비공개 피드는 비공개로 유지할 수 있습니다. 스토리를 분류하고, "
+"Slack 및 Microsoft Teams 알림을 확인하고, 브랜드 다이제스트를 보내고, AI로 팀 아카이브를 검색하고, 엔터프라이즈 SSO, SCIM, 화이트 라벨 및 SIEM을 추가하세요."
+" 월 $%(tb)s부터 시작하며 활성 팀원 1명당 $%(ts)s이 추가됩니다."
 
 msgid "Read and search your feeds"
 msgstr "피드 읽기 및 검색"
@@ -12728,6 +12790,9 @@ msgid ""
 " issue on GitHub."
 msgstr "지원 포럼이나 이 페이지에서 이메일로 신고해 주세요. NewsBlur은 오픈 소스이므로 GitHub에 이슈를 등록할 수도 있습니다."
 
+msgid "Requests from this IP address aren't permitted by the team's IP allowlist."
+msgstr "팀의 IP 허용 목록에 따라 이 IP 주소의 요청은 허용되지 않습니다."
+
 #, python-format
 msgid ""
 "Require single sign-on for %(count)s teammate? From now on they sign in only through your provider. "
@@ -12777,6 +12842,8 @@ msgid ""
 "export, real-time SIEM webhook streaming in JSON or CEF format, sign-in history and one-click full team ZIP"
 " exports."
 msgstr ""
+"7일 이내 대량 표시를 되돌릴 수 있는 기능으로 모든 팀 변경 사항을 하나의 타임라인에서 확인하세요. 엔터프라이즈에는 전체 감사 로그 CSV 내보내기, JSON 또는 CEF 형식의 실시간 "
+"SIEM 웹훅 스트리밍, 로그인 기록 및 팀 전체 ZIP 파일을 한 번에 내보내는 기능이 추가됩니다."
 
 msgid ""
 "Right-click any site and choose Statistics to see its average stories per month, how many people follow it,"
@@ -12891,7 +12958,7 @@ msgid "SAML 2.0 (with encrypted assertions) and OIDC Single Sign-On with verifie
 msgstr "SAML 2.0(암호화된 어설션 포함) 및 검증된 도메인과 SSO 필수 설정을 지원하는 OIDC 싱글 사인온"
 
 msgid "SCIM automated directory provisioning, instant sign-out on removal and IdP group sync"
-msgstr ""
+msgstr "SCIM 자동 디렉터리 프로비저닝, 제거 시 즉시 로그아웃 및 IdP 그룹 동기화"
 
 msgid "SQLite, MySQL or PostgreSQL"
 msgstr "SQLite, MySQL 또는 PostgreSQL"
@@ -13083,7 +13150,7 @@ msgid "Say hello to your newest follower: %(username)s."
 msgstr "새 팔로워를 환영하세요: %(username)s."
 
 msgid "Scheduled email digests, AI Daily Team Briefing and reports"
-msgstr ""
+msgstr "예약 이메일 요약, AI 데일리 팀 브리핑 및 보고서"
 
 msgid "Scripting and automation"
 msgstr "스크립팅 및 자동화"
@@ -13137,6 +13204,9 @@ msgid ""
 "across 7, 14 or 30 days of any folder with grounded citations, translate stories in 20 languages (cached "
 "once for the team) or bring your own Anthropic, OpenAI, Google Gemini or xAI key."
 msgstr ""
+"팀이 받은 모든 스토리와 팟캐스트 또는 동영상 스크립트를 검색하고, 저장한 검색을 고정하며, 별칭 일치 기능으로 기업, 인물 또는 주제를 추적하세요. 공유 자연어 필터를 실행하고, 근거가 "
+"명시된 인용과 함께 모든 폴더의 최근 7일, 14일 또는 30일 내용을 AI에게 질문하고, 스토리를 20개 언어로 번역하거나(팀에서 한 번 캐시) Anthropic, OpenAI, Google"
+" Gemini 또는 xAI 키를 직접 사용하세요."
 
 msgid "Search every story you follow"
 msgstr "팔로우하는 모든 스토리 검색"
@@ -13278,7 +13348,7 @@ msgid "See Premium Pro"
 msgstr "프리미엄 프로 보기"
 
 msgid "See active readers, most-read sites and dead feeds nobody opens so your team library stays sharp."
-msgstr ""
+msgstr "활성 독자, 가장 많이 읽힌 사이트 및 아무도 열지 않는 비활성 피드를 확인해 팀 라이브러리를 늘 최신 상태로 유지하세요."
 
 msgid "See all frequently asked questions"
 msgstr "자주 묻는 질문 모두 보기"
@@ -13296,7 +13366,7 @@ msgid "See it in action"
 msgstr "작동 모습을 확인하세요"
 
 msgid "See team pricing"
-msgstr ""
+msgstr "팀 요금 보기"
 
 msgid "See which readers filter by training, regex or AI, and which keep reading strictly minimal."
 msgstr "학습, 정규식 또는 AI로 필터링하는 리더와 읽기 기능을 최소한으로 제공하는 리더를 확인해 보세요."
@@ -13364,6 +13434,8 @@ msgid ""
 "open and click stats and one-click unsubscribe. Generate a shared Daily AI Team Briefing and export weekly "
 "coverage reports as PDF, Excel (<code>.xlsx</code>) or CSV."
 msgstr ""
+"열람 및 클릭 통계와 원클릭 수신 거부 기능을 포함한 매거진, 간결형 또는 임원용(AI 요약) 이메일 다이제스트를 내부 또는 외부 수신자에게 보내세요. 공유 데일리 AI 팀 브리핑을 생성하고 "
+"주간 보도 보고서를 PDF, Excel(<code>.xlsx</code>) 또는 CSV로 내보내세요."
 
 msgid "Send saved or tagged stories to Instapaper, Readwise, Notion or Evernote with IFTTT or Zapier."
 msgstr "IFTTT 또는 Zapier를 사용해 저장하거나 태그를 지정한 스토리를 Instapaper, Readwise, Notion 또는 Evernote로 보내세요."
@@ -13501,6 +13573,8 @@ msgid ""
 "Share the signal with leadership, clients or your company intranet without giving everyone a feed reader "
 "seat. Customize your logo, accent color and sender name &mdash; or go fully White Label on Enterprise."
 msgstr ""
+"모두에게 피드 리더 계정을 제공하지 않고도 리더십, 고객 또는 회사 인트라넷과 신호를 공유하세요. 로고, 강조 색상, 발신자 이름을 &mdash;에 맞게 설정하거나 엔터프라이즈에서 완전한 "
+"화이트 라벨을 적용하세요."
 
 msgid "Share this story"
 msgstr "이 스토리 공유"
@@ -13517,13 +13591,13 @@ msgstr "공유한 기사"
 msgid ""
 "Shared folders, live story triage, verified Slack and Microsoft Teams alerts, branded digests, team archive"
 " search, Ask AI across folders and Enterprise SSO/SCIM."
-msgstr ""
+msgstr "공유 폴더, 실시간 스토리 분류, 검증된 Slack 및 Microsoft Teams 알림, 브랜드 요약, 팀 아카이브 검색, 폴더 전체에서 AI에게 질문, 엔터프라이즈 SSO/SCIM."
 
 msgid "Shared folders, read modes and live triage"
-msgstr ""
+msgstr "공유 폴더, 읽기 모드 및 실시간 분류"
 
 msgid "Shared pool of 10,000 distinct sites, 10 hrs/week Listen and 1,000+ monthly AI credits (100/active teammate)"
-msgstr ""
+msgstr "서로 다른 사이트 10,000개, 주당 10시간의 듣기 기능 및 월간 AI 크레딧 1,000개 이상 공유(활성 팀원당 100개)"
 
 msgid "Shared reading"
 msgstr "읽기 공유"
@@ -13649,8 +13723,12 @@ msgstr "가입 또는 로그인"
 msgid "Sign up with your NewsBlur address so new issues skip your inbox."
 msgstr "새 호가 받은편지함에 들어오지 않도록 NewsBlur 주소로 가입하세요."
 
+#, python-format
+msgid "Sign-in from this IP address isn't permitted by %(team)s's IP allowlist."
+msgstr "이 IP 주소에서는 로그인할 수 없습니다. %(team)s의 IP 허용 목록에 등록되어 있지 않습니다."
+
 msgid "Sign-in history, session length limits and IPv4/IPv6 CIDR IP allowlist"
-msgstr ""
+msgstr "로그인 기록, 세션 길이 제한 및 IPv4/IPv6 CIDR IP 허용 목록"
 
 #, python-format
 msgid "Signing in through your provider like this now signs you in to %(username)s. You can close this window."
@@ -13889,7 +13967,7 @@ msgid "Sources"
 msgstr "출처"
 
 msgid "Sources, team archive search and AI"
-msgstr ""
+msgstr "소스, 팀 아카이브 검색 및 AI"
 
 msgid ""
 "Space and Shift Space page through a story and move on to the next or previous unread one, n and p open the"
@@ -14194,7 +14272,7 @@ msgid "Story claims, Must read tracking, private team comments, and coverage rot
 msgstr "스토리 담당 지정, 필독 추적, 비공개 팀 댓글 및 담당 순환"
 
 msgid "Story claims, assignments, statuses, Must read acknowledgements, comments, @mentions and shared story board"
-msgstr ""
+msgstr "스토리 담당 표시, 배정, 상태, 필독 확인, 댓글, @멘션 및 공유 스토리 게시판"
 
 msgid ""
 "Story clustering shows the same story from different feeds once, with the other versions folded underneath."
@@ -14479,7 +14557,7 @@ msgid "Team"
 msgstr "팀"
 
 msgid "Team API keys, MCP Server, CLI and 1-click connectors"
-msgstr ""
+msgstr "팀 API 키, MCP 서버, CLI 및 원클릭 커넥터"
 
 msgid ""
 "Team API keys, MCP Server, CLI, Jira/Linear/Asana/Trello/Notion/Sheets/Salesforce/HubSpot push, "
@@ -14514,7 +14592,7 @@ msgstr "범위가 제한된 팀 API 키와 호스팅 MCP 서버 빠른 시작 JS
 msgid ""
 "Team Library, newsletter addresses, Page Watchers, unified archive search, Ask AI across folders, "
 "translation, trackers and BYOK"
-msgstr ""
+msgstr "팀 라이브러리, 뉴스레터 주소, 페이지 모니터, 통합 아카이브 검색, 폴더 전체에서 AI에게 질문, 번역, 추적기 및 BYOK"
 
 msgid "Team Members tab showing team size ceiling, live folder presence, and While You Were Out settings"
 msgstr "팀원 탭에 표시되는 팀 최대 인원, 실시간 폴더 참여 현황, 부재 중 설정"
@@ -14549,13 +14627,13 @@ msgid "Team folders are arranged in your team's folder settings."
 msgstr "팀 폴더는 팀의 폴더 설정에서 정렬됩니다."
 
 msgid "Team folders sit above your personal feeds; private reading never mixes."
-msgstr ""
+msgstr "팀 폴더는 개인 피드 위에 표시되며, 개인적으로 읽는 내용은 섞이지 않습니다."
 
 msgid "Team folders while they're on Time off"
 msgstr "휴가 중 팀 폴더"
 
 msgid "Team library, newsletters and Page Watchers"
-msgstr ""
+msgstr "팀 라이브러리, 뉴스레터 및 페이지 감시"
 
 msgid "Team not found."
 msgstr "팀을 찾을 수 없습니다."
@@ -16194,6 +16272,9 @@ msgid ""
 "folder you get, or have this one shared with you first."
 msgstr "이 팀 폴더는 회원님과 공유되지 않아, 이 폴더로 옮긴 항목은 피드 목록에서 사라집니다. 이용 권한이 있는 폴더를 선택하거나, 먼저 이 폴더를 공유받으세요."
 
+msgid "This team has reached its daily transcription limit. Try again tomorrow."
+msgstr "이 팀의 일일 음성 텍스트 변환 한도에 도달했습니다. 내일 다시 시도하세요."
+
 #, python-format
 msgid "This team has room for %(count)s more person, counting the invites still waiting."
 msgid_plural "This team has room for %(count)s more people, counting the invites still waiting."
@@ -16286,7 +16367,7 @@ msgid "Tidy"
 msgstr "정돈"
 
 msgid "Timetables, rotations, handoffs and escalations"
-msgstr ""
+msgstr "일정표, 교대 근무, 인수인계 및 에스컬레이션"
 
 msgid "Tips"
 msgstr "팁"
@@ -16423,6 +16504,9 @@ msgstr "토큰이 저장되었습니다."
 
 msgid "Tone and stopping"
 msgstr "어조 및 중단"
+
+msgid "Too many failed two-factor attempts. Try again in 15 minutes."
+msgstr "2단계 인증에 여러 번 실패했습니다. 15분 후에 다시 시도하세요."
 
 msgid "Too many purchase orders exist on this team."
 msgstr "이 팀에 구매 주문서가 너무 많습니다."
@@ -16671,6 +16755,10 @@ msgstr "먼저 싱글 사인온 필수 설정을 끄세요."
 msgid "Turn off the weekly coverage report"
 msgstr "주간 보도 보고서 끄기"
 
+#, python-format
+msgid "Turn off the weekly coverage report email for %(team)s?"
+msgstr "%(team)s의 주간 현황 보고서 이메일을 끄시겠습니까?"
+
 msgid "Turn off the weekly coverage report:"
 msgstr "주간 보도 현황 보고서를 끄세요:"
 
@@ -16712,6 +16800,9 @@ msgstr "하루 두 번"
 
 msgid "Two of the four story patterns found on edf.org, each with three sample stories"
 msgstr "edf.org에서 찾은 네 가지 스토리 패턴 중 두 가지와 각 패턴의 샘플 스토리 세 개"
+
+msgid "Two-factor authentication is already turned on for this account. Disable it first to reset."
+msgstr "이 계정에는 이미 2단계 인증이 설정되어 있습니다. 초기화하려면 먼저 사용 중지하세요."
 
 msgid "Two-factor authentication isn't available on this server right now."
 msgstr "현재 이 서버에서는 2단계 인증을 사용할 수 없습니다."
@@ -16772,13 +16863,13 @@ msgid "Undo for 30 days"
 msgstr "30일 동안 되돌리기"
 
 msgid "Unified archive search, trackers and Ask AI across folders"
-msgstr ""
+msgstr "폴더 전체에서 아카이브 통합 검색, 추적 도구, AI에게 질문"
 
 msgid "Unknown Ask AI question"
 msgstr "알 수 없는 AI 질문"
 
 msgid "Unlimited shared folders with Shared, Read receipts and Personal modes — private feeds stay private"
-msgstr ""
+msgstr "공유, 읽음 확인 및 개인 모드를 지원하는 무제한 공유 폴더 — 비공개 피드는 계속 비공개로 유지됩니다"
 
 msgid "Unlimited sites"
 msgstr "사이트 무제한"
@@ -16814,8 +16905,16 @@ msgstr "읽지 않은 스토리, 검색, 저장한 스토리 및 데일리 브�
 msgid "Unsubscribe"
 msgstr "구독 취소"
 
+#, python-format
+msgid "Unsubscribe from %(digest)s?"
+msgstr "%(digest)s 구독을 취소하시겠습니까?"
+
 msgid "Unsubscribe from NewsBlur emails"
 msgstr "NewsBlur 이메일 수신 거부"
+
+#, python-format
+msgid "Unsubscribe this address from %(channel)s alerts for %(team)s?"
+msgstr "이 주소에서 %(team)s에 대한 %(channel)s 알림 구독을 취소하시겠습니까?"
 
 msgid "Unsubscribed"
 msgstr "구독 취소됨"
@@ -16937,7 +17036,7 @@ msgid "Upload the .opml or .xml file your old reader exports."
 msgstr "기존 리더에서 내보낸 .opml 또는 .xml 파일을 업로드하세요."
 
 msgid "Usage Dashboard"
-msgstr ""
+msgstr "사용량 대시보드"
 
 msgid "Usage billing isn't currently available for X feeds."
 msgstr "현재 X 피드에는 사용량 기반 과금을 사용할 수 없습니다."
@@ -16955,7 +17054,7 @@ msgstr ""
 "내용은 <a href=\"%(reddit_url)s\">Reddit &amp; X 피드</a> 및 <a href=\"%(training_url)s\">인텔리전스 학습</a>을 참고하세요."
 
 msgid "Usage billing, Purchase Orders and Tax IDs"
-msgstr ""
+msgstr "사용량 청구, 구매 주문서 및 세금 ID"
 
 msgid "Usage credits"
 msgstr "사용 크레딧"
@@ -17052,7 +17151,7 @@ msgid "Username or email..."
 msgstr "사용자 이름 또는 이메일..."
 
 msgid "Verified alerts"
-msgstr ""
+msgstr "확인된 알림"
 
 msgid "Verified alerts to phones, Slack, Microsoft Teams, Discord, PagerDuty, and webhooks"
 msgstr "휴대폰, Slack, Microsoft Teams, Discord, PagerDuty 및 웹훅으로 전송되는 검증된 알림"
@@ -17066,6 +17165,9 @@ msgid ""
 " and spike alerts, broken-feed alerts, interactive Slack buttons, Microsoft Teams Adaptive Cards and a "
 "14-day replayable delivery log."
 msgstr ""
+"모든 팀원이 푸시, 브라우저 및 이메일 알림을 실제로 받을 수 있는지 확인하고 실시간 테스트 알림을 전송합니다. 방해 금지 시간을 설정해 즉시, 15분마다, 매시간 또는 매일 알림을 묶어 "
+"전송할 수 있습니다. 중복 스토리 클러스터링, 키워드 및 급증 알림, 피드 오류 알림, 대화형 Slack 버튼, Microsoft Teams 적응형 카드 및 14일간 재생 가능한 전송 기록도 "
+"제공합니다."
 
 msgid "Videos under three minutes carry a short video tag. Hide the tag to skip them."
 msgstr "3분 미만의 동영상에는 짧은 동영상 태그가 붙습니다. 건너뛰려면 해당 태그를 숨기세요."
@@ -17312,7 +17414,7 @@ msgid "Web, Mobile Web, iOS, iPad, Mac, Android"
 msgstr "웹, 모바일 웹, iOS, iPad, Mac, Android"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar), Android and Home Screen widgets"
-msgstr ""
+msgstr "웹, 모바일 웹, iPhone, iPad, Mac(메뉴 막대 포함), Android 및 홈 화면 위젯"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac and Android"
 msgstr "웹, 모바일 웹, iPhone, iPad, Mac 및 Android"
@@ -17842,7 +17944,7 @@ msgstr "Listen은 어떤 음성을 사용하나요?"
 msgid ""
 "White Label branding removing NewsBlur logos and links from digests, reports, public pages, RSS/JSON feeds "
 "and widgets"
-msgstr ""
+msgstr "화이트 라벨 브랜딩을 사용하면 다이제스트, 보고서, 공개 페이지, RSS/JSON 피드 및 위젯에서 NewsBlur 로고와 링크가 제거됩니다."
 
 msgid "White label branding is available on Premium Team Enterprise."
 msgstr "프리미엄 팀 및 엔터프라이즈에서 화이트 라벨 브랜딩을 사용할 수 있습니다."
@@ -18773,6 +18875,8 @@ msgid ""
 "subscriptions, reading history, personal training and saved stories are never visible to teammates, never "
 "appear in the team library or team search, and are never included in team exports."
 msgstr ""
+"예. 팀 폴더는 개인 폴더 위쪽의 별도 고정 섹션에 표시됩니다. 비공개 구독, 읽기 기록, 개인 학습 및 저장한 스토리는 팀원에게 공개되지 않으며, 팀 라이브러리나 팀 검색에 표시되지 않고, "
+"팀 내보내기에 포함되지 않습니다."
 
 msgid ""
 "Yes. The Android app is open source under the MIT license, in the same GitHub repository as the rest of "
@@ -18879,6 +18983,8 @@ msgid ""
 "60 terms directly from the Team Billing tab. Add EU VAT, US EIN, GST, ABN or other regional Tax IDs once "
 "and they appear automatically on every invoice and receipt."
 msgstr ""
+"예. Stripe를 통해 카드로 매월 결제하거나 팀 청구 탭에서 직접 구매 주문서 청구서를 발행하고 15일, 30일, 45일 또는 60일 결제 조건을 설정할 수 있습니다. EU VAT, 미국 "
+"EIN, GST, ABN 또는 기타 지역 세금 ID를 한 번 추가하면 모든 청구서와 영수증에 자동으로 표시됩니다."
 
 msgid ""
 "Yes. Your read stories, saved stories and training sync between the Mac, iPhone, iPad, Android and the web,"
@@ -20050,6 +20156,9 @@ msgstr "팀에 이미 해당 이름의 워크스페이스가 있습니다."
 msgid "Your team already has that Tax ID saved."
 msgstr "팀에 해당 세금 ID가 이미 저장되어 있습니다."
 
+msgid "Your team has reached its Ask AI limit for now. Add a Bring Your Own AI Key or try again after it resets."
+msgstr "팀의 AI에게 질문 사용 한도에 도달했습니다. 지금은 사용을 잠시 기다려 주세요. 자체 AI 키를 추가하거나 한도가 초기화된 후 다시 시도하세요."
+
 msgid "Your team has sent 20 test notifications in the last 24 hours."
 msgstr "지난 24시간 동안 팀에서 테스트 알림을 20회 보냈습니다."
 
@@ -20186,7 +20295,7 @@ msgid "a former teammate"
 msgstr "전 팀원"
 
 msgid "a month"
-msgstr ""
+msgstr "한 달"
 
 msgid "a team folder"
 msgstr "팀 폴더"

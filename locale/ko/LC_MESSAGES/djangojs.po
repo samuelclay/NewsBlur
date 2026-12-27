@@ -620,6 +620,10 @@ msgid_plural "%(actor)s muted %(site)s for the team for %(days)s days"
 msgstr[0] "%(actor)s님이 팀에서 %(site)s을(를) %(days)s일 동안 음소거했습니다"
 
 #, python-format
+msgid "%(actor)s opened the team billing portal"
+msgstr "%(actor)s님이 팀 청구 포털을 열었습니다"
+
+#, python-format
 msgid "%(actor)s put the team's notification limit back to the default of %(limit)s"
 msgstr "%(actor)s님이 팀 알림 한도를 기본값인 %(limit)s로 되돌렸습니다"
 
@@ -890,8 +894,9 @@ msgid_plural "%(actor)s set Coverage to call out folders nobody has read in %(da
 msgstr[0] "%(actor)s님이 %(days)s일 동안 아무도 읽지 않은 폴더를 알려주도록 커버리지를 설정했습니다."
 
 #, python-format
-msgid "%(actor)s set team data retention to %(days)s days"
-msgstr "%(actor)s님이 팀 데이터 보존 기간을 %(days)s일로 설정했습니다"
+msgid "%(actor)s set team data retention to %(days)s day"
+msgid_plural "%(actor)s set team data retention to %(days)s days"
+msgstr[0] "%(actor)s님이 팀 데이터 보존 기간을 %(days)s일로 설정했습니다"
 
 #, python-format
 msgid "%(actor)s set team data retention to keep forever"
@@ -3782,6 +3787,9 @@ msgstr "팀 제안이 검토를 기다리고 있습니다."
 msgid "A proposal is already being made."
 msgstr "이미 제안이 진행 중입니다."
 
+msgid "A purchase order invoice was paid"
+msgstr "구매 주문서 청구서가 결제되었습니다"
+
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "두 번째 단계에서는 힌트를 사용해 페이지에서 올바른 패턴을 찾습니다."
 
@@ -4029,7 +4037,7 @@ msgid "About this team folder"
 msgstr "이 팀 폴더 정보"
 
 msgid "Above"
-msgstr ""
+msgstr "위"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "물론입니다. 트레이너를 열고 좋아요나 싫어요 표시를 삭제해 초기화하세요."
@@ -4587,9 +4595,6 @@ msgstr "모든 팀 폴더"
 
 msgid "All teammates"
 msgstr "모든 팀원"
-
-msgid "All time"
-msgstr "전체 기간"
 
 msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
@@ -5379,7 +5384,7 @@ msgid "Behavior"
 msgstr "동작"
 
 msgid "Below"
-msgstr ""
+msgstr "아래"
 
 msgid "Below the story"
 msgstr "스토리 아래"
@@ -6186,9 +6191,6 @@ msgstr "변경 범위를 선택한 다음 다시 시도하세요."
 
 msgid "Choose model"
 msgstr "모델 선택"
-
-msgid "Choose one of the supported languages for translation."
-msgstr "번역에 사용할 수 있는 언어 중 하나를 선택하세요."
 
 msgid "Choose sites"
 msgstr "사이트 선택"
@@ -7112,10 +7114,10 @@ msgid "Customize"
 msgstr "맞춤 설정"
 
 msgid "Customize Header"
-msgstr ""
+msgstr "헤더 맞춤 설정"
 
 msgid "Customize Story"
-msgstr ""
+msgstr "스토리 맞춤 설정"
 
 msgid "Customize auto-read by site or folder"
 msgstr "사이트 또는 폴더별 자동 읽기 설정"
@@ -7124,10 +7126,10 @@ msgid "Customize briefing sections and delivery schedule"
 msgstr "브리핑 섹션과 전송 일정을 맞춤 설정하세요"
 
 msgid "Customize in Style →"
-msgstr ""
+msgstr "스타일에서 맞춤 설정 →"
 
 msgid "Customize story titles in Style →"
-msgstr ""
+msgstr "스타일에서 스토리 제목 맞춤 설정 →"
 
 msgid "Customize with Claude Code"
 msgstr "Claude Code로 맞춤 설정"
@@ -7438,7 +7440,7 @@ msgid "Density"
 msgstr "밀도"
 
 msgid "Density, fonts, and row styles live in the Style menu"
-msgstr ""
+msgstr "밀도, 글꼴 및 행 스타일은 스타일 메뉴에서 설정할 수 있습니다"
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "부서, 공급업체 번호 또는 청구서 관련 특별 지침"
@@ -8107,7 +8109,7 @@ msgid "Enabled (teammates can push stories to this connector)"
 msgstr "사용 설정됨 (팀원이 이 커넥터로 스토리를 보낼 수 있습니다)"
 
 msgid "End"
-msgstr ""
+msgstr "끝"
 
 msgid "End Time off"
 msgstr "휴무 종료"
@@ -8199,9 +8201,6 @@ msgstr "공개 https:// SIEM 웹훅 URL을 입력하세요."
 
 msgid "Enter a public https:// webhook URL (up to 764 characters)."
 msgstr "공개 https:// 웹훅 URL을 입력하세요(최대 764자)."
-
-msgid "Enter a search query to save."
-msgstr "저장할 검색어를 입력하세요."
 
 msgid "Enter a search query to search your team's archive."
 msgstr "팀 아카이브를 검색하려면 검색어를 입력하세요."
@@ -9808,9 +9807,6 @@ msgstr "이 그룹의 이름을 입력하세요."
 msgid "Give this page watcher a name."
 msgstr "이 페이지 감시 항목의 이름을 지정하세요."
 
-msgid "Give this saved search a name."
-msgstr "이 저장된 검색에 이름을 지정하세요."
-
 msgid "Give your AI agent the skill: npx skills add samuelclay/newsblur-cli-skill"
 msgstr "AI 에이전트에 다음 스킬을 추가하세요: npx skills add samuelclay/newsblur-cli-skill"
 
@@ -10363,10 +10359,10 @@ msgid "Image prompt"
 msgstr "이미지 프롬프트"
 
 msgid "Image side"
-msgstr ""
+msgstr "이미지 위치"
 
 msgid "Image size"
-msgstr ""
+msgstr "이미지 크기"
 
 msgid "Images"
 msgstr "이미지"
@@ -12279,7 +12275,7 @@ msgid "Microsoft Teams app"
 msgstr "Microsoft Teams 앱"
 
 msgid "Middle"
-msgstr ""
+msgstr "중간"
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "최소 변경 크기는 0자에서 5,000자 사이여야 합니다."
@@ -14968,14 +14964,8 @@ msgstr "비밀번호 + 2단계 인증"
 msgid "Past 30 days"
 msgstr "지난 30일"
 
-msgid "Past 7 days"
-msgstr "지난 7일"
-
 msgid "Past 90 days"
 msgstr "지난 90일"
-
-msgid "Past year"
-msgstr "지난 1년"
 
 msgid "Past year (365 days)"
 msgstr "지난 1년 (365일)"
@@ -15211,9 +15201,6 @@ msgstr "%(name)s Slack에서 채널을 선택하세요"
 
 msgid "Pick a date"
 msgstr "날짜 선택"
-
-msgid "Pick a team story or enter a story hash to translate."
-msgstr "번역할 팀 스토리를 선택하거나 스토리 해시를 입력하세요."
 
 msgid "Pick a teammate, at least one day, and valid start and end times."
 msgstr "팀원 한 명, 최소 하루, 유효한 시작 및 종료 시간을 선택하세요."
@@ -15658,7 +15645,7 @@ msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stori
 msgstr[0] "%(seconds)s초 미리 보는 중입니다. 프리미엄 아카이브에서 전체 스토리를 이용할 수 있습니다"
 
 msgid "Previews & style"
-msgstr ""
+msgstr "미리보기 및 스타일"
 
 msgid "Previous folder"
 msgstr "이전 폴더"
@@ -15832,6 +15819,10 @@ msgstr "게시 및 공유"
 
 msgid "Pullquote"
 msgstr "인용문"
+
+#, python-format
+msgid "Purchase order invoice %(invoice)s was paid"
+msgstr "구매 주문서 송장 %(invoice)s 결제가 완료되었습니다"
 
 msgid "Purchase orders & invoices"
 msgstr "발주서 및 청구서"
@@ -17477,10 +17468,6 @@ msgstr "팀용으로 저장한 검색: “%(name)s”"
 msgid "Saved search name"
 msgstr "저장된 검색 이름"
 
-#, python-format
-msgid "Saved search names can be at most %(max)s characters."
-msgstr "저장한 검색 이름은 최대 %(max)s자까지 입력할 수 있습니다."
-
 msgid "Saved shared AI prompt filter."
 msgstr "공유 AI 프롬프트 필터를 저장했습니다."
 
@@ -17738,10 +17725,6 @@ msgstr "팟캐스트 및 동영상 대본 검색..."
 msgid "Search podcasts (e.g., \"technology\", \"true crime\", \"comedy\")..."
 msgstr "팟캐스트 검색(예: \"기술\", \"실제 범죄\", \"코미디\")..."
 
-#, python-format
-msgid "Search queries can be at most %(max)s characters."
-msgstr "검색어는 최대 %(max)s자까지 입력할 수 있습니다."
-
 msgid "Search results across subscriptions"
 msgstr "구독한 피드 전체의 검색 결과"
 
@@ -17787,11 +17770,6 @@ msgstr "스토리 검색"
 #, python-format
 msgid "Search: \"%(value_1)s\""
 msgstr "검색: \"%(value_1)s\""
-
-msgid ""
-"Searches cover only this team's visible folders and transcripts. Personal private subscriptions are never "
-"searched or exposed."
-msgstr "검색은 이 팀에서 볼 수 있는 폴더와 녹취록만 대상으로 합니다. 개인 비공개 구독은 검색되거나 공개되지 않습니다."
 
 msgid "Searches you run will be kept here."
 msgstr "실행한 검색이 여기에 저장됩니다."
@@ -19231,7 +19209,7 @@ msgid "Space bar page down distance as percentage of screen"
 msgstr "스페이스바 페이지 아래 이동 거리(화면 비율)"
 
 msgid "Spacing & fonts"
-msgstr ""
+msgstr "간격 및 글꼴"
 
 msgid "Spanish"
 msgstr "스페인어"
@@ -19395,7 +19373,7 @@ msgid "Stars"
 msgstr "별표"
 
 msgid "Start"
-msgstr ""
+msgstr "시작"
 
 msgid "Start Training Site by Site"
 msgstr "사이트별로 학습 시작"
@@ -20707,7 +20685,7 @@ msgid "Text only"
 msgstr "텍스트만"
 
 msgid "Text previews, image previews, image side, and row styles live in the Style menu"
-msgstr ""
+msgstr "텍스트 미리보기, 이미지 미리보기, 이미지 위치 및 행 스타일은 스타일 메뉴에서 설정할 수 있습니다"
 
 msgid "Text size"
 msgstr "텍스트 크기"
@@ -22756,8 +22734,9 @@ msgid "Unread Stories"
 msgstr "읽지 않은 스토리"
 
 #, python-format
-msgid "Unread alert sent for %(folder)s (%(days)s days)"
-msgstr "%(folder)s에 대한 읽지 않음 알림을 보냈습니다 (%(days)s일)"
+msgid "Unread alert sent for %(folder)s (%(days)s day)"
+msgid_plural "Unread alert sent for %(folder)s (%(days)s days)"
+msgstr[0] "%(folder)s(%(days)s일) 읽지 않음 알림을 보냈습니다"
 
 msgid "Unread count"
 msgstr "읽지 않은 스토리 수"
@@ -24838,6 +24817,9 @@ msgstr "님이 회원님에게 스토리를 할당했습니다"
 
 msgid "audio"
 msgstr "오디오"
+
+msgid "automation"
+msgstr "자동화"
 
 msgid "autonomous vehicles"
 msgstr "자율주행 차량"

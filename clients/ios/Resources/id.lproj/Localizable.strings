@@ -80,6 +80,7 @@
 "%1$@ – %2$@" = "%1$@ – %2$@";
 "%1$@ – %2$@ (next day)" = "%1$@ – %2$@ (hari berikutnya)";
 "%1$@, %2$@" = "%1$@, %2$@";
+"%1$@, %2$@ unread" = "%1$@, %2$@ belum dibaca";
 "%1$@, billed on %2$@" = "%1$@, ditagih pada %2$@";
 "%1$@, due %2$@" = "%1$@, jatuh tempo %2$@";
 "%1$@, due %2$@, overdue" = "%1$@, jatuh tempo %2$@, terlambat";
@@ -345,7 +346,6 @@
 "%d skipped" = "%d dilewati";
 "%d stories" = "%d artikel";
 "%d stories pushed" = "%d artikel dikirim";
-"%d teammates" = "%d rekan tim";
 "%d teammates read this" = "%d rekan tim membaca ini";
 "%d transcripts" = "%d transkrip";
 "%d valid Google Alerts" = "%d Google Alerts yang valid";
@@ -381,7 +381,6 @@
 "1 seat" = "1 kursi";
 "1 story pushed" = "1 artikel dikirim";
 "1 story went unread for %d minutes." = "1 artikel belum dibaca selama %d menit.";
-"1 teammate" = "1 rekan tim";
 "1,000 stories" = "1.000 artikel";
 "1-2-3 mosaic" = "Mosaik 1-2-3";
 "10 hours" = "10 jam";
@@ -517,6 +516,7 @@
 "About NewsBlur" = "Tentang NewsBlur";
 "About this folder" = "Tentang folder ini";
 "About this team folder" = "Tentang folder tim ini";
+"Above" = "Di atas";
 "Accent [voice filter]" = "Aksen";
 "Accent color" = "Warna aksen";
 "Accept" = "Terima";
@@ -846,6 +846,7 @@
 "Baseline captured." = "Baseline berhasil direkam.";
 "Baseline snapshot captured." = "Cuplikan dasar diambil.";
 "Bearer auth token (write-only, optional)" = "Token autentikasi Bearer (hanya tulis, opsional)";
+"Below" = "Di bawah";
 "Bento Tile" = "Ubin Bento";
 "Between team folders" = "Di antara folder tim";
 "Bike touring and long-distance cycling trip reports" = "Tur sepeda dan laporan perjalanan bersepeda jarak jauh";
@@ -1272,8 +1273,11 @@
 "Custom server" = "Server khusus";
 "Custom title (optional)" = "Judul khusus (opsional)";
 "Customize" = "Sesuaikan";
+"Customize Header" = "Sesuaikan Header";
+"Customize Story" = "Sesuaikan Artikel";
 "Customize actions…" = "Sesuaikan tindakan…";
 "Customize auto-read by site or folder" = "Sesuaikan tandai otomatis sebagai telah dibaca per situs atau folder";
+"Customize story titles in Style" = "Sesuaikan judul artikel di Gaya";
 "Cycling" = "Bersepeda";
 "DNS changes can take a few minutes to show up." = "Perubahan DNS dapat memerlukan beberapa menit untuk diterapkan.";
 "Daily" = "Harian";
@@ -1932,6 +1936,7 @@
 "Handoff — %@" = "Serah terima — %@";
 "Hands" = "Tangan";
 "Have an invite link?" = "Punya tautan undangan?";
+"Header pad" = "Jarak header";
 "Headlines" = "Judul berita";
 "Health" = "Kesehatan";
 "Hearts" = "Hati";
@@ -2009,6 +2014,7 @@
 "Image Classifier" = "Pengklasifikasi Gambar";
 "Image actions" = "Tindakan gambar";
 "Image classifier" = "Pengklasifikasi gambar";
+"Image side" = "Sisi gambar";
 "Images" = "Gambar";
 "Images from %@ days ago" = "Gambar dari %@ hari yang lalu";
 "Images from %@ hours ago" = "Gambar dari %@ jam yang lalu";
@@ -2295,6 +2301,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "Pelatihan Suka di sini mengirimkan notifikasi tim: %@ mengirimkan artikel Fokus.";
 "Likely relevant" = "Kemungkinan relevan";
 "Limits" = "Batas";
+"Line space" = "Spasi baris";
 "Linen" = "Linen";
 "Link copied" = "Tautan disalin";
 "Link rotated. Old URLs stopped working immediately." = "Tautan dirotasi. URL lama langsung berhenti berfungsi.";
@@ -2356,6 +2363,7 @@
 "Long reads for later" = "Bacaan panjang untuk nanti";
 "Longer articles worth setting time aside for" = "Artikel panjang yang layak diluangkan waktu untuk membacanya";
 "Lookbook" = "Buku Gaya";
+"Loose" = "Longgar";
 "Lower music while voice speaks" = "Kecilkan volume musik saat suara berbicara";
 "M" = "M";
 "MCP JSON snippet copied." = "Cuplikan JSON MCP disalin.";
@@ -2510,6 +2518,7 @@
 "Microsoft Teams channel connected." = "Kanal Microsoft Teams terhubung.";
 "Microsoft Teams channel removed" = "Kanal Microsoft Teams dihapus";
 "Microsoft Teams channel removed." = "Kanal Microsoft Teams dihapus.";
+"Middle" = "Tengah";
 "Minimum change characters must be between 0 and 5,000." = "Jumlah karakter perubahan minimum harus antara 0 dan 5.000.";
 "Minimum changed characters" = "Jumlah minimum karakter yang diubah";
 "Misc" = "Lain-lain";
@@ -3023,10 +3032,12 @@
 "Open Digests & reports" = "Buka Ringkasan & laporan";
 "Open Google Play subscriptions" = "Buka langganan Google Play";
 "Open Integrations" = "Buka Integrasi";
+"Open NewsBlur" = "Buka NewsBlur";
 "Open Search & AI" = "Buka Penelusuran & AI";
 "Open Settings" = "Buka Pengaturan";
 "Open Sources" = "Sumber Terbuka";
 "Open Story Trainer" = "Buka Pelatih Artikel";
+"Open Team Settings…" = "Buka Pengaturan Tim…";
 "Open and click tracking is turned off for this digest." = "Pelacakan pembukaan dan klik dinonaktifkan untuk ringkasan ini.";
 "Open column" = "Buka kolom";
 "Open episode" = "Buka episode";
@@ -3153,6 +3164,7 @@
 "Permanently delete account" = "Hapus akun secara permanen";
 "Permission scope" = "Cakupan izin";
 "Person" = "Orang";
+"Personal" = "Pribadi";
 "Personal [read mode]" = "Pribadi";
 "Personal blogs about restoring old houses" = "Blog pribadi tentang renovasi rumah tua";
 "Personal email" = "Email pribadi";
@@ -3373,6 +3385,7 @@
 "Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it." = "Hanya baca. Relevansi menentukan ini berdasarkan aktivitas membaca Anda selama 30 hari terakhir. Untuk mengubah situs secara permanen, latih situs tersebut.";
 "Read personally or with read receipts" = "Baca secara pribadi atau dengan tanda terima baca";
 "Read personally or with read receipts, so the AI leaves this folder and its sites alone." = "Baca sendiri atau gunakan tanda terima baca agar AI tidak mengubah folder dan situs ini.";
+"Read receipts" = "Konfirmasi telah dibaca";
 "Read receipts [read mode]" = "Tanda terima telah dibaca";
 "Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders." = "Tanda telah dibaca. Masing-masing mempertahankan status baca sendiri dan dapat melihat siapa yang telah membaca setiap artikel, kecuali pada situs %@ yang juga ada di folder bersama.";
 "Read receipts. You each keep your own read status and see who has read each story." = "Tanda terima baca. Anda masing-masing mempertahankan status baca sendiri dan dapat melihat siapa yang telah membaca setiap artikel.";
@@ -3589,6 +3602,7 @@
 "Revoke API key “%@”?" = "Cabut kunci API “%@”?";
 "Revoking..." = "Mencabut...";
 "Rich" = "Kaya";
+"Right" = "Kanan";
 "Right Footer" = "Footer kanan";
 "Right footer hidden. Tap to show reading progress." = "Footer kanan tersembunyi. Ketuk untuk menampilkan progres membaca.";
 "River of News (reading by folder)" = "Aliran Berita (membaca berdasarkan folder)";
@@ -4057,6 +4071,7 @@
 "Small" = "Kecil";
 "Small [text size]" = "Kecil";
 "Smoked glass" = "Kaca asap";
+"Snug" = "Pas";
 "So far" = "Sejauh ini";
 "Social" = "Sosial";
 "Social OIDC sign-in updated." = "Login OIDC sosial diperbarui.";
@@ -4438,6 +4453,8 @@
 "Text from last hour" = "Teks dari satu jam terakhir";
 "Text from yesterday" = "Teks dari kemarin";
 "Text only" = "Teks saja";
+"Text previews, image previews, image side, density, and row styles" = "Pratinjau teks, pratinjau gambar, posisi gambar, kerapatan, dan gaya baris";
+"Text size" = "Ukuran teks";
 "Text view" = "Tampilan teks";
 "Text view conveniently extracts the story" = "Tampilan Teks mengekstrak isi artikel dengan praktis";
 "Texture" = "Tekstur";

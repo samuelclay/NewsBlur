@@ -648,6 +648,10 @@ msgstr[0] "%(actor)s a mis %(site)s en sourdine pour l’équipe pendant %(days)
 msgstr[1] "%(actor)s a mis %(site)s en sourdine pour l’équipe pendant %(days)s jours"
 
 #, python-format
+msgid "%(actor)s opened the team billing portal"
+msgstr "%(actor)s a ouvert le portail de facturation de l’équipe"
+
+#, python-format
 msgid "%(actor)s put the team's notification limit back to the default of %(limit)s"
 msgstr "%(actor)s a rétabli la limite de notifications de l’équipe à sa valeur par défaut (%(limit)s)"
 
@@ -932,8 +936,10 @@ msgstr[0] "%(actor)s a configuré Coverage pour signaler les dossiers que person
 msgstr[1] "%(actor)s a configuré Coverage pour signaler les dossiers que personne n’a lus depuis %(days)s jours"
 
 #, python-format
-msgid "%(actor)s set team data retention to %(days)s days"
-msgstr "%(actor)s a défini la durée de conservation des données de l’équipe sur %(days)s jours"
+msgid "%(actor)s set team data retention to %(days)s day"
+msgid_plural "%(actor)s set team data retention to %(days)s days"
+msgstr[0] "%(actor)s a défini la durée de conservation des données de l’équipe à %(days)s jour"
+msgstr[1] "%(actor)s a défini la durée de conservation des données de l’équipe à %(days)s jours"
 
 #, python-format
 msgid "%(actor)s set team data retention to keep forever"
@@ -4165,6 +4171,9 @@ msgstr "Une proposition pour l’équipe attend d’être examinée."
 msgid "A proposal is already being made."
 msgstr "Une proposition est déjà en cours."
 
+msgid "A purchase order invoice was paid"
+msgstr "Une facture de bon de commande a été réglée"
+
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "Un second passage utilise votre indice pour trouver le bon motif sur la page."
 
@@ -4451,7 +4460,7 @@ msgid "About this team folder"
 msgstr "À propos de ce dossier d’équipe"
 
 msgid "Above"
-msgstr ""
+msgstr "Au-dessus"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr ""
@@ -5035,9 +5044,6 @@ msgstr "Tous les dossiers de l’équipe"
 
 msgid "All teammates"
 msgstr "Tous les membres de l’équipe"
-
-msgid "All time"
-msgstr "Depuis toujours"
 
 msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
@@ -5891,7 +5897,7 @@ msgid "Behavior"
 msgstr "Comportement"
 
 msgid "Below"
-msgstr ""
+msgstr "En dessous"
 
 msgid "Below the story"
 msgstr "Sous l’article"
@@ -6714,9 +6720,6 @@ msgstr "Choisissez l’ampleur des modifications, puis réessayez."
 
 msgid "Choose model"
 msgstr "Choisir un modèle"
-
-msgid "Choose one of the supported languages for translation."
-msgstr "Choisissez l’une des langues prises en charge pour la traduction."
 
 msgid "Choose sites"
 msgstr "Choisir des sites"
@@ -7674,10 +7677,10 @@ msgid "Customize"
 msgstr "Personnaliser"
 
 msgid "Customize Header"
-msgstr ""
+msgstr "Personnaliser l’en-tête"
 
 msgid "Customize Story"
-msgstr ""
+msgstr "Personnaliser l’article"
 
 msgid "Customize auto-read by site or folder"
 msgstr "Personnaliser la lecture automatique par site ou dossier"
@@ -7686,10 +7689,10 @@ msgid "Customize briefing sections and delivery schedule"
 msgstr "Personnalisez les sections du briefing et son calendrier d’envoi"
 
 msgid "Customize in Style →"
-msgstr ""
+msgstr "Personnaliser dans Style →"
 
 msgid "Customize story titles in Style →"
-msgstr ""
+msgstr "Personnaliser les titres des articles dans Style →"
 
 msgid "Customize with Claude Code"
 msgstr "Personnaliser avec Claude Code"
@@ -8010,7 +8013,7 @@ msgid "Density"
 msgstr "Densité"
 
 msgid "Density, fonts, and row styles live in the Style menu"
-msgstr ""
+msgstr "La densité, les polices et les styles de ligne se trouvent dans le menu Style"
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "Département, numéro de fournisseur ou instructions particulières pour la facture"
@@ -8710,7 +8713,7 @@ msgid "Enabled (teammates can push stories to this connector)"
 msgstr "Activé (les coéquipiers peuvent envoyer des articles à ce connecteur)"
 
 msgid "End"
-msgstr ""
+msgstr "Fin"
 
 msgid "End Time off"
 msgstr "Terminer l’absence"
@@ -8809,9 +8812,6 @@ msgstr "Saisissez une URL publique de webhook SIEM https://."
 
 msgid "Enter a public https:// webhook URL (up to 764 characters)."
 msgstr "Saisissez une URL de webhook publique https:// (764 caractères maximum)."
-
-msgid "Enter a search query to save."
-msgstr "Saisissez une requête de recherche à enregistrer."
 
 msgid "Enter a search query to search your team's archive."
 msgstr "Saisissez une requête pour rechercher dans les archives de votre équipe."
@@ -10494,9 +10494,6 @@ msgstr "Donnez un nom à ce groupe."
 msgid "Give this page watcher a name."
 msgstr "Donnez un nom à ce surveillant de page."
 
-msgid "Give this saved search a name."
-msgstr "Donnez un nom à cette recherche enregistrée."
-
 msgid "Give your AI agent the skill: npx skills add samuelclay/newsblur-cli-skill"
 msgstr "Donnez cette compétence à votre agent IA : npx skills add samuelclay/newsblur-cli-skill"
 
@@ -11073,10 +11070,10 @@ msgid "Image prompt"
 msgstr "Consigne d’image"
 
 msgid "Image side"
-msgstr ""
+msgstr "Côté de l’image"
 
 msgid "Image size"
-msgstr ""
+msgstr "Taille de l’image"
 
 msgid "Images"
 msgstr "Images"
@@ -13118,7 +13115,7 @@ msgid "Microsoft Teams app"
 msgstr "Application Microsoft Teams"
 
 msgid "Middle"
-msgstr ""
+msgstr "Milieu"
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "La taille minimale de modification doit être comprise entre 0 et 5 000 caractères."
@@ -16006,14 +16003,8 @@ msgstr "Mot de passe + authentification à deux facteurs"
 msgid "Past 30 days"
 msgstr "30 derniers jours"
 
-msgid "Past 7 days"
-msgstr "7 derniers jours"
-
 msgid "Past 90 days"
 msgstr "90 derniers jours"
-
-msgid "Past year"
-msgstr "Année écoulée"
 
 msgid "Past year (365 days)"
 msgstr "Année écoulée (365 jours)"
@@ -16264,9 +16255,6 @@ msgstr "Choisissez un canal dans Slack (%(name)s)"
 
 msgid "Pick a date"
 msgstr "Choisir une date"
-
-msgid "Pick a team story or enter a story hash to translate."
-msgstr "Choisissez un article de l’équipe ou saisissez le hachage d’un article à traduire."
 
 msgid "Pick a teammate, at least one day, and valid start and end times."
 msgstr "Choisissez un collègue, au moins un jour, ainsi que des heures de début et de fin valides."
@@ -16729,7 +16717,7 @@ msgstr[0] "Aperçu de %(seconds)s seconde. Premium Archive permet d’écouter l
 msgstr[1] "Aperçu de %(seconds)s secondes. Premium Archive permet d’écouter l’intégralité des articles"
 
 msgid "Previews & style"
-msgstr ""
+msgstr "Aperçus et style"
 
 msgid "Previous folder"
 msgstr "Dossier précédent"
@@ -16909,6 +16897,10 @@ msgstr "Publication et partage"
 
 msgid "Pullquote"
 msgstr "Citation mise en évidence"
+
+#, python-format
+msgid "Purchase order invoice %(invoice)s was paid"
+msgstr "La facture du bon de commande %(invoice)s a été payée"
 
 msgid "Purchase orders & invoices"
 msgstr "Bons de commande et factures"
@@ -18647,10 +18639,6 @@ msgstr "Recherche « %(name)s » enregistrée pour l’équipe."
 msgid "Saved search name"
 msgstr "Nom de la recherche enregistrée"
 
-#, python-format
-msgid "Saved search names can be at most %(max)s characters."
-msgstr "Les noms des recherches enregistrées ne peuvent pas dépasser %(max)s caractères."
-
 msgid "Saved shared AI prompt filter."
 msgstr "Filtre partagé de consigne IA enregistré."
 
@@ -18921,10 +18909,6 @@ msgstr "Rechercher dans les transcriptions de podcasts et de vidéos..."
 msgid "Search podcasts (e.g., \"technology\", \"true crime\", \"comedy\")..."
 msgstr "Rechercher des podcasts (par ex. « technologie », « faits divers », « comédie »)…"
 
-#, python-format
-msgid "Search queries can be at most %(max)s characters."
-msgstr "Les requêtes de recherche ne peuvent pas dépasser %(max)s caractères."
-
 msgid "Search results across subscriptions"
 msgstr "Résultats de recherche dans tous vos abonnements"
 
@@ -18970,13 +18954,6 @@ msgstr "Rechercher dans vos articles"
 #, python-format
 msgid "Search: \"%(value_1)s\""
 msgstr "Recherche : « %(value_1)s »"
-
-msgid ""
-"Searches cover only this team's visible folders and transcripts. Personal private subscriptions are never "
-"searched or exposed."
-msgstr ""
-"Les recherches couvrent uniquement les dossiers visibles et les transcriptions de cette équipe. Les "
-"abonnements privés personnels ne sont ni recherchés ni exposés."
 
 msgid "Searches you run will be kept here."
 msgstr "Vos recherches seront conservées ici."
@@ -20504,7 +20481,7 @@ msgid "Space bar page down distance as percentage of screen"
 msgstr "Distance de défilement vers le bas avec la barre d’espace, en pourcentage de l’écran"
 
 msgid "Spacing & fonts"
-msgstr ""
+msgstr "Espacement et polices"
 
 msgid "Spanish"
 msgstr "Espagnol"
@@ -20677,7 +20654,7 @@ msgid "Stars"
 msgstr "Étoiles"
 
 msgid "Start"
-msgstr ""
+msgstr "Début"
 
 msgid "Start Training Site by Site"
 msgstr "Commencer l’entraînement site par site"
@@ -22072,6 +22049,8 @@ msgstr "Texte uniquement"
 
 msgid "Text previews, image previews, image side, and row styles live in the Style menu"
 msgstr ""
+"Les aperçus du texte et des images, la position des images et les styles de lignes se trouvent dans le menu"
+" Style"
 
 msgid "Text size"
 msgstr "Taille du texte"
@@ -24347,8 +24326,10 @@ msgid "Unread Stories"
 msgstr "Articles non lus"
 
 #, python-format
-msgid "Unread alert sent for %(folder)s (%(days)s days)"
-msgstr "Alerte d’articles non lus envoyée pour %(folder)s (%(days)s jours)"
+msgid "Unread alert sent for %(folder)s (%(days)s day)"
+msgid_plural "Unread alert sent for %(folder)s (%(days)s days)"
+msgstr[0] "Alerte de non-lus envoyée pour %(folder)s (%(days)s jour)"
+msgstr[1] "Alerte de non-lus envoyée pour %(folder)s (%(days)s jours)"
 
 msgid "Unread count"
 msgstr "Nombre d’articles non lus"
@@ -26597,6 +26578,9 @@ msgstr "vous a attribué un article"
 
 msgid "audio"
 msgstr "audio"
+
+msgid "automation"
+msgstr "automatisation"
 
 msgid "autonomous vehicles"
 msgstr "véhicules autonomes"

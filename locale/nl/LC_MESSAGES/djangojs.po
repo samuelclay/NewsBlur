@@ -646,6 +646,10 @@ msgstr[0] "%(actor)s heeft %(site)s voor het team %(days)s dag gedempt"
 msgstr[1] "%(actor)s heeft %(site)s voor het team %(days)s dagen gedempt"
 
 #, python-format
+msgid "%(actor)s opened the team billing portal"
+msgstr "%(actor)s heeft het teamfactureringsportaal geopend"
+
+#, python-format
 msgid "%(actor)s put the team's notification limit back to the default of %(limit)s"
 msgstr "%(actor)s heeft de meldingslimiet van het team teruggezet naar de standaardwaarde van %(limit)s"
 
@@ -926,8 +930,10 @@ msgstr[0] "%(actor)s heeft Dekking zo ingesteld dat mappen worden gemeld die nie
 msgstr[1] "%(actor)s heeft Dekking zo ingesteld dat mappen worden gemeld die niemand heeft gelezen in %(days)s dagen"
 
 #, python-format
-msgid "%(actor)s set team data retention to %(days)s days"
-msgstr "%(actor)s heeft de gegevensbewaarperiode van het team ingesteld op %(days)s dagen"
+msgid "%(actor)s set team data retention to %(days)s day"
+msgid_plural "%(actor)s set team data retention to %(days)s days"
+msgstr[0] "%(actor)s heeft de bewaartermijn van teamgegevens ingesteld op %(days)s dag"
+msgstr[1] "%(actor)s heeft de bewaartermijn van teamgegevens ingesteld op %(days)s dagen"
 
 #, python-format
 msgid "%(actor)s set team data retention to keep forever"
@@ -4143,6 +4149,9 @@ msgstr "Er staat een voorstel voor het team klaar om te beoordelen."
 msgid "A proposal is already being made."
 msgstr "Er wordt al een voorstel gemaakt."
 
+msgid "A purchase order invoice was paid"
+msgstr "Een factuur voor een inkooporder is betaald"
+
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "Bij een tweede poging wordt je aanwijzing gebruikt om het juiste patroon op de pagina te vinden."
 
@@ -4429,7 +4438,7 @@ msgid "About this team folder"
 msgstr "Over deze teammap"
 
 msgid "Above"
-msgstr ""
+msgstr "Boven"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Zeker. Open de trainer en verwijder eventuele duimpjes omhoog of omlaag om deze opnieuw in te stellen."
@@ -5007,9 +5016,6 @@ msgstr "Alle teammappen"
 
 msgid "All teammates"
 msgstr "Alle teamleden"
-
-msgid "All time"
-msgstr "Altijd"
 
 msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
@@ -5853,7 +5859,7 @@ msgid "Behavior"
 msgstr "Gedrag"
 
 msgid "Below"
-msgstr ""
+msgstr "Onder"
 
 msgid "Below the story"
 msgstr "Onder het artikel"
@@ -6675,9 +6681,6 @@ msgstr "Kies hoeveel je wilt wijzigen en probeer het opnieuw."
 
 msgid "Choose model"
 msgstr "Model kiezen"
-
-msgid "Choose one of the supported languages for translation."
-msgstr "Kies een van de ondersteunde talen voor de vertaling."
 
 msgid "Choose sites"
 msgstr "Sites kiezen"
@@ -7628,10 +7631,10 @@ msgid "Customize"
 msgstr "Aanpassen"
 
 msgid "Customize Header"
-msgstr ""
+msgstr "Koptekst aanpassen"
 
 msgid "Customize Story"
-msgstr ""
+msgstr "Artikel aanpassen"
 
 msgid "Customize auto-read by site or folder"
 msgstr "Automatisch als gelezen markeren per site of map aanpassen"
@@ -7640,10 +7643,10 @@ msgid "Customize briefing sections and delivery schedule"
 msgstr "Briefingsecties en bezorgschema aanpassen"
 
 msgid "Customize in Style →"
-msgstr ""
+msgstr "Aanpassen via Stijl →"
 
 msgid "Customize story titles in Style →"
-msgstr ""
+msgstr "Pas artikeltitels aan in Stijl →"
 
 msgid "Customize with Claude Code"
 msgstr "Aanpassen met Claude Code"
@@ -7962,7 +7965,7 @@ msgid "Density"
 msgstr "Dichtheid"
 
 msgid "Density, fonts, and row styles live in the Style menu"
-msgstr ""
+msgstr "Dichtheid, lettertypen en rijstijlen vind je in het menu Stijl"
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "Afdeling, leveranciersnummer of speciale factuurinstructies"
@@ -8651,7 +8654,7 @@ msgid "Enabled (teammates can push stories to this connector)"
 msgstr "Ingeschakeld (teamleden kunnen artikelen naar deze connector pushen)"
 
 msgid "End"
-msgstr ""
+msgstr "Einde"
 
 msgid "End Time off"
 msgstr "Vrije tijd beëindigen"
@@ -8748,9 +8751,6 @@ msgstr "Voer een openbare https:// SIEM-webhook-URL in."
 
 msgid "Enter a public https:// webhook URL (up to 764 characters)."
 msgstr "Voer een openbare webhook-URL van https:// in (maximaal 764 tekens)."
-
-msgid "Enter a search query to save."
-msgstr "Voer een zoekopdracht in om op te slaan."
 
 msgid "Enter a search query to search your team's archive."
 msgstr "Voer een zoekopdracht in om het teamarchief te doorzoeken."
@@ -10404,9 +10404,6 @@ msgstr "Geef deze groep een naam."
 msgid "Give this page watcher a name."
 msgstr "Geef deze paginabewaker een naam."
 
-msgid "Give this saved search a name."
-msgstr "Geef deze opgeslagen zoekopdracht een naam."
-
 msgid "Give your AI agent the skill: npx skills add samuelclay/newsblur-cli-skill"
 msgstr "Geef je AI-agent deze skill: npx skills add samuelclay/newsblur-cli-skill"
 
@@ -10981,10 +10978,10 @@ msgid "Image prompt"
 msgstr "Afbeeldingsprompt"
 
 msgid "Image side"
-msgstr ""
+msgstr "Afbeeldingszijde"
 
 msgid "Image size"
-msgstr ""
+msgstr "Afbeeldingsgrootte"
 
 msgid "Images"
 msgstr "Afbeeldingen"
@@ -13002,7 +12999,7 @@ msgid "Microsoft Teams app"
 msgstr "Microsoft Teams-app"
 
 msgid "Middle"
-msgstr ""
+msgstr "Middel"
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "De minimale wijzigingsgrootte moet tussen 0 en 5.000 tekens liggen."
@@ -15876,14 +15873,8 @@ msgstr "Wachtwoord + 2FA"
 msgid "Past 30 days"
 msgstr "Afgelopen 30 dagen"
 
-msgid "Past 7 days"
-msgstr "Afgelopen 7 dagen"
-
 msgid "Past 90 days"
 msgstr "Afgelopen 90 dagen"
-
-msgid "Past year"
-msgstr "Afgelopen jaar"
 
 msgid "Past year (365 days)"
 msgstr "Afgelopen jaar (365 dagen)"
@@ -16129,9 +16120,6 @@ msgstr "Kies een kanaal in Slack voor %(name)s"
 
 msgid "Pick a date"
 msgstr "Kies een datum"
-
-msgid "Pick a team story or enter a story hash to translate."
-msgstr "Kies een teamartikel of voer een artikelhash in om te vertalen."
 
 msgid "Pick a teammate, at least one day, and valid start and end times."
 msgstr "Kies een teamgenoot, minimaal één dag en geldige begin- en eindtijden."
@@ -16591,7 +16579,7 @@ msgstr[0] "Preview van %(seconds)s seconde. Met Premium Archive kun je volledige
 msgstr[1] "Preview van %(seconds)s seconden. Met Premium Archive kun je volledige artikelen ontgrendelen"
 
 msgid "Previews & style"
-msgstr ""
+msgstr "Voorbeelden en stijl"
 
 msgid "Previous folder"
 msgstr "Vorige map"
@@ -16771,6 +16759,10 @@ msgstr "Publiceren en delen"
 
 msgid "Pullquote"
 msgstr "Uitgelicht citaat"
+
+#, python-format
+msgid "Purchase order invoice %(invoice)s was paid"
+msgstr "Factuur van inkooporder %(invoice)s is betaald"
 
 msgid "Purchase orders & invoices"
 msgstr "Inkooporders en facturen"
@@ -18500,10 +18492,6 @@ msgstr "Zoekopdracht ‘%(name)s’ opgeslagen voor het team."
 msgid "Saved search name"
 msgstr "Naam van opgeslagen zoekopdracht"
 
-#, python-format
-msgid "Saved search names can be at most %(max)s characters."
-msgstr "Namen van opgeslagen zoekopdrachten mogen maximaal %(max)s tekens bevatten."
-
 msgid "Saved shared AI prompt filter."
 msgstr "Gedeeld AI-promptfilter opgeslagen."
 
@@ -18771,10 +18759,6 @@ msgstr "Zoeken in podcast- en videotranscripten..."
 msgid "Search podcasts (e.g., \"technology\", \"true crime\", \"comedy\")..."
 msgstr "Podcasts zoeken (bijv. \"technologie\", \"true crime\", \"komedie\")..."
 
-#, python-format
-msgid "Search queries can be at most %(max)s characters."
-msgstr "Zoekopdrachten mogen maximaal %(max)s tekens bevatten."
-
 msgid "Search results across subscriptions"
 msgstr "Zoekresultaten in al je abonnementen"
 
@@ -18820,13 +18804,6 @@ msgstr "Je artikelen doorzoeken"
 #, python-format
 msgid "Search: \"%(value_1)s\""
 msgstr "Zoeken: \"%(value_1)s\""
-
-msgid ""
-"Searches cover only this team's visible folders and transcripts. Personal private subscriptions are never "
-"searched or exposed."
-msgstr ""
-"Zoekopdrachten doorzoeken alleen de zichtbare mappen en transcripties van dit team. Persoonlijke "
-"privéabonnementen worden nooit doorzocht of getoond."
 
 msgid "Searches you run will be kept here."
 msgstr "Zoekopdrachten die je uitvoert, worden hier bewaard."
@@ -20349,7 +20326,7 @@ msgid "Space bar page down distance as percentage of screen"
 msgstr "Afstand voor omlaag bladeren met de spatiebalk, als percentage van het scherm"
 
 msgid "Spacing & fonts"
-msgstr ""
+msgstr "Afstand en lettertypen"
 
 msgid "Spanish"
 msgstr "Spaans"
@@ -20522,7 +20499,7 @@ msgid "Stars"
 msgstr "Sterren"
 
 msgid "Start"
-msgstr ""
+msgstr "Start"
 
 msgid "Start Training Site by Site"
 msgstr "Training starten, site voor site"
@@ -21902,7 +21879,7 @@ msgid "Text only"
 msgstr "Alleen tekst"
 
 msgid "Text previews, image previews, image side, and row styles live in the Style menu"
-msgstr ""
+msgstr "Tekstvoorbeelden, afbeeldingsvoorbeelden, afbeeldingspositie en rijstijlen vind je in het menu Stijl"
 
 msgid "Text size"
 msgstr "Tekstgrootte"
@@ -24141,8 +24118,10 @@ msgid "Unread Stories"
 msgstr "Ongelezen artikelen"
 
 #, python-format
-msgid "Unread alert sent for %(folder)s (%(days)s days)"
-msgstr "Melding over ongelezen artikelen verzonden voor %(folder)s (%(days)s dagen)"
+msgid "Unread alert sent for %(folder)s (%(days)s day)"
+msgid_plural "Unread alert sent for %(folder)s (%(days)s days)"
+msgstr[0] "Melding over ongelezen artikelen verstuurd voor %(folder)s (%(days)s dag)"
+msgstr[1] "Melding over ongelezen artikelen verstuurd voor %(folder)s (%(days)s dagen)"
 
 msgid "Unread count"
 msgstr "Aantal ongelezen"
@@ -26351,6 +26330,9 @@ msgstr "heeft je een artikel toegewezen"
 
 msgid "audio"
 msgstr "audio"
+
+msgid "automation"
+msgstr "automatisering"
 
 msgid "autonomous vehicles"
 msgstr "autonome voertuigen"

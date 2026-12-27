@@ -89,6 +89,10 @@
     <string name="reader_style_weight">Graisse</string>
     <string name="reader_style_unread_weight">Pondération des articles non lus</string>
     <string name="reader_style_position">Position</string>
+    <string name="reader_style_above">Au-dessus</string>
+    <string name="reader_style_middle">Milieu</string>
+    <string name="reader_style_below">En dessous</string>
+    <string name="reader_style_split">Partagé</string>
     <string name="reader_style_below_preview">Sous l’aperçu</string>
     <string name="reader_style_under_title">Sous le titre</string>
     <string name="reader_style_above_title">Au-dessus du titre</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">Plus foncé</string>
     <string name="reader_style_smaller">Plus petit</string>
     <string name="reader_style_placement">Position</string>
+    <string name="reader_style_image_side">Position de l’image</string>
     <string name="reader_style_small_left">Petit à gauche</string>
     <string name="reader_style_large_left">Grand à gauche</string>
     <string name="reader_style_large_right">Grand à droite</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">Noms sur deux lignes</string>
     <string name="reader_style_unread_dot">Point des articles non lus</string>
     <string name="reader_style_larger_lede">Chapeau plus grand</string>
+    <string name="reader_style_customize_header">Personnaliser l’en-tête</string>
+    <string name="reader_style_customize_story">Personnaliser l’article</string>
+    <string name="reader_style_header_pad">Marge intérieure de l’en-tête</string>
+    <string name="reader_style_line_space">Espacement des lignes</string>
+    <string name="reader_style_snug">Serré</string>
+    <string name="reader_style_normal">Normal</string>
+    <string name="reader_style_loose">Espacé</string>
     <string name="reader_style_sticky_bar">Barre fixe</string>
     <string name="reader_style_caps">Majuscules</string>
     <string name="reader_style_width">Largeur</string>
@@ -867,6 +879,8 @@ les gens pour parler du monde.</string>
     <string name="settings_enable_row_good_reads_sum">Afficher le dossier « Bonnes lectures »</string>
     <string name="settings_cat_story_list">Liste des articles</string>
     <string name="settings_cat_story_layout">Mise en page des articles</string>
+    <string name="settings_customize_story_titles_style">Personnaliser les titres des articles dans Style</string>
+    <string name="settings_customize_story_titles_style_sum">Aperçus du texte, aperçus des images, position des images, densité et styles de lignes</string>
     <string name="settings_app_icon">Icône de l’application</string>
     <string name="settings_app_icon_choose">Choisir une icône</string>
     <string name="settings_app_icon_summary">12 palettes de couleurs avec des variantes claires et sombres.</string>
@@ -2293,7 +2307,7 @@ les gens pour parler du monde.</string>
     <string name="team_menu_delete_folder">Supprimer ce dossier</string>
     <string name="team_menu_managed">Géré par votre équipe</string>
     <string name="team_menu_managed_folders">Le propriétaire et les responsables modifient les dossiers de cette équipe</string>
-    <string name="team_menu_managed_sites">Le propriétaire et les responsables déplacent et suppriment les sites de cette équipe\'s</string>
+    <string name="team_menu_managed_sites">Le propriétaire et les responsables déplacent et suppriment les sites de cette équipe</string>
     <string name="team_menu_note">L’entraînement, la mise en sourdine et le renommage s’appliquent à toute l’équipe</string>
     <string name="team_menu_train_detail">Ce que l’équipe aime et n’aime pas</string>
     <string name="team_menu_mute">Mettre en sourdine pour l’équipe</string>
@@ -2864,6 +2878,13 @@ les gens pour parler du monde.</string>
     <string name="team_while_away_picks">Sélections de l’équipe</string>
     <string name="team_while_away_most_read">Les plus lus par l’équipe</string>
     <string name="team_while_away_readers">%1$d membres de l’équipe ont lu cet article</string>
+    <string name="team_while_away_earlier">plus tôt</string>
+    <string name="team_while_away_empty_none">Rien de nouveau pour vous depuis %1$s.</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="many">Rien ne vous a été envoyé ni signalé depuis %1$s. Entre-temps, l’équipe a lu %2$d articles.</item>
+        <item quantity="one">Aucun élément ne vous a été envoyé ni signalé depuis %1$s. Pendant ce temps, l’équipe a lu %2$d article.</item>
+        <item quantity="other">Rien ne vous a été envoyé ni signalé depuis %1$s. Pendant ce temps, l’équipe a lu %2$d articles.</item>
+    </plurals>
     <string name="team_while_away_threshold_title">Pendant votre absence</string>
     <string name="team_while_away_threshold_hint">Afficher une carte récapitulative après une absence de cette durée.</string>
     <string name="team_presence_title">Où vous lisez</string>
@@ -2909,6 +2930,48 @@ les gens pour parler du monde.</string>
     <string name="team_story_acks_waiting">En attente de</string>
     <string name="team_story_must_read_from">À lire absolument depuis %1$s</string>
     <string name="team_story_must_read_by">À lire par %1$s</string>
+    <string name="team_story_must_read_acked">À lire absolument, c’est noté</string>
+    <string name="team_story_must_read_count">%1$d sur %2$d l’ont lu</string>
+    <string name="team_story_status_new">Nouveau</string>
+    <string name="team_story_status_in_review">En cours d’examen</string>
+    <string name="team_story_status_done">Terminé</string>
+    <string name="team_story_status_ignored">Ignoré</string>
+    <string name="team_story_status_hint_new">Personne ne l’a encore consulté</string>
+    <string name="team_story_status_hint_in_review">Quelqu’un s’en occupe</string>
+    <string name="team_story_status_hint_done">Plus rien à faire (marque comme lu)</string>
+    <string name="team_story_status_hint_ignored">Pas pour nous (marque comme lu)</string>
+    <string name="team_story_former_teammate">un ancien membre de l’équipe</string>
+    <string name="team_story_former_teammate_cap">Un ancien coéquipier</string>
+    <string name="team_story_you">vous</string>
+    <string name="team_story_you_cap">Vous</string>
+    <string name="team_story_due_word_today">aujourd’hui</string>
+    <string name="team_story_due_word_tomorrow">demain</string>
+    <string name="team_story_claimed_by">%1$s a cet article</string>
+    <string name="team_story_done_by">Terminé par %1$s</string>
+    <string name="team_story_sent_to_you">%1$s vous a envoyé ceci</string>
+    <string name="team_story_sent_to_person">Envoyé à %1$s</string>
+    <string name="team_story_sent_by_to">%1$s l’a envoyé à %2$s</string>
+    <string name="team_story_overdue_since">%1$s, en retard depuis %2$s</string>
+    <string name="team_story_due_overdue">%1$s, échéance le %2$s, en retard</string>
+    <string name="team_story_due_on">%1$s, échéance le %2$s</string>
+    <string name="team_story_assigned_to">Attribué à %1$s</string>
+    <string name="team_story_emoji_group_work">Éditorial</string>
+    <string name="team_story_emoji_group_faces">Visages</string>
+    <string name="team_story_emoji_group_hands">Mains</string>
+    <string name="team_story_emoji_group_symbols">Symboles</string>
+    <string name="team_story_presence_someone">Quelqu’un</string>
+    <string name="team_story_list_two">%1$s et %2$s</string>
+    <string name="team_story_list_many">%1$s et %2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="many">%1$s consulte %2$s actuellement</item>
+        <item quantity="one">%1$s consulte actuellement %2$s</item>
+        <item quantity="other">%1$s lisent %2$s en ce moment</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="many">%1$s consultent ce dossier en ce moment.</item>
+        <item quantity="one">%1$s consulte ce dossier actuellement.</item>
+        <item quantity="other">%1$s consultent ce dossier en ce moment.</item>
+    </plurals>
     <string name="team_story_send_to">Envoyer vers…</string>
     <string name="team_story_comment_for_folder">Commentaire pour %1$s…</string>
     <string name="team_story_comment_reply_for_folder">Répondre dans %1$s…</string>
@@ -2974,6 +3037,25 @@ les gens pour parler du monde.</string>
     <string name="team_schedule_on_duty_fallback">Aucun relais actuellement · recours aux personnes assignées</string>
     <string name="team_schedule_on_duty_none">Personne n’est de permanence</string>
     <string name="team_schedule_next_change">À venir : %1$s à %2$s</string>
+    <string name="team_duration_less_than_minute">&lt;1 min</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="many">%1$d min</item>
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="many">%1$d h</item>
+        <item quantity="one">%1$d h</item>
+        <item quantity="other">%1$d h</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$s h</string>
+    <string name="team_duration_hours_minutes">%1$d h %2$d min</string>
+    <plurals name="team_duration_days">
+        <item quantity="many">%1$d j</item>
+        <item quantity="one">%1$d j</item>
+        <item quantity="other">%1$d j</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$d j %2$d h</string>
     <string name="team_time_off_title">Congé</string>
     <string name="team_time_off_button">Congé</string>
     <string name="team_time_off_pill_active">Absence jusqu’au %1$s</string>
@@ -3918,7 +4000,7 @@ les gens pour parler du monde.</string>
     <string name="team_admin_groups_deleted">Groupe supprimé</string>
     <string name="team_admin_groups_idp_dialog_title">Synchroniser les groupes IdP / SCIM</string>
     <string name="team_admin_groups_idp_dialog_hint">Collez un tableau JSON de groupes d’annuaire (external_id, name, members) pour synchroniser les groupes de l’IdP.</string>
-    <string name="team_admin_groups_idp_json_hint">[{\"external_id\":\"grp-1\",\"name\":\"Rédacteurs\",\"members\":[\"maya@company.com\"]}]</string>
+    <string name="team_admin_groups_idp_json_hint">[{\"external_id\":\"grp-1\",\"name\":\"Editors\",\"members\":[\"maya@company.com\"]}]</string>
     <string name="team_admin_groups_idp_sync_action">Synchroniser maintenant</string>
     <string name="team_admin_groups_idp_synced">%1$d groupes synchronisés (%2$d supprimé)</string>
     <string name="team_admin_workspaces_group">Espaces de travail des clients</string>
@@ -4217,7 +4299,7 @@ les gens pour parler du monde.</string>
     <string name="team_integrations_api_key_revoked_pill">Clé API de l’équipe révoquée</string>
     <string name="team_integrations_api_key_revoke_action">Révoquer</string>
     <string name="team_integrations_api_key_revoke_title">Révoquer la clé API de l’équipe</string>
-    <string name="team_integrations_api_key_revoke_confirm">Révoquer \"%1$s\" (%2$s…) ? Tout serveur MCP, script CLI ou hook qui l’utilise cessera immédiatement de fonctionner.</string>
+    <string name="team_integrations_api_key_revoke_confirm">Révoquer « %1$s » (%2$s…) ? Tout serveur MCP, script CLI ou hook qui l’utilise cessera immédiatement de fonctionner.</string>
     <string name="team_integrations_api_key_all_folders">Tous les dossiers de l’équipe</string>
     <string name="team_integrations_api_key_never_used">Jamais utilisée</string>
     <string name="team_integrations_api_key_last_used">Dernière utilisation : %1$s</string>
@@ -4442,7 +4524,7 @@ les gens pour parler du monde.</string>
     <string name="team_join_already_title">Vous faites déjà partie de %1$s</string>
     <string name="team_join_already_owner">Vous en êtes propriétaire, et ses dossiers se trouvent en haut de votre liste de flux.</string>
     <string name="team_join_already_manager">Vous en êtes gestionnaire et ses dossiers se trouvent en haut de votre liste de flux.</string>
-    <string name="team_join_already_member">Vous\'en êtes membre et ses dossiers se trouvent en haut de votre liste de flux.</string>
+    <string name="team_join_already_member">Vous en êtes membre et ses dossiers figurent en haut de votre liste de flux.</string>
     <string name="team_join_already_text">Ses dossiers se trouvent en haut de votre liste de flux.</string>
     <string name="team_join_other_unnamed_title">Vous faites partie d’une autre équipe</string>
     <string name="team_join_other_unnamed_text">Vous ne pouvez appartenir qu’à une seule équipe à la fois. Quittez d’abord votre équipe actuelle, puis rouvrez cette invitation.</string>
@@ -4605,7 +4687,7 @@ les gens pour parler du monde.</string>
     <string name="team_folder_icon_outline">Icônes au contour</string>
     <string name="team_folder_icon_filled">Icônes pleines</string>
     <string name="team_folder_icon_emoji">Emoji</string>
-    <string name="team_folder_icon_no_match">Aucune icône ne correspond à \"%1$s\"</string>
+    <string name="team_folder_icon_no_match">Aucune icône ne correspond à « %1$s »</string>
     <string name="team_icon_category_files">Fichiers</string>
     <string name="team_icon_category_places">Lieux</string>
     <string name="team_icon_category_favorites">Favoris</string>
@@ -5797,7 +5879,7 @@ les gens pour parler du monde.</string>
     <string name="team_notify_reason_no_browser">Aucun navigateur n’a activé les notifications de NewsBlur.</string>
     <string name="team_notify_reason_no_phone">Aucun téléphone ni tablette doté de l’application NewsBlur n’est configuré pour recevoir des notifications.</string>
     <string name="team_notify_reason_browser_blocks">Le navigateur bloque les notifications de NewsBlur.</string>
-    <string name="team_notify_reason_device_settings_off">Les notifications pour NewsBlur sont désactivées dans les réglages de l’appareil\'s.</string>
+    <string name="team_notify_reason_device_settings_off">Les notifications de NewsBlur sont désactivées dans les réglages de l’appareil.</string>
     <string name="team_notify_reason_app_off">Les notifications sont désactivées dans les paramètres de l’application NewsBlur.</string>
     <string name="team_notify_reason_browser_unsubscribed">Le navigateur a mis fin à son abonnement aux notifications. Réactivez les notifications dans ce navigateur pour le configurer à nouveau.</string>
     <string name="team_notify_reason_device_unregistered">L’appareil ne reçoit plus les notifications. Ouvrir l’application NewsBlur sur cet appareil les réactive.</string>
@@ -5859,11 +5941,11 @@ les gens pour parler du monde.</string>
     <string name="team_notify_limits_at_defaults">Ce sont les paramètres par défaut de NewsBlur.</string>
     <string name="team_notify_limits_back_to_defaults">Rétablir les paramètres par défaut de NewsBlur</string>
     <string name="team_notify_limits_only_you">Seul le propriétaire peut les modifier.</string>
-    <string name="team_notify_limits_defaults_owner">Voici les paramètres par défaut de NewsBlur\'. Seul %1$s, le propriétaire, peut les modifier.</string>
+    <string name="team_notify_limits_defaults_owner">Voici les paramètres par défaut de NewsBlur. Seul %1$s, le propriétaire, peut les modifier.</string>
     <string name="team_notify_limits_defaults">Voici les paramètres par défaut de NewsBlur. Seul le propriétaire de l’équipe peut les modifier.</string>
     <string name="team_notify_limits_set_by_owner">Défini par le propriétaire de l’équipe.</string>
     <string name="team_notify_limit_default_is">La valeur par défaut de NewsBlur est %1$s.</string>
-    <string name="team_notify_limits_email">Les e-mails de notification sont limités à 20 par jour et par coéquipier, y compris les siens. Cette limite appartient à NewsBlur\'s, pour tous les comptes.</string>
+    <string name="team_notify_limits_email">Les e-mails de notification sont limités à 20 par jour pour chaque coéquipier, y compris les siens. Cette limite est de NewsBlur pour chaque compte.</string>
     <string name="team_notify_test_title">Envoyer une notification de test</string>
     <string name="team_notify_test_to">À</string>
     <string name="team_notify_test_me">Moi</string>
@@ -6220,8 +6302,8 @@ les gens pour parler du monde.</string>
     <string name="team_yours_this_tablet">Cette tablette</string>
     <string name="team_yours_device_allowed">Les notifications de NewsBlur sont autorisées ici.</string>
     <string name="team_yours_device_not_asked">NewsBlur n’a pas encore demandé l’envoi de notifications ici.</string>
-    <string name="team_yours_device_system_off">Les notifications de NewsBlur sont désactivées dans les paramètres du système\'s.</string>
-    <string name="team_yours_device_app_off">Les notifications de NewsBlur sont désactivées dans les paramètres de l’application\'.</string>
+    <string name="team_yours_device_system_off">Les notifications de NewsBlur sont désactivées dans les paramètres du système.</string>
+    <string name="team_yours_device_app_off">Les notifications de NewsBlur sont désactivées dans les paramètres de l’application.</string>
     <string name="team_yours_device_unknown">Le système n’a pas indiqué si les notifications de NewsBlur sont autorisées ici.</string>
     <string name="team_yours_allow">Autoriser les notifications</string>
     <string name="team_yours_open_settings">Ouvrir les paramètres</string>

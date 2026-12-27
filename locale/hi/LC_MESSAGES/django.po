@@ -470,6 +470,10 @@ msgstr ""
 " लॉग इन करेंगे।"
 
 #, python-format
+msgid "%(team)s requires two-factor authentication. Set up an authenticator app before signing in with a password."
+msgstr "%(team)s के लिए दो-कारक प्रमाणीकरण आवश्यक है। पासवर्ड से साइन इन करने से पहले ऑथेंटिकेटर ऐप सेट अप करें।"
+
+#, python-format
 msgid ""
 "%(team)s requires you to sign in through its own provider. Use \"Sign in with single sign-on\" with your "
 "%(team)s work email."
@@ -651,7 +655,7 @@ msgstr[1] "(और आपके पीछे %(behind_display)s लोग)"
 
 #, python-format
 msgid "+ $%(seat)s/month per active teammate"
-msgstr ""
+msgstr "प्रति सक्रिय टीम सदस्य + $%(seat)s/महीना"
 
 msgid "- The best stories from your friends and favorite blogs, all in one place."
 msgstr "- आपके दोस्तों और पसंदीदा ब्लॉग के बेहतरीन लेख, सब एक ही जगह।"
@@ -1890,7 +1894,7 @@ msgid "Active teammates for %(month)s: not charged"
 msgstr "%(month)s के सक्रिय टीम सदस्य: शुल्क नहीं लिया गया"
 
 msgid "Activity timeline, 7-day undo and SIEM streaming"
-msgstr ""
+msgstr "गतिविधि की समयरेखा, 7-दिन तक बदलाव वापस लेना और SIEM स्ट्रीमिंग"
 
 msgid "Add"
 msgstr "जोड़ें"
@@ -2722,6 +2726,9 @@ msgid ""
 "Microsoft Teams, Discord, Telegram, Google Chat, PagerDuty, Opsgenie or webhooks &mdash; with a live "
 "Checkup grid that confirms delivery."
 msgstr ""
+"बीट्स तय करें, ऑन-कॉल बारी-बदलाव चलाएँ और महत्वपूर्ण लेख फ़ोन, ब्राउज़र, ईमेल, Slack, Microsoft Teams, "
+"Discord, Telegram, Google Chat, PagerDuty, Opsgenie या वेबहुक &mdash; पर भेजें। लाइव Checkup ग्रिड भेजे "
+"जाने की पुष्टि करता है।"
 
 msgid ""
 "At 768 pixels wide or narrower, or on a phone held sideways, newsblur.com switches to its mobile version: "
@@ -2993,7 +3000,7 @@ msgid "Both sides of a debate"
 msgstr "बहस के दोनों पक्ष"
 
 msgid "Branded digests, briefings and publishing"
-msgstr ""
+msgstr "ब्रांडेड डाइजेस्ट, ब्रीफ़िंग और प्रकाशन"
 
 msgid "Branded email digests, Daily AI Team Briefing, team archive search, and Ask AI"
 msgstr "ब्रांडेड ईमेल डाइजेस्ट, दैनिक AI टीम ब्रीफ़िंग, टीम संग्रह में खोज और AI से पूछें"
@@ -3002,6 +3009,8 @@ msgid ""
 "Branded email digests, Daily AI Team Briefing, weekly PDF/Excel/CSV reports, public pages, RSS/JSON feeds "
 "and widgets"
 msgstr ""
+"ब्रांडेड ईमेल डाइजेस्ट, दैनिक AI टीम ब्रीफ़िंग, साप्ताहिक PDF/Excel/CSV रिपोर्ट, सार्वजनिक पेज, RSS/JSON "
+"फ़ीड और विजेट"
 
 msgid "Breadcrumb"
 msgstr "ब्रेडक्रम्ब"
@@ -3124,6 +3133,8 @@ msgid ""
 "Bundle teammates into groups synced to folder audiences, organize client folders and alert channels into "
 "color-coded workspaces and preselect folders at invite time."
 msgstr ""
+"टीम सदस्यों को फ़ोल्डर दर्शकों के साथ समन्वित समूहों में बाँटें, ग्राहकों के फ़ोल्डर और अलर्ट चैनलों को "
+"रंग-कोड वाले कार्यस्थलों में व्यवस्थित करें, और आमंत्रण के समय फ़ोल्डर पहले से चुनें।"
 
 msgid "Business model"
 msgstr "व्यवसाय मॉडल"
@@ -3509,6 +3520,10 @@ msgid ""
 "mode</b> for shared subscriptions with independent read state. Your personal folders, training and reading "
 "history stay strictly private."
 msgstr ""
+"टीम के लिए एक अपठित गणना और किसी भी सामूहिक चिह्न को 7 दिनों तक वापस लेने की सुविधा के लिए <b>साझा पढ़ने की"
+" स्थिति</b> चुनें; हर किसी की अपनी अपठित गणना बनाए रखते हुए यह देखने के लिए कि किसने कौन-सा लेख पढ़ा, "
+"<b>पढ़ने की पावती</b> चुनें; या स्वतंत्र पढ़ने की स्थिति वाली साझा सदस्यताओं के लिए <b>व्यक्तिगत मोड</b> "
+"चुनें। आपके निजी फ़ोल्डर, प्रशिक्षण और पढ़ने का इतिहास पूरी तरह निजी रहते हैं।"
 
 msgid ""
 "Choose Claude Sonnet 5.6, GPT-6 Luna, Gemini 4 Helium or Grok 4.7. If an answer feels off, <b>Re-ask</b> "
@@ -3718,6 +3733,10 @@ msgid ""
 "teammate. See who is reading a folder now, set a maximum team size ceiling and catch up fast with <b>While "
 "You Were Out</b>."
 msgstr ""
+"किसी लेख को अपने ज़िम्मे लें, स्थिति तय करें (नया, समीक्षा में, पूरा), नियत तारीख़ के साथ असाइन करें, पावती"
+" ट्रैकिंग के साथ <b>ज़रूर पढ़ें</b> फ़्लैग करें, निजी टीम टिप्पणियों में @mentions जोड़ें, इमोजी से "
+"प्रतिक्रिया दें या सीधे किसी टीम सदस्य को भेजें। देखें कि अभी कौन फ़ोल्डर पढ़ रहा है, टीम का अधिकतम आकार तय"
+" करें और <b>आपकी अनुपस्थिति में</b> के दौरान छूटी चीज़ों की जानकारी तेज़ी से पाएँ।"
 
 msgid "Classification failed, please try again"
 msgstr "वर्गीकरण विफल हुआ, कृपया फिर से कोशिश करें"
@@ -3942,6 +3961,8 @@ msgid ""
 "Collect RSS, newsletters, websites without RSS, page changes, Reddit, YouTube and podcasts in a shared team"
 " library &mdash; then search stories and transcripts or ask AI across any folder."
 msgstr ""
+"RSS, न्यूज़लेटर, RSS के बिना वेबसाइटें, पेज में बदलाव, Reddit, YouTube और पॉडकास्ट को साझा टीम लाइब्रेरी "
+"&mdash; में इकट्ठा करें; फिर लेख और ट्रांसक्रिप्ट खोजें या किसी भी फ़ोल्डर में AI से पूछें।"
 
 msgid "Combine two readers"
 msgstr "दो रीडर मिलाएँ"
@@ -4019,7 +4040,7 @@ msgid "Compare all readers"
 msgstr "सभी रीडर की तुलना करें"
 
 msgid "Compare personal plans"
-msgstr ""
+msgstr "व्यक्तिगत प्लान की तुलना करें"
 
 msgid "Compare plans"
 msgstr "प्लान की तुलना करें"
@@ -4054,6 +4075,13 @@ msgid "Configurable data retention policy with automatic enforcement and one-cli
 msgstr ""
 "स्वचालित प्रवर्तन और एक-क्लिक में पूरी टीम को ZIP के रूप में निर्यात करने की सुविधा वाली, कॉन्फ़िगर की जा "
 "सकने वाली डेटा-प्रतिधारण नीति"
+
+#, python-format
+msgid "Confirm %(channel)s to receive team alerts for %(team)s?"
+msgstr "%(team)s के लिए टीम अलर्ट पाने हेतु %(channel)s की पुष्टि करें?"
+
+msgid "Confirm address"
+msgstr "पते की पुष्टि करें"
 
 msgid "Confirm my personal email"
 msgstr "मेरे निजी ईमेल की पुष्टि करें"
@@ -4095,12 +4123,15 @@ msgid "Connect AI agents with MCP server and CLI"
 msgstr "MCP सर्वर और CLI के साथ AI एजेंट कनेक्ट करें"
 
 msgid "Connect AI agents with the MCP server"
-msgstr ""
+msgstr "MCP सर्वर से AI एजेंट कनेक्ट करें"
 
 msgid ""
 "Connect AI agents, scripts, issue trackers and CRMs with team-owned API keys that keep working when "
 "teammates change &mdash; and handle cards, Purchase Orders and Tax IDs without a sales call."
 msgstr ""
+"टीम के स्वामित्व वाली API कुंजियों से AI एजेंट, स्क्रिप्ट, इश्यू ट्रैकर और CRM कनेक्ट करें। ये कुंजियाँ टीम"
+" के सदस्यों के बदलने पर भी काम करती रहेंगी &mdash; और बिक्री टीम से बात किए बिना कार्ड, Purchase Orders और "
+"Tax IDs संभालेंगी।"
 
 msgid ""
 "Connect Claude, Codex, Cursor or any MCP client to your RSS feeds at https://newsblur.com/mcp/. 28 tools to"
@@ -4230,14 +4261,14 @@ msgid "Couldn't save the position"
 msgstr "स्थिति सहेजी नहीं जा सकी"
 
 msgid "Coverage grid, on-duty timetables, rotations, time off, handoffs, escalations and .ics calendar feed"
-msgstr ""
+msgstr "कवरेज ग्रिड, ड्यूटी समय-सारिणी, बारी-बदलाव, छुट्टी, हैंडऑफ़, एस्केलेशन और .ics कैलेंडर फ़ीड"
 
 #, python-format
 msgid "Coverage period: %(start)s &ndash; %(end)s"
 msgstr "कवरेज अवधि: %(start)s &ndash; %(end)s"
 
 msgid "Coverage schedules and verified alerts"
-msgstr ""
+msgstr "कवरेज शेड्यूल और सत्यापित अलर्ट"
 
 msgid ""
 "Craig Hockenberry deep-dives into why Canon printers constantly go \"Offline\" on Mac (broken Bonjour/mDNS "
@@ -4312,6 +4343,9 @@ msgstr "1,000 से अधिक क्रेडिट"
 
 msgid "Crisp"
 msgstr "स्पष्ट"
+
+msgid "Cross-site request verification failed."
+msgstr "क्रॉस-साइट अनुरोध का सत्यापन विफल हुआ।"
 
 #, python-format
 msgid ""
@@ -5064,6 +5098,9 @@ msgstr "HTTP या HTTPS वेबसाइट का पता दर्ज �
 msgid "Enter valid IPv4 or IPv6 addresses or CIDR ranges (e.g. 203.0.113.0/24)."
 msgstr "मान्य IPv4 या IPv6 पते अथवा CIDR रेंज दर्ज करें (उदा. 203.0.113.0/24)।"
 
+msgid "Enter your 6-digit authenticator code or a recovery code to sign in."
+msgstr "साइन इन करने के लिए अपना 6-अंकीय ऑथेंटिकेटर कोड या रिकवरी कोड दर्ज करें।"
+
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "अपना ईमेल पता दर्ज करें और हम आपको नया पासवर्ड सेट करने के लिए एक लिंक भेजेंगे।"
 
@@ -5155,6 +5192,10 @@ msgid ""
 "Briefing, Web Feeds and native widgets. The team shares up to 10,000 distinct sites, 10 hours a week of "
 "Listen and at least 1,000 monthly AI credits (growing by 100 per active teammate)."
 msgstr ""
+"हर सक्रिय टीम सदस्य को Web, Mobile Web, iPhone, iPad, Mac और Android पर Premium Pro की सभी सुविधाएँ मिलती "
+"हैं: हर 5 से 15 मिनट में फ़ीड प्राप्त करना, स्थायी लेख संग्रह, रेगेक्स और AI क्लासिफ़ायर, AI से पूछें, "
+"दैनिक ब्रीफ़िंग, वेब फ़ीड और नेटिव विजेट। टीम अधिकतम 10,000 अलग-अलग साइटें, Listen के लिए सप्ताह में 10 "
+"घंटे और हर महीने कम-से-कम 1,000 AI क्रेडिट साझा करती है (हर सक्रिय टीम सदस्य के साथ 100 क्रेडिट बढ़ते हैं)।"
 
 msgid "Every backend service"
 msgstr "हर बैकएंड सेवा"
@@ -5320,7 +5361,7 @@ msgstr ""
 "प्लान नहीं खरीदा जा सकता। कुछ मिनटों में फिर कोशिश करें।"
 
 msgid "Every teammate can organize folders, rules, digests, integrations and billing."
-msgstr ""
+msgstr "हर टीम सदस्य फ़ोल्डर, नियम, डाइजेस्ट, इंटीग्रेशन और बिलिंग व्यवस्थित कर सकता है।"
 
 msgid "Every unread story, only Focus stories, or one topic or author on a busy site."
 msgstr "हर अपठित लेख, केवल फ़ोकस लेख, या किसी व्यस्त साइट पर एक विषय या लेखक।"
@@ -5852,7 +5893,7 @@ msgid "Fixing rotation issues so you can watch a video and rotate without losing
 msgstr "रोटेशन संबंधी समस्याएँ ठीक की गईं, ताकि वीडियो देखते समय घुमाने पर आपकी स्थिति न खोए।"
 
 msgid "Flat permissions"
-msgstr ""
+msgstr "सभी के लिए समान अनुमतियाँ"
 
 msgid "Flipboard & Google News"
 msgstr "Flipboard और Google News"
@@ -6522,6 +6563,8 @@ msgid ""
 "Full Premium Pro for every active teammate (5 to 15 min fetch, permanent archive, regex & AI classifiers, "
 "Ask AI, Web Feeds)"
 msgstr ""
+"हर सक्रिय टीम-साथी के लिए संपूर्ण Premium Pro (5 से 15 मिनट में फ़ेच, स्थायी संग्रह, regex और AI "
+"क्लासिफ़ायर, AI से पूछें, वेब फ़ीड)"
 
 msgid "Full article from source"
 msgstr "स्रोत से पूरा लेख"
@@ -6608,6 +6651,11 @@ msgid ""
 "workflow natively on Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar quick-jump) and Android, plus Home "
 "Screen widgets."
 msgstr ""
+"NewsBlur के REST API, होस्ट किए गए MCP सर्वर (Claude, Codex, Cursor, Windsurf) और CLI पर पढ़ने, प्राथमिकता "
+"तय करने और लिखने के वर्कफ़्लो के लिए सीमित दायरे वाली, टीम के स्वामित्व वाली API कुंजियाँ बनाएँ। किसी भी "
+"लेख को सीधे Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce या HubSpot पर भेजें, Zapier, "
+"IFTTT या n8n कनेक्ट करें और वेब, मोबाइल वेब, iPhone, iPad, Mac (मेनू बार में तुरंत जाने की सुविधा के साथ) "
+"और Android पर हर टीम वर्कफ़्लो का सीधे इस्तेमाल करें; साथ ही होम स्क्रीन विजेट भी इस्तेमाल करें।"
 
 msgid "Gestures and images"
 msgstr "जेस्चर और छवियाँ"
@@ -6776,7 +6824,7 @@ msgid "Google Reader's keys"
 msgstr "Google Reader की कुंजियाँ"
 
 msgid "Google Workspace, Microsoft Entra ID, 2FA and Enterprise SSO"
-msgstr ""
+msgstr "Google Workspace, Microsoft Entra ID, 2FA और Enterprise SSO"
 
 #, python-format
 msgid ""
@@ -6824,15 +6872,17 @@ msgid "Grouping favorite topics in one feed"
 msgstr "पसंदीदा विषयों को एक फ़ीड में समूहित करना"
 
 msgid "Groups and Client Workspaces"
-msgstr ""
+msgstr "समूह और क्लाइंट वर्कस्पेस"
 
 msgid ""
 "Groups, Client Workspaces, Usage Dashboard, Google Workspace & Microsoft Entra ID sign-in and built-in TOTP"
 " 2FA"
 msgstr ""
+"समूह, क्लाइंट वर्कस्पेस, उपयोग डैशबोर्ड, Google Workspace और Microsoft Entra ID से साइन इन, और अंतर्निहित "
+"TOTP 2FA"
 
 msgid "Groups, usage and enterprise security"
-msgstr ""
+msgstr "समूह, उपयोग और एंटरप्राइज़ सुरक्षा"
 
 msgid "Guide"
 msgstr "मार्गदर्शिका"
@@ -7986,7 +8036,7 @@ msgid "Integrations (IFTTT & Zapier)"
 msgstr "इंटीग्रेशन (IFTTT & Zapier)"
 
 msgid "Integrations, native apps and transparent billing"
-msgstr ""
+msgstr "इंटीग्रेशन, नेटिव ऐप और पारदर्शी बिलिंग"
 
 msgid "Integrations: third-party apps, IFTTT and Zapier"
 msgstr "इंटीग्रेशन: थर्ड-पार्टी ऐप, IFTTT और Zapier"
@@ -8520,6 +8570,10 @@ msgid ""
 "with verified domains, SCIM provisioning, instant sign-out, IdP group sync, IPv4/IPv6 IP allowlists and "
 "data retention policies."
 msgstr ""
+"किसी भी टीम प्लान पर टीम के सदस्यों को Google या Microsoft से साइन इन करने दें और रिकवरी कोड के साथ "
+"अंतर्निहित ऑथेंटिकेटर ऐप TOTP 2FA लागू करें। Premium Team Enterprise में SAML 2.0 (एन्क्रिप्टेड assertions "
+"के साथ) और सत्यापित डोमेन वाला OIDC SSO, SCIM प्रावधान, तुरंत साइन आउट, IdP समूह सिंक, IPv4/IPv6 IP "
+"allowlist और डेटा प्रतिधारण नीतियाँ शामिल हैं।"
 
 msgid "License"
 msgstr "लाइसेंस"
@@ -8744,7 +8798,7 @@ msgid "Live sync"
 msgstr "लाइव सिंक"
 
 msgid "Live triage, presence and While You Were Out"
-msgstr ""
+msgstr "लाइव ट्रायेज, उपस्थिति और आपकी अनुपस्थिति के दौरान"
 
 msgid "Load stories from feeds, folders, or all"
 msgstr "फ़ीड, फ़ोल्डर या सभी से लेख लोड करें"
@@ -8940,6 +8994,9 @@ msgid ""
 "shifts or automatic rotations, schedule time off with cover, leave handoff notes, subscribe to an "
 "<code>.ics</code> on-duty calendar feed and escalate stories left unread past your deadline."
 msgstr ""
+"कवरेज ग्रिड में टीम सदस्यों को बीट्स से जोड़ें, ताकि बिना असाइन किए गए फ़ोल्डर तुरंत दिख जाएँ। साप्ताहिक "
+"शिफ़्ट या स्वचालित बारी-बदलाव बनाएँ, कवर की व्यवस्था के साथ छुट्टी तय करें, हैंडऑफ़ नोट छोड़ें, ड्यूटी "
+"कैलेंडर फ़ीड <code>.ics</code> की सदस्यता लें और समय-सीमा के बाद भी अपठित पड़े लेखों को एस्केलेट करें।"
 
 msgid "Mark SVG"
 msgstr "SVG चिह्नित करें"
@@ -9106,6 +9163,8 @@ msgid ""
 "Monitor the news together without burying your team in chat links. Shared folders, live story triage, "
 "verified alerts, branded digests, team AI search, integrations and enterprise security on every platform."
 msgstr ""
+"टीम को चैट लिंक से परेशान किए बिना, मिलकर ख़बरों पर नज़र रखें। हर प्लेटफ़ॉर्म पर साझा फ़ोल्डर, लेखों की "
+"लाइव प्राथमिकता निर्धारण, सत्यापित अलर्ट, ब्रांडेड सारांश, टीम AI खोज, इंटीग्रेशन और एंटरप्राइज़ सुरक्षा।"
 
 msgid "Monitor when a tool or service ships updates."
 msgstr "किसी टूल या सेवा के अपडेट जारी होने पर उनकी निगरानी करें।"
@@ -9567,7 +9626,7 @@ msgid "NewsBlur Premium Subscription"
 msgstr "NewsBlur Premium सदस्यता"
 
 msgid "NewsBlur Premium Team"
-msgstr ""
+msgstr "NewsBlur Premium टीम"
 
 msgid ""
 "NewsBlur Premium Team reader showing pinned team folders, coverage banners, must-read acknowledgements, "
@@ -9591,7 +9650,7 @@ msgstr ""
 "टिप्पणियाँ हैं"
 
 msgid "NewsBlur Premium Team: Shared RSS Reader, Alerts and Enterprise SSO"
-msgstr ""
+msgstr "NewsBlur Premium Team: साझा RSS रीडर, अलर्ट और एंटरप्राइज़ SSO"
 
 #, python-format
 msgid ""
@@ -10041,7 +10100,7 @@ msgstr ""
 "भी है।"
 
 msgid "NewsBlur integrations and API"
-msgstr ""
+msgstr "NewsBlur इंटीग्रेशन और API"
 
 msgid "NewsBlur integrations: third-party apps, IFTTT, Zapier and more"
 msgstr "NewsBlur इंटीग्रेशन: तृतीय-पक्ष ऐप्स, IFTTT, Zapier और अन्य"
@@ -10454,6 +10513,10 @@ msgid ""
 "configure notifications, digests, integrations and security, and manage billing and purchase orders. Only "
 "transferring team ownership to another teammate stays tied to the owner account."
 msgstr ""
+"NewsBlur की टीम व्यवस्था सरल है: हर सक्रिय टीम सदस्य टीम के फ़ोल्डर व्यवस्थित कर सकता है, टीम सदस्यों को "
+"आमंत्रित कर सकता है, सूचनाएँ, डाइजेस्ट, इंटिग्रेशन और सुरक्षा कॉन्फ़िगर कर सकता है, और बिलिंग व खरीद आदेशों"
+" का प्रबंधन कर सकता है। टीम का स्वामित्व किसी अन्य टीम सदस्य को हस्तांतरित करना केवल मालिक के खाते से ही "
+"किया जा सकता है।"
 
 msgid ""
 "NewsBlur uses the permissive MIT license, Miniflux uses Apache 2.0, Tiny Tiny RSS uses GPL-3.0 and FreshRSS"
@@ -10854,6 +10917,8 @@ msgid ""
 "No seat packs, no sales calls and no charges for quiet accounts. Set a maximum team size so you always know"
 " your exact monthly ceiling."
 msgstr ""
+"सीट पैक नहीं, बिक्री कॉल नहीं और निष्क्रिय खातों के लिए कोई शुल्क नहीं। टीम का अधिकतम आकार तय करें, ताकि "
+"आपको अपनी सटीक मासिक खर्च सीमा हमेशा पता रहे।"
 
 msgid "No social features"
 msgstr "कोई सामाजिक सुविधाएँ नहीं"
@@ -11041,15 +11106,17 @@ msgid "Nothing was marked as read"
 msgstr "कुछ भी पढ़ा हुआ चिह्नित नहीं किया गया"
 
 msgid "Notification Checkup and interactive channels"
-msgstr ""
+msgstr "सूचना जाँच और इंटरैक्टिव चैनल"
 
 msgid "Notification Checkup verifies push, email, Slack, Microsoft Teams, PagerDuty and webhooks."
-msgstr ""
+msgstr "सूचना जाँच पुश, ईमेल, Slack, Microsoft Teams, PagerDuty और वेबहुक की पुष्टि करती है।"
 
 msgid ""
 "Notification Checkup, quiet hours, keyword & spike alerts, Slack, Microsoft Teams, Discord, Telegram, "
 "PagerDuty, Opsgenie and webhooks"
 msgstr ""
+"सूचना जाँच, शांत समय, कीवर्ड और अचानक बढ़ोतरी के अलर्ट, Slack, Microsoft Teams, Discord, Telegram, "
+"PagerDuty, Opsgenie और वेबहुक"
 
 msgid "Notifications"
 msgstr "सूचनाएँ"
@@ -11476,7 +11543,7 @@ msgid "One sentence, bullet points or a full paragraph."
 msgstr "एक वाक्य, बुलेट पॉइंट या पूरा अनुच्छेद।"
 
 msgid "One shared feed tree, three read modes"
-msgstr ""
+msgstr "एक साझा फ़ीड ट्री, पढ़ने के तीन मोड"
 
 msgid "One site or all of them"
 msgstr "एक साइट या सभी साइटें"
@@ -11515,6 +11582,9 @@ msgstr "इस फ़ोल्डर को पाने वाले टीम 
 
 msgid "Only the person who claimed this story or a manager can release it."
 msgstr "इस लेख का दावा करने वाला व्यक्ति या कोई प्रबंधक ही इसे जारी कर सकता है।"
+
+msgid "Only the team owner can change this billing setting."
+msgstr "बिलिंग की यह सेटिंग केवल टीम का मालिक बदल सकता है।"
 
 msgid "Only the team's owner and managers can change the team's folders."
 msgstr "केवल टीम का मालिक और प्रबंधक ही टीम के फ़ोल्डर बदल सकते हैं।"
@@ -11870,6 +11940,8 @@ msgid ""
 "Organize beats with Groups and Client Workspaces, see which feeds your team actually reads, require two-"
 "factor authentication and connect your identity provider and SIEM when compliance requires it."
 msgstr ""
+"Groups और Client Workspaces के साथ beats व्यवस्थित करें, देखें कि आपकी टीम वास्तव में कौन-सी फ़ीड पढ़ती है,"
+" दो-कारक प्रमाणीकरण अनिवार्य करें और अनुपालन की ज़रूरत होने पर अपने पहचान प्रदाता और SIEM से कनेक्ट करें।"
 
 msgid ""
 "Organize blogs, news sites, newsletters and podcasts into topic folders and read each folder as a single "
@@ -12085,6 +12157,9 @@ msgid ""
 "from the Team Billing tab, with EU VAT, US EIN, GST, ABN and 15 global Tax ID formats printed on every "
 "invoice and receipt."
 msgstr ""
+"Stripe के ज़रिए कार्ड से मासिक भुगतान करें या टीम बिलिंग टैब से सीधे स्वयं-सेवा Net 15, 30, 45 या 60 "
+"Purchase Order इनवॉइस जारी करें। हर इनवॉइस और रसीद पर EU VAT, US EIN, GST, ABN और 15 वैश्विक Tax ID "
+"फ़ॉर्मैट छपे होंगे।"
 
 msgid "Pay online via Stripe Invoice"
 msgstr "Stripe Invoice के ज़रिए ऑनलाइन भुगतान करें"
@@ -12093,7 +12168,7 @@ msgid "Pay only for X posts you get"
 msgstr "आपको मिलने वाली X पोस्टों के लिए ही भुगतान करें"
 
 msgid "Pay only for active readers"
-msgstr ""
+msgstr "केवल सक्रिय पाठकों के लिए भुगतान करें"
 
 msgid "Payment Due"
 msgstr "भुगतान देय"
@@ -12183,6 +12258,8 @@ msgid ""
 "Pinned team folders sit above your personal feeds, with live claims, status, must-read acknowledgements, "
 "read receipts and private team comments right inside every story."
 msgstr ""
+"पिन किए गए टीम फ़ोल्डर आपकी निजी फ़ीड के ऊपर दिखते हैं। हर लेख के भीतर लाइव दावे, स्थिति, ज़रूरी पठन की "
+"पावती, पढ़ने की पावती और निजी टीम टिप्पणियाँ उपलब्ध हैं।"
 
 msgid "Pipe the JSON to jq and on to any script, dashboard or notes app."
 msgstr "JSON को jq और फिर किसी स्क्रिप्ट, डैशबोर्ड या नोट्स ऐप तक पहुँचाएँ।"
@@ -12561,6 +12638,10 @@ msgid ""
 "audit log CSV export, real-time SIEM JSON and CEF streaming, sign-in history, IP allowlists, configurable "
 "data retention and full ZIP exports."
 msgstr ""
+"Premium Team Enterprise में SAML 2.0 और OIDC सिंगल साइन-ऑन, SCIM डायरेक्टरी प्रोविज़निंग और IdP समूह सिंक, "
+"ईमेल डाइजेस्ट पर व्हाइट लेबल ब्रांडिंग, PDF और Excel रिपोर्ट, सार्वजनिक पेज और इंट्रानेट विजेट, ऑडिट लॉग "
+"CSV निर्यात, रीयल-टाइम SIEM JSON और CEF स्ट्रीमिंग, साइन-इन इतिहास, IP अलाउलिस्ट, कॉन्फ़िगर करने योग्य डेटा"
+" प्रतिधारण और पूर्ण ZIP निर्यात शामिल हैं।"
 
 #, python-format
 msgid ""
@@ -12570,6 +12651,12 @@ msgid ""
 "teammates who read nothing in a month cost nothing. You also set a maximum team size so your monthly spend "
 "always has a predictable ceiling."
 msgstr ""
+"Premium Team का खर्च $%(team_base)s प्रति माह है, साथ ही हर उस अतिरिक्त टीम सदस्य के लिए "
+"$%(team_per_member)s जो उस महीने कम-से-कम एक लेख पढ़ता है। Premium Team Enterprise का खर्च "
+"$%(enterprise_base)s प्रति माह है, साथ ही हर सक्रिय टीम सदस्य के लिए $%(enterprise_per_member)s। टीम का "
+"मालिक मासिक आधार शुल्क में शामिल है, और जो टीम सदस्य किसी महीने कुछ नहीं पढ़ते, उनसे कोई शुल्क नहीं लिया "
+"जाता। आप टीम के अधिकतम आकार की सीमा भी तय करते हैं, ताकि आपका मासिक खर्च हमेशा एक पूर्वानुमेय सीमा के भीतर "
+"रहे।"
 
 #, python-format
 msgid ""
@@ -12578,6 +12665,10 @@ msgid ""
 "shared folders, live triage, verified Slack &amp; Microsoft Teams alerts, branded digests, team AI search, "
 "integrations and Purchase Order invoices."
 msgstr ""
+"Premium Team की कीमत <b>$%(tb)s/महीना + प्रति सक्रिय टीम सदस्य %(ts)s</b> है (SAML/OIDC SSO, SCIM, White "
+"Label और SIEM वाले Enterprise की कीमत <b>$%(eb)s/महीना + %(es)s</b> है)। हर सक्रिय टीम सदस्य को पूरे "
+"Premium Pro के साथ साझा फ़ोल्डर, लाइव प्राथमिकता निर्धारण, सत्यापित Slack &amp; Microsoft Teams अलर्ट, "
+"ब्रांडेड सारांश, टीम AI खोज, इंटीग्रेशन और Purchase Order इनवॉइस मिलते हैं।"
 
 msgid "Premium Users"
 msgstr "प्रीमियम उपयोगकर्ता"
@@ -12792,7 +12883,7 @@ msgid "Privacy options for your blurblog"
 msgstr "अपने Blurblog के लिए गोपनीयता विकल्प"
 
 msgid "Private feeds stay private"
-msgstr ""
+msgstr "निजी फ़ीड निजी ही रहती हैं"
 
 msgid "Pro"
 msgstr "Pro"
@@ -12880,12 +12971,15 @@ msgid "Public blurblog sharing"
 msgstr "सार्वजनिक Blurblog साझाकरण"
 
 msgid "Public pages, RSS/JSON feeds and intranet widgets"
-msgstr ""
+msgstr "सार्वजनिक पृष्ठ, RSS/JSON फ़ीड और इंट्रानेट विजेट"
 
 msgid ""
 "Publish any team folder as a clean read-only web page, RSS 2.0 or JSON Feed 1.1 stream, or auto-themed "
 "embeddable widget with rotatable tokens &mdash; strictly excluding private team comments and claims."
 msgstr ""
+"किसी भी टीम फ़ोल्डर को साफ़-सुथरे, केवल-पढ़ने योग्य वेब पेज, RSS 2.0 या JSON Feed 1.1 स्ट्रीम, या घुमाए जा "
+"सकने वाले टोकन &mdash; वाला अपने-आप थीम किया गया एम्बेड करने योग्य विजेट बनाकर प्रकाशित करें; इसमें निजी "
+"टीम टिप्पणियाँ और दावे सख्ती से शामिल न हों।"
 
 msgid "Pull to refresh date is now localized"
 msgstr "रीफ़्रेश करने के लिए नीचे खींचने की तारीख अब स्थानीय भाषा में दिखाई देती है"
@@ -12945,6 +13039,8 @@ msgstr "त्वरित शुरुआत"
 
 msgid "Quiet teammates cost $0, with a team size cap and self-serve Purchase Orders."
 msgstr ""
+"निष्क्रिय टीम सदस्यों से कोई शुल्क नहीं लगता ($0); टीम आकार की सीमा और स्वयं ऑर्डर खरीदने की सुविधा उपलब्ध "
+"है।"
 
 msgid "Quote a passage when you share"
 msgstr "साझा करते समय किसी अंश को उद्धृत करें"
@@ -13108,6 +13204,11 @@ msgid ""
 "and Microsoft Teams, send branded digests, search team archives with AI and add Enterprise SSO, SCIM, White"
 " Label and SIEM. Starts at $%(tb)s/month plus $%(ts)s per active teammate."
 msgstr ""
+"टीम के साथ मिलकर ख़बरें पढ़ें और उन पर नज़र रखें, बिना टीम को चैट लिंक से परेशान किए। Shared, Read receipts"
+" या Personal रीड मोड के साथ फ़ोल्डर साझा करें, जबकि निजी फ़ीड निजी ही रहें; लेखों को प्राथमिकता दें, Slack "
+"और Microsoft Teams पर अलर्ट सत्यापित करें, ब्रांडेड सारांश भेजें, AI से टीम के संग्रह खोजें और Enterprise "
+"SSO, SCIM, White Label और SIEM जोड़ें। कीमत $%(tb)s/महीना से शुरू होती है, साथ में हर सक्रिय टीम सदस्य के "
+"लिए $%(ts)s।"
 
 msgid "Read and search your feeds"
 msgstr "अपनी फ़ीड पढ़ें और उनमें खोजें"
@@ -13679,6 +13780,9 @@ msgstr ""
 "इस पेज से सहायता फ़ोरम पर या ईमेल के ज़रिए इसकी रिपोर्ट करें। NewsBlur ओपन सोर्स है, इसलिए आप GitHub पर भी "
 "समस्या दर्ज कर सकते हैं।"
 
+msgid "Requests from this IP address aren't permitted by the team's IP allowlist."
+msgstr "इस IP पते से अनुरोधों की अनुमति टीम की IP allowlist में नहीं है।"
+
 #, python-format
 msgid ""
 "Require single sign-on for %(count)s teammate? From now on they sign in only through your provider. "
@@ -13735,6 +13839,9 @@ msgid ""
 "export, real-time SIEM webhook streaming in JSON or CEF format, sign-in history and one-click full team ZIP"
 " exports."
 msgstr ""
+"7 दिनों तक सामूहिक चिह्नों को वापस लेने की सुविधा के साथ, टीम में किए गए हर बदलाव की एक ही टाइमलाइन में "
+"समीक्षा करें। Enterprise में पूर्ण ऑडिट लॉग CSV निर्यात, JSON या CEF फ़ॉर्मैट में रीयल-टाइम SIEM वेबहुक "
+"स्ट्रीमिंग, साइन-इन इतिहास और एक क्लिक में पूरी टीम का ZIP निर्यात शामिल है।"
 
 msgid ""
 "Right-click any site and choose Statistics to see its average stories per month, how many people follow it,"
@@ -13862,7 +13969,7 @@ msgstr ""
 " साइन-ऑन"
 
 msgid "SCIM automated directory provisioning, instant sign-out on removal and IdP group sync"
-msgstr ""
+msgstr "SCIM से स्वचालित डायरेक्टरी प्रावधान, हटाए जाने पर तुरंत साइन-आउट और IdP समूह सिंक"
 
 msgid "SQLite, MySQL or PostgreSQL"
 msgstr "SQLite, MySQL या PostgreSQL"
@@ -14074,7 +14181,7 @@ msgid "Say hello to your newest follower: %(username)s."
 msgstr "अपने नए फ़ॉलोअर का स्वागत करें: %(username)s।"
 
 msgid "Scheduled email digests, AI Daily Team Briefing and reports"
-msgstr ""
+msgstr "निर्धारित ईमेल डाइजेस्ट, AI दैनिक टीम ब्रीफ़िंग और रिपोर्टें"
 
 msgid "Scripting and automation"
 msgstr "स्क्रिप्टिंग और स्वचालन"
@@ -14130,6 +14237,11 @@ msgid ""
 "across 7, 14 or 30 days of any folder with grounded citations, translate stories in 20 languages (cached "
 "once for the team) or bring your own Anthropic, OpenAI, Google Gemini or xAI key."
 msgstr ""
+"टीम को अब तक मिले हर लेख और पॉडकास्ट या वीडियो ट्रांसक्रिप्ट में खोजें, साझा सहेजी गई खोजों को पिन करें और "
+"वैकल्पिक नामों के मिलान से कंपनियों, लोगों या विषयों पर नज़र रखें। साझा प्राकृतिक-भाषा फ़िल्टर चलाएँ, किसी "
+"भी फ़ोल्डर के पिछले 7, 14 या 30 दिनों के लेखों के बारे में AI से स्रोत-आधारित उद्धरणों सहित पूछें, लेखों का"
+" 20 भाषाओं में अनुवाद करें (टीम के लिए एक बार कैश किया जाएगा), या अपनी Anthropic, OpenAI, Google Gemini या "
+"xAI कुंजी का उपयोग करें।"
 
 msgid "Search every story you follow"
 msgstr "उन सभी लेखों में खोजें जिन्हें आप फ़ॉलो करते हैं"
@@ -14283,6 +14395,8 @@ msgstr "Premium Pro देखें"
 
 msgid "See active readers, most-read sites and dead feeds nobody opens so your team library stays sharp."
 msgstr ""
+"देखें कि कौन सक्रिय रूप से पढ़ रहा है, कौन-सी साइटें सबसे ज़्यादा पढ़ी जाती हैं और कौन-सी निष्क्रिय फ़ीड "
+"कोई नहीं खोलता, ताकि आपकी टीम की लाइब्रेरी उपयोगी बनी रहे।"
 
 msgid "See all frequently asked questions"
 msgstr "सभी अक्सर पूछे जाने वाले प्रश्न देखें"
@@ -14302,7 +14416,7 @@ msgid "See it in action"
 msgstr "इसे काम करते हुए देखें"
 
 msgid "See team pricing"
-msgstr ""
+msgstr "टीम की कीमतें देखें"
 
 msgid "See which readers filter by training, regex or AI, and which keep reading strictly minimal."
 msgstr ""
@@ -14376,6 +14490,9 @@ msgid ""
 "open and click stats and one-click unsubscribe. Generate a shared Daily AI Team Briefing and export weekly "
 "coverage reports as PDF, Excel (<code>.xlsx</code>) or CSV."
 msgstr ""
+"आंतरिक या बाहरी प्राप्तकर्ताओं को Magazine, Compact या Executive (AI-सारांशित) ईमेल सारांश भेजें और खोलने व"
+" क्लिक के आँकड़े तथा एक-क्लिक सदस्यता समाप्ति सुविधा दें। साझा दैनिक AI टीम ब्रीफ़िंग बनाएँ और साप्ताहिक "
+"कवरेज रिपोर्ट PDF, Excel (<code>.xlsx</code>) या CSV के रूप में निर्यात करें।"
 
 msgid "Send saved or tagged stories to Instapaper, Readwise, Notion or Evernote with IFTTT or Zapier."
 msgstr "IFTTT या Zapier की मदद से सहेजे गए या टैग किए गए लेख Instapaper, Readwise, Notion या Evernote पर भेजें।"
@@ -14529,6 +14646,9 @@ msgid ""
 "Share the signal with leadership, clients or your company intranet without giving everyone a feed reader "
 "seat. Customize your logo, accent color and sender name &mdash; or go fully White Label on Enterprise."
 msgstr ""
+"सभी को फ़ीड रीडर की सीट दिए बिना, नेतृत्व, ग्राहकों या अपनी कंपनी के इंट्रानेट के साथ यह जानकारी साझा करें।"
+" अपना लोगो, उभार का रंग और प्रेषक का नाम &mdash; अनुकूलित करें, या Enterprise पर पूरी तरह से White Label का"
+" उपयोग करें।"
 
 msgid "Share this story"
 msgstr "यह लेख साझा करें"
@@ -14546,12 +14666,16 @@ msgid ""
 "Shared folders, live story triage, verified Slack and Microsoft Teams alerts, branded digests, team archive"
 " search, Ask AI across folders and Enterprise SSO/SCIM."
 msgstr ""
+"साझा फ़ोल्डर, लेखों की लाइव छँटाई, सत्यापित Slack और Microsoft Teams अलर्ट, ब्रांडेड डाइजेस्ट, टीम संग्रह "
+"खोज, फ़ोल्डरों में AI से पूछें और Enterprise SSO/SCIM।"
 
 msgid "Shared folders, read modes and live triage"
-msgstr ""
+msgstr "साझा फ़ोल्डर, पढ़ने के मोड और लाइव प्राथमिकता-निर्धारण"
 
 msgid "Shared pool of 10,000 distinct sites, 10 hrs/week Listen and 1,000+ monthly AI credits (100/active teammate)"
 msgstr ""
+"10,000 अलग-अलग साइटों का साझा पूल, Listen के लिए सप्ताह में 10 घंटे और हर महीने 1,000+ AI क्रेडिट (हर "
+"सक्रिय टीम सदस्य के लिए 100)"
 
 msgid "Shared reading"
 msgstr "साझा पठन"
@@ -14682,8 +14806,12 @@ msgstr "साइन अप करें या लॉग इन करें"
 msgid "Sign up with your NewsBlur address so new issues skip your inbox."
 msgstr "अपने NewsBlur पते से साइन अप करें, ताकि नए अंक आपके इनबॉक्स में न आएँ।"
 
+#, python-format
+msgid "Sign-in from this IP address isn't permitted by %(team)s's IP allowlist."
+msgstr "इस IP पते से साइन इन करने की अनुमति नहीं है; यह IP allowlist %(team)s की है।"
+
 msgid "Sign-in history, session length limits and IPv4/IPv6 CIDR IP allowlist"
-msgstr ""
+msgstr "साइन-इन इतिहास, सत्र अवधि सीमाएँ और IPv4/IPv6 CIDR IP अनुमति सूची"
 
 #, python-format
 msgid "Signing in through your provider like this now signs you in to %(username)s. You can close this window."
@@ -14950,7 +15078,7 @@ msgid "Sources"
 msgstr "स्रोत"
 
 msgid "Sources, team archive search and AI"
-msgstr ""
+msgstr "स्रोत, टीम संग्रह खोज और AI"
 
 msgid ""
 "Space and Shift Space page through a story and move on to the next or previous unread one, n and p open the"
@@ -15276,7 +15404,7 @@ msgid "Story claims, Must read tracking, private team comments, and coverage rot
 msgstr "लेखों पर दावा, पढ़ना आवश्यक है की निगरानी, निजी टीम टिप्पणियाँ और कवरेज की बारी-बारी से ज़िम्मेदारी"
 
 msgid "Story claims, assignments, statuses, Must read acknowledgements, comments, @mentions and shared story board"
-msgstr ""
+msgstr "लेख के दावे, असाइनमेंट, स्थितियाँ, पढ़ना ज़रूरी है की पुष्टि, टिप्पणियाँ, @उल्लेख और साझा लेख बोर्ड"
 
 msgid ""
 "Story clustering shows the same story from different feeds once, with the other versions folded underneath."
@@ -15578,7 +15706,7 @@ msgid "Team"
 msgstr "टीम"
 
 msgid "Team API keys, MCP Server, CLI and 1-click connectors"
-msgstr ""
+msgstr "टीम API keys, MCP Server, CLI और एक-क्लिक कनेक्टर"
 
 msgid ""
 "Team API keys, MCP Server, CLI, Jira/Linear/Asana/Trello/Notion/Sheets/Salesforce/HubSpot push, "
@@ -15620,6 +15748,8 @@ msgid ""
 "Team Library, newsletter addresses, Page Watchers, unified archive search, Ask AI across folders, "
 "translation, trackers and BYOK"
 msgstr ""
+"टीम लाइब्रेरी, न्यूज़लेटर पते, पेज वॉचर्स, एकीकृत संग्रह खोज, फ़ोल्डरों में AI से पूछें, अनुवाद, ट्रैकर्स "
+"और BYOK"
 
 msgid "Team Members tab showing team size ceiling, live folder presence, and While You Were Out settings"
 msgstr ""
@@ -15660,13 +15790,13 @@ msgid "Team folders are arranged in your team's folder settings."
 msgstr "टीम फ़ोल्डर आपकी टीम की फ़ोल्डर सेटिंग्स में व्यवस्थित किए जाते हैं।"
 
 msgid "Team folders sit above your personal feeds; private reading never mixes."
-msgstr ""
+msgstr "टीम फ़ोल्डर आपके निजी फ़ीड के ऊपर रहते हैं; निजी तौर पर पढ़ना कभी आपस में नहीं मिलता।"
 
 msgid "Team folders while they're on Time off"
 msgstr "छुट्टी के दौरान टीम फ़ोल्डर"
 
 msgid "Team library, newsletters and Page Watchers"
-msgstr ""
+msgstr "टीम लाइब्रेरी, न्यूज़लेटर और Page Watchers"
 
 msgid "Team not found."
 msgstr "टीम नहीं मिली।"
@@ -17504,6 +17634,9 @@ msgstr ""
 "यह टीम फ़ोल्डर आपके साथ साझा नहीं किया गया है, इसलिए इसमें ले जाने पर वह आपकी फ़ीड सूची से हट जाएगा। ऐसा "
 "फ़ोल्डर चुनें जिसे आप प्राप्त करते हैं, या पहले यह फ़ोल्डर आपके साथ साझा करवाएँ।"
 
+msgid "This team has reached its daily transcription limit. Try again tomorrow."
+msgstr "इस टीम ने आज की ट्रांसक्रिप्शन सीमा पूरी कर ली है। कल फिर कोशिश करें।"
+
 #, python-format
 msgid "This team has room for %(count)s more person, counting the invites still waiting."
 msgid_plural "This team has room for %(count)s more people, counting the invites still waiting."
@@ -17605,7 +17738,7 @@ msgid "Tidy"
 msgstr "सुघड़"
 
 msgid "Timetables, rotations, handoffs and escalations"
-msgstr ""
+msgstr "समय-सारिणियाँ, बारी-बदल, कार्य-हस्तांतरण और मामले आगे बढ़ाना"
 
 msgid "Tips"
 msgstr "सुझाव"
@@ -17752,6 +17885,9 @@ msgstr "टोकन सहेजा गया।"
 
 msgid "Tone and stopping"
 msgstr "स्वर और रोकना"
+
+msgid "Too many failed two-factor attempts. Try again in 15 minutes."
+msgstr "दो-कारक प्रमाणीकरण के बहुत अधिक असफल प्रयास हुए। 15 मिनट बाद फिर कोशिश करें।"
 
 msgid "Too many purchase orders exist on this team."
 msgstr "इस टीम में बहुत अधिक खरीद आदेश हैं।"
@@ -18008,6 +18144,10 @@ msgstr "पहले एकल साइन-ऑन अनिवार्य क�
 msgid "Turn off the weekly coverage report"
 msgstr "साप्ताहिक कवरेज रिपोर्ट बंद करें"
 
+#, python-format
+msgid "Turn off the weekly coverage report email for %(team)s?"
+msgstr "%(team)s के लिए साप्ताहिक कवरेज रिपोर्ट वाला ईमेल बंद करें?"
+
 msgid "Turn off the weekly coverage report:"
 msgstr "साप्ताहिक कवरेज रिपोर्ट बंद करें:"
 
@@ -18051,6 +18191,9 @@ msgstr "दिन में दो बार"
 
 msgid "Two of the four story patterns found on edf.org, each with three sample stories"
 msgstr "edf.org पर मिले चार लेख पैटर्न में से दो, हर एक के तीन नमूना लेखों के साथ"
+
+msgid "Two-factor authentication is already turned on for this account. Disable it first to reset."
+msgstr "इस खाते के लिए दो-कारक प्रमाणीकरण पहले से चालू है। रीसेट करने के लिए पहले इसे बंद करें।"
 
 msgid "Two-factor authentication isn't available on this server right now."
 msgstr "इस सर्वर पर अभी दो-कारक प्रमाणीकरण उपलब्ध नहीं है।"
@@ -18111,13 +18254,13 @@ msgid "Undo for 30 days"
 msgstr "30 दिनों तक पूर्ववत करें"
 
 msgid "Unified archive search, trackers and Ask AI across folders"
-msgstr ""
+msgstr "फ़ोल्डरों में एकीकृत संग्रह खोज, ट्रैकर्स और AI से पूछें"
 
 msgid "Unknown Ask AI question"
 msgstr "‘AI से पूछें’ का अज्ञात प्रश्न"
 
 msgid "Unlimited shared folders with Shared, Read receipts and Personal modes — private feeds stay private"
-msgstr ""
+msgstr "Shared, Read receipts और Personal मोड के साथ असीमित साझा फ़ोल्डर — निजी फ़ीड निजी ही रहती हैं"
 
 msgid "Unlimited sites"
 msgstr "असीमित साइटें"
@@ -18153,8 +18296,16 @@ msgstr "अपठित लेख, खोज, सहेजे गए लेख �
 msgid "Unsubscribe"
 msgstr "ईमेल बंद करें"
 
+#, python-format
+msgid "Unsubscribe from %(digest)s?"
+msgstr "%(digest)s की सदस्यता हटाएँ?"
+
 msgid "Unsubscribe from NewsBlur emails"
 msgstr "NewsBlur के ईमेल से सदस्यता समाप्त करें"
+
+#, python-format
+msgid "Unsubscribe this address from %(channel)s alerts for %(team)s?"
+msgstr "%(team)s के लिए %(channel)s अलर्ट से इस पते की सदस्यता हटाएँ?"
 
 msgid "Unsubscribed"
 msgstr "ईमेल बंद कर दिए गए"
@@ -18282,7 +18433,7 @@ msgid "Upload the .opml or .xml file your old reader exports."
 msgstr "वह .opml या .xml फ़ाइल अपलोड करें जिसे आपका पुराना रीडर एक्सपोर्ट करता है।"
 
 msgid "Usage Dashboard"
-msgstr ""
+msgstr "उपयोग डैशबोर्ड"
 
 msgid "Usage billing isn't currently available for X feeds."
 msgstr "X फ़ीड के लिए उपयोग के अनुसार बिलिंग अभी उपलब्ध नहीं है।"
@@ -18302,7 +18453,7 @@ msgstr ""
 "href=\"%(training_url)s\">Intelligence Training</a> में पूरी जानकारी है।"
 
 msgid "Usage billing, Purchase Orders and Tax IDs"
-msgstr ""
+msgstr "उपयोग बिलिंग, खरीद आदेश और कर आईडी"
 
 msgid "Usage credits"
 msgstr "उपयोग क्रेडिट"
@@ -18406,7 +18557,7 @@ msgid "Username or email..."
 msgstr "उपयोगकर्ता नाम या ईमेल..."
 
 msgid "Verified alerts"
-msgstr ""
+msgstr "सत्यापित अलर्ट"
 
 msgid "Verified alerts to phones, Slack, Microsoft Teams, Discord, PagerDuty, and webhooks"
 msgstr "फ़ोन, Slack, Microsoft Teams, Discord, PagerDuty और वेबहुक के लिए सत्यापित अलर्ट"
@@ -18420,6 +18571,10 @@ msgid ""
 " and spike alerts, broken-feed alerts, interactive Slack buttons, Microsoft Teams Adaptive Cards and a "
 "14-day replayable delivery log."
 msgstr ""
+"जाँचें कि क्या टीम का हर सदस्य वास्तव में पुश, ब्राउज़र और ईमेल अलर्ट पा सकता है, और एक लाइव परीक्षण अलर्ट "
+"भेजें। शांत समय, डुप्लिकेट क्लस्टरिंग, कीवर्ड और अचानक बढ़ोतरी के अलर्ट, खराब फ़ीड अलर्ट, इंटरैक्टिव Slack "
+"बटन, Microsoft Teams Adaptive Cards और 14-दिन के फिर से चलाए जा सकने वाले डिलीवरी लॉग के साथ तुरंत, हर 15 "
+"मिनट में, हर घंटे या रोज़ बैच भेजें।"
 
 msgid "Videos under three minutes carry a short video tag. Hide the tag to skip them."
 msgstr "तीन मिनट से कम के वीडियो पर छोटा वीडियो टैग होता है। उन्हें छोड़ने के लिए टैग छिपाएँ।"
@@ -18690,7 +18845,7 @@ msgid "Web, Mobile Web, iOS, iPad, Mac, Android"
 msgstr "वेब, मोबाइल वेब, iOS, iPad, Mac, Android"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar), Android and Home Screen widgets"
-msgstr ""
+msgstr "वेब, मोबाइल वेब, iPhone, iPad, Mac (मेनू बार के साथ), Android और होम स्क्रीन विजेट"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac and Android"
 msgstr "वेब, मोबाइल वेब, iPhone, iPad, Mac और Android"
@@ -19232,6 +19387,8 @@ msgid ""
 "White Label branding removing NewsBlur logos and links from digests, reports, public pages, RSS/JSON feeds "
 "and widgets"
 msgstr ""
+"White Label ब्रांडिंग, डाइजेस्ट, रिपोर्ट, सार्वजनिक पेज, RSS/JSON फ़ीड और विजेट से NewsBlur लोगो और लिंक "
+"हटाती है"
 
 msgid "White label branding is available on Premium Team Enterprise."
 msgstr "Premium Team Enterprise पर व्हाइट लेबल ब्रांडिंग उपलब्ध है।"
@@ -20282,6 +20439,9 @@ msgid ""
 "subscriptions, reading history, personal training and saved stories are never visible to teammates, never "
 "appear in the team library or team search, and are never included in team exports."
 msgstr ""
+"हाँ। टीम के फ़ोल्डर आपके निजी फ़ोल्डरों के ऊपर, अपने अलग पिन किए गए अनुभाग में दिखाई देते हैं। आपकी निजी "
+"सदस्यताएँ, पढ़ने का इतिहास, व्यक्तिगत प्रशिक्षण और सहेजे गए लेख टीम के सदस्यों को कभी दिखाई नहीं देते, टीम "
+"लाइब्रेरी या टीम खोज में कभी नहीं दिखते, और टीम निर्यात में कभी शामिल नहीं होते।"
 
 msgid ""
 "Yes. The Android app is open source under the MIT license, in the same GitHub repository as the rest of "
@@ -20413,6 +20573,9 @@ msgid ""
 "60 terms directly from the Team Billing tab. Add EU VAT, US EIN, GST, ABN or other regional Tax IDs once "
 "and they appear automatically on every invoice and receipt."
 msgstr ""
+"हाँ। आप Stripe के ज़रिए कार्ड से हर महीने भुगतान कर सकते हैं या Team Billing टैब से सीधे Net 15, 30, 45 या "
+"60 शर्तों वाले खरीद आदेश के इनवॉइस बना सकते हैं। EU VAT, US EIN, GST, ABN या अन्य क्षेत्रीय कर आईडी एक बार "
+"जोड़ें; वे हर इनवॉइस और रसीद पर अपने-आप दिखाई देंगी।"
 
 msgid ""
 "Yes. Your read stories, saved stories and training sync between the Mac, iPhone, iPad, Android and the web,"
@@ -21738,6 +21901,11 @@ msgstr "आपकी टीम के पास पहले से ही उ�
 msgid "Your team already has that Tax ID saved."
 msgstr "आपकी टीम ने वह टैक्स आईडी पहले ही सहेज ली है।"
 
+msgid "Your team has reached its Ask AI limit for now. Add a Bring Your Own AI Key or try again after it resets."
+msgstr ""
+"आपकी टीम ने अभी के लिए AI से पूछें की सीमा पूरी कर ली है। अपना AI Key जोड़ें या सीमा रीसेट होने के बाद फिर "
+"कोशिश करें।"
+
 msgid "Your team has sent 20 test notifications in the last 24 hours."
 msgstr "आपकी टीम ने पिछले 24 घंटों में 20 परीक्षण सूचनाएँ भेजी हैं।"
 
@@ -21896,7 +22064,7 @@ msgid "a former teammate"
 msgstr "एक पूर्व टीम साथी"
 
 msgid "a month"
-msgstr ""
+msgstr "एक महीना"
 
 msgid "a team folder"
 msgstr "एक टीम फ़ोल्डर"

@@ -80,6 +80,7 @@
 "%1$@ – %2$@" = "%1$@ – %2$@";
 "%1$@ – %2$@ (next day)" = "%1$@ – %2$@ (วันถัดไป)";
 "%1$@, %2$@" = "%1$@, %2$@";
+"%1$@, %2$@ unread" = "%1$@, ยังไม่อ่าน %2$@";
 "%1$@, billed on %2$@" = "%1$@ เรียกเก็บเงินเมื่อ %2$@";
 "%1$@, due %2$@" = "%1$@ ครบกำหนด %2$@";
 "%1$@, due %2$@, overdue" = "%1$@, ครบกำหนด %2$@, เลยกำหนดแล้ว";
@@ -345,7 +346,6 @@
 "%d skipped" = "ข้ามไป %d รายการ";
 "%d stories" = "บทความ %d รายการ";
 "%d stories pushed" = "ส่งบทความแล้ว %d รายการ";
-"%d teammates" = "เพื่อนร่วมทีม %d คน";
 "%d teammates read this" = "เพื่อนร่วมทีม %d คนอ่านบทความนี้";
 "%d transcripts" = "บทถอดเสียง %d รายการ";
 "%d valid Google Alerts" = "Google Alerts ที่ถูกต้อง %d รายการ";
@@ -381,7 +381,6 @@
 "1 seat" = "1 ที่นั่ง";
 "1 story pushed" = "ส่งบทความแล้ว 1 รายการ";
 "1 story went unread for %d minutes." = "มีบทความ 1 รายการที่ยังไม่อ่านเป็นเวลา %d นาที";
-"1 teammate" = "เพื่อนร่วมทีม 1 คน";
 "1,000 stories" = "1,000 เรื่อง";
 "1-2-3 mosaic" = "โมเสก 1-2-3";
 "10 hours" = "10 ชั่วโมง";
@@ -517,6 +516,7 @@
 "About NewsBlur" = "เกี่ยวกับ NewsBlur";
 "About this folder" = "เกี่ยวกับโฟลเดอร์นี้";
 "About this team folder" = "เกี่ยวกับโฟลเดอร์ทีมนี้";
+"Above" = "ด้านบน";
 "Accent [voice filter]" = "สำเนียง";
 "Accent color" = "สีเน้น";
 "Accept" = "ยอมรับ";
@@ -846,6 +846,7 @@
 "Baseline captured." = "บันทึกค่าพื้นฐานแล้ว";
 "Baseline snapshot captured." = "บันทึกภาพสแนปช็อตค่าพื้นฐานแล้ว";
 "Bearer auth token (write-only, optional)" = "โทเค็นการยืนยันตัวตน Bearer (เขียนอย่างเดียว ไม่บังคับ)";
+"Below" = "ด้านล่าง";
 "Bento Tile" = "ไทล์เบนโตะ";
 "Between team folders" = "ระหว่างโฟลเดอร์ของทีม";
 "Bike touring and long-distance cycling trip reports" = "การท่องเที่ยวด้วยจักรยานและบันทึกการเดินทางระยะไกล";
@@ -1272,8 +1273,11 @@
 "Custom server" = "เซิร์ฟเวอร์กำหนดเอง";
 "Custom title (optional)" = "ชื่อที่กำหนดเอง (ไม่บังคับ)";
 "Customize" = "ปรับแต่ง";
+"Customize Header" = "ปรับแต่งส่วนหัว";
+"Customize Story" = "ปรับแต่งบทความ";
 "Customize actions…" = "ปรับแต่งการดำเนินการ…";
 "Customize auto-read by site or folder" = "ปรับแต่งการทำเครื่องหมายว่าอ่านอัตโนมัติตามเว็บไซต์หรือโฟลเดอร์";
+"Customize story titles in Style" = "ปรับแต่งชื่อบทความในรูปแบบ";
 "Cycling" = "การปั่นจักรยาน";
 "DNS changes can take a few minutes to show up." = "การเปลี่ยนแปลง DNS อาจใช้เวลาสักครู่จึงจะแสดง";
 "Daily" = "รายวัน";
@@ -1932,6 +1936,7 @@
 "Handoff — %@" = "ส่งต่อ — %@";
 "Hands" = "มือ";
 "Have an invite link?" = "มีลิงก์คำเชิญหรือไม่";
+"Header pad" = "ระยะขอบส่วนหัว";
 "Headlines" = "พาดหัวข่าว";
 "Health" = "สุขภาพ";
 "Hearts" = "หัวใจ";
@@ -2009,6 +2014,7 @@
 "Image Classifier" = "ตัวจำแนกรูปภาพ";
 "Image actions" = "การดำเนินการกับรูปภาพ";
 "Image classifier" = "ตัวจำแนกรูปภาพ";
+"Image side" = "ตำแหน่งรูปภาพ";
 "Images" = "รูปภาพ";
 "Images from %@ days ago" = "รูปภาพจาก %@ วันที่แล้ว";
 "Images from %@ hours ago" = "รูปภาพจากเมื่อ %@ ชั่วโมงที่แล้ว";
@@ -2295,6 +2301,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "การฝึกให้ชอบที่นี่จะส่งการแจ้งเตือนของทีม: %@ จะส่งบทความโฟกัส";
 "Likely relevant" = "น่าจะเกี่ยวข้อง";
 "Limits" = "ขีดจำกัด";
+"Line space" = "ระยะห่างระหว่างบรรทัด";
 "Linen" = "ผ้าลินิน";
 "Link copied" = "คัดลอกลิงก์แล้ว";
 "Link rotated. Old URLs stopped working immediately." = "ลิงก์ถูกเปลี่ยนแล้ว URL เก่าหยุดใช้งานทันที";
@@ -2356,6 +2363,7 @@
 "Long reads for later" = "บทความยาวไว้อ่านทีหลัง";
 "Longer articles worth setting time aside for" = "บทความยาวที่ควรหาเวลาอ่าน";
 "Lookbook" = "Lookbook";
+"Loose" = "หลวม";
 "Lower music while voice speaks" = "ลดเสียงเพลงขณะเสียงพูด";
 "M" = "M";
 "MCP JSON snippet copied." = "คัดลอกส่วนโค้ด JSON ของ MCP แล้ว";
@@ -2510,6 +2518,7 @@
 "Microsoft Teams channel connected." = "เชื่อมต่อแชนเนล Microsoft Teams แล้ว";
 "Microsoft Teams channel removed" = "นำช่องทาง Microsoft Teams ออกแล้ว";
 "Microsoft Teams channel removed." = "นำช่อง Microsoft Teams ออกแล้ว";
+"Middle" = "กลาง";
 "Minimum change characters must be between 0 and 5,000." = "จำนวนอักขระที่เปลี่ยนแปลงขั้นต่ำต้องอยู่ระหว่าง 0 ถึง 5,000";
 "Minimum changed characters" = "จำนวนอักขระที่เปลี่ยนแปลงขั้นต่ำ";
 "Misc" = "เบ็ดเตล็ด";
@@ -3023,10 +3032,12 @@
 "Open Digests & reports" = "เปิดสรุปและรายงาน";
 "Open Google Play subscriptions" = "เปิดการสมัครรับข้อมูล Google Play";
 "Open Integrations" = "เปิดการผสานการทำงาน";
+"Open NewsBlur" = "เปิด NewsBlur";
 "Open Search & AI" = "เปิด Search & AI";
 "Open Settings" = "เปิดการตั้งค่า";
 "Open Sources" = "เปิดเว็บไซต์";
 "Open Story Trainer" = "เปิดเครื่องมือฝึกบทความ";
+"Open Team Settings…" = "เปิดการตั้งค่าทีม…";
 "Open and click tracking is turned off for this digest." = "ปิดการติดตามการเปิดและคลิกสำหรับสรุปนี้แล้ว";
 "Open column" = "เปิดคอลัมน์";
 "Open episode" = "เปิดตอน";
@@ -3153,6 +3164,7 @@
 "Permanently delete account" = "ลบบัญชีอย่างถาวร";
 "Permission scope" = "ขอบเขตสิทธิ์";
 "Person" = "บุคคล";
+"Personal" = "ส่วนตัว";
 "Personal [read mode]" = "ส่วนตัว";
 "Personal blogs about restoring old houses" = "บล็อกส่วนตัวเกี่ยวกับการบูรณะบ้านเก่า";
 "Personal email" = "อีเมลส่วนตัว";
@@ -3373,6 +3385,7 @@
 "Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it." = "อ่านอย่างเดียว ระบบความเกี่ยวข้องคำนวณข้อมูลเหล่านี้จากประวัติการอ่านในช่วง 30 วันที่ผ่านมา หากต้องการเปลี่ยนเว็บไซต์อย่างถาวร ให้ฝึก";
 "Read personally or with read receipts" = "อ่านเป็นการส่วนตัวหรือใช้ใบตอบรับการอ่าน";
 "Read personally or with read receipts, so the AI leaves this folder and its sites alone." = "อ่านเองหรือเปิดการแจ้งเตือนเมื่อมีคนอ่าน เพื่อให้ AI ไม่แตะโฟลเดอร์นี้และเว็บไซต์ในนั้น";
+"Read receipts" = "ใบตอบรับการอ่าน";
 "Read receipts [read mode]" = "การแจ้งว่าอ่านแล้ว";
 "Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders." = "ใบตอบรับการอ่าน แต่ละคนจะมีสถานะการอ่านของตนเองและเห็นว่าใครอ่านบทความแต่ละบทความแล้ว ยกเว้นบนเว็บไซต์ %@ แห่งที่อยู่ในโฟลเดอร์ที่แชร์ด้วย";
 "Read receipts. You each keep your own read status and see who has read each story." = "ใบตอบรับการอ่าน แต่ละคนจะคงสถานะการอ่านของตัวเองไว้ และดูได้ว่าใครอ่านบทความแต่ละรายการแล้ว";
@@ -3589,6 +3602,7 @@
 "Revoke API key “%@”?" = "เพิกถอนคีย์ API “%@” หรือไม่";
 "Revoking..." = "กำลังเพิกถอน…";
 "Rich" = "แบบเต็ม";
+"Right" = "ขวา";
 "Right Footer" = "ส่วนท้ายด้านขวา";
 "Right footer hidden. Tap to show reading progress." = "ซ่อนแถบด้านล่างฝั่งขวา แตะเพื่อแสดงความคืบหน้าในการอ่าน";
 "River of News (reading by folder)" = "ฟีดข่าวรวม (อ่านตามโฟลเดอร์)";
@@ -4057,6 +4071,7 @@
 "Small" = "เล็ก";
 "Small [text size]" = "เล็ก";
 "Smoked glass" = "กระจกสีชา";
+"Snug" = "กระชับ";
 "So far" = "จนถึงตอนนี้";
 "Social" = "โซเชียล";
 "Social OIDC sign-in updated." = "อัปเดตการลงชื่อเข้าใช้ผ่าน Social OIDC แล้ว";
@@ -4438,6 +4453,8 @@
 "Text from last hour" = "ข้อความจากชั่วโมงที่ผ่านมา";
 "Text from yesterday" = "ข้อความจากเมื่อวาน";
 "Text only" = "ข้อความเท่านั้น";
+"Text previews, image previews, image side, density, and row styles" = "ตัวอย่างข้อความ ตัวอย่างรูปภาพ ตำแหน่งรูปภาพ ความหนาแน่น และรูปแบบแถว";
+"Text size" = "ขนาดข้อความ";
 "Text view" = "มุมมองข้อความ";
 "Text view conveniently extracts the story" = "มุมมองข้อความช่วยดึงเนื้อหาบทความออกมา";
 "Texture" = "พื้นผิว";

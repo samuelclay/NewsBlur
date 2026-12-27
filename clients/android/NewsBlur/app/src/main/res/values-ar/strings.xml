@@ -89,6 +89,10 @@
     <string name="reader_style_weight">السُمك</string>
     <string name="reader_style_unread_weight">وزن القصص غير المقروءة</string>
     <string name="reader_style_position">الموضع</string>
+    <string name="reader_style_above">أعلى</string>
+    <string name="reader_style_middle">الوسط</string>
+    <string name="reader_style_below">أسفل</string>
+    <string name="reader_style_split">منقسم</string>
     <string name="reader_style_below_preview">معاينة أسفل</string>
     <string name="reader_style_under_title">أسفل العنوان</string>
     <string name="reader_style_above_title">أعلى العنوان</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">أغمق</string>
     <string name="reader_style_smaller">أصغر</string>
     <string name="reader_style_placement">الموضع</string>
+    <string name="reader_style_image_side">جانب الصورة</string>
     <string name="reader_style_small_left">صغير يسارًا</string>
     <string name="reader_style_large_left">يسار عريض</string>
     <string name="reader_style_large_right">يمين عريض</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">أسماء من سطرين</string>
     <string name="reader_style_unread_dot">نقطة غير مقروءة</string>
     <string name="reader_style_larger_lede">مقدمة أكبر</string>
+    <string name="reader_style_customize_header">تخصيص الترويسة</string>
+    <string name="reader_style_customize_story">تخصيص القصة</string>
+    <string name="reader_style_header_pad">حشوة الترويسة</string>
+    <string name="reader_style_line_space">تباعد الأسطر</string>
+    <string name="reader_style_snug">متقارب</string>
+    <string name="reader_style_normal">عادي</string>
+    <string name="reader_style_loose">متباعد</string>
     <string name="reader_style_sticky_bar">شريط ثابت</string>
     <string name="reader_style_caps">أحرف كبيرة</string>
     <string name="reader_style_width">العرض</string>
@@ -331,7 +343,7 @@
     <string name="login_logged_in">جارٍ ضبط الخطوط المتشابكة…</string>
     <string name="login_retrieving_feeds">جارٍ استرداد الخلاصات…</string>
     <string name="login_next">التالي</string>
-    <string name="login_custom_server_scheme_error">كان متوقعًا وجود \'https://\' في عنوان URL للخادم المخصص</string>
+    <string name="login_custom_server_scheme_error">المتوقع وجود \'https://\' في عنوان URL للخادم المخصص</string>
     <string name="login_custom_server_invalid">أدخل عنوان URL صالحًا لخادم مخصص.</string>
     <string name="login_tagline">قارئ أخبار شخصي يجمع
 الناس للحديث عن العالم.</string>
@@ -385,7 +397,7 @@
     <string name="top_level">المستوى الأعلى</string>
     <string name="send_full">%1$s \n\%2$s \n\n%3$s \n\n—\nتمت المشاركة عبر NewsBlur</string>
     <string name="share_comment_hint">تعليق المشاركة (اختياري)</string>
-    <string name="share_save_newsblur">هل تريد مشاركة/حفظ \"%s\" في مدونة Blurblog الخاصة بك؟</string>
+    <string name="share_save_newsblur">هل تريد مشاركة «%s» أو حفظها في مدونة Blurblog؟</string>
     <string name="share_this">مشاركة</string>
     <string name="already_shared">تمت المشاركة</string>
     <string name="share_this_story">مشاركة</string>
@@ -410,7 +422,7 @@
     <string name="state_unread">غير مقروء</string>
     <string name="state_focus">تركيز</string>
     <string name="state_saved">المحفوظة</string>
-    <string name="reply_to">الرد على \"%s\"</string>
+    <string name="reply_to">الرد على «%s»</string>
     <string name="edit_reply">تعديل الرد</string>
     <string name="edit_reply_update">تحديث الرد</string>
     <string name="edit_reply_delete">حذف الرد</string>
@@ -690,12 +702,12 @@
         <item quantity="zero">%d مشاركة</item>
     </plurals>
     <string name="unknown_user">مستخدم غير معروف</string>
-    <string name="delete_feed_message">هل تريد حذف الخلاصة \"%s\"؟</string>
+    <string name="delete_feed_message">هل تريد حذف الخلاصة «%s»؟</string>
     <string name="delete_saved_search_message">هل تريد حذف البحث المحفوظ %s؟</string>
-    <string name="delete_folder_message">هل تريد حذف المجلد \"%s\" وإلغاء الاشتراك من جميع الخلاصات الموجودة بداخله؟</string>
-    <string name="deleting_folder_message">جارٍ حذف المجلد \"%s\"</string>
-    <string name="add_saved_search_message">هل تريد حفظ البحث \"%s\"؟</string>
-    <string name="unfollow_message">هل تريد إلغاء متابعة \"%s\"؟</string>
+    <string name="delete_folder_message">هل تريد حذف المجلد «%s» وإلغاء الاشتراك في جميع الخلاصات الموجودة فيه؟</string>
+    <string name="deleting_folder_message">حذف المجلد «%s»</string>
+    <string name="add_saved_search_message">هل تريد حفظ البحث «%s»؟</string>
+    <string name="unfollow_message">هل تريد إلغاء متابعة «%s»؟</string>
     <string name="feed_subscribers">%s مشتركًا</string>
     <string name="feed_opens">فُتح %d مرة</string>
     <string name="feed_stories_per_month">%d قصة شهريًا</string>
@@ -891,6 +903,8 @@
     <string name="settings_enable_row_good_reads_sum">إظهار مجلد «قراءات جيدة»</string>
     <string name="settings_cat_story_list">قائمة القصص</string>
     <string name="settings_cat_story_layout">تخطيط القصص</string>
+    <string name="settings_customize_story_titles_style">خصّص عناوين القصص من النمط</string>
+    <string name="settings_customize_story_titles_style_sum">معاينات النصوص، ومعاينات الصور، وموضع الصورة، والكثافة، وأنماط الصفوف</string>
     <string name="settings_app_icon">أيقونة التطبيق</string>
     <string name="settings_app_icon_choose">اختيار أيقونة</string>
     <string name="settings_app_icon_summary">12 لونًا مع نسختين فاتحة وداكنة.</string>
@@ -995,7 +1009,7 @@
     <string name="settings_story_clustering">تجميع القصص ذات الصلة</string>
     <string name="settings_story_clustering_summary">عرض القصص المكررة من خلاصات أخرى أسفل عنوان القصة</string>
     <string name="settings_show_new_stories">أظهر القصص الجديدة فور وصولها</string>
-    <string name="settings_show_new_stories_summary">أظهر شارة \"N قصة جديدة\" عند وصول القصص إلى الموقع أو المجلد المفتوح</string>
+    <string name="settings_show_new_stories_summary">إظهار شارة «N قصة جديدة» عند وصول قصص إلى الموقع أو المجلد المفتوح</string>
     <string name="settings_cluster_matches">مطابقات التجميع</string>
     <string name="settings_cluster_matches_summary">اختر ما إذا كانت المجموعات تعرض العناوين المكررة فقط أم القصص ذات الصلة أيضًا</string>
     <string name="settings_story_clustering_save_failed">تعذّر حفظ تفضيل تجميع القصص</string>
@@ -1789,7 +1803,7 @@
     <string name="ai_credits_plan_premium">Premium</string>
     <string name="ai_credits_plan_archive">Premium Archive</string>
     <string name="ai_credits_plan_pro">Premium Pro</string>
-    <string name="ai_credits_plan_team">خطة فريقك\'</string>
+    <string name="ai_credits_plan_team">خطة فريقك</string>
     <string name="ai_credits_month_title">هذا الشهر</string>
     <string name="ai_credits_month_subtitle">تستهلك المصنّفات اللغوية الطبيعية وخلاصات X الأرصدة نفسها.</string>
     <string name="ai_credits_month_subtitle_relevance">تستهلك المصنّفات باللغة الطبيعية وخلاصات X والفرز حسب مدى الصلة الرصيد نفسه.</string>
@@ -3203,6 +3217,16 @@
     <string name="team_while_away_picks">اختيارات الفريق</string>
     <string name="team_while_away_most_read">الأكثر قراءة من قِبل الفريق</string>
     <string name="team_while_away_readers">قرأ هذا %1$d من زملائك</string>
+    <string name="team_while_away_earlier">في وقت سابق</string>
+    <string name="team_while_away_empty_none">لا جديد لديك منذ %1$s.</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="few">لم يُرسل إليك شيء ولم يتم وضع علامة لك منذ %1$s. وقرأ الفريق %2$d قصة في هذه الأثناء.</item>
+        <item quantity="many">لم يُرسل إليك شيء ولم يُحدَّد لك شيء منذ %1$s. قرأ الفريق %2$d قصةً خلال ذلك.</item>
+        <item quantity="one">لم يُرسَل إليك شيء ولم يُعلَّم لك شيء منذ %1$s. قرأ الفريق قصة واحدة في هذه الأثناء: %2$d.</item>
+        <item quantity="other">لم يُرسل إليك شيء ولم يُعلَّم لك على شيء منذ %1$s. قرأ الفريق %2$d قصةً في هذه الأثناء.</item>
+        <item quantity="two">لم يُرسل إليك شيء ولم يتم وضع علامة لك منذ %1$s. وقرأ الفريق %2$d قصتين في هذه الأثناء.</item>
+        <item quantity="zero">لم يُرسل إليك شيء ولم يُعلَّم لك على شيء منذ %1$s. قرأ الفريق %2$d قصةً في هذه الأثناء.</item>
+    </plurals>
     <string name="team_while_away_threshold_title">أثناء غيابك</string>
     <string name="team_while_away_threshold_hint">أظهر بطاقة اللحاق بما فاتك بعد غيابك لهذه المدة.</string>
     <string name="team_presence_title">مكان قراءتك الآن</string>
@@ -3248,6 +3272,54 @@
     <string name="team_story_acks_waiting">لا يزال في انتظار</string>
     <string name="team_story_must_read_from">يجب القراءة من %1$s</string>
     <string name="team_story_must_read_by">يجب أن تقرأه بحلول %1$s</string>
+    <string name="team_story_must_read_acked">يجب قراءتها، تم</string>
+    <string name="team_story_must_read_count">اطّلع عليها %1$d من أصل %2$d</string>
+    <string name="team_story_status_new">جديد</string>
+    <string name="team_story_status_in_review">قيد المراجعة</string>
+    <string name="team_story_status_done">مكتمل</string>
+    <string name="team_story_status_ignored">تم التجاهل</string>
+    <string name="team_story_status_hint_new">لم يطّلع عليها أحد بعد</string>
+    <string name="team_story_status_hint_in_review">يتولى أحدهم الأمر</string>
+    <string name="team_story_status_hint_done">لا شيء آخر لفعله (يضع علامة «مقروءة»)</string>
+    <string name="team_story_status_hint_ignored">ليس مناسبًا لنا (يضع علامة «مقروءة»)</string>
+    <string name="team_story_former_teammate">زميل سابق في الفريق</string>
+    <string name="team_story_former_teammate_cap">عضو سابق في الفريق</string>
+    <string name="team_story_you">أنت</string>
+    <string name="team_story_you_cap">أنت</string>
+    <string name="team_story_due_word_today">اليوم</string>
+    <string name="team_story_due_word_tomorrow">غدًا</string>
+    <string name="team_story_claimed_by">هذا لدى %1$s</string>
+    <string name="team_story_done_by">أنجزه %1$s</string>
+    <string name="team_story_sent_to_you">أرسل إليك %1$s هذه القصة</string>
+    <string name="team_story_sent_to_person">أُرسلت إلى %1$s</string>
+    <string name="team_story_sent_by_to">أرسل %1$s ذلك إلى %2$s</string>
+    <string name="team_story_overdue_since">%1$s، متأخرة منذ %2$s</string>
+    <string name="team_story_due_overdue">%1$s، موعد الاستحقاق %2$s، متأخر</string>
+    <string name="team_story_due_on">%1$s، موعد الاستحقاق %2$s</string>
+    <string name="team_story_assigned_to">مُسنَد إلى %1$s</string>
+    <string name="team_story_emoji_group_work">تحرير</string>
+    <string name="team_story_emoji_group_faces">الوجوه</string>
+    <string name="team_story_emoji_group_hands">أيدٍ</string>
+    <string name="team_story_emoji_group_symbols">الرموز</string>
+    <string name="team_story_presence_someone">أحدهم</string>
+    <string name="team_story_list_two">%1$s و%2$s</string>
+    <string name="team_story_list_many">%1$s و%2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="few">يقرأ %1$s الآن %2$s</item>
+        <item quantity="many">%1$s يقرؤون %2$s الآن</item>
+        <item quantity="one">يقرأ %1$s الآن %2$s</item>
+        <item quantity="other">يقرأ %1$s الآن %2$s</item>
+        <item quantity="two">%1$s يقرؤون %2$s الآن</item>
+        <item quantity="zero">يقرأ %1$s الآن %2$s</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="few">%1$s يقرؤون هذا المجلد الآن.</item>
+        <item quantity="many">يقرأ %1$s هذا المجلد الآن.</item>
+        <item quantity="one">%1$s يقرأ هذا المجلد الآن.</item>
+        <item quantity="other">يقرأ %1$s هذا المجلد الآن.</item>
+        <item quantity="two">يقرأ %1$s هذا المجلد الآن.</item>
+        <item quantity="zero">يقرأ %1$s هذا المجلد الآن.</item>
+    </plurals>
     <string name="team_story_send_to">إرسال إلى…</string>
     <string name="team_story_comment_for_folder">تعليق على %1$s…</string>
     <string name="team_story_comment_reply_for_folder">الرد في %1$s…</string>
@@ -3313,6 +3385,34 @@
     <string name="team_schedule_on_duty_fallback">لا توجد مناوبة الآن · سيتم الرجوع إلى المكلّفين</string>
     <string name="team_schedule_on_duty_none">لا أحد في الخدمة</string>
     <string name="team_schedule_next_change">التالي: %1$s في %2$s</string>
+    <string name="team_duration_less_than_minute">أقل من دقيقة</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="few">%1$d د</item>
+        <item quantity="many">%1$d دقيقة</item>
+        <item quantity="one">%1$d دقيقة</item>
+        <item quantity="other">%1$d دقيقة</item>
+        <item quantity="two">%1$d دقيقة</item>
+        <item quantity="zero">%1$d دقيقة</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="few">%1$d ساعة</item>
+        <item quantity="many">%1$d ساعة</item>
+        <item quantity="one">%1$dس</item>
+        <item quantity="other">%1$dس</item>
+        <item quantity="two">%1$dس</item>
+        <item quantity="zero">%1$dس</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$s ساعة</string>
+    <string name="team_duration_hours_minutes">%1$dس %2$dد</string>
+    <plurals name="team_duration_days">
+        <item quantity="few">%1$d يوم</item>
+        <item quantity="many">%1$dي</item>
+        <item quantity="one">%1$d يوم</item>
+        <item quantity="other">%1$d يوم</item>
+        <item quantity="two">%1$dي</item>
+        <item quantity="zero">%1$dي</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$d يوم %2$d ساعة</string>
     <string name="team_time_off_title">إجازة</string>
     <string name="team_time_off_button">إجازة</string>
     <string name="team_time_off_pill_active">إجازة حتى %1$s</string>
@@ -4664,7 +4764,7 @@
     <string name="team_integrations_connector_pushes_action">عمليات الإرسال الأخيرة</string>
     <string name="team_integrations_connector_edit_action">تعديل</string>
     <string name="team_integrations_connector_delete_title">إزالة الموصل</string>
-    <string name="team_integrations_connector_delete_confirm">إزالة تكامل %1$s \"%2$s\"؟ لن تتأثر التذاكر أو الملاحظات التي أُرسلت بالفعل.</string>
+    <string name="team_integrations_connector_delete_confirm">هل تريد إزالة تكامل %1$s «%2$s»؟ لن تتأثر التذاكر أو الملاحظات التي أُرسلت سابقًا.</string>
     <string name="team_integrations_connector_saved_pill">تم حفظ الموصل</string>
     <string name="team_integrations_connector_deleted_pill">تمت إزالة أداة الربط</string>
     <string name="team_integrations_connector_test_ok">نجح اختبار الاتصال</string>
@@ -5600,7 +5700,7 @@
     <string name="relevance_why_team_folder_dislikes">التدريب الذي أجراه الفريق على مجلد لا يعجبُه هذه القصة.</string>
     <string name="relevance_why_this_story">هذه القصة</string>
     <string name="relevance_why_team_training_likes">الإعجابات في تدريب الفريق هي %1$s.</string>
-    <string name="relevance_why_team_training_hides">يُخفي تدريب الفريق\' %1$s.</string>
+    <string name="relevance_why_team_training_hides">يخفي تدريب الفريق %1$s.</string>
     <string name="relevance_why_team_training_dislikes">أعضاء الفريق لا يعجبهم %1$s في التدريب.</string>
     <string name="relevance_why_training_likes">إعجاباتك في التدريب: %1$s.</string>
     <string name="relevance_why_training_hides">يُخفي تدريبك %1$s.</string>
@@ -6299,7 +6399,7 @@
     <string name="team_security_metadata_url">عنوان URL للبيانات الوصفية</string>
     <string name="team_security_acs_pattern">عنوان URL لـ ACS كنمط (OneLogin)</string>
     <string name="team_security_redirect_uri">معرّف URI لإعادة التوجيه</string>
-    <string name="team_security_settings">إعدادات مزوّد الخدمة\'s</string>
+    <string name="team_security_settings">إعدادات موفّر الخدمة</string>
     <string name="team_security_issuer">عنوان URL للجهة المُصدِرة</string>
     <string name="team_security_client_id">معرّف العميل</string>
     <string name="team_security_client_secret">سر العميل</string>
@@ -6516,12 +6616,12 @@
     <string name="team_notify_channel_browser">المتصفح</string>
     <string name="team_notify_channel_email">البريد الإلكتروني</string>
     <string name="team_notify_dropped_phone">الهاتف معطّل لـ %1$s، بناءً على اختيار %2$s\.</string>
-    <string name="team_notify_dropped_browser">أوقف %1$s المتصفح بناءً على اختيار %2$s\'s.</string>
-    <string name="team_notify_dropped_email">البريد الإلكتروني متوقف لدى %1$s، بناءً على اختيار %2$s\'s.</string>
+    <string name="team_notify_dropped_browser">المتصفح متوقف لـ %1$s، بناءً على اختيار %2$s.</string>
+    <string name="team_notify_dropped_email">البريد الإلكتروني متوقف لـ %1$s، بناءً على اختيار %2$s.</string>
     <string name="team_notify_person_title">كيف تصلك الإشعارات على %1$s</string>
     <string name="team_notify_person_title_you">كيفية وصول الإشعارات إليك</string>
     <string name="team_notify_phone_of">هاتف %1$s</string>
-    <string name="team_notify_browser_of">متصفح %1$s\'s</string>
+    <string name="team_notify_browser_of">متصفح %1$s</string>
     <string name="team_notify_email_of">البريد الإلكتروني لـ %1$s</string>
     <string name="team_notify_your_phone">هاتفك</string>
     <string name="team_notify_your_browser">متصفحك</string>
@@ -6544,7 +6644,7 @@
     <string name="team_notify_reason_no_browser">لم يفعّل أي متصفح إشعارات NewsBlur.</string>
     <string name="team_notify_reason_no_phone">لا يوجد هاتف أو جهاز لوحي مُعدّ لتلقّي الإشعارات باستخدام تطبيق NewsBlur.</string>
     <string name="team_notify_reason_browser_blocks">يحظر المتصفح الإشعارات من NewsBlur.</string>
-    <string name="team_notify_reason_device_settings_off">إشعارات NewsBlur معطّلة في إعدادات الجهاز\'s.</string>
+    <string name="team_notify_reason_device_settings_off">الإشعارات الخاصة بـ NewsBlur متوقفة في إعدادات الجهاز.</string>
     <string name="team_notify_reason_app_off">الإشعارات متوقفة في إعدادات تطبيق NewsBlur نفسه.</string>
     <string name="team_notify_reason_browser_unsubscribed">أنهى المتصفح اشتراكه في الإشعارات. يؤدي تشغيل الإشعارات مجددًا في ذلك المتصفح إلى إعداد الاشتراك.</string>
     <string name="team_notify_reason_device_unregistered">توقف الجهاز عن استقبال الإشعارات. افتح تطبيق NewsBlur عليه لإعدادها مجددًا.</string>
@@ -6606,11 +6706,11 @@
     <string name="team_notify_limits_at_defaults">هذه هي الإعدادات الافتراضية لـ NewsBlur.</string>
     <string name="team_notify_limits_back_to_defaults">العودة إلى الإعدادات الافتراضية لـ NewsBlur</string>
     <string name="team_notify_limits_only_you">أنت وحدك، بصفتك المالك، تستطيع تغيير هذه الإعدادات.</string>
-    <string name="team_notify_limits_defaults_owner">هذه هي الإعدادات الافتراضية لـ NewsBlur\'. لا يمكن تغييرها إلا بواسطة %1$s، المالك.</string>
-    <string name="team_notify_limits_defaults">هذه هي الإعدادات الافتراضية لـ NewsBlur\'. لا يمكن تغييرها إلا بواسطة مالك الفريق.</string>
+    <string name="team_notify_limits_defaults_owner">هذه هي الإعدادات الافتراضية لـ NewsBlur. لا يمكن تغييرها إلا بواسطة %1$s، مالك الفريق.</string>
+    <string name="team_notify_limits_defaults">هذه هي الإعدادات الافتراضية لـ NewsBlur. لا يمكن تغييرها إلا بواسطة مالك الفريق.</string>
     <string name="team_notify_limits_set_by_owner">حدّدها مالك الفريق.</string>
     <string name="team_notify_limit_default_is">الإعداد الافتراضي لـ NewsBlur هو %1$s.</string>
-    <string name="team_notify_limits_email">تظل رسائل الإشعارات الإلكترونية محدودة بـ 20 رسالة يوميًا لكل زميل في الفريق، بما فيها رسائله الخاصة. هذا الحد خاص بـ NewsBlur\'s، لكل حساب.</string>
+    <string name="team_notify_limits_email">يبقى الحد اليومي لرسائل الإشعارات عبر البريد الإلكتروني 20 لكل زميل، بما في ذلك رسائله الخاصة. هذا الحد خاص بـ NewsBlur، لكل حساب.</string>
     <string name="team_notify_test_title">إرسال إشعار تجريبي</string>
     <string name="team_notify_test_to">إلى</string>
     <string name="team_notify_test_me">أنا</string>
@@ -6833,7 +6933,7 @@
     <string name="team_rule_estimate_liked_many">كل قصة من %1$s ضمن قصص التركيز، لأن الفريق يعجب بهذه المواقع بأكملها.</string>
     <string name="team_training_line">التدريب على %1$s ملك لفريقك. يمكن لأي شخص في %2$s تغييره، وهو ما يحدد قصص التركيز والقصص المخفية للجميع.</string>
     <string name="team_training_line_unnamed">التدريب على %1$s خاص بفريقك. يمكن لأي عضو في الفريق تغييره، وهو يحدد قصص التركيز والقصص المخفية للجميع.</string>
-    <string name="team_training_focus_line">التدريب على الإعجاب هنا يرسل إشعارات الفريق\'s: يرسل %1$s قصص التركيز.</string>
+    <string name="team_training_focus_line">يرسل التدريب بإعجاب هنا إشعارات الفريق؛ ويرسل %1$s قصص التركيز.</string>
     <string name="team_training_focus_mark">يرسل إشعارات إلى %1$s</string>
     <string name="team_training_all_sites_caption">مواقعك أنت، لا مواقع الفريق</string>
     <string name="team_training_ai_line">مصنّفات اللغة الطبيعية هنا خاصة بالفريق وتستهلك أرصدة الفريق.</string>
@@ -7030,8 +7130,8 @@
     <string name="team_yours_this_tablet">هذا الجهاز اللوحي</string>
     <string name="team_yours_device_allowed">الإشعارات من NewsBlur مسموح بها هنا.</string>
     <string name="team_yours_device_not_asked">لم يطلب NewsBlur إرسال إشعارات إليك هنا بعد.</string>
-    <string name="team_yours_device_system_off">الإشعارات من NewsBlur متوقفة في إعدادات النظام\'s.</string>
-    <string name="team_yours_device_app_off">الإشعارات من NewsBlur متوقفة في إعدادات التطبيق\'s.</string>
+    <string name="team_yours_device_system_off">الإشعارات الواردة من NewsBlur متوقفة في إعدادات النظام.</string>
+    <string name="team_yours_device_app_off">إشعارات NewsBlur متوقفة في إعدادات التطبيق.</string>
     <string name="team_yours_device_unknown">لم يحدد النظام ما إذا كان مسموحًا بالإشعارات من NewsBlur هنا.</string>
     <string name="team_yours_allow">السماح بالإشعارات</string>
     <string name="team_yours_open_settings">فتح الإعدادات</string>
@@ -7086,7 +7186,7 @@
     <string name="team_channels_outcome_error">فشل الإرسال.</string>
     <string name="team_channels_outcome_too_large">كانت المشاركة كبيرة جدًا بحيث تعذّر إرسالها حتى بعد تقليصها. تم تخطي تلك القصة.</string>
     <string name="team_channels_outcome_unreadable_slack">لم يعد بإمكان NewsBlur قراءة اتصاله بـ Slack. أعد توصيل Slack.</string>
-    <string name="team_channels_outcome_unreadable">لم يعد بإمكان NewsBlur قراءة عنوان خطاف الويب هذا\'s. أعد تزويده بعنوانه باستخدام «إعادة الاتصال».</string>
+    <string name="team_channels_outcome_unreadable">لم يعد بإمكان NewsBlur قراءة عنوان خطاف الويب هذا. أعد تزويده بعنوانه عبر إعادة الاتصال.</string>
     <string name="team_channels_outcome_rejected">رفض Slack نشر تلك القصة، لذا تم تخطيها. وتظل القناة تعمل.</string>
     <string name="team_channels_outcome_rate_limited">طلب Slack من NewsBlur الانتظار، لذا ستتأخر المنشورات إليه قليلًا.</string>
     <string name="team_channels_outcome_slack_error">ردّ Slack بخطأ. سيحاول NewsBlur مجددًا.</string>
@@ -8293,7 +8393,7 @@
         <item quantity="one">انتهت صلاحية اقتراح %2$s من %3$s بعد %1$s يوم دون تطبيقه.</item>
         <item quantity="other">انتهت صلاحية اقتراح %2$s من %3$s بعد مرور %1$s يومًا دون تطبيقه.</item>
         <item quantity="two">انتهت صلاحية اقتراح %2$s من %3$s بعد %1$s يومًا دون تطبيقه.</item>
-        <item quantity="zero">انتهت صلاحية اقتراح %2$s\'s من %3$s بعد %1$s أيام من دون تطبيقه.</item>
+        <item quantity="zero">انتهت صلاحية مقترح %2$s من %3$s بعد %1$s يومًا دون تطبيقه.</item>
     </plurals>
     <plurals name="organize_ai_team_run_expired">
         <item quantity="few">انتهت صلاحية الاقتراح من %2$s بعد %1$s أيام دون تطبيقه.</item>

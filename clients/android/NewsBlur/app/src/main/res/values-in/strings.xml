@@ -89,6 +89,10 @@
     <string name="reader_style_weight">Ketebalan</string>
     <string name="reader_style_unread_weight">Bobot belum dibaca</string>
     <string name="reader_style_position">Posisi</string>
+    <string name="reader_style_above">Di atas</string>
+    <string name="reader_style_middle">Tengah</string>
+    <string name="reader_style_below">Di bawah</string>
+    <string name="reader_style_split">Terpisah</string>
     <string name="reader_style_below_preview">Di bawah pratinjau</string>
     <string name="reader_style_under_title">Di bawah judul</string>
     <string name="reader_style_above_title">Di atas judul</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">Lebih gelap</string>
     <string name="reader_style_smaller">Lebih kecil</string>
     <string name="reader_style_placement">Penempatan</string>
+    <string name="reader_style_image_side">Sisi gambar</string>
     <string name="reader_style_small_left">Kiri kecil</string>
     <string name="reader_style_large_left">Besar di kiri</string>
     <string name="reader_style_large_right">Besar di kanan</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">Nama dua baris</string>
     <string name="reader_style_unread_dot">Titik artikel belum dibaca</string>
     <string name="reader_style_larger_lede">Teks pembuka lebih besar</string>
+    <string name="reader_style_customize_header">Sesuaikan Header</string>
+    <string name="reader_style_customize_story">Sesuaikan Artikel</string>
+    <string name="reader_style_header_pad">Jarak dalam header</string>
+    <string name="reader_style_line_space">Jarak baris</string>
+    <string name="reader_style_snug">Pas</string>
+    <string name="reader_style_normal">Normal</string>
+    <string name="reader_style_loose">Longgar</string>
     <string name="reader_style_sticky_bar">Bilah tetap</string>
     <string name="reader_style_caps">Huruf kapital</string>
     <string name="reader_style_width">Lebar</string>
@@ -321,7 +333,7 @@
     <string name="login_logged_in">Sedang merangkai spline…</string>
     <string name="login_retrieving_feeds">Mengambil feed…</string>
     <string name="login_next">Berikutnya</string>
-    <string name="login_custom_server_scheme_error">Seharusnya ada \'https://\' di URL server khusus</string>
+    <string name="login_custom_server_scheme_error">Mengharapkan \'https://\' dalam URL server khusus</string>
     <string name="login_custom_server_invalid">Masukkan URL server khusus yang valid.</string>
     <string name="login_tagline">Pembaca berita pribadi yang mempertemukan
 orang-orang untuk membicarakan dunia.</string>
@@ -395,7 +407,7 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="state_unread">Belum dibaca</string>
     <string name="state_focus">Fokus</string>
     <string name="state_saved">Disimpan</string>
-    <string name="reply_to">Balas kepada \"%s\"</string>
+    <string name="reply_to">Balas \"%s\"</string>
     <string name="edit_reply">Edit balasan</string>
     <string name="edit_reply_update">Perbarui balasan</string>
     <string name="edit_reply_delete">Hapus balasan</string>
@@ -851,6 +863,8 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="settings_enable_row_good_reads_sum">Tampilkan folder Bacaan Bagus</string>
     <string name="settings_cat_story_list">Daftar Artikel</string>
     <string name="settings_cat_story_layout">Tata Letak Artikel</string>
+    <string name="settings_customize_story_titles_style">Sesuaikan judul artikel di Gaya</string>
+    <string name="settings_customize_story_titles_style_sum">Pratinjau teks, pratinjau gambar, posisi gambar, kepadatan, dan gaya baris</string>
     <string name="settings_app_icon">Ikon aplikasi</string>
     <string name="settings_app_icon_choose">Pilih Ikon</string>
     <string name="settings_app_icon_summary">12 pilihan warna dengan varian terang dan gelap.</string>
@@ -930,7 +944,7 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="settings_story_clustering">Kelompokkan artikel terkait</string>
     <string name="settings_story_clustering_summary">Tampilkan artikel duplikat dari feed lain di bawah judul artikel</string>
     <string name="settings_show_new_stories">Tampilkan artikel baru saat tersedia</string>
-    <string name="settings_show_new_stories_summary">Tampilkan pil \"N artikel baru\" saat artikel baru tersedia di situs atau folder yang terbuka</string>
+    <string name="settings_show_new_stories_summary">Tampilkan label \"N artikel baru\" saat artikel masuk ke situs atau folder yang sedang dibuka</string>
     <string name="settings_cluster_matches">Kecocokan klaster</string>
     <string name="settings_cluster_matches_summary">Pilih apakah klaster hanya menampilkan judul duplikat atau juga artikel terkait</string>
     <string name="settings_story_clustering_save_failed">Tidak dapat menyimpan preferensi pengelompokan artikel</string>
@@ -2129,7 +2143,7 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="team_menu_delete_folder">Hapus folder ini</string>
     <string name="team_menu_managed">Dikelola oleh tim Anda</string>
     <string name="team_menu_managed_folders">Pemilik dan pengelola mengubah folder tim ini</string>
-    <string name="team_menu_managed_sites">Pemilik dan pengelola memindahkan serta menghapus situs tim ini\'</string>
+    <string name="team_menu_managed_sites">Pemilik dan manajer memindahkan serta menghapus situs tim ini</string>
     <string name="team_menu_note">Pelatihan, pembisuan, dan penggantian nama berlaku untuk seluruh tim</string>
     <string name="team_menu_train_detail">Hal yang disukai dan tidak disukai tim</string>
     <string name="team_menu_mute">Bisukan untuk tim</string>
@@ -2556,7 +2570,7 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="team_activity_directory_removed">Direktori Anda menghapus %1$s</string>
     <string name="team_activity_directory_removed_closed">Direktori Anda menghapus %1$s dan akunnya ditutup</string>
     <string name="team_activity_staff_sent_closed_sites">Staf NewsBlur mengirimkan situs dari akun yang ditutup kepada %1$s</string>
-    <string name="team_activity_staff_opened_closed_account">Staf NewsBlur membuka akun tertutup milik %1$s\'s</string>
+    <string name="team_activity_staff_opened_closed_account">Staf NewsBlur membuka akun %1$s yang telah ditutup</string>
     <string name="team_activity_domain_added">%1$s menambahkan domain %2$s</string>
     <string name="team_activity_domain_verified">%1$s memverifikasi %2$s</string>
     <string name="team_activity_domain_found_again">Catatan DNS milik %1$s ditemukan kembali</string>
@@ -2638,6 +2652,11 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="team_while_away_picks">Pilihan tim</string>
     <string name="team_while_away_most_read">Paling banyak dibaca oleh tim</string>
     <string name="team_while_away_readers">%1$d rekan tim membaca ini</string>
+    <string name="team_while_away_earlier">sebelumnya</string>
+    <string name="team_while_away_empty_none">Tidak ada yang baru untuk Anda sejak %1$s.</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="other">Tidak ada yang dikirim kepada Anda atau ditandai untuk Anda sejak %1$s. Sementara itu, tim membaca %2$d artikel.</item>
+    </plurals>
     <string name="team_while_away_threshold_title">Selama Anda tidak ada</string>
     <string name="team_while_away_threshold_hint">Tampilkan kartu kabar terbaru setelah Anda tidak aktif selama ini.</string>
     <string name="team_presence_title">Tempat Anda membaca</string>
@@ -2683,6 +2702,44 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="team_story_acks_waiting">Masih menunggu</string>
     <string name="team_story_must_read_from">Wajib dibaca dari %1$s</string>
     <string name="team_story_must_read_by">Wajib dibaca oleh %1$s</string>
+    <string name="team_story_must_read_acked">Wajib dibaca, sudah diterima</string>
+    <string name="team_story_must_read_count">%1$d dari %2$d sudah membacanya</string>
+    <string name="team_story_status_new">Baru</string>
+    <string name="team_story_status_in_review">Sedang ditinjau</string>
+    <string name="team_story_status_done">Selesai</string>
+    <string name="team_story_status_ignored">Diabaikan</string>
+    <string name="team_story_status_hint_new">Belum ada yang melihat</string>
+    <string name="team_story_status_hint_in_review">Ada yang sedang menanganinya</string>
+    <string name="team_story_status_hint_done">Tidak ada lagi yang perlu dilakukan (menandai sudah dibaca)</string>
+    <string name="team_story_status_hint_ignored">Bukan untuk kami (ditandai sudah dibaca)</string>
+    <string name="team_story_former_teammate">mantan rekan satu tim</string>
+    <string name="team_story_former_teammate_cap">Mantan rekan satu tim</string>
+    <string name="team_story_you">Anda</string>
+    <string name="team_story_you_cap">Anda</string>
+    <string name="team_story_due_word_today">hari ini</string>
+    <string name="team_story_due_word_tomorrow">besok</string>
+    <string name="team_story_claimed_by">%1$s mengklaim ini</string>
+    <string name="team_story_done_by">Diselesaikan oleh %1$s</string>
+    <string name="team_story_sent_to_you">%1$s mengirimkan ini kepada Anda</string>
+    <string name="team_story_sent_to_person">Dikirim kepada %1$s</string>
+    <string name="team_story_sent_by_to">%1$s mengirimkannya kepada %2$s</string>
+    <string name="team_story_overdue_since">%1$s, terlambat sejak %2$s</string>
+    <string name="team_story_due_overdue">%1$s, jatuh tempo %2$s, terlambat</string>
+    <string name="team_story_due_on">%1$s, tenggat %2$s</string>
+    <string name="team_story_assigned_to">Ditugaskan kepada %1$s</string>
+    <string name="team_story_emoji_group_work">Editorial</string>
+    <string name="team_story_emoji_group_faces">Wajah</string>
+    <string name="team_story_emoji_group_hands">Tangan</string>
+    <string name="team_story_emoji_group_symbols">Simbol</string>
+    <string name="team_story_presence_someone">Seseorang</string>
+    <string name="team_story_list_two">%1$s dan %2$s</string>
+    <string name="team_story_list_many">%1$s dan %2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="other">%1$s sedang membaca %2$s</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="other">%1$s sedang membaca folder ini.</item>
+    </plurals>
     <string name="team_story_send_to">Kirim ke…</string>
     <string name="team_story_comment_for_folder">Komentar untuk %1$s…</string>
     <string name="team_story_comment_reply_for_folder">Balas di %1$s…</string>
@@ -2748,6 +2805,19 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="team_schedule_on_duty_fallback">Tidak ada giliran jaga saat ini · beralih ke penanggung jawab</string>
     <string name="team_schedule_on_duty_none">Tidak ada yang sedang bertugas</string>
     <string name="team_schedule_next_change">Berikutnya: %1$s pada %2$s</string>
+    <string name="team_duration_less_than_minute">&lt;1 menit</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="other">%1$d menit</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="other">%1$d jam</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$sj</string>
+    <string name="team_duration_hours_minutes">%1$dj %2$dm</string>
+    <plurals name="team_duration_days">
+        <item quantity="other">%1$dh</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$dh %2$dj</string>
     <string name="team_time_off_title">Cuti</string>
     <string name="team_time_off_button">Cuti</string>
     <string name="team_time_off_pill_active">Cuti hingga %1$s</string>
@@ -3066,7 +3136,7 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="team_digests_branding_sender_hint">Ditampilkan sebagai nama pengirim email saat White Label diaktifkan.</string>
     <string name="team_digests_branding_sender_placeholder">mis. Ringkasan Ruang Redaksi</string>
     <string name="team_digests_branding_white_label_title">Pencitraan merek label putih</string>
-    <string name="team_digests_branding_white_label_hint">Hapus logo NewsBlur, tautan, dan footer \"Didukung oleh NewsBlur\" dari ringkasan, laporan, halaman publik, dan widget.</string>
+    <string name="team_digests_branding_white_label_hint">Hapus logo NewsBlur, tautan, dan footer \"Didukung oleh NewsBlur\" dari rangkuman, laporan, halaman publik, dan widget.</string>
     <string name="team_digests_branding_white_label_switch">Aktifkan White Label</string>
     <string name="team_digests_branding_white_label_active">White Label aktif</string>
     <string name="team_digests_branding_white_label_enterprise">Pencitraan merek label putih tersedia di Premium Team Enterprise.</string>
@@ -3670,7 +3740,7 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="team_admin_groups_deleted">Grup dihapus</string>
     <string name="team_admin_groups_idp_dialog_title">Sinkronkan grup IdP / SCIM</string>
     <string name="team_admin_groups_idp_dialog_hint">Tempel array JSON grup direktori (external_id, name, members) untuk menyelaraskan grup yang disinkronkan dari IdP.</string>
-    <string name="team_admin_groups_idp_json_hint">[{\"external_id\":\"grp-1\",\"name\":\"Editor\",\"members\":[\"maya@company.com\"]}]</string>
+    <string name="team_admin_groups_idp_json_hint">[{\"external_id\":\"grp-1\",\"name\":\"Editors\",\"members\":[\"maya@company.com\"]}]</string>
     <string name="team_admin_groups_idp_sync_action">Sinkronkan sekarang</string>
     <string name="team_admin_groups_idp_synced">Grup %1$d disinkronkan (%2$d dihapus)</string>
     <string name="team_admin_workspaces_group">Ruang kerja klien</string>
@@ -3961,7 +4031,7 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="team_integrations_api_key_revoked_pill">Kunci API tim dicabut</string>
     <string name="team_integrations_api_key_revoke_action">Cabut</string>
     <string name="team_integrations_api_key_revoke_title">Cabut kunci API tim</string>
-    <string name="team_integrations_api_key_revoke_confirm">Cabut \"%1$s\" (%2$s…)? Semua server MCP, skrip CLI, atau hook yang menggunakannya akan langsung berhenti berfungsi.</string>
+    <string name="team_integrations_api_key_revoke_confirm">Cabut \"%1$s\" (%2$s…)? Server MCP, skrip CLI, atau hook apa pun yang menggunakannya akan langsung berhenti berfungsi.</string>
     <string name="team_integrations_api_key_all_folders">Semua folder tim</string>
     <string name="team_integrations_api_key_never_used">Tidak pernah digunakan</string>
     <string name="team_integrations_api_key_last_used">Terakhir digunakan %1$s</string>
@@ -4244,7 +4314,7 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="team_folders_members_edit_everyone">Semua anggota tim</string>
     <string name="team_folders_members_edit_managers">Pemilik dan pengelola</string>
     <string name="team_folders_members_edit_everyone_tip">Anggota mengedit folder seperti pengelola</string>
-    <string name="team_folders_members_edit_managers_tip">Anggota membaca folder tim\'s</string>
+    <string name="team_folders_members_edit_managers_tip">Anggota dapat membaca folder tim</string>
     <string name="team_folders_members_edit_everyone_hint">Anggota dapat membuat, mengganti nama, memindahkan, dan menghapus folder; menambahkan, memindahkan, dan menghapus situs; memilih siapa yang mendapat folder; serta menetapkan rekan tim, seperti yang dapat dilakukan pengelola.</string>
     <string name="team_folders_members_edit_managers_hint">Hanya pemilik dan manajer yang dapat mengubah folder. Anggota dapat membaca folder, melipatnya, mengubah cara melihatnya, dan melatihnya.</string>
     <string name="team_folders_members_edit_everyone_member">Anda dapat membuat, mengganti nama, memindahkan, dan menghapus folder; menambahkan, memindahkan, dan menghapus situs di dalamnya; memilih siapa yang mendapat folder; serta menetapkan rekan tim, seperti yang dilakukan pengelola. Pemilik dan pengelola yang menentukan ini.</string>
@@ -4431,7 +4501,7 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="team_folder_site_add">Tambahkan situs</string>
     <string name="team_folder_site_adding">Menambahkan...</string>
     <string name="team_folder_site_add_hint">Alamat situs atau nama yang ingin ditelusuri</string>
-    <string name="team_folder_site_add_empty">Ketik alamat situs\' atau nama untuk menelusuri.</string>
+    <string name="team_folder_site_add_empty">Ketik alamat situs atau nama untuk mencari.</string>
     <string name="team_folder_site_added">Situs ditambahkan</string>
     <string name="team_folder_site_removed">Situs dihapus</string>
     <string name="team_folder_site_moved">Situs dipindahkan</string>
@@ -5118,7 +5188,7 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="team_security_change">Ubah</string>
     <string name="team_security_remove_provider">Hapus penyedia ini</string>
     <string name="team_security_remove_it">Hapus</string>
-    <string name="team_security_remove_provider_question">Hapus sistem masuk tunggal? Anggota tim akan masuk lagi menggunakan kata sandi. Akun yang dibuat melalui sistem masuk tunggal belum memiliki kata sandi. Mereka dapat membuatnya dengan memilih \"Lupa kata sandi?\" di halaman masuk.</string>
+    <string name="team_security_remove_provider_question">Hapus single sign-on? Anggota tim akan masuk lagi dengan kata sandi mereka. Siapa pun yang akunnya dibuat melalui single sign-on belum memiliki kata sandi, dan dapat membuatnya melalui \"Lupa kata sandi?\" di halaman masuk.</string>
     <string name="team_security_scim_off_too">SCIM juga dinonaktifkan.</string>
     <string name="team_security_provider_removed">Penyedia dihapus</string>
     <string name="team_security_try_title">Coba masuk</string>
@@ -5270,12 +5340,12 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="team_notify_channel_phone">Telepon</string>
     <string name="team_notify_channel_browser">Browser</string>
     <string name="team_notify_channel_email">Email</string>
-    <string name="team_notify_dropped_phone">Telepon dinonaktifkan untuk %1$s, sesuai pilihan %2$s\'s.</string>
+    <string name="team_notify_dropped_phone">Telepon dinonaktifkan untuk %1$s, sesuai pilihan %2$s.</string>
     <string name="team_notify_dropped_browser">Browser dinonaktifkan untuk %1$s atas pilihan %2$s.</string>
     <string name="team_notify_dropped_email">Email dinonaktifkan untuk %1$s atas pilihan %2$s.</string>
     <string name="team_notify_person_title">Cara notifikasi diterima oleh %1$s</string>
     <string name="team_notify_person_title_you">Cara notifikasi menjangkau Anda</string>
-    <string name="team_notify_phone_of">Ponsel milik %1$s\'</string>
+    <string name="team_notify_phone_of">Telepon %1$s</string>
     <string name="team_notify_browser_of">browser milik %1$s</string>
     <string name="team_notify_email_of">Email %1$s</string>
     <string name="team_notify_your_phone">Ponsel Anda</string>
@@ -5361,11 +5431,11 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="team_notify_limits_at_defaults">Ini adalah setelan default milik NewsBlur.</string>
     <string name="team_notify_limits_back_to_defaults">Kembali ke pengaturan default NewsBlur</string>
     <string name="team_notify_limits_only_you">Hanya Anda, sebagai pemilik, yang dapat mengubahnya.</string>
-    <string name="team_notify_limits_defaults_owner">Ini adalah pengaturan default milik NewsBlur\'s. Hanya %1$s, pemiliknya, yang dapat mengubahnya.</string>
+    <string name="team_notify_limits_defaults_owner">Ini adalah pengaturan default milik NewsBlur. Hanya %1$s, pemiliknya, yang dapat mengubahnya.</string>
     <string name="team_notify_limits_defaults">Ini adalah pengaturan default NewsBlur. Hanya pemilik tim yang dapat mengubahnya.</string>
     <string name="team_notify_limits_set_by_owner">Ditetapkan oleh pemilik tim.</string>
     <string name="team_notify_limit_default_is">Batas default NewsBlur adalah %1$s.</string>
-    <string name="team_notify_limits_email">Email notifikasi tetap dibatasi 20 per hari untuk setiap rekan tim, termasuk email mereka sendiri. Batas itu milik NewsBlur\'s, untuk setiap akun.</string>
+    <string name="team_notify_limits_email">Email notifikasi tetap dibatasi 20 per hari untuk setiap rekan tim, termasuk email mereka sendiri. Batas itu berlaku untuk setiap akun milik NewsBlur.</string>
     <string name="team_notify_test_title">Kirim notifikasi uji coba</string>
     <string name="team_notify_test_to">Kepada</string>
     <string name="team_notify_test_me">Saya</string>
@@ -5430,7 +5500,7 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="team_activity_notify_deleted_required">%1$s menghapus notifikasi wajib untuk %2$s</string>
     <string name="team_activity_notify_limit_default">%1$s mengembalikan batas notifikasi tim ke nilai default %2$s</string>
     <string name="team_activity_notify_limit_lowered">%1$s menurunkan batas notifikasi tim menjadi %2$s</string>
-    <string name="team_activity_notify_limit_raised">%1$s menaikkan batas notifikasi tim\'s menjadi %2$s</string>
+    <string name="team_activity_notify_limit_raised">%1$s menaikkan batas notifikasi tim menjadi %2$s</string>
     <string name="team_activity_notify_limits_changed_to">%1$s mengubah batas notifikasi tim menjadi %2$s</string>
     <string name="team_activity_notify_limits_changed">%1$s mengubah batas notifikasi tim</string>
     <plurals name="team_activity_notify_limit_notify_hourly">
@@ -5754,7 +5824,7 @@ orang-orang untuk membicarakan dunia.</string>
     </plurals>
     <string name="team_channels_empty">Belum ada kanal. Hubungkan webhook atau kanal Slack agar notifikasi tim dari sebuah folder dapat mengirim artikel ke sana.</string>
     <string name="team_channels_empty_ended">Tidak ada kanal.</string>
-    <string name="team_channels_plan_ended">Paket tim\'s telah berakhir, sehingga kanal hanya dapat dihapus sampai paket diperpanjang.</string>
+    <string name="team_channels_plan_ended">Paket tim telah berakhir, jadi kanal hanya dapat dihapus sampai paket diperpanjang.</string>
     <string name="team_channels_private">Pribadi</string>
     <string name="team_channels_kind_slack">Slack</string>
     <string name="team_channels_kind_webhook">Webhook</string>

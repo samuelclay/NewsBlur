@@ -474,6 +474,12 @@ msgstr ""
 "NewsBlur inloggen."
 
 #, python-format
+msgid "%(team)s requires two-factor authentication. Set up an authenticator app before signing in with a password."
+msgstr ""
+"Voor %(team)s is tweestapsverificatie vereist. Stel een authenticator-app in voordat je met een wachtwoord "
+"inlogt."
+
+#, python-format
 msgid ""
 "%(team)s requires you to sign in through its own provider. Use \"Sign in with single sign-on\" with your "
 "%(team)s work email."
@@ -653,7 +659,7 @@ msgstr[1] "(en %(behind_display)s mensen achter je)"
 
 #, python-format
 msgid "+ $%(seat)s/month per active teammate"
-msgstr ""
+msgstr "+ $%(seat)s/maand per actief teamlid"
 
 msgid "- The best stories from your friends and favorite blogs, all in one place."
 msgstr "- De beste artikelen van je vrienden en favoriete blogs, allemaal op één plek."
@@ -1900,7 +1906,7 @@ msgid "Active teammates for %(month)s: not charged"
 msgstr "Actieve teamleden voor %(month)s: niet in rekening gebracht"
 
 msgid "Activity timeline, 7-day undo and SIEM streaming"
-msgstr ""
+msgstr "Activiteitentijdlijn, ongedaan maken binnen 7 dagen en SIEM-streaming"
 
 msgid "Add"
 msgstr "Toevoegen"
@@ -2743,6 +2749,9 @@ msgid ""
 "Microsoft Teams, Discord, Telegram, Google Chat, PagerDuty, Opsgenie or webhooks &mdash; with a live "
 "Checkup grid that confirms delivery."
 msgstr ""
+"Wijs beats toe, voer piketroulaties uit en bezorg belangrijke artikelen op telefoons, in browsers, via "
+"e-mail, Slack, Microsoft Teams, Discord, Telegram, Google Chat, PagerDuty, Opsgenie of webhooks &mdash;. "
+"Met een live controleoverzicht zie je of de bezorging is gelukt."
 
 msgid ""
 "At 768 pixels wide or narrower, or on a phone held sideways, newsblur.com switches to its mobile version: "
@@ -3017,7 +3026,7 @@ msgid "Both sides of a debate"
 msgstr "Beide kanten van een debat"
 
 msgid "Branded digests, briefings and publishing"
-msgstr ""
+msgstr "Branded digests, briefings en publicaties"
 
 msgid "Branded email digests, Daily AI Team Briefing, team archive search, and Ask AI"
 msgstr ""
@@ -3028,6 +3037,8 @@ msgid ""
 "Branded email digests, Daily AI Team Briefing, weekly PDF/Excel/CSV reports, public pages, RSS/JSON feeds "
 "and widgets"
 msgstr ""
+"E-mailsamenvattingen in je huisstijl, dagelijkse AI-teambriefing, wekelijkse PDF-, Excel- en CSV-rapporten,"
+" openbare pagina’s, RSS-/JSON-feeds en widgets"
 
 msgid "Breadcrumb"
 msgstr "Navigatiepad"
@@ -3151,6 +3162,8 @@ msgid ""
 "Bundle teammates into groups synced to folder audiences, organize client folders and alert channels into "
 "color-coded workspaces and preselect folders at invite time."
 msgstr ""
+"Groepeer teamleden in groepen die zijn gekoppeld aan mapdoelgroepen, organiseer klantmappen en "
+"meldingskanalen in kleurgecodeerde werkruimten en selecteer vooraf mappen wanneer je iemand uitnodigt."
 
 msgid "Business model"
 msgstr "Verdienmodel"
@@ -3537,6 +3550,11 @@ msgid ""
 "mode</b> for shared subscriptions with independent read state. Your personal folders, training and reading "
 "history stay strictly private."
 msgstr ""
+"Kies <b>gedeelde leesstatus</b> voor één ongelezen telling voor het hele team, met 7 dagen om "
+"bulkmarkeringen ongedaan te maken; <b>leesbevestigingen</b> zodat iedereen de eigen ongelezen telling "
+"behoudt en kan zien wie elk artikel heeft gelezen; of <b>persoonlijke modus</b> voor gedeelde abonnementen "
+"met een afzonderlijke leesstatus. Je persoonlijke mappen, training en leesgeschiedenis blijven strikt "
+"privé."
 
 msgid ""
 "Choose Claude Sonnet 5.6, GPT-6 Luna, Gemini 4 Helium or Grok 4.7. If an answer feels off, <b>Re-ask</b> "
@@ -3746,6 +3764,10 @@ msgid ""
 "teammate. See who is reading a folder now, set a maximum team size ceiling and catch up fast with <b>While "
 "You Were Out</b>."
 msgstr ""
+"Claim een artikel, stel de status in (Nieuw, In beoordeling, Afgerond), wijs het toe met een deadline, "
+"markeer <b>Moet je lezen</b> met leesbevestiging, plaats privéreacties voor het team met @vermeldingen, "
+"reageer met emoji of stuur het rechtstreeks naar een teamgenoot. Bekijk wie nu een map leest, stel een "
+"maximum voor de teamgrootte in en lees snel bij met <b>Terwijl je weg was</b>."
 
 msgid "Classification failed, please try again"
 msgstr "Classificatie mislukt. Probeer het opnieuw."
@@ -3973,6 +3995,9 @@ msgid ""
 "Collect RSS, newsletters, websites without RSS, page changes, Reddit, YouTube and podcasts in a shared team"
 " library &mdash; then search stories and transcripts or ask AI across any folder."
 msgstr ""
+"Verzamel RSS, nieuwsbrieven, websites zonder RSS, wijzigingen op pagina’s, Reddit, YouTube en podcasts in "
+"een gedeelde teambibliotheek &mdash; en doorzoek daarna artikelen en transcripties of stel AI vragen over "
+"elke map."
 
 msgid "Combine two readers"
 msgstr "Twee nieuwslezers combineren"
@@ -4050,7 +4075,7 @@ msgid "Compare all readers"
 msgstr "Alle lezers vergelijken"
 
 msgid "Compare personal plans"
-msgstr ""
+msgstr "Vergelijk persoonlijke abonnementen"
 
 msgid "Compare plans"
 msgstr "Abonnementen vergelijken"
@@ -4085,6 +4110,13 @@ msgid "Configurable data retention policy with automatic enforcement and one-cli
 msgstr ""
 "Configureerbaar beleid voor gegevensbewaring met automatische handhaving en export van het volledige team "
 "als ZIP-bestand met één klik"
+
+#, python-format
+msgid "Confirm %(channel)s to receive team alerts for %(team)s?"
+msgstr "Bevestig %(channel)s om teammeldingen voor %(team)s te ontvangen?"
+
+msgid "Confirm address"
+msgstr "Adres bevestigen"
 
 msgid "Confirm my personal email"
 msgstr "Mijn persoonlijke e-mailadres bevestigen"
@@ -4126,12 +4158,15 @@ msgid "Connect AI agents with MCP server and CLI"
 msgstr "AI-agents verbinden met MCP-server en CLI"
 
 msgid "Connect AI agents with the MCP server"
-msgstr ""
+msgstr "Koppel AI-agents aan de MCP-server"
 
 msgid ""
 "Connect AI agents, scripts, issue trackers and CRMs with team-owned API keys that keep working when "
 "teammates change &mdash; and handle cards, Purchase Orders and Tax IDs without a sales call."
 msgstr ""
+"Verbind AI-agenten, scripts, issue-trackers en CRM-systemen met API-sleutels die eigendom zijn van het team"
+" en blijven werken als teamleden veranderen &mdash;. Verwerk ook kaarten, inkooporders en belastingnummers "
+"zonder een verkoopgesprek."
 
 msgid ""
 "Connect Claude, Codex, Cursor or any MCP client to your RSS feeds at https://newsblur.com/mcp/. 28 tools to"
@@ -4263,14 +4298,14 @@ msgid "Couldn't save the position"
 msgstr "De positie kon niet worden opgeslagen"
 
 msgid "Coverage grid, on-duty timetables, rotations, time off, handoffs, escalations and .ics calendar feed"
-msgstr ""
+msgstr "Dekkingsraster, dienstroosters, roulaties, verlof, overdrachten, escalaties en .ics-agendafeed"
 
 #, python-format
 msgid "Coverage period: %(start)s &ndash; %(end)s"
 msgstr "Periode: %(start)s &ndash; %(end)s"
 
 msgid "Coverage schedules and verified alerts"
-msgstr ""
+msgstr "Dekkingsroosters en geverifieerde meldingen"
 
 msgid ""
 "Craig Hockenberry deep-dives into why Canon printers constantly go \"Offline\" on Mac (broken Bonjour/mDNS "
@@ -4345,6 +4380,9 @@ msgstr "Credits boven de 1.000"
 
 msgid "Crisp"
 msgstr "Helder"
+
+msgid "Cross-site request verification failed."
+msgstr "Verificatie van het cross-siteverzoek is mislukt."
 
 #, python-format
 msgid ""
@@ -5100,6 +5138,9 @@ msgstr "Voer een HTTP- of HTTPS-websiteadres in."
 msgid "Enter valid IPv4 or IPv6 addresses or CIDR ranges (e.g. 203.0.113.0/24)."
 msgstr "Voer geldige IPv4- of IPv6-adressen of CIDR-bereiken in (bijvoorbeeld 203.0.113.0/24)."
 
+msgid "Enter your 6-digit authenticator code or a recovery code to sign in."
+msgstr "Voer je 6-cijferige verificatiecode of een herstelcode in om in te loggen."
+
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Voer je e-mailadres in. We sturen je een link om een nieuw wachtwoord in te stellen."
 
@@ -5191,6 +5232,11 @@ msgid ""
 "Briefing, Web Feeds and native widgets. The team shares up to 10,000 distinct sites, 10 hours a week of "
 "Listen and at least 1,000 monthly AI credits (growing by 100 per active teammate)."
 msgstr ""
+"Elk actief teamlid krijgt alle Premium Pro-functies op Web, Mobiel web, iPhone, iPad, Mac en Android: feeds"
+" ophalen elke 5 tot 15 minuten, een permanent artikelarchief, regex- en AI-classifiers, Vraag AI, "
+"Dagelijkse briefing, webfeeds en native widgets. Het team kan tot 10.000 verschillende sites delen, "
+"wekelijks 10 uur luisteren en krijgt minstens 1.000 AI-tegoeden per maand (met 100 extra per actief "
+"teamlid)."
 
 msgid "Every backend service"
 msgstr "Alle backendservices"
@@ -5358,7 +5404,7 @@ msgstr ""
 "geen teamabonnement kopen. Probeer het over een paar minuten opnieuw."
 
 msgid "Every teammate can organize folders, rules, digests, integrations and billing."
-msgstr ""
+msgstr "Elke teamgenoot kan mappen, regels, samenvattingen, integraties en facturering beheren."
 
 msgid "Every unread story, only Focus stories, or one topic or author on a busy site."
 msgstr "Alle ongelezen artikelen, alleen Focusartikelen, of één onderwerp of auteur op een drukke site."
@@ -5896,7 +5942,7 @@ msgid "Fixing rotation issues so you can watch a video and rotate without losing
 msgstr "Rotatieproblemen oplossen, zodat je een video kunt bekijken en draaien zonder je positie te verliezen."
 
 msgid "Flat permissions"
-msgstr ""
+msgstr "Eenvoudige machtigingen"
 
 msgid "Flipboard & Google News"
 msgstr "Flipboard en Google News"
@@ -6576,6 +6622,8 @@ msgid ""
 "Full Premium Pro for every active teammate (5 to 15 min fetch, permanent archive, regex & AI classifiers, "
 "Ask AI, Web Feeds)"
 msgstr ""
+"Volledig Premium Pro voor elke actieve teamgenoot (ophalen om de 5 tot 15 min, permanent archief, regex- en"
+" AI-classifiers, Vraag AI, webfeeds)"
 
 msgid "Full article from source"
 msgstr "Volledig artikel van de bron"
@@ -6663,6 +6711,11 @@ msgid ""
 "workflow natively on Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar quick-jump) and Android, plus Home "
 "Screen widgets."
 msgstr ""
+"Genereer API-sleutels met beperkte rechten die eigendom zijn van het team voor lees-, triage- en "
+"schrijfworkflows via de REST API van NewsBlur, de gehoste MCP-server (Claude, Codex, Cursor, Windsurf) en "
+"de CLI. Stuur elk artikel rechtstreeks naar Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce "
+"of HubSpot, koppel Zapier, IFTTT of n8n en gebruik elke teamworkflow rechtstreeks op het web, mobiel web, "
+"iPhone, iPad, Mac (met snel springen via de menubalk) en Android, plus widgets voor het beginscherm."
 
 msgid "Gestures and images"
 msgstr "Gebaren en afbeeldingen"
@@ -6833,7 +6886,7 @@ msgid "Google Reader's keys"
 msgstr "De toetsen van Google Reader"
 
 msgid "Google Workspace, Microsoft Entra ID, 2FA and Enterprise SSO"
-msgstr ""
+msgstr "Google Workspace, Microsoft Entra ID, 2FA en Enterprise SSO"
 
 #, python-format
 msgid ""
@@ -6881,15 +6934,17 @@ msgid "Grouping favorite topics in one feed"
 msgstr "Favoriete onderwerpen bundelen in één feed"
 
 msgid "Groups and Client Workspaces"
-msgstr ""
+msgstr "Groepen en teamwerkruimten"
 
 msgid ""
 "Groups, Client Workspaces, Usage Dashboard, Google Workspace & Microsoft Entra ID sign-in and built-in TOTP"
 " 2FA"
 msgstr ""
+"Groepen, clientwerkruimten, gebruiksdashboard, aanmelden met Google Workspace en Microsoft Entra ID en "
+"ingebouwde TOTP-tweestapsverificatie"
 
 msgid "Groups, usage and enterprise security"
-msgstr ""
+msgstr "Groepen, gebruik en beveiliging voor bedrijven"
 
 msgid "Guide"
 msgstr "Gids"
@@ -8065,7 +8120,7 @@ msgid "Integrations (IFTTT & Zapier)"
 msgstr "Integraties (IFTTT en Zapier)"
 
 msgid "Integrations, native apps and transparent billing"
-msgstr ""
+msgstr "Integraties, native apps en transparante facturering"
 
 msgid "Integrations: third-party apps, IFTTT and Zapier"
 msgstr "Integraties: apps van derden, IFTTT en Zapier"
@@ -8601,6 +8656,10 @@ msgid ""
 "with verified domains, SCIM provisioning, instant sign-out, IdP group sync, IPv4/IPv6 IP allowlists and "
 "data retention policies."
 msgstr ""
+"Laat teamleden inloggen met Google of Microsoft bij elk teamabonnement en verplicht ingebouwde TOTP-"
+"tweefactorauthenticatie via een authenticator-app, met herstelcodes. Premium Team Enterprise biedt SAML 2.0"
+" (met versleutelde assertions) en OIDC SSO met geverifieerde domeinen, SCIM-provisioning, direct uitloggen,"
+" synchronisatie van IdP-groepen, IPv4-/IPv6-IP-allowlists en bewaarbeleid voor gegevens."
 
 msgid "License"
 msgstr "Licentie"
@@ -8836,7 +8895,7 @@ msgid "Live sync"
 msgstr "Live synchronisatie"
 
 msgid "Live triage, presence and While You Were Out"
-msgstr ""
+msgstr "Live triage, aanwezigheid en ‘Terwijl je weg was’"
 
 msgid "Load stories from feeds, folders, or all"
 msgstr "Artikelen laden uit feeds, mappen of alles"
@@ -9034,6 +9093,10 @@ msgid ""
 "shifts or automatic rotations, schedule time off with cover, leave handoff notes, subscribe to an "
 "<code>.ics</code> on-duty calendar feed and escalate stories left unread past your deadline."
 msgstr ""
+"Koppel teamgenoten aan beats in het dekkingsraster, zodat niet-toegewezen mappen meteen opvallen. Maak "
+"wekelijkse diensten of automatische roulaties, plan verlof met vervanging, voeg overdrachtsnotities toe, "
+"abonneer je op een <code>.ics</code>-dienstagendafeed en schaal artikelen op die na je deadline nog "
+"ongelezen zijn."
 
 msgid "Mark SVG"
 msgstr "SVG markeren"
@@ -9200,6 +9263,9 @@ msgid ""
 "Monitor the news together without burying your team in chat links. Shared folders, live story triage, "
 "verified alerts, branded digests, team AI search, integrations and enterprise security on every platform."
 msgstr ""
+"Volg samen het nieuws zonder je team te overspoelen met chatlinks. Gedeelde mappen, live artikeltriage, "
+"geverifieerde meldingen, nieuwsbrieven in je huisstijl, AI-zoekfunctie voor teams, integraties en "
+"beveiliging voor bedrijven op elk platform."
 
 msgid "Monitor when a tool or service ships updates."
 msgstr "Houd bij wanneer een tool of dienst updates uitbrengt."
@@ -9671,7 +9737,7 @@ msgid "NewsBlur Premium Subscription"
 msgstr "NewsBlur Premium-abonnement"
 
 msgid "NewsBlur Premium Team"
-msgstr ""
+msgstr "NewsBlur Premium Team"
 
 msgid ""
 "NewsBlur Premium Team reader showing pinned team folders, coverage banners, must-read acknowledgements, "
@@ -9695,7 +9761,7 @@ msgstr ""
 " teamreacties"
 
 msgid "NewsBlur Premium Team: Shared RSS Reader, Alerts and Enterprise SSO"
-msgstr ""
+msgstr "NewsBlur Premium Team: gedeelde RSS-lezer, meldingen en enterprise-SSO"
 
 #, python-format
 msgid ""
@@ -10156,7 +10222,7 @@ msgstr ""
 "agentvaardigheid."
 
 msgid "NewsBlur integrations and API"
-msgstr ""
+msgstr "NewsBlur-integraties en API"
 
 msgid "NewsBlur integrations: third-party apps, IFTTT, Zapier and more"
 msgstr "NewsBlur-integraties: apps van derden, IFTTT, Zapier en meer"
@@ -10574,6 +10640,10 @@ msgid ""
 "configure notifications, digests, integrations and security, and manage billing and purchase orders. Only "
 "transferring team ownership to another teammate stays tied to the owner account."
 msgstr ""
+"NewsBlur heeft een platte teamstructuur: elk actief teamlid kan teammappen organiseren, teamleden "
+"uitnodigen, meldingen, overzichten, integraties en beveiliging instellen, en facturering en inkooporders "
+"beheren. Alleen het overdragen van het teameigenaarschap aan een ander teamlid blijft gekoppeld aan het "
+"eigenaarsaccount."
 
 msgid ""
 "NewsBlur uses the permissive MIT license, Miniflux uses Apache 2.0, Tiny Tiny RSS uses GPL-3.0 and FreshRSS"
@@ -10980,6 +11050,8 @@ msgid ""
 "No seat packs, no sales calls and no charges for quiet accounts. Set a maximum team size so you always know"
 " your exact monthly ceiling."
 msgstr ""
+"Geen seatpakketten, verkoopgesprekken of kosten voor inactieve accounts. Stel een maximale teamgrootte in, "
+"zodat je altijd precies weet wat je maandelijkse maximum is."
 
 msgid "No social features"
 msgstr "Geen sociale functies"
@@ -11165,15 +11237,17 @@ msgid "Nothing was marked as read"
 msgstr "Er zijn geen items als gelezen gemarkeerd"
 
 msgid "Notification Checkup and interactive channels"
-msgstr ""
+msgstr "Meldingsoverzicht en interactieve kanalen"
 
 msgid "Notification Checkup verifies push, email, Slack, Microsoft Teams, PagerDuty and webhooks."
-msgstr ""
+msgstr "De meldingscontrole verifieert pushmeldingen, e-mail, Slack, Microsoft Teams, PagerDuty en webhooks."
 
 msgid ""
 "Notification Checkup, quiet hours, keyword & spike alerts, Slack, Microsoft Teams, Discord, Telegram, "
 "PagerDuty, Opsgenie and webhooks"
 msgstr ""
+"Meldingencheck, stille uren, meldingen bij trefwoorden en pieken, Slack, Microsoft Teams, Discord, "
+"Telegram, PagerDuty, Opsgenie en webhooks"
 
 msgid "Notifications"
 msgstr "Meldingen"
@@ -11607,7 +11681,7 @@ msgid "One sentence, bullet points or a full paragraph."
 msgstr "Eén zin, opsommingstekens of een volledige alinea."
 
 msgid "One shared feed tree, three read modes"
-msgstr ""
+msgstr "Eén gedeelde feedstructuur, drie leesmodi"
 
 msgid "One site or all of them"
 msgstr "Eén site of alle sites"
@@ -11646,6 +11720,9 @@ msgstr "Alleen teamleden die deze map ontvangen, kunnen eraan worden toegewezen.
 
 msgid "Only the person who claimed this story or a manager can release it."
 msgstr "Alleen degene die dit artikel heeft geclaimd of een manager kan de claim opheffen."
+
+msgid "Only the team owner can change this billing setting."
+msgstr "Alleen de teameigenaar kan deze factureringsinstelling wijzigen."
 
 msgid "Only the team's owner and managers can change the team's folders."
 msgstr "Alleen de eigenaar en beheerders van het team kunnen de mappen van het team wijzigen."
@@ -12004,6 +12081,8 @@ msgid ""
 "Organize beats with Groups and Client Workspaces, see which feeds your team actually reads, require two-"
 "factor authentication and connect your identity provider and SIEM when compliance requires it."
 msgstr ""
+"Organiseer wins met Groepen en klantwerkruimten, bekijk welke feeds je team echt leest, verplicht "
+"tweefactorauthenticatie en koppel je identiteitsprovider en SIEM wanneer compliance dat vereist."
 
 msgid ""
 "Organize blogs, news sites, newsletters and podcasts into topic folders and read each folder as a single "
@@ -12226,6 +12305,9 @@ msgid ""
 "from the Team Billing tab, with EU VAT, US EIN, GST, ABN and 15 global Tax ID formats printed on every "
 "invoice and receipt."
 msgstr ""
+"Betaal maandelijks met een kaart via Stripe of maak zelf facturen voor inkooporders met betalingstermijnen "
+"van 15, 30, 45 of 60 dagen aan, rechtstreeks via het tabblad Teamfacturering. EU-btw, Amerikaans EIN, GST, "
+"ABN en 15 wereldwijde belasting-ID-formaten worden op elke factuur en elk betalingsbewijs afgedrukt."
 
 msgid "Pay online via Stripe Invoice"
 msgstr "Online betalen via een Stripe-factuur"
@@ -12234,7 +12316,7 @@ msgid "Pay only for X posts you get"
 msgstr "Betaal alleen voor de X posts die je krijgt"
 
 msgid "Pay only for active readers"
-msgstr ""
+msgstr "Betaal alleen voor actieve lezers"
 
 msgid "Payment Due"
 msgstr "Betaling verschuldigd"
@@ -12325,6 +12407,8 @@ msgid ""
 "Pinned team folders sit above your personal feeds, with live claims, status, must-read acknowledgements, "
 "read receipts and private team comments right inside every story."
 msgstr ""
+"Vastgezette teammappen staan boven je persoonlijke feeds, met live claims, statussen, bevestigingen van "
+"‘moet gelezen worden’, leesbevestigingen en privéreacties van het team in elk artikel."
 
 msgid "Pipe the JSON to jq and on to any script, dashboard or notes app."
 msgstr "Stuur de JSON door naar jq en vervolgens naar een script, dashboard of notitie-app."
@@ -12701,6 +12785,10 @@ msgid ""
 "audit log CSV export, real-time SIEM JSON and CEF streaming, sign-in history, IP allowlists, configurable "
 "data retention and full ZIP exports."
 msgstr ""
+"Premium Team Enterprise voegt SAML 2.0 en OIDC single sign-on, SCIM-directoryprovisioning en synchronisatie"
+" van IdP-groepen, white-labelbranding op e-mailsamenvattingen, PDF- en Excel-rapporten, openbare pagina’s "
+"en intranetwidgets, export van auditlogboeken naar CSV, realtime SIEM-streaming in JSON en CEF, "
+"aanmeldgeschiedenis, IP-allowlists, configureerbare gegevensbewaring en volledige ZIP-exports toe."
 
 #, python-format
 msgid ""
@@ -12710,6 +12798,11 @@ msgid ""
 "teammates who read nothing in a month cost nothing. You also set a maximum team size so your monthly spend "
 "always has a predictable ceiling."
 msgstr ""
+"Premium Team kost $%(team_base)s per maand, plus $%(team_per_member)s voor elke extra teamgenoot die die "
+"maand ten minste één artikel leest. Premium Team Enterprise kost $%(enterprise_base)s per maand, plus "
+"$%(enterprise_per_member)s per actieve teamgenoot. De teameigenaar is inbegrepen in het maandelijkse "
+"basistarief. Teamgenoten die die maand niets lezen, kosten niets. Je stelt ook een maximale teamgrootte in,"
+" zodat je maandelijkse kosten altijd een voorspelbaar maximum hebben."
 
 #, python-format
 msgid ""
@@ -12718,6 +12811,11 @@ msgid ""
 "shared folders, live triage, verified Slack &amp; Microsoft Teams alerts, branded digests, team AI search, "
 "integrations and Purchase Order invoices."
 msgstr ""
+"Premium Team kost <b>$%(tb)s/maand + $%(ts)s</b> per actief teamlid (Enterprise met SAML/OIDC SSO, SCIM, "
+"White Label en SIEM kost <b>$%(eb)s/maand + $%(es)s</b>). Elk actief teamlid krijgt alle Premium Pro-"
+"functies plus gedeelde mappen, live artikeltriage, geverifieerde meldingen voor Slack &amp; Microsoft "
+"Teams, nieuwsbrieven in je huisstijl, AI-zoekfunctie voor teams, integraties en facturen met een "
+"inkooporder."
 
 msgid "Premium Users"
 msgstr "Premiumgebruikers"
@@ -12934,7 +13032,7 @@ msgid "Privacy options for your blurblog"
 msgstr "Privacyopties voor je blurblog"
 
 msgid "Private feeds stay private"
-msgstr ""
+msgstr "Privéfeeds blijven privé"
 
 msgid "Pro"
 msgstr "Pro"
@@ -13022,12 +13120,15 @@ msgid "Public blurblog sharing"
 msgstr "Openbare blurblog delen"
 
 msgid "Public pages, RSS/JSON feeds and intranet widgets"
-msgstr ""
+msgstr "Openbare pagina’s, RSS-/JSON-feeds en intranetwidgets"
 
 msgid ""
 "Publish any team folder as a clean read-only web page, RSS 2.0 or JSON Feed 1.1 stream, or auto-themed "
 "embeddable widget with rotatable tokens &mdash; strictly excluding private team comments and claims."
 msgstr ""
+"Publiceer elke teammap als een overzichtelijke, alleen-lezen webpagina, RSS 2.0- of JSON Feed 1.1-stream, "
+"of automatisch vormgegeven insluitbare widget met roteerbare tokens &mdash;, waarbij privéreacties en "
+"claims van het team strikt worden uitgesloten."
 
 msgid "Pull to refresh date is now localized"
 msgstr "De datum voor omlaag trekken om te vernieuwen wordt nu gelokaliseerd"
@@ -13089,6 +13190,8 @@ msgstr "Snel aan de slag"
 
 msgid "Quiet teammates cost $0, with a team size cap and self-serve Purchase Orders."
 msgstr ""
+"Teamgenoten die niet actief zijn kosten $0. Je kunt een maximale teamgrootte instellen en zelf inkooporders"
+" aanmaken."
 
 msgid "Quote a passage when you share"
 msgstr "Citeer een passage als je iets deelt"
@@ -13254,6 +13357,11 @@ msgid ""
 "and Microsoft Teams, send branded digests, search team archives with AI and add Enterprise SSO, SCIM, White"
 " Label and SIEM. Starts at $%(tb)s/month plus $%(ts)s per active teammate."
 msgstr ""
+"Lees en volg samen het nieuws zonder je team te overspoelen met chatlinks. Deel mappen met gedeelde, "
+"leesbevestigings- of persoonlijke leesmodi, terwijl privéfeeds privé blijven; behandel artikelen, verifieer"
+" meldingen voor Slack en Microsoft Teams, verstuur nieuwsbrieven in je huisstijl, doorzoek teamarchieven "
+"met AI en voeg Enterprise SSO, SCIM, White Label en SIEM toe. Vanaf $%(tb)s/maand plus $%(ts)s per actief "
+"teamlid."
 
 msgid "Read and search your feeds"
 msgstr "Lees en doorzoek je feeds"
@@ -13831,6 +13939,9 @@ msgstr ""
 "Meld het op het supportforum of stuur een e-mail vanaf deze pagina. NewsBlur is open source, dus je kunt "
 "ook een issue op GitHub openen."
 
+msgid "Requests from this IP address aren't permitted by the team's IP allowlist."
+msgstr "Verzoeken vanaf dit IP-adres zijn niet toegestaan volgens de IP-allowlist van het team."
+
 #, python-format
 msgid ""
 "Require single sign-on for %(count)s teammate? From now on they sign in only through your provider. "
@@ -13887,6 +13998,9 @@ msgid ""
 "export, real-time SIEM webhook streaming in JSON or CEF format, sign-in history and one-click full team ZIP"
 " exports."
 msgstr ""
+"Bekijk alle teamwijzigingen in één tijdlijn, met 7 dagen om bulkmarkeringen ongedaan te maken. Enterprise "
+"voegt volledige export van auditlogboeken naar CSV, realtime SIEM-webhookstreaming in JSON- of CEF-"
+"indeling, aanmeldgeschiedenis en met één klik volledige ZIP-exports van het team toe."
 
 msgid ""
 "Right-click any site and choose Statistics to see its average stories per month, how many people follow it,"
@@ -14018,6 +14132,8 @@ msgstr ""
 
 msgid "SCIM automated directory provisioning, instant sign-out on removal and IdP group sync"
 msgstr ""
+"Geautomatiseerde SCIM-directoryprovisioning, direct afmelden na verwijdering en synchronisatie van IdP-"
+"groepen"
 
 msgid "SQLite, MySQL or PostgreSQL"
 msgstr "SQLite, MySQL of PostgreSQL"
@@ -14230,7 +14346,7 @@ msgid "Say hello to your newest follower: %(username)s."
 msgstr "Verwelkom je nieuwste volger: %(username)s."
 
 msgid "Scheduled email digests, AI Daily Team Briefing and reports"
-msgstr ""
+msgstr "Geplande e-mailsamenvattingen, AI-dagelijkse teambriefing en rapporten"
 
 msgid "Scripting and automation"
 msgstr "Scripts en automatisering"
@@ -14287,6 +14403,11 @@ msgid ""
 "across 7, 14 or 30 days of any folder with grounded citations, translate stories in 20 languages (cached "
 "once for the team) or bring your own Anthropic, OpenAI, Google Gemini or xAI key."
 msgstr ""
+"Doorzoek elk artikel en elk transcript van podcasts of video’s dat je team ooit heeft ontvangen, pin "
+"gedeelde opgeslagen zoekopdrachten en volg bedrijven, personen of onderwerpen met aliaskoppeling. Gebruik "
+"gedeelde filters in natuurlijke taal, stel AI vragen over artikelen uit 7, 14 of 30 dagen van een map met "
+"onderbouwde bronverwijzingen, vertaal artikelen in 20 talen (eenmaal gecachet voor het team) of gebruik je "
+"eigen Anthropic-, OpenAI-, Google Gemini- of xAI-sleutel."
 
 msgid "Search every story you follow"
 msgstr "Doorzoek elk artikel dat je volgt"
@@ -14444,6 +14565,8 @@ msgstr "Premium Pro bekijken"
 
 msgid "See active readers, most-read sites and dead feeds nobody opens so your team library stays sharp."
 msgstr ""
+"Bekijk actieve lezers, de meest gelezen sites en inactieve feeds die niemand opent, zodat de bibliotheek "
+"van je team actueel blijft."
 
 msgid "See all frequently asked questions"
 msgstr "Bekijk alle veelgestelde vragen"
@@ -14463,7 +14586,7 @@ msgid "See it in action"
 msgstr "Bekijk het in actie"
 
 msgid "See team pricing"
-msgstr ""
+msgstr "Bekijk de teamtarieven"
 
 msgid "See which readers filter by training, regex or AI, and which keep reading strictly minimal."
 msgstr "Ontdek welke lezers filteren op basis van training, regex of AI, en welke het lezen juist eenvoudig houden."
@@ -14536,6 +14659,10 @@ msgid ""
 "open and click stats and one-click unsubscribe. Generate a shared Daily AI Team Briefing and export weekly "
 "coverage reports as PDF, Excel (<code>.xlsx</code>) or CSV."
 msgstr ""
+"Verstuur nieuwsbriefsamenvattingen in Magazine-, Compact- of Executive-formaat (samengevat door AI) naar "
+"interne of externe ontvangers, met statistieken over openen en klikken en afmelden met één klik. Genereer "
+"een gedeelde Dagelijkse AI-teambriefing en exporteer wekelijkse dekkingsrapporten als PDF, Excel "
+"(<code>.xlsx</code>) of CSV."
 
 msgid "Send saved or tagged stories to Instapaper, Readwise, Notion or Evernote with IFTTT or Zapier."
 msgstr "Stuur opgeslagen of getagde artikelen met IFTTT of Zapier naar Instapaper, Readwise, Notion of Evernote."
@@ -14689,6 +14816,9 @@ msgid ""
 "Share the signal with leadership, clients or your company intranet without giving everyone a feed reader "
 "seat. Customize your logo, accent color and sender name &mdash; or go fully White Label on Enterprise."
 msgstr ""
+"Deel het signaal met leidinggevenden, klanten of het intranet van je bedrijf, zonder iedereen toegang tot "
+"een feedlezer te geven. Pas je logo, accentkleur en afzendernaam aan &mdash; of kies voor een volledig "
+"white-labelaanbod met Enterprise."
 
 msgid "Share this story"
 msgstr "Dit artikel delen"
@@ -14706,12 +14836,16 @@ msgid ""
 "Shared folders, live story triage, verified Slack and Microsoft Teams alerts, branded digests, team archive"
 " search, Ask AI across folders and Enterprise SSO/SCIM."
 msgstr ""
+"Gedeelde mappen, live triage van artikelen, geverifieerde meldingen via Slack en Microsoft Teams, "
+"merkgebonden overzichten, zoeken in het teamarchief, Vraag AI in alle mappen en Enterprise SSO/SCIM."
 
 msgid "Shared folders, read modes and live triage"
-msgstr ""
+msgstr "Gedeelde mappen, leesmodi en live triage"
 
 msgid "Shared pool of 10,000 distinct sites, 10 hrs/week Listen and 1,000+ monthly AI credits (100/active teammate)"
 msgstr ""
+"Gedeelde pool van 10.000 verschillende sites, 10 uur luisteren per week en meer dan 1.000 AI-tegoeden per "
+"maand (100 per actief teamlid)"
 
 msgid "Shared reading"
 msgstr "Samen lezen"
@@ -14842,8 +14976,12 @@ msgstr "Registreren of inloggen"
 msgid "Sign up with your NewsBlur address so new issues skip your inbox."
 msgstr "Registreer je met je NewsBlur-adres, zodat nieuwe uitgaven je inbox overslaan."
 
+#, python-format
+msgid "Sign-in from this IP address isn't permitted by %(team)s's IP allowlist."
+msgstr "Inloggen vanaf dit IP-adres is niet toegestaan volgens de IP-allowlist van %(team)s."
+
 msgid "Sign-in history, session length limits and IPv4/IPv6 CIDR IP allowlist"
-msgstr ""
+msgstr "Aanmeldgeschiedenis, limieten voor sessieduur en IPv4/IPv6-CIDR-lijst met toegestane IP-adressen"
 
 #, python-format
 msgid "Signing in through your provider like this now signs you in to %(username)s. You can close this window."
@@ -15115,7 +15253,7 @@ msgid "Sources"
 msgstr "Bronnen"
 
 msgid "Sources, team archive search and AI"
-msgstr ""
+msgstr "Bronnen, zoeken in het teamarchief en AI"
 
 msgid ""
 "Space and Shift Space page through a story and move on to the next or previous unread one, n and p open the"
@@ -15450,6 +15588,8 @@ msgstr "Artikelclaims, opvolging van ‘moet lezen’, privéreacties binnen het
 
 msgid "Story claims, assignments, statuses, Must read acknowledgements, comments, @mentions and shared story board"
 msgstr ""
+"Artikelclaims, toewijzingen, statussen, bevestigingen van ‘moet gelezen worden’, reacties, @vermeldingen en"
+" gedeeld artikelbord"
 
 msgid ""
 "Story clustering shows the same story from different feeds once, with the other versions folded underneath."
@@ -15754,7 +15894,7 @@ msgid "Team"
 msgstr "Team"
 
 msgid "Team API keys, MCP Server, CLI and 1-click connectors"
-msgstr ""
+msgstr "Team-API-sleutels, MCP Server, CLI en connectors met één klik"
 
 msgid ""
 "Team API keys, MCP Server, CLI, Jira/Linear/Asana/Trello/Notion/Sheets/Salesforce/HubSpot push, "
@@ -15798,6 +15938,8 @@ msgid ""
 "Team Library, newsletter addresses, Page Watchers, unified archive search, Ask AI across folders, "
 "translation, trackers and BYOK"
 msgstr ""
+"Teambibliotheek, nieuwsbriefadressen, paginamonitoren, doorzoekbaar gezamenlijk archief, Vraag AI in "
+"mappen, vertaling, trackers en BYOK"
 
 msgid "Team Members tab showing team size ceiling, live folder presence, and While You Were Out settings"
 msgstr ""
@@ -15840,13 +15982,13 @@ msgid "Team folders are arranged in your team's folder settings."
 msgstr "Je teammappen worden beheerd in de mapinstellingen van je team."
 
 msgid "Team folders sit above your personal feeds; private reading never mixes."
-msgstr ""
+msgstr "Teammappen staan boven je persoonlijke feeds; privé lezen blijft gescheiden."
 
 msgid "Team folders while they're on Time off"
 msgstr "Team mappen tijdens afwezigheid"
 
 msgid "Team library, newsletters and Page Watchers"
-msgstr ""
+msgstr "Teambibliotheek, nieuwsbrieven en paginamonitoren"
 
 msgid "Team not found."
 msgstr "Team niet gevonden."
@@ -17711,6 +17853,9 @@ msgstr ""
 "Deze teammap is niet met je gedeeld. Alles wat je ernaartoe verplaatst, verdwijnt dus uit je feedlijst. "
 "Kies een map die je kunt gebruiken, of vraag eerst of deze map met je wordt gedeeld."
 
+msgid "This team has reached its daily transcription limit. Try again tomorrow."
+msgstr "Dit team heeft de dagelijkse limiet voor transcripties bereikt. Probeer het morgen opnieuw."
+
 #, python-format
 msgid "This team has room for %(count)s more person, counting the invites still waiting."
 msgid_plural "This team has room for %(count)s more people, counting the invites still waiting."
@@ -17814,7 +17959,7 @@ msgid "Tidy"
 msgstr "Opgeruimd"
 
 msgid "Timetables, rotations, handoffs and escalations"
-msgstr ""
+msgstr "Roosters, roulaties, overdrachten en escalaties"
 
 msgid "Tips"
 msgstr "Tips"
@@ -17965,6 +18110,9 @@ msgstr "Token opgeslagen."
 
 msgid "Tone and stopping"
 msgstr "Toon en stoppen"
+
+msgid "Too many failed two-factor attempts. Try again in 15 minutes."
+msgstr "Te veel mislukte pogingen met tweestapsverificatie. Probeer het over 15 minuten opnieuw."
 
 msgid "Too many purchase orders exist on this team."
 msgstr "Er bestaan te veel inkooporders voor dit team."
@@ -18225,6 +18373,10 @@ msgstr "Schakel eerst ‘Eenmalige aanmelding vereisen’ uit."
 msgid "Turn off the weekly coverage report"
 msgstr "Het wekelijkse dekkingsrapport uitschakelen"
 
+#, python-format
+msgid "Turn off the weekly coverage report email for %(team)s?"
+msgstr "De wekelijkse e-mail met het overzicht uitschakelen voor %(team)s?"
+
 msgid "Turn off the weekly coverage report:"
 msgstr "Schakel het wekelijkse dekkingsrapport uit:"
 
@@ -18270,6 +18422,11 @@ msgstr "Twee keer per dag"
 
 msgid "Two of the four story patterns found on edf.org, each with three sample stories"
 msgstr "Twee van de vier artikelpatronen op edf.org, elk met drie voorbeeldartikelen"
+
+msgid "Two-factor authentication is already turned on for this account. Disable it first to reset."
+msgstr ""
+"Tweestapsverificatie is al ingeschakeld voor dit account. Schakel deze eerst uit om de verificatie opnieuw "
+"in te stellen."
 
 msgid "Two-factor authentication isn't available on this server right now."
 msgstr "Tweestapsverificatie is momenteel niet beschikbaar op deze server."
@@ -18330,13 +18487,13 @@ msgid "Undo for 30 days"
 msgstr "30 dagen ongedaan maken"
 
 msgid "Unified archive search, trackers and Ask AI across folders"
-msgstr ""
+msgstr "Uniform zoeken in het archief, trackers en Vraag AI in alle mappen"
 
 msgid "Unknown Ask AI question"
 msgstr "Onbekende Ask AI-vraag"
 
 msgid "Unlimited shared folders with Shared, Read receipts and Personal modes — private feeds stay private"
-msgstr ""
+msgstr "Onbeperkt gedeelde mappen met de modi Gedeeld, Leesbevestigingen en Persoonlijk — privéfeeds blijven privé"
 
 msgid "Unlimited sites"
 msgstr "Onbeperkt aantal sites"
@@ -18372,8 +18529,16 @@ msgstr "Ongelezen artikelen, zoeken, opgeslagen artikelen en je dagelijkse brief
 msgid "Unsubscribe"
 msgstr "Afmelden"
 
+#, python-format
+msgid "Unsubscribe from %(digest)s?"
+msgstr "Uitschrijven voor %(digest)s?"
+
 msgid "Unsubscribe from NewsBlur emails"
 msgstr "Afmelden voor e-mails van NewsBlur"
+
+#, python-format
+msgid "Unsubscribe this address from %(channel)s alerts for %(team)s?"
+msgstr "Dit adres afmelden voor meldingen over %(channel)s voor %(team)s?"
 
 msgid "Unsubscribed"
 msgstr "Uitgeschreven"
@@ -18501,7 +18666,7 @@ msgid "Upload the .opml or .xml file your old reader exports."
 msgstr "Upload het .opml- of .xml-bestand dat je oude nieuwslezer exporteert."
 
 msgid "Usage Dashboard"
-msgstr ""
+msgstr "Gebruiksdashboard"
 
 msgid "Usage billing isn't currently available for X feeds."
 msgstr "Betalen naar gebruik voor X-feeds is momenteel niet beschikbaar."
@@ -18522,7 +18687,7 @@ msgstr ""
 "bevatten meer informatie."
 
 msgid "Usage billing, Purchase Orders and Tax IDs"
-msgstr ""
+msgstr "Facturering op basis van gebruik, inkooporders en btw-nummers"
 
 msgid "Usage credits"
 msgstr "Gebruikstegoed"
@@ -18628,7 +18793,7 @@ msgid "Username or email..."
 msgstr "Gebruikersnaam of e-mailadres..."
 
 msgid "Verified alerts"
-msgstr ""
+msgstr "Geverifieerde meldingen"
 
 msgid "Verified alerts to phones, Slack, Microsoft Teams, Discord, PagerDuty, and webhooks"
 msgstr "Geverifieerde meldingen naar telefoons, Slack, Microsoft Teams, Discord, PagerDuty en webhooks"
@@ -18642,6 +18807,11 @@ msgid ""
 " and spike alerts, broken-feed alerts, interactive Slack buttons, Microsoft Teams Adaptive Cards and a "
 "14-day replayable delivery log."
 msgstr ""
+"Controleer of elk teamlid push-, browser- en e-mailmeldingen kan ontvangen en verstuur een live "
+"testmelding. Verstuur direct in batches, elke 15 minuten, elk uur of dagelijks, met stille uren, groepering"
+" van dubbele meldingen, meldingen op basis van zoekwoorden en pieken, meldingen bij defecte feeds, "
+"interactieve Slack-knoppen, Microsoft Teams Adaptive Cards en een leveringslogboek dat 14 dagen opnieuw kan"
+" worden afgespeeld."
 
 msgid "Videos under three minutes carry a short video tag. Hide the tag to skip them."
 msgstr "Video's korter dan drie minuten krijgen de tag ‘korte video’. Verberg de tag om ze over te slaan."
@@ -18920,7 +19090,7 @@ msgid "Web, Mobile Web, iOS, iPad, Mac, Android"
 msgstr "Web, mobiel web, iOS, iPad, Mac, Android"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar), Android and Home Screen widgets"
-msgstr ""
+msgstr "Web, mobiel web, iPhone, iPad, Mac (met menubalk), Android en widgets voor het beginscherm"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac and Android"
 msgstr "Web, mobiele webweergave, iPhone, iPad, Mac en Android"
@@ -19462,6 +19632,8 @@ msgid ""
 "White Label branding removing NewsBlur logos and links from digests, reports, public pages, RSS/JSON feeds "
 "and widgets"
 msgstr ""
+"White Label-branding verwijdert NewsBlur logo's en links uit digests, rapporten, openbare pagina's, RSS"
+"-/JSON-feeds en widgets"
 
 msgid "White label branding is available on Premium Team Enterprise."
 msgstr "White-labelbranding is beschikbaar bij Premium Team Enterprise."
@@ -20534,6 +20706,9 @@ msgid ""
 "subscriptions, reading history, personal training and saved stories are never visible to teammates, never "
 "appear in the team library or team search, and are never included in team exports."
 msgstr ""
+"Ja. Teammappen staan in een eigen vastgezette sectie boven je persoonlijke mappen. Je privéabonnementen, "
+"leesgeschiedenis, persoonlijke training en opgeslagen artikelen zijn nooit zichtbaar voor teamgenoten, "
+"verschijnen nooit in de teambibliotheek of teamzoekresultaten en worden nooit opgenomen in teamexports."
 
 msgid ""
 "Yes. The Android app is open source under the MIT license, in the same GitHub repository as the rest of "
@@ -20668,6 +20843,10 @@ msgid ""
 "60 terms directly from the Team Billing tab. Add EU VAT, US EIN, GST, ABN or other regional Tax IDs once "
 "and they appear automatically on every invoice and receipt."
 msgstr ""
+"Ja. Je kunt maandelijks met een kaart betalen via Stripe of rechtstreeks op het tabblad Teamfacturering "
+"facturen met inkooporder genereren, met betalingstermijnen van 15, 30, 45 of 60 dagen. Voeg je EU-btw-"
+"nummer, Amerikaans EIN, GST, ABN of andere regionale belastingnummers één keer toe; ze worden automatisch "
+"op elke factuur en elk betalingsbewijs vermeld."
 
 msgid ""
 "Yes. Your read stories, saved stories and training sync between the Mac, iPhone, iPad, Android and the web,"
@@ -22030,6 +22209,11 @@ msgstr "Je team heeft al een werkruimte met die naam."
 msgid "Your team already has that Tax ID saved."
 msgstr "Je team heeft dat belastingnummer al opgeslagen."
 
+msgid "Your team has reached its Ask AI limit for now. Add a Bring Your Own AI Key or try again after it resets."
+msgstr ""
+"Je team heeft voorlopig de limiet voor Vraag AI bereikt. Voeg een eigen AI-sleutel toe of probeer het "
+"opnieuw nadat de limiet is gereset."
+
 msgid "Your team has sent 20 test notifications in the last 24 hours."
 msgstr "Je team heeft de afgelopen 24 uur 20 testmeldingen verstuurd."
 
@@ -22197,7 +22381,7 @@ msgid "a former teammate"
 msgstr "een voormalig teamlid"
 
 msgid "a month"
-msgstr ""
+msgstr "een maand"
 
 msgid "a team folder"
 msgstr "een teammap"

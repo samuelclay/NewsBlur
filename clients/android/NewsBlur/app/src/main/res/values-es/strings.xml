@@ -89,6 +89,10 @@
     <string name="reader_style_weight">Grosor</string>
     <string name="reader_style_unread_weight">Peso de los artículos sin leer</string>
     <string name="reader_style_position">Posición</string>
+    <string name="reader_style_above">Arriba</string>
+    <string name="reader_style_middle">Centro</string>
+    <string name="reader_style_below">Abajo</string>
+    <string name="reader_style_split">Dividido</string>
     <string name="reader_style_below_preview">Debajo de la vista previa</string>
     <string name="reader_style_under_title">Debajo del título</string>
     <string name="reader_style_above_title">Encima del título</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">Más oscuro</string>
     <string name="reader_style_smaller">Más pequeño</string>
     <string name="reader_style_placement">Ubicación</string>
+    <string name="reader_style_image_side">Lado de la imagen</string>
     <string name="reader_style_small_left">Pequeño a la izquierda</string>
     <string name="reader_style_large_left">Grande a la izquierda</string>
     <string name="reader_style_large_right">Grande a la derecha</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">Nombres en dos líneas</string>
     <string name="reader_style_unread_dot">Punto de artículos sin leer</string>
     <string name="reader_style_larger_lede">Entradilla más grande</string>
+    <string name="reader_style_customize_header">Personalizar encabezado</string>
+    <string name="reader_style_customize_story">Personalizar artículo</string>
+    <string name="reader_style_header_pad">Relleno del encabezado</string>
+    <string name="reader_style_line_space">Espaciado entre líneas</string>
+    <string name="reader_style_snug">Compacto</string>
+    <string name="reader_style_normal">Normal</string>
+    <string name="reader_style_loose">Holgado</string>
     <string name="reader_style_sticky_bar">Barra fija</string>
     <string name="reader_style_caps">Mayúsculas</string>
     <string name="reader_style_width">Ancho</string>
@@ -376,7 +388,7 @@ a personas para hablar del mundo.</string>
     <string name="top_level">NIVEL SUPERIOR</string>
     <string name="send_full">%1$s \n\%2$s \n\n%3$s \n\n—\nCompartido con NewsBlur</string>
     <string name="share_comment_hint">Comentario (opcional)</string>
-    <string name="share_save_newsblur">¿Compartir/Guardar \"%s\" en tu Blurblog?</string>
+    <string name="share_save_newsblur">¿Compartir/guardar «%s» en tu Blurblog?</string>
     <string name="share_this">Compartir</string>
     <string name="already_shared">Compartido</string>
     <string name="share_this_story">Compartir</string>
@@ -672,7 +684,7 @@ a personas para hablar del mundo.</string>
         <item quantity="other">%d veces compartido</item>
     </plurals>
     <string name="unknown_user">Usuario desconocido</string>
-    <string name="delete_feed_message">¿Eliminar feed \"%s\"?</string>
+    <string name="delete_feed_message">¿Eliminar el feed «%s»?</string>
     <string name="delete_saved_search_message">¿Eliminar búsqueda guardada %s?</string>
     <string name="delete_folder_message">¿Eliminar la carpeta «%s» y cancelar la suscripción a todos sus feeds?</string>
     <string name="deleting_folder_message">Eliminando la carpeta \"%s\"</string>
@@ -867,6 +879,8 @@ a personas para hablar del mundo.</string>
     <string name="settings_enable_row_good_reads_sum">Mostrar la carpeta Buenas lecturas</string>
     <string name="settings_cat_story_list">Lista de artículos</string>
     <string name="settings_cat_story_layout">Diseño de artículos</string>
+    <string name="settings_customize_story_titles_style">Personalizar los títulos de los artículos en Estilo</string>
+    <string name="settings_customize_story_titles_style_sum">Vistas previas de texto e imágenes, lado de la imagen, densidad y estilos de fila</string>
     <string name="settings_app_icon">Icono de la aplicación</string>
     <string name="settings_app_icon_choose">Elegir icono</string>
     <string name="settings_app_icon_summary">12 colores con variantes claras y oscuras.</string>
@@ -956,7 +970,7 @@ a personas para hablar del mundo.</string>
     <string name="settings_story_clustering">Agrupar artículos relacionados</string>
     <string name="settings_story_clustering_summary">Mostrar artículos duplicados de otros feeds debajo del título de un artículo</string>
     <string name="settings_show_new_stories">Mostrar los artículos nuevos a medida que llegan</string>
-    <string name="settings_show_new_stories_summary">Muestra una etiqueta con \"N artículos nuevos\" cuando llegan artículos al sitio o la carpeta abiertos</string>
+    <string name="settings_show_new_stories_summary">Mostrar una etiqueta «N artículos nuevos» cuando lleguen artículos al sitio o la carpeta abiertos</string>
     <string name="settings_cluster_matches">Coincidencias de clúster</string>
     <string name="settings_cluster_matches_summary">Elige si los clústeres muestran solo títulos duplicados o también artículos relacionados</string>
     <string name="settings_story_clustering_save_failed">No se pudo guardar la preferencia de agrupación de artículos</string>
@@ -2547,7 +2561,7 @@ a personas para hablar del mundo.</string>
     <string name="team_plans_enterprise_audit">Exportación del registro de auditoría, lista de IP permitidas y límites de sesión</string>
     <string name="team_plans_enterprise_retention">Retención de datos y exportación completa</string>
     <string name="team_plans_take_over_note">Desde el día en que pagues, el equipo será tuyo por %1$s al mes, más %2$s por cada compañero de equipo que lea un artículo ese mes.</string>
-    <string name="team_plans_renew_note">El plan de tu equipo\'s ha terminado. Al volver a pagarlo, el equipo se reactiva de inmediato con todos sus miembros.</string>
+    <string name="team_plans_renew_note">El plan de tu equipo ha terminado. Al volver a pagarlo, tu equipo se reactivará tal como estaba, con todos sus integrantes.</string>
     <string name="team_plans_renew_on_note">El equipo se reactivará de inmediato, con todos sus miembros, el %1$s.</string>
     <string name="team_plans_take_over_comped">NewsBlur cubre el costo de este equipo, así que asumirlo no cuesta nada.</string>
     <string name="team_plans_accept_in_dialog">Aceptar en el cuadro de diálogo del equipo</string>
@@ -2864,6 +2878,13 @@ a personas para hablar del mundo.</string>
     <string name="team_while_away_picks">Selecciones del equipo</string>
     <string name="team_while_away_most_read">Los más leídos por el equipo</string>
     <string name="team_while_away_readers">%1$d compañeros de equipo leyeron esto</string>
+    <string name="team_while_away_earlier">antes</string>
+    <string name="team_while_away_empty_none">No hay nada nuevo para ti desde %1$s.</string>
+    <plurals name="team_while_away_empty_reads">
+        <item quantity="many">No se te envió nada ni se te asignó nada desde %1$s. Mientras tanto, el equipo leyó %2$d artículos.</item>
+        <item quantity="one">No te enviaron nada ni te asignaron nada desde %1$s. Mientras tanto, el equipo leyó %2$d artículo.</item>
+        <item quantity="other">No te enviaron nada ni te asignaron nada desde %1$s. Mientras tanto, el equipo leyó %2$d artículos.</item>
+    </plurals>
     <string name="team_while_away_threshold_title">Durante tu ausencia</string>
     <string name="team_while_away_threshold_hint">Muestra una tarjeta de puesta al día si llevas fuera este tiempo.</string>
     <string name="team_presence_title">Dónde estás leyendo</string>
@@ -2909,6 +2930,48 @@ a personas para hablar del mundo.</string>
     <string name="team_story_acks_waiting">A la espera de</string>
     <string name="team_story_must_read_from">Debe leerse desde %1$s</string>
     <string name="team_story_must_read_by">Debe leerse antes del %1$s</string>
+    <string name="team_story_must_read_acked">Imprescindible: recibido</string>
+    <string name="team_story_must_read_count">%1$d de %2$d lo han leído</string>
+    <string name="team_story_status_new">Nuevo</string>
+    <string name="team_story_status_in_review">En revisión</string>
+    <string name="team_story_status_done">Hecho</string>
+    <string name="team_story_status_ignored">Ignorado</string>
+    <string name="team_story_status_hint_new">Nadie lo ha visto todavía</string>
+    <string name="team_story_status_hint_in_review">Alguien ya está trabajando en ello</string>
+    <string name="team_story_status_hint_done">No queda nada por hacer (marca como leído)</string>
+    <string name="team_story_status_hint_ignored">No nos corresponde (marca como leído)</string>
+    <string name="team_story_former_teammate">un antiguo compañero de equipo</string>
+    <string name="team_story_former_teammate_cap">Un antiguo compañero del equipo</string>
+    <string name="team_story_you">tú</string>
+    <string name="team_story_you_cap">Tú</string>
+    <string name="team_story_due_word_today">hoy</string>
+    <string name="team_story_due_word_tomorrow">mañana</string>
+    <string name="team_story_claimed_by">%1$s tiene este artículo</string>
+    <string name="team_story_done_by">Completado por %1$s</string>
+    <string name="team_story_sent_to_you">%1$s te envió esto</string>
+    <string name="team_story_sent_to_person">Enviado a %1$s</string>
+    <string name="team_story_sent_by_to">%1$s se lo envió a %2$s</string>
+    <string name="team_story_overdue_since">%1$s, vencido desde %2$s</string>
+    <string name="team_story_due_overdue">%1$s, vence %2$s, vencido</string>
+    <string name="team_story_due_on">%1$s, vence el %2$s</string>
+    <string name="team_story_assigned_to">Asignado a %1$s</string>
+    <string name="team_story_emoji_group_work">Editorial</string>
+    <string name="team_story_emoji_group_faces">Caras</string>
+    <string name="team_story_emoji_group_hands">Manos</string>
+    <string name="team_story_emoji_group_symbols">Símbolos</string>
+    <string name="team_story_presence_someone">Alguien</string>
+    <string name="team_story_list_two">%1$s y %2$s</string>
+    <string name="team_story_list_many">%1$s y %2$s</string>
+    <plurals name="team_story_presence_reading_folder">
+        <item quantity="many">%1$s están leyendo %2$s ahora</item>
+        <item quantity="one">%1$s está leyendo %2$s ahora</item>
+        <item quantity="other">%1$s están leyendo %2$s ahora</item>
+    </plurals>
+    <plurals name="team_story_presence_reading_this_folder">
+        <item quantity="many">%1$s están leyendo esta carpeta ahora.</item>
+        <item quantity="one">%1$s está leyendo esta carpeta ahora.</item>
+        <item quantity="other">%1$s está leyendo esta carpeta ahora.</item>
+    </plurals>
     <string name="team_story_send_to">Enviar a…</string>
     <string name="team_story_comment_for_folder">Comentario para %1$s…</string>
     <string name="team_story_comment_reply_for_folder">Responder en %1$s…</string>
@@ -2974,6 +3037,25 @@ a personas para hablar del mundo.</string>
     <string name="team_schedule_on_duty_fallback">No hay turno ahora · se asignará a los responsables</string>
     <string name="team_schedule_on_duty_none">Nadie de guardia</string>
     <string name="team_schedule_next_change">Siguiente: %1$s a las %2$s</string>
+    <string name="team_duration_less_than_minute">&lt;1 min</string>
+    <plurals name="team_duration_minutes">
+        <item quantity="many">%1$d min</item>
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <plurals name="team_duration_hours">
+        <item quantity="many">%1$dh</item>
+        <item quantity="one">%1$d h</item>
+        <item quantity="other">%1$dh</item>
+    </plurals>
+    <string name="team_duration_hours_decimal">%1$sh</string>
+    <string name="team_duration_hours_minutes">%1$d h %2$d m</string>
+    <plurals name="team_duration_days">
+        <item quantity="many">%1$d días</item>
+        <item quantity="one">%1$dd</item>
+        <item quantity="other">%1$dd</item>
+    </plurals>
+    <string name="team_duration_days_hours">%1$dd %2$dh</string>
     <string name="team_time_off_title">Tiempo libre</string>
     <string name="team_time_off_button">Tiempo libre</string>
     <string name="team_time_off_pill_active">Tiempo libre hasta %1$s</string>
@@ -3810,7 +3892,7 @@ a personas para hablar del mundo.</string>
     <string name="team_search_ai_translate_empty">Elige arriba un artículo de Buscar o Preguntar a la IA, o introduce el hash de un artículo para traducirlo.</string>
     <string name="team_search_ai_usage_group">Uso compartido de IA y Escuchar</string>
     <string name="team_search_ai_usage_hint">Solicitudes compartidas a la IA, créditos, gasto en LLM y horas semanales de Escuchar de tu equipo.</string>
-    <string name="team_search_ai_usage_byok_notice">Usando las claves de IA personalizadas de tu equipo\'s: %1$s</string>
+    <string name="team_search_ai_usage_byok_notice">Usando las claves de IA personalizadas de tu equipo: %1$s</string>
     <string name="team_search_ai_usage_ai_heading">Uso compartido de IA</string>
     <string name="team_search_ai_usage_kpi_today">Preguntar a la IA hoy</string>
     <string name="team_search_ai_usage_kpi_today_value">%1$d / %2$d</string>
@@ -4217,7 +4299,7 @@ a personas para hablar del mundo.</string>
     <string name="team_integrations_api_key_revoked_pill">Se revocó la clave API del equipo</string>
     <string name="team_integrations_api_key_revoke_action">Revocar</string>
     <string name="team_integrations_api_key_revoke_title">Revocar clave de API del equipo</string>
-    <string name="team_integrations_api_key_revoke_confirm">¿Revocar \"%1$s\" (%2$s…)? Cualquier servidor MCP, script CLI o hook que lo use dejará de funcionar de inmediato.</string>
+    <string name="team_integrations_api_key_revoke_confirm">¿Revocar «%1$s» (%2$s…)? Cualquier servidor MCP, script de CLI o hook que lo use dejará de funcionar de inmediato.</string>
     <string name="team_integrations_api_key_all_folders">Todas las carpetas del equipo</string>
     <string name="team_integrations_api_key_never_used">Nunca se ha usado</string>
     <string name="team_integrations_api_key_last_used">Último uso: %1$s</string>
@@ -4274,7 +4356,7 @@ a personas para hablar del mundo.</string>
     <string name="team_integrations_connector_pushes_action">Envíos recientes</string>
     <string name="team_integrations_connector_edit_action">Editar</string>
     <string name="team_integrations_connector_delete_title">Quitar conector</string>
-    <string name="team_integrations_connector_delete_confirm">¿Quitar la integración %1$s \"%2$s\"? Los tickets o las notas que ya se hayan enviado no se verán afectados.</string>
+    <string name="team_integrations_connector_delete_confirm">¿Quitar la integración %1$s «%2$s»? Los tickets o notas que ya se hayan enviado no se verán afectados.</string>
     <string name="team_integrations_connector_saved_pill">Conector guardado</string>
     <string name="team_integrations_connector_deleted_pill">Conector eliminado</string>
     <string name="team_integrations_connector_test_ok">La prueba de conexión se realizó correctamente</string>
@@ -4605,7 +4687,7 @@ a personas para hablar del mundo.</string>
     <string name="team_folder_icon_outline">Iconos de contorno</string>
     <string name="team_folder_icon_filled">Iconos rellenos</string>
     <string name="team_folder_icon_emoji">Emoji</string>
-    <string name="team_folder_icon_no_match">No hay iconos que coincidan con \"%1$s\"</string>
+    <string name="team_folder_icon_no_match">Ningún icono coincide con \"%1$s\"</string>
     <string name="team_icon_category_files">Archivos</string>
     <string name="team_icon_category_places">Lugares</string>
     <string name="team_icon_category_favorites">Favoritos</string>
@@ -5431,7 +5513,7 @@ a personas para hablar del mundo.</string>
     <string name="relevance_status_rebuilding">Aprendiendo de las últimas pulsaciones y lecturas. Esto tarda uno o dos minutos.</string>
     <string name="relevance_status_failed">La última actualización no terminó. Relevance sigue clasificando con lo que había aprendido y lo volverá a intentar más tarde.</string>
     <string name="relevance_reset_prompt">Escribe \"%1$s\" para confirmar</string>
-    <string name="relevance_reset_mistyped">Escribe \"%1$s\" para restablecer la relevancia.</string>
+    <string name="relevance_reset_mistyped">Escribe «%1$s» para restablecer la relevancia.</string>
     <plurals name="relevance_reset_forgets">
         <item quantity="many">Olvida tus pulsaciones de %1$s y lo que aprendió de los artículos que leíste, guardaste y compartiste.</item>
         <item quantity="one">Olvida tu pulsación de %1$s y lo que aprendió de tus lecturas, artículos guardados y compartidos.</item>
@@ -5748,7 +5830,7 @@ a personas para hablar del mundo.</string>
     <string name="team_notify_word_not_checked_in">Sin registrar</string>
     <string name="team_notify_word_away">Ausente hace 90 días</string>
     <string name="team_notify_word_no_address">Sin dirección</string>
-    <string name="team_notify_word_emails_used">20 usados hoy\'s</string>
+    <string name="team_notify_word_emails_used">20 usados hoy</string>
     <string name="team_notify_word_not_for_them">No para esa persona</string>
     <string name="team_notify_cell_word">%1$s: %2$s</string>
     <string name="team_notify_legend_good">En funcionamiento: se envió el último o se confirmó una prueba.</string>
@@ -5769,8 +5851,8 @@ a personas para hablar del mundo.</string>
     <string name="team_notify_channel_browser">Navegador</string>
     <string name="team_notify_channel_email">Correo electrónico</string>
     <string name="team_notify_dropped_phone">El teléfono está apagado para %1$s, por decisión de %2$s.</string>
-    <string name="team_notify_dropped_browser">El navegador está desactivado para %1$s, por decisión de %2$s\'s.</string>
-    <string name="team_notify_dropped_email">El correo electrónico está desactivado para %1$s, por decisión de %2$s\'s.</string>
+    <string name="team_notify_dropped_browser">La navegación está desactivada para %1$s, por decisión de %2$s.</string>
+    <string name="team_notify_dropped_email">El correo electrónico está desactivado para %1$s, por decisión de %2$s.</string>
     <string name="team_notify_person_title">Cómo llegan las notificaciones a %1$s</string>
     <string name="team_notify_person_title_you">Cómo recibes las notificaciones</string>
     <string name="team_notify_phone_of">el teléfono de %1$s</string>
@@ -5797,7 +5879,7 @@ a personas para hablar del mundo.</string>
     <string name="team_notify_reason_no_browser">Ningún navegador tiene activadas las notificaciones de NewsBlur.</string>
     <string name="team_notify_reason_no_phone">No hay ningún teléfono o tableta con la aplicación NewsBlur configurada para recibir notificaciones.</string>
     <string name="team_notify_reason_browser_blocks">El navegador bloquea las notificaciones de NewsBlur.</string>
-    <string name="team_notify_reason_device_settings_off">Las notificaciones de NewsBlur están desactivadas en la configuración del dispositivo\'s.</string>
+    <string name="team_notify_reason_device_settings_off">Las notificaciones de NewsBlur están desactivadas en la configuración del dispositivo.</string>
     <string name="team_notify_reason_app_off">Las notificaciones están desactivadas en la configuración de la aplicación NewsBlur.</string>
     <string name="team_notify_reason_browser_unsubscribed">El navegador finalizó la suscripción a las notificaciones. Si vuelves a activar las notificaciones en ese navegador, se configurarán de nuevo.</string>
     <string name="team_notify_reason_device_unregistered">El dispositivo dejó de recibir notificaciones. Abre la aplicación NewsBlur en él para volver a configurarlas.</string>
@@ -5811,7 +5893,7 @@ a personas para hablar del mundo.</string>
     <string name="team_notify_reason_away_since">No está en NewsBlur desde %1$s, y NewsBlur deja de enviar notificaciones tras 90 días de ausencia.</string>
     <string name="team_notify_reason_away">No está en NewsBlur desde hace más de 90 días, y NewsBlur deja de enviar notificaciones tras 90 días de ausencia.</string>
     <string name="team_notify_reason_no_email_address">La cuenta no tiene una dirección de correo electrónico.</string>
-    <string name="team_notify_reason_email_limit">Ya usaste los 20 correos electrónicos de notificación de hoy\'s. Se enviarán más mañana.</string>
+    <string name="team_notify_reason_email_limit">Ya se agotaron los 20 correos de notificación de hoy. Se enviarán más mañana.</string>
     <string name="team_notify_rules">Reglas</string>
     <string name="team_notify_a_site_line">Un sitio</string>
     <string name="team_notify_rule_site_in">Un sitio de %1$s</string>
@@ -6221,7 +6303,7 @@ a personas para hablar del mundo.</string>
     <string name="team_yours_device_allowed">Aquí se permiten las notificaciones de NewsBlur.</string>
     <string name="team_yours_device_not_asked">NewsBlur aún no ha solicitado recibir notificaciones aquí.</string>
     <string name="team_yours_device_system_off">Las notificaciones de NewsBlur están desactivadas en la configuración del sistema.</string>
-    <string name="team_yours_device_app_off">Las notificaciones de NewsBlur están desactivadas en la configuración de la aplicación\'s.</string>
+    <string name="team_yours_device_app_off">Las notificaciones de NewsBlur están desactivadas en la configuración de la aplicación.</string>
     <string name="team_yours_device_unknown">El sistema no indicó si se permiten aquí las notificaciones de NewsBlur.</string>
     <string name="team_yours_allow">Permitir notificaciones</string>
     <string name="team_yours_open_settings">Abrir Configuración</string>

@@ -657,6 +657,10 @@ msgstr[1] "%(actor)s отключает %(site)s для команды на %(da
 msgstr[2] "%(actor)s отключает %(site)s для команды на %(days)s дней"
 
 #, python-format
+msgid "%(actor)s opened the team billing portal"
+msgstr "%(actor)s открыл(а) портал оплаты команды"
+
+#, python-format
 msgid "%(actor)s put the team's notification limit back to the default of %(limit)s"
 msgstr "%(actor)s вернул исходный лимит уведомлений команды: %(limit)s"
 
@@ -937,8 +941,11 @@ msgstr[1] "%(actor)s настроил(а) охват так, чтобы он о�
 msgstr[2] "%(actor)s настроил(а) охват так, чтобы он отмечал папки, которые никто не читал в течение %(days)s дней"
 
 #, python-format
-msgid "%(actor)s set team data retention to %(days)s days"
-msgstr "%(actor)s установил срок хранения данных команды: %(days)s дней"
+msgid "%(actor)s set team data retention to %(days)s day"
+msgid_plural "%(actor)s set team data retention to %(days)s days"
+msgstr[0] "%(actor)s установил срок хранения данных команды: %(days)s день"
+msgstr[1] "%(actor)s установил срок хранения данных команды: %(days)s дня"
+msgstr[2] "%(actor)s установил срок хранения данных команды: %(days)s дней"
 
 #, python-format
 msgid "%(actor)s set team data retention to keep forever"
@@ -4422,6 +4429,9 @@ msgstr "Предложение для команды ожидает рассмо
 msgid "A proposal is already being made."
 msgstr "Предложение уже формируется."
 
+msgid "A purchase order invoice was paid"
+msgstr "Счёт по заказу на закупку оплачен"
+
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "На втором этапе подсказка помогает найти подходящий шаблон на странице."
 
@@ -4708,7 +4718,7 @@ msgid "About this team folder"
 msgstr "Об этой папке команды"
 
 msgid "Above"
-msgstr ""
+msgstr "Выше"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr ""
@@ -5300,9 +5310,6 @@ msgstr "Все папки команды"
 
 msgid "All teammates"
 msgstr "Все участники команды"
-
-msgid "All time"
-msgstr "За всё время"
 
 msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
@@ -6170,7 +6177,7 @@ msgid "Behavior"
 msgstr "Поведение"
 
 msgid "Below"
-msgstr ""
+msgstr "Ниже"
 
 msgid "Below the story"
 msgstr "Под статьёй"
@@ -7000,9 +7007,6 @@ msgstr "Выберите, насколько сильно изменить, и �
 
 msgid "Choose model"
 msgstr "Выбрать модель"
-
-msgid "Choose one of the supported languages for translation."
-msgstr "Выберите один из поддерживаемых языков перевода."
 
 msgid "Choose sites"
 msgstr "Выбрать сайты"
@@ -7956,10 +7960,10 @@ msgid "Customize"
 msgstr "Настроить"
 
 msgid "Customize Header"
-msgstr ""
+msgstr "Настроить заголовок"
 
 msgid "Customize Story"
-msgstr ""
+msgstr "Настроить статью"
 
 msgid "Customize auto-read by site or folder"
 msgstr "Настроить автопрочтение для сайта или папки"
@@ -7968,10 +7972,10 @@ msgid "Customize briefing sections and delivery schedule"
 msgstr "Настройте разделы сводки и расписание доставки"
 
 msgid "Customize in Style →"
-msgstr ""
+msgstr "Настроить в разделе «Стиль» →"
 
 msgid "Customize story titles in Style →"
-msgstr ""
+msgstr "Настройте заголовки статей в разделе «Стиль» →"
 
 msgid "Customize with Claude Code"
 msgstr "Настроить с помощью Claude Code"
@@ -8289,7 +8293,7 @@ msgid "Density"
 msgstr "Плотность"
 
 msgid "Density, fonts, and row styles live in the Style menu"
-msgstr ""
+msgstr "Плотность, шрифты и стили строк доступны в меню «Стиль»"
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "Отдел, номер поставщика или особые инструкции для счёта"
@@ -8988,7 +8992,7 @@ msgid "Enabled (teammates can push stories to this connector)"
 msgstr "Включено (коллеги могут отправлять статьи в этот коннектор)"
 
 msgid "End"
-msgstr ""
+msgstr "Конец"
 
 msgid "End Time off"
 msgstr "Завершить отсутствие"
@@ -9088,9 +9092,6 @@ msgstr "Введите общедоступный URL вебхука https:// SI
 
 msgid "Enter a public https:// webhook URL (up to 764 characters)."
 msgstr "Введите общедоступный URL вебхука https:// (не более 764 символов)."
-
-msgid "Enter a search query to save."
-msgstr "Введите поисковый запрос, чтобы сохранить его."
 
 msgid "Enter a search query to search your team's archive."
 msgstr "Введите поисковый запрос, чтобы искать в архиве команды."
@@ -10762,9 +10763,6 @@ msgstr "Дайте этой группе название."
 msgid "Give this page watcher a name."
 msgstr "Дайте название этому наблюдателю за страницей."
 
-msgid "Give this saved search a name."
-msgstr "Дайте этому сохранённому поиску название."
-
 msgid "Give your AI agent the skill: npx skills add samuelclay/newsblur-cli-skill"
 msgstr "Добавьте навык для своего ИИ-агента: npx skills add samuelclay/newsblur-cli-skill"
 
@@ -11339,10 +11337,10 @@ msgid "Image prompt"
 msgstr "Запрос для изображения"
 
 msgid "Image side"
-msgstr ""
+msgstr "Расположение изображения"
 
 msgid "Image size"
-msgstr ""
+msgstr "Размер изображения"
 
 msgid "Images"
 msgstr "Изображения"
@@ -13423,7 +13421,7 @@ msgid "Microsoft Teams app"
 msgstr "Приложение Microsoft Teams"
 
 msgid "Middle"
-msgstr ""
+msgstr "Средний"
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "Минимальный размер изменения должен быть от 0 до 5 000 символов."
@@ -16312,14 +16310,8 @@ msgstr "Пароль и двухфакторная аутентификация"
 msgid "Past 30 days"
 msgstr "За последние 30 дней"
 
-msgid "Past 7 days"
-msgstr "Последние 7 дней"
-
 msgid "Past 90 days"
 msgstr "За последние 90 дней"
-
-msgid "Past year"
-msgstr "Прошлый год"
 
 msgid "Past year (365 days)"
 msgstr "За последний год (365 дней)"
@@ -16568,9 +16560,6 @@ msgstr "Выберите канал в Slack %(name)s"
 
 msgid "Pick a date"
 msgstr "Выберите дату"
-
-msgid "Pick a team story or enter a story hash to translate."
-msgstr "Выберите статью команды или введите хеш статьи для перевода."
 
 msgid "Pick a teammate, at least one day, and valid start and end times."
 msgstr "Выберите участника команды, минимум один день, а также корректное время начала и окончания."
@@ -17038,7 +17027,7 @@ msgstr[1] "Предпрослушивание: %(seconds)s секунды. Premi
 msgstr[2] "Предпрослушивание: %(seconds)s секунд. Premium Archive открывает полный текст статей"
 
 msgid "Previews & style"
-msgstr ""
+msgstr "Предпросмотр и стиль"
 
 msgid "Previous folder"
 msgstr "Предыдущая папка"
@@ -17220,6 +17209,10 @@ msgstr "Публикация и обмен"
 
 msgid "Pullquote"
 msgstr "Выносная цитата"
+
+#, python-format
+msgid "Purchase order invoice %(invoice)s was paid"
+msgstr "Счёт по заказу на покупку %(invoice)s оплачен"
 
 msgid "Purchase orders & invoices"
 msgstr "Заказы на закупку и счета"
@@ -18961,10 +18954,6 @@ msgstr "Поиск «%(name)s» сохранён для команды."
 msgid "Saved search name"
 msgstr "Название сохранённого поиска"
 
-#, python-format
-msgid "Saved search names can be at most %(max)s characters."
-msgstr "Названия сохранённых поисковых запросов могут содержать не более %(max)s символов."
-
 msgid "Saved shared AI prompt filter."
 msgstr "Фильтр общих ИИ-запросов сохранён."
 
@@ -19230,10 +19219,6 @@ msgstr "Поиск по расшифровкам подкастов и виде�
 msgid "Search podcasts (e.g., \"technology\", \"true crime\", \"comedy\")..."
 msgstr "Поиск подкастов (например, «технологии», «настоящие преступления», «комедия»)..."
 
-#, python-format
-msgid "Search queries can be at most %(max)s characters."
-msgstr "Поисковый запрос может содержать не более %(max)s символов."
-
 msgid "Search results across subscriptions"
 msgstr "Результаты поиска среди подписок"
 
@@ -19279,13 +19264,6 @@ msgstr "Поиск по вашим статьям"
 #, python-format
 msgid "Search: \"%(value_1)s\""
 msgstr "Поиск: «%(value_1)s»"
-
-msgid ""
-"Searches cover only this team's visible folders and transcripts. Personal private subscriptions are never "
-"searched or exposed."
-msgstr ""
-"Поиск охватывает только доступные команде папки и стенограммы. Личные закрытые подписки никогда не ищутся и"
-" не показываются."
 
 msgid "Searches you run will be kept here."
 msgstr "Выполненные вами поисковые запросы будут сохранены здесь."
@@ -20840,7 +20818,7 @@ msgid "Space bar page down distance as percentage of screen"
 msgstr "Расстояние прокрутки страницы вниз пробелом, в процентах от высоты экрана"
 
 msgid "Spacing & fonts"
-msgstr ""
+msgstr "Интервалы и шрифты"
 
 msgid "Spanish"
 msgstr "Испанский"
@@ -21014,7 +20992,7 @@ msgid "Stars"
 msgstr "Звёзды"
 
 msgid "Start"
-msgstr ""
+msgstr "Начало"
 
 msgid "Start Training Site by Site"
 msgstr "Начать обучение для каждого сайта"
@@ -22421,7 +22399,7 @@ msgid "Text only"
 msgstr "Только текст"
 
 msgid "Text previews, image previews, image side, and row styles live in the Style menu"
-msgstr ""
+msgstr "Предпросмотр текста и изображений, расположение изображений и стиль строк доступны в меню «Стиль»"
 
 msgid "Text size"
 msgstr "Размер текста"
@@ -24690,8 +24668,11 @@ msgid "Unread Stories"
 msgstr "Непрочитанные статьи"
 
 #, python-format
-msgid "Unread alert sent for %(folder)s (%(days)s days)"
-msgstr "Отправлено уведомление о непрочитанных статьях для %(folder)s (%(days)s дней)"
+msgid "Unread alert sent for %(folder)s (%(days)s day)"
+msgid_plural "Unread alert sent for %(folder)s (%(days)s days)"
+msgstr[0] "Отправлено оповещение о непрочитанных статьях в папке «%(folder)s» (за %(days)s день)"
+msgstr[1] "Отправлено оповещение о непрочитанных статьях в папке «%(folder)s» (за %(days)s дня)"
+msgstr[2] "Отправлено оповещение о непрочитанных статьях в папке «%(folder)s» (за %(days)s дней)"
 
 msgid "Unread count"
 msgstr "Количество непрочитанных"
@@ -26934,6 +26915,9 @@ msgstr "назначил(а) вам статью"
 
 msgid "audio"
 msgstr "аудио"
+
+msgid "automation"
+msgstr "автоматизация"
 
 msgid "autonomous vehicles"
 msgstr "автономные автомобили"
