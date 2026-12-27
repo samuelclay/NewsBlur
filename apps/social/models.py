@@ -445,6 +445,8 @@ class MSocialProfile(mongo.Document):
         domain = Site.objects.get_current().domain
         return "https://" + domain + settings.MEDIA_URL + "img/reader/default_profile_photo.png"
 
+    _UNSET_USER = object()
+
     def canonical(
         self,
         compact=False,
@@ -452,26 +454,35 @@ class MSocialProfile(mongo.Document):
         common_follows_with_user=None,
         include_settings=False,
         include_following_user=None,
+        user=_UNSET_USER,
     ):
+        # apps/social/models.py: Resolve auth.User at most once per canonical() call (or reuse
+        # a bulk-fetched User from callers like stories_with_comments_and_profiles) instead of
+        # repeating User.objects.get(pk=...) for username, title, username_slug, and blurblog_url.
+        resolved_user = self.user if user is self._UNSET_USER else user
+        username = resolved_user.username if resolved_user else "[deleted]"
+        username_slug = slugify(username)
+        feed_title = self.blurblog_title if self.blurblog_title else username + "'s blurblog"
         domain = Site.objects.get_current().domain
+        blurblog_url = "https://%s.%s/" % (username_slug, domain.replace("www.", ""))
         params = {
             "id": "social:%s" % self.user_id,
             "user_id": self.user_id,
-            "username": self.user.username if self.user else "[deleted]",
+            "username": username,
             "photo_url": self.email_photo_url,
             "large_photo_url": self.large_photo_url,
             "location": self.location,
             "num_subscribers": self.follower_count,
-            "feed_title": self.title,
+            "feed_title": feed_title,
             "feed_address": "http://%s%s"
             % (
                 domain,
                 reverse(
                     "shared-stories-rss-feed",
-                    kwargs={"user_id": self.user_id, "username": self.username_slug},
+                    kwargs={"user_id": self.user_id, "username": username_slug},
                 ),
             ),
-            "feed_link": self.blurblog_url,
+            "feed_link": blurblog_url,
             "protected": self.protected,
             "private": self.private,
             "active": True,
@@ -1471,11 +1482,14 @@ class MSocialSubscription(mongo.Document):
         else:
             logging.user(request, "~FYRead story in social subscription: %s" % (sub_username))
 
+        normalized_hashes = []
         for story_hash in set(story_hashes):
             if feed_id is not None:
                 story_hash = MStory.ensure_story_hash(story_hash, story_feed_id=feed_id)
             if feed_id is None:
                 feed_id, _ = MStory.split_story_hash(story_hash)
+            if story_hash:
+                normalized_hashes.append(story_hash)
 
             if len(story_hashes) == 1:
                 RUserStory.aggregate_mark_read(feed_id)
@@ -1523,6 +1537,9 @@ class MSocialSubscription(mongo.Document):
                 accounts.record_reads(read_hashes)
             accounts.announce_reads(read_hashes)
 
+        if normalized_hashes:
+            RUserStory._persist_timeless_reads(self.user_id, normalized_hashes)
+
         return data
 
     @classmethod
@@ -1545,6 +1562,7 @@ class MSocialSubscription(mongo.Document):
             logging.user(request, "~FYRead social story from global")
 
         stories = []
+        normalized_hashes = []
         for story_id in set(story_ids):
             try:
                 stories.append(MSharedStory.objects.get(user_id=social_user_id, story_guid=story_id))
@@ -1555,6 +1573,8 @@ class MSocialSubscription(mongo.Document):
             accounts.note_reading(story.story_hash for story in stories)
 
         for story in stories:
+            if story.story_hash:
+                normalized_hashes.append(story.story_hash)
             # Find other social feeds with this story to update their counts
             friend_key = "F:%s:F" % (user_id)
             share_key = "S:%s" % (story.story_hash)
@@ -1583,6 +1603,8 @@ class MSocialSubscription(mongo.Document):
         if accounts:
             accounts.record_reads(read_hashes)
             accounts.announce_reads(read_hashes)
+        if normalized_hashes:
+            RUserStory._persist_timeless_reads(user_id, normalized_hashes)
         return data
 
     def mark_feed_read(self, cutoff_date=None, force=False):
@@ -2408,19 +2430,80 @@ class MSharedStory(mongo.DynamicDocument):
 
     @classmethod
     def stories_with_comments_and_profiles(cls, stories, user_id, check_all=False):
+        if not stories:
+            return stories, []
+
         r = redis.Redis(connection_pool=settings.REDIS_POOL)
         friend_key = "F:%s:F" % (user_id)
         profile_user_ids = set()
-        for story in stories:
+
+        # apps/social/models.py: Pipeline SCARD checks across all stories in a single Redis RTT,
+        # then pipeline SINTER/SMEMBERS/SDIFF only for stories with non-zero counts instead of
+        # issuing up to 6 sequential Redis round trips per story.
+        comment_check_indices = []
+        share_check_indices = []
+        scard_ops = []
+        scard_pipe = r.pipeline()
+        for idx, story in enumerate(stories):
             story["friend_comments"] = []
             story["friend_shares"] = []
             story["public_comments"] = []
             story["reply_count"] = 0
             if check_all or story["comment_count"]:
                 comment_key = "C:%s:%s" % (story["story_feed_id"], story["guid_hash"])
-                story["comment_count"] = r.scard(comment_key)
-                friends_with_comments = [int(f) for f in r.sinter(comment_key, friend_key)]
-                sharer_user_ids = [int(f) for f in r.smembers(comment_key)]
+                comment_check_indices.append((idx, comment_key))
+                scard_ops.append(("c", idx))
+                scard_pipe.scard(comment_key)
+            if check_all or story["share_count"]:
+                share_key = "S:%s:%s" % (story["story_feed_id"], story["guid_hash"])
+                share_check_indices.append((idx, share_key))
+                scard_ops.append(("s", idx))
+                scard_pipe.scard(share_key)
+
+        scard_results = scard_pipe.execute() if scard_ops else []
+        comment_counts = {}
+        share_counts = {}
+        for (kind, idx), count in zip(scard_ops, scard_results):
+            if kind == "c":
+                comment_counts[idx] = count
+            else:
+                share_counts[idx] = count
+
+        detail_pipe = r.pipeline()
+        comment_detail_indices = []
+        share_detail_indices = []
+        for idx, comment_key in comment_check_indices:
+            if comment_counts[idx]:
+                comment_detail_indices.append(idx)
+                detail_pipe.sinter(comment_key, friend_key)
+                detail_pipe.smembers(comment_key)
+        for idx, share_key in share_check_indices:
+            if share_counts[idx]:
+                share_detail_indices.append(idx)
+                detail_pipe.sinter(share_key, friend_key)
+                detail_pipe.sdiff(share_key, friend_key)
+
+        detail_results = detail_pipe.execute() if (comment_detail_indices or share_detail_indices) else []
+        comment_details = {}
+        share_details = {}
+        cursor = 0
+        for idx in comment_detail_indices:
+            comment_details[idx] = (
+                [int(f) for f in detail_results[cursor]],
+                [int(f) for f in detail_results[cursor + 1]],
+            )
+            cursor += 2
+        for idx in share_detail_indices:
+            share_details[idx] = (
+                [int(f) for f in detail_results[cursor]],
+                [int(f) for f in detail_results[cursor + 1]],
+            )
+            cursor += 2
+
+        for idx, story in enumerate(stories):
+            if idx in comment_counts:
+                story["comment_count"] = comment_counts[idx]
+                friends_with_comments, sharer_user_ids = comment_details.get(idx, ([], []))
                 shared_stories = []
                 if sharer_user_ids:
                     params = {
@@ -2450,11 +2533,9 @@ class MSharedStory(mongo.DynamicDocument):
                 story["comment_count_friends"] = len(friends_with_comments)
                 story["comment_count_public"] = story["comment_count"] - len(friends_with_comments)
 
-            if check_all or story["share_count"]:
-                share_key = "S:%s:%s" % (story["story_feed_id"], story["guid_hash"])
-                story["share_count"] = r.scard(share_key)
-                friends_with_shares = [int(f) for f in r.sinter(share_key, friend_key)]
-                nonfriend_user_ids = [int(f) for f in r.sdiff(share_key, friend_key)]
+            if idx in share_counts:
+                story["share_count"] = share_counts[idx]
+                friends_with_shares, nonfriend_user_ids = share_details.get(idx, ([], []))
                 profile_user_ids.update(nonfriend_user_ids)
                 profile_user_ids.update(friends_with_shares)
                 story["commented_by_public"] = [c["user_id"] for c in story["public_comments"]]
@@ -2492,7 +2573,22 @@ class MSharedStory(mongo.DynamicDocument):
                     if comments.get("liking_users"):
                         profile_user_ids = profile_user_ids.union(comments["liking_users"])
 
-        profiles = MSocialProfile.objects.filter(user_id__in=list(profile_user_ids))
+        if not profile_user_ids:
+            return stories, []
+
+        profile_ids = list(profile_user_ids)
+        profiles = list(
+            MSocialProfile.objects.filter(user_id__in=profile_ids).only(
+                "user_id",
+                "photo_url",
+                "location",
+                "follower_count",
+                "blurblog_title",
+                "protected",
+                "private",
+                "muted_by_user_ids",
+            )
+        )
 
         # Toss public comments by private profiles and muted users
         profiles_dict = dict((profile["user_id"], profile) for profile in profiles)
@@ -2509,7 +2605,10 @@ class MSharedStory(mongo.DynamicDocument):
                     ]
                     story["comment_count_public"] -= 1
 
-        profiles = [profile.canonical(compact=True) for profile in profiles]
+        users_by_id = User.objects.in_bulk(profile_ids)
+        profiles = [
+            profile.canonical(compact=True, user=users_by_id.get(profile.user_id)) for profile in profiles
+        ]
 
         return stories, profiles
 

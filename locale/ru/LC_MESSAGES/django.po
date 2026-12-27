@@ -8283,6 +8283,9 @@ msgstr "Недопустимый feed_id"
 msgid "Invalid feed_id."
 msgstr "Недопустимый feed_id."
 
+msgid "Invalid feedback value."
+msgstr "Недопустимое значение отзыва."
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "Недопустимый путь к папке. Выберите папку ещё раз."
 
@@ -8687,6 +8690,9 @@ msgstr "Вид"
 
 msgid "Kind words from daily readers."
 msgstr "Добрые слова от наших читателей."
+
+msgid "Label is required."
+msgstr "Название обязательно."
 
 msgid "Label-based filter rules"
 msgstr "Правила фильтрации по меткам"
@@ -12281,6 +12287,9 @@ msgstr "Платёжное поручение"
 msgid "POST required"
 msgstr "Требуется POST-запрос"
 
+msgid "POST required."
+msgstr "Требуется POST-запрос."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "Прокручивайте статью вверх или вниз; в конце переходите к следующей или предыдущей непрочитанной статье"
 
@@ -13306,6 +13315,9 @@ msgstr "Введите адрес электронной почты<br>в пол
 
 msgid "Query is required"
 msgstr "Необходимо указать запрос"
+
+msgid "Query or clear_all is required."
+msgstr "Требуется указать query или clear_all."
 
 msgid "Questions"
 msgstr "Вопросы"
@@ -18106,6 +18118,12 @@ msgstr "Три стиля письма"
 msgid "Tidy"
 msgstr "Аккуратный"
 
+msgid "Timeless Reads"
+msgstr "Статьи вне времени"
+
+msgid "Timeless story not found."
+msgstr "Статья не найдена."
+
 msgid "Timetables, rotations, handoffs and escalations"
 msgstr "Расписания, ротации, передача задач и эскалации"
 
@@ -18283,6 +18301,9 @@ msgstr "Верхний уровень"
 
 msgid "Top stories"
 msgstr "Главные статьи"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "Настройка тем и собственные интересы требуют подписки Premium Archive."
 
 msgid "Total Paid"
 msgstr "Всего оплачено"
@@ -22709,6 +22730,9 @@ msgstr "с"
 #, python-format
 msgid "slow (%(median)s)"
 msgstr "медленно (%(median)s)"
+
+msgid "story_hash is required."
+msgstr "Поле story_hash обязательно."
 
 msgid "team folder"
 msgstr "папка команды"

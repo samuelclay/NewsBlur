@@ -1,6 +1,7 @@
 package com.newsblur.preference
 
 import android.content.SharedPreferences
+import com.newsblur.util.FeedSet
 import com.newsblur.util.MarkStoryReadBehavior
 import com.newsblur.util.PrefConstants
 import io.mockk.every
@@ -56,5 +57,29 @@ class MarkReadModePreferencesTest {
     @Test fun unknownSavedModesDoNotCrashPreferencesOrReader() {
         values[PrefConstants.STORY_MARK_READ_BEHAVIOR] = "obsolete"
         assertEquals(MarkStoryReadBehavior.IMMEDIATELY, repo.getMarkStoryReadBehavior())
+    }
+
+    @Test fun timelessReadsUsesIndependentSelectionDefaultAndOverride() {
+        val timelessRoot = FeedSet.timelessReads()
+        val timelessCities = FeedSet.timelessTheme("cities")
+        val regularFeed = FeedSet.singleFeed("42")
+
+        // Global on-scroll must not leak into Timeless Reads, which defaults to selection-only.
+        repo.setMarkStoryReadBehavior(MarkStoryReadBehavior.ON_SCROLL)
+        assertTrue(repo.isMarkReadOnFeedScroll(regularFeed))
+        assertEquals(MarkStoryReadBehavior.IMMEDIATELY, repo.getMarkStoryReadBehavior(timelessRoot))
+        assertEquals(MarkStoryReadBehavior.IMMEDIATELY, repo.getMarkStoryReadBehavior(timelessCities))
+        assertFalse(repo.isMarkReadOnFeedScroll(timelessRoot))
+        assertFalse(repo.isMarkReadOnFeedScroll(timelessCities))
+
+        // Overriding Timeless Reads applies across all Timeless topics without mutating global.
+        repo.setMarkStoryReadBehavior(MarkStoryReadBehavior.ON_SCROLL, timelessCities)
+        assertTrue(repo.isMarkReadOnFeedScroll(timelessRoot))
+        assertTrue(repo.isMarkReadOnFeedScroll(timelessCities))
+
+        repo.setMarkStoryReadBehavior(MarkStoryReadBehavior.MANUALLY, regularFeed)
+        assertEquals(MarkStoryReadBehavior.MANUALLY, repo.getMarkStoryReadBehavior(regularFeed))
+        assertEquals(MarkStoryReadBehavior.ON_SCROLL, repo.getMarkStoryReadBehavior(timelessRoot))
+        assertTrue(repo.isMarkReadOnFeedScroll(timelessCities))
     }
 }

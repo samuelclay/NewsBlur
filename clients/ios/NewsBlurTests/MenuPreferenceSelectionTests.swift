@@ -67,6 +67,50 @@ import UIKit
         XCTAssertEqual(reopened.menu.checkedRow, 1)
     }
 
+    func test_timelessReadsUsesIndependentMarkReadPreference() {
+        let timelessKey = "timeless_mark_read_filter"
+        let savedTimeless = UserDefaults.standard.object(forKey: timelessKey)
+        defer {
+            if let savedTimeless {
+                UserDefaults.standard.set(savedTimeless, forKey: timelessKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: timelessKey)
+            }
+        }
+        UserDefaults.standard.removeObject(forKey: timelessKey)
+        UserDefaults.standard.set("scroll", forKey: key)
+
+        let timelessCollection = StoriesCollection()
+        timelessCollection.activeFolder = TimelessReadsStore.rootFolderKey
+        let timelessReader = FeedDetailObjCViewController()
+        timelessReader.storiesCollection = timelessCollection
+
+        let topicCollection = StoriesCollection()
+        topicCollection.activeFolder = "timeless:cities"
+        let topicReader = FeedDetailObjCViewController()
+        topicReader.storiesCollection = topicCollection
+
+        let regularCollection = StoriesCollection()
+        regularCollection.activeFolder = "everything"
+        let regularReader = FeedDetailObjCViewController()
+        regularReader.storiesCollection = regularCollection
+
+        // Global is scroll, but Timeless Reads (root and Dewey topics) defaults to selection-only.
+        XCTAssertTrue(regularReader.isMarkReadOnScroll)
+        XCTAssertFalse(timelessReader.isMarkReadOnScroll)
+        XCTAssertFalse(topicReader.isMarkReadOnScroll)
+        XCTAssertTrue(timelessReader.isMarkReadOnScrollOrSelection)
+
+        // Setting Timeless Reads independently leaves global untouched, and vice versa.
+        UserDefaults.standard.set("scroll", forKey: timelessKey)
+        XCTAssertTrue(timelessReader.isMarkReadOnScroll)
+        XCTAssertTrue(topicReader.isMarkReadOnScroll)
+        UserDefaults.standard.set("manually", forKey: key)
+        XCTAssertTrue(regularReader.isMarkReadManually)
+        XCTAssertTrue(timelessReader.isMarkReadOnScroll)
+        XCTAssertTrue(topicReader.isMarkReadOnScroll)
+    }
+
     func test_groupedRowsPreserveActionCheckmarkAndSegmentTargets() throws {
         let menu = MenuViewController()
         var selected = ""

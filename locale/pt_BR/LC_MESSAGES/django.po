@@ -8179,6 +8179,9 @@ msgstr "feed_id inválido"
 msgid "Invalid feed_id."
 msgstr "feed_id inválido."
 
+msgid "Invalid feedback value."
+msgstr "Valor de feedback inválido."
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "O caminho da pasta é inválido. Selecione a pasta novamente."
 
@@ -8563,6 +8566,9 @@ msgstr "Tipo"
 
 msgid "Kind words from daily readers."
 msgstr "Palavras gentis de quem lê todos os dias."
+
+msgid "Label is required."
+msgstr "O rótulo é obrigatório."
 
 msgid "Label-based filter rules"
 msgstr "Regras de filtro baseadas em rótulos"
@@ -12099,6 +12105,9 @@ msgstr "PO"
 msgid "POST required"
 msgstr "Método POST obrigatório"
 
+msgid "POST required."
+msgstr "É necessário usar POST."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr ""
 "Avance ou volte uma página no artigo e, ao chegar ao fim, passe para o próximo artigo não lido ou para o "
@@ -13129,6 +13138,9 @@ msgstr "Insira seu e-mail<br>na caixa"
 
 msgid "Query is required"
 msgstr "A consulta é obrigatória"
+
+msgid "Query or clear_all is required."
+msgstr "É necessário informar query ou clear_all."
 
 msgid "Questions"
 msgstr "Perguntas"
@@ -17895,6 +17907,12 @@ msgstr "Três estilos de escrita"
 msgid "Tidy"
 msgstr "Organizado"
 
+msgid "Timeless Reads"
+msgstr "Leituras atemporais"
+
+msgid "Timeless story not found."
+msgstr "Artigo atemporal não encontrado."
+
 msgid "Timetables, rotations, handoffs and escalations"
 msgstr "Cronogramas, rodízios, passagens de turno e escalonamentos"
 
@@ -18069,6 +18087,9 @@ msgstr "Nível superior"
 
 msgid "Top stories"
 msgstr "Principais artigos"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "O direcionamento por tema e os interesses personalizados exigem o Premium Archive."
 
 msgid "Total Paid"
 msgstr "Total pago"
@@ -22440,6 +22461,9 @@ msgstr "s"
 #, python-format
 msgid "slow (%(median)s)"
 msgstr "lento (%(median)s)"
+
+msgid "story_hash is required."
+msgstr "story_hash é obrigatório."
 
 msgid "team folder"
 msgstr "pasta da equipe"

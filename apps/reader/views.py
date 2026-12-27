@@ -1636,6 +1636,18 @@ def load_single_feed(request, feed_id):
         logging.user(request, "~BR~FK~SBOver page 400 on single feed: %s" % page)
         raise Http404
 
+    if feed.is_timeless:
+        from apps.timeless.views import load_timeless_single_feed_payload
+
+        return load_timeless_single_feed_payload(
+            request,
+            feed,
+            offset=offset,
+            limit=effective_limit,
+            classifier_filter_type=classifier_filter_type,
+            classifier_filter_value=classifier_filter_value,
+        )
+
     # Synchronous insta-fetch for try-feed mode, triggered by the frontend poll.
     # First request returns fast (showing banners / "fetching" indicator), then
     # poll_for_fetch_completion sends insta_fetch=1 to trigger the actual fetch.
@@ -2817,8 +2829,18 @@ def load_read_stories(request):
             date_filter_end=date_filter_end_utc,
         )
         has_more = len(story_hashes) >= limit
-        mstories = MStory.objects(story_hash__in=story_hashes).order_by()
-        stories = Feed.format_stories(mstories)
+        # apps/reader/views.py: Never fall back to unscoped MSharedStory copies in Read Stories,
+        # which could leak private users' shared stories; resolve MStory + public active Timeless only.
+        mstories = (
+            MStory.find_by_story_hashes(list(story_hashes), include_shared=False) if story_hashes else []
+        )
+        seen_read_hashes = set()
+        unique_mstories = []
+        for ms in mstories:
+            if ms.story_hash not in seen_read_hashes:
+                seen_read_hashes.add(ms.story_hash)
+                unique_mstories.append(ms)
+        stories = Feed.format_stories(unique_mstories)
         stories = sorted(
             stories,
             key=lambda story: story_hashes.index(story["story_hash"]),
@@ -3186,7 +3208,21 @@ def load_river_stories__redis(request):
     if story_hashes:
         unread_feed_story_hashes = None
         read_filter = "all"
-        mstories = MStory.objects(story_hash__in=story_hashes).order_by(story_date_order)
+        mstories = list(MStory.objects(story_hash__in=story_hashes).order_by(story_date_order))
+        found_hashes = {s.story_hash for s in mstories}
+        missing_hashes = [h for h in story_hashes if h not in found_hashes]
+        if missing_hashes:
+            # apps/reader/views.py: Resolve public active Timeless-only essays in explicit-hash
+            # fetches (e.g. NEWSBLUR.assets.refresh_hidden_text()) without touching private rows.
+            from apps.timeless.models import MTimelessStory
+
+            timeless_stories = list(MTimelessStory.objects(story_hash__in=missing_hashes, is_active=True))
+            if timeless_stories:
+                mstories.extend(s.as_mstory() for s in timeless_stories)
+                mstories.sort(
+                    key=lambda s: s.story_date or datetime.datetime.min,
+                    reverse=(order != "oldest"),
+                )
         stories = Feed.format_stories(mstories)
     elif query:
         if user.profile.is_premium:
@@ -3985,6 +4021,16 @@ def mark_all_as_read(request):
                     sub.save()
                     if hasattr(sub, "feed_id"):
                         updated_feed_ids.append(sub.feed_id)
+
+    # apps/reader/views.py: Mirror multi-day mark_all_as_read cutoffs into durable Timeless TLRS
+    # read state (days == 0 already goes through sub.mark_feed_read above).
+    if updated_feed_ids:
+        try:
+            from apps.timeless.models import persist_timeless_feed_cutoff_read
+
+            persist_timeless_feed_cutoff_read(request.user.pk, updated_feed_ids, read_date)
+        except Exception as exc:
+            logging.debug(f" ***> Timeless mark_all_as_read sync failed (user={request.user.pk}): {exc}")
 
     # Clean up manual unread entries (uU keys) for archive users.
     # mark_stories_as_unread populates uU for stories beyond unread_cutoff,
@@ -7142,14 +7188,24 @@ def print_story(request):
     try:
         story = MStory.objects.get(story_hash=story_hash)
     except MStory.DoesNotExist:
-        raise Http404
+        # apps/reader/views.py: Only fall back to public active Timeless Reads essays so this
+        # unauthenticated print endpoint never exposes private MStarredStory/MSharedStory rows.
+        from apps.timeless.models import MTimelessStory
+
+        timeless_story = MTimelessStory.objects(story_hash=story_hash, is_active=True).limit(1).first()
+        if not timeless_story:
+            raise Http404
+        story = timeless_story.as_mstory()
 
     story_date = story.story_date
 
     if text_view:
         original_text = story.fetch_original_text(request=request)
         story = Feed.format_story(story, story.story_feed_id, text=text_view)
-        story["story_content"] = original_text.decode("utf-8")
+        if original_text:
+            story["story_content"] = (
+                original_text.decode("utf-8") if isinstance(original_text, bytes) else original_text
+            )
     else:
         story = Feed.format_story(story, story.story_feed_id)
     return render(
@@ -7250,7 +7306,7 @@ def load_trending_stories(request):
     Load stories from the permanent trending lists.
 
     GET Parameters:
-        trending_type: "well_read", "long_reads", or "good_reads"
+        trending_type: "well_read", "long_reads", "good_reads", or "timeless_reads"
         page: Page number (default 1)
         limit: Stories per page (default 12)
         order: "newest" or "oldest" (default "newest")
@@ -7258,6 +7314,10 @@ def load_trending_stories(request):
     """
     user = get_user(request)
     trending_type = request.GET.get("trending_type", "well_read")
+    if trending_type == "timeless_reads":
+        from apps.timeless.views import load_timeless_stories_payload
+
+        return load_timeless_stories_payload(request)
     if trending_type not in ("well_read", "long_reads", "good_reads"):
         trending_type = "well_read"
     page = max(int(request.GET.get("page", 1)), 1)

@@ -31,4 +31,5 @@
     <item name="menu_relevance_more" type="id" />
     <item name="menu_relevance_less" type="id" />
     <item name="menu_relevance_why" type="id" />
+    <item name="timeless_feedback_bar" type="id" />
 </resources>

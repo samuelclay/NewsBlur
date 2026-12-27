@@ -117,6 +117,7 @@ def check_regressions(ctx, feed_id):
         ctx.wait(500)
     after = ctx.evaluate(STORY_LISTENERS)
     ctx.check("switching Feed and Text doesn't leak story listeners", after <= before, (before, after))
+    check_story_header_sticky(ctx)
     check_short_story_swipe(ctx, rtl)
 
     # Closing the story screen mid page turn (Safari's own swipe-back is instant) used to finish
@@ -177,6 +178,64 @@ def check_regressions(ctx, feed_id):
     check_discovery_back(ctx)
     check_folder_pills(ctx)
     check_dashboard_edge_to_edge(ctx)
+
+
+def check_story_header_sticky(ctx):
+    """regressions.py: On a scrolled mobile story screen at rest (NB-mobile-page-scroll),
+    overflow: hidden on .NB-mobile-story-pager used to trap sticky positioning so the feed title
+    bar disappeared until a horizontal swipe began, then vanished again on release."""
+    measure = (
+        "(() => {"
+        " var hdr = document.querySelector('.NB-mobile-story-page-current .NB-feed-story-header-feed');"
+        " var tb = document.querySelector('.NB-mobile-story-toolbar');"
+        " if (!hdr || !tb) return null;"
+        " var hr = hdr.getBoundingClientRect(), tr = tb.getBoundingClientRect();"
+        " return {"
+        "  page_scroll: document.body.classList.contains('NB-mobile-page-scroll'),"
+        "  scroll_y: Math.round(window.scrollY),"
+        "  hdr_top: Math.round(hr.top),"
+        "  tb_bottom: Math.round(tr.bottom),"
+        "  overflow_x: document.documentElement.scrollWidth > window.innerWidth"
+        " };"
+        "})()"
+    )
+    prev_min_height = ctx.evaluate(
+        "(() => { var el = document.querySelector('.NB-mobile-story-page-current .NB-feed-story');"
+        " var prev = el ? el.style.minHeight : '';"
+        " if (el) el.style.minHeight = '2200px';"
+        " window.scrollTo(0, 600); return prev; })()"
+    )
+    ctx.wait(300)
+    try:
+        rest = ctx.evaluate(measure)
+        ctx.check(
+            "a scrolled mobile story at rest pins its feed title bar beneath the toolbar",
+            rest
+            and rest["page_scroll"]
+            and rest["scroll_y"] >= 500
+            and abs(rest["hdr_top"] - rest["tb_bottom"]) <= 2
+            and not rest["overflow_x"],
+            rest,
+        )
+        # Slow short horizontal drag that cancels back to the same scrolled story.
+        width = ctx.viewport["width"]
+        ctx.touch.swipe(int(width * 0.7), 420, int(width * 0.7) - 30, 420, steps=6, step_ms=40)
+        ctx.wait(700)
+        after_cancel = ctx.evaluate(measure)
+        ctx.check(
+            "after a cancelled swipe the feed title bar stays pinned beneath the toolbar",
+            after_cancel
+            and after_cancel["page_scroll"]
+            and after_cancel["scroll_y"] >= 500
+            and abs(after_cancel["hdr_top"] - after_cancel["tb_bottom"]) <= 2,
+            after_cancel,
+        )
+    finally:
+        ctx.evaluate(
+            "(prev => { var el = document.querySelector('.NB-mobile-story-page-current .NB-feed-story');"
+            " if (el) el.style.minHeight = prev; window.scrollTo(0, 0); })(%r)" % prev_min_height
+        )
+        ctx.wait(200)
 
 
 def check_short_story_swipe(ctx, rtl):

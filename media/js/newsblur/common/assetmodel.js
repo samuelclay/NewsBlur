@@ -463,7 +463,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         if (story && story.collection && 'read_context' in story.collection) return story.collection.read_context;
         if (fallback !== undefined) return fallback;
         var reader = NEWSBLUR.reader, flags = reader.flags, source = String(reader.active_feed || '');
-        if (flags.starred_view || flags.briefing_view || flags.trending_view) return 'explicit';
+        if (flags.starred_view || flags.briefing_view || flags.trending_view || flags.timeless_view) return 'explicit';
         if (source === 'read' || source === 'river:blurblogs' || source === 'river:global') return null;
         if (/^social:[1-9]\d*$/.test(source)) return this.view_setting(source, 'read_filter') === 'all' ? source : null;
         if (flags.social_view) return null;
@@ -1089,7 +1089,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             var first_answer = !!relevance_state && !relevance_state.answered;
             var relevance = relevance_state && this.take_relevance_answer(this.stories, data, relevance_state);
             if (data.feeds) {
-                var river = _.any(['river:', 'social:'], function (prefix) {
+                var river = _.any(['river:', 'social:', 'trending:', 'timeless:'], function (prefix) {
                     return _.isString(feed_id) && _.string.startsWith(feed_id, prefix);
                 });
                 if (river) _.each(data.feeds, function (feed) { feed.temp = true; });
@@ -1148,7 +1148,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             // take_answer), even on a page that brought stories, and never on a page that brought none while its
             // cursor leads on: that page asks for the next (follow).
             var follow = relevance && NEWSBLUR.relevance_order.follow(this.stories.relevance, data.stories ? data.stories.length : 0);
-            if (relevance ? relevance.done : data.stories && !data.stories.length) {
+            if (relevance ? relevance.done : data.stories && !data.stories.length && !(data.has_more && data.next_scan_offset)) {
                 this.stories.no_more_stories = true;
                 this.stories.trigger('no_more_stories');
             }
@@ -1399,6 +1399,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
         var target_feed_id = this.dashboard_target_river_id(feed_id);
         var is_starred_river = this.is_starred_river_id(feed_id);
+        var is_timeless_river = target_feed_id === 'trending:timeless_reads' ||
+            (_.isString(target_feed_id) && _.string.startsWith(target_feed_id, 'timeless:'));
         dashboard_stories.comparator = function (a, b) {
             if (relevance) return NEWSBLUR.relevance_order.compare_ranks(a, b);
             var a_time = parseInt(is_starred_river ? (a.get('starred_timestamp') || a.get('story_timestamp')) : a.get('story_timestamp'), 10);
@@ -1411,7 +1413,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
         var pre_callback = function (data) {
             if (relevance) self.take_relevance_answer(dashboard_stories, data, relevance.state);
-            if (_.string.startsWith(feed_id, 'trending:') || is_starred_river) dashboard_stories.read_context = 'explicit';
+            if (_.string.startsWith(feed_id, 'trending:') || is_timeless_river || is_starred_river) dashboard_stories.read_context = 'explicit';
             else if (feed_id === 'river:global') dashboard_stories.read_context = null;
             else if (/^social:[1-9]\d*$/.test(feed_id)) {
                 dashboard_stories.read_context = self.individual_read_context(data, feed_id, options.read_filter);
@@ -1438,8 +1440,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             }
 
             if (data.feeds) {
-                var river = _.any(['river:', 'social:', 'trending:'], function (prefix) {
-                    return _.isString(feed_id) && _.string.startsWith(feed_id, prefix);
+                var river = _.any(['river:', 'social:', 'trending:', 'timeless:'], function (prefix) {
+                    return _.isString(target_feed_id) && _.string.startsWith(target_feed_id, prefix);
                 });
                 if (river) _.each(data.feeds, function (feed) { feed.temp = true; });
                 self.feeds.add(data.feeds);
@@ -1448,7 +1450,22 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             callback(data);
         };
 
-        if (_.string.startsWith(feed_id, 'trending:')) {
+        if (is_timeless_river) {
+            // assetmodel.js: Route Timeless Reads dashboard modules (including saved searches) to /timeless/stories.
+            var timeless_params = {
+                page: page,
+                limit: options.limit,
+                theme: _.string.startsWith(target_feed_id, 'timeless:') ? target_feed_id.replace('timeless:', '') : '',
+                read_filter: options.read_filter || 'all'
+            };
+            if (options.query) {
+                timeless_params.query = options.query;
+            }
+            this.make_request('/timeless/stories', timeless_params, pre_callback, error_callback, {
+                'ajax_group': 'dashboard',
+                'request_type': 'GET'
+            });
+        } else if (_.string.startsWith(feed_id, 'trending:')) {
             options.trending_type = feed_id.replace('trending:', '');
             this.make_request('/reader/trending_stories', options, pre_callback, error_callback, {
                 'ajax_group': 'dashboard',
@@ -1589,6 +1606,145 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             'ajax_group': (page ? 'feed_page' : 'feed'),
             'request_type': 'GET'
         });
+    },
+
+    fetch_timeless_stories: function (feed_id, page, options, callback, error_callback, first_load) {
+        var self = this;
+        options = options || {};
+        var continuations = 0;
+        var max_continuations = 5;
+
+        this.feed_id = feed_id;
+        var base_params = {
+            page: page || 1,
+            theme: options.theme || '',
+            reading_time: options.reading_time || 'all',
+            query: options.query || '',
+            sort: options.sort || '',
+            read_filter: options.read_filter || this.view_setting(feed_id, 'read_filter') || 'all'
+        };
+        if (options.shuffle_seed) {
+            base_params.shuffle_seed = options.shuffle_seed;
+        }
+        if (options.tags && options.tags.length) {
+            base_params['tags[]'] = options.tags;
+        }
+        if (options.exclude_hashes && options.exclude_hashes.length) {
+            base_params['exclude_hashes[]'] = options.exclude_hashes;
+        }
+        if ((page || 1) > 1 && this.timeless_meta && this.timeless_meta.next_scan_offset) {
+            base_params.scan_offset = this.timeless_meta.next_scan_offset;
+        }
+
+        var send_request = function (req_params) {
+            self.make_request('/timeless/stories', req_params, function (data) {
+                if (data) {
+                    var prev_recent = (self.timeless_meta && self.timeless_meta.recent_searches) ||
+                        (self.timeless_themes_data && self.timeless_themes_data.recent_searches) || [];
+                    self.timeless_meta = {
+                        pool: data.pool || [],
+                        profile: data.profile || null,
+                        themes: data.themes || null,
+                        starter_pills: data.starter_pills || [],
+                        recent_searches: Array.isArray(data.recent_searches) ? data.recent_searches : prev_recent,
+                        mode: data.mode || 'top',
+                        semantic_active: !!data.semantic_active,
+                        archive_required: !!data.archive_required,
+                        archive_feature: data.archive_feature || null,
+                        has_more: !!data.has_more,
+                        next_scan_offset: data.next_scan_offset || 0
+                    };
+                }
+                // assetmodel.js: When an unread scan hits its batch cap with 0 stories but more
+                // corpus remains, continue scanning with next_scan_offset before passing an empty
+                // response into load_feed_precallback (which would stop pagination).
+                if (data && data.stories && !data.stories.length && data.has_more &&
+                    data.next_scan_offset && continuations < max_continuations &&
+                    self.feed_id === feed_id) {
+                    continuations += 1;
+                    var next_params = _.extend({}, req_params, { scan_offset: data.next_scan_offset });
+                    send_request(next_params);
+                    return;
+                }
+                self.load_feed_precallback(data, feed_id, callback, first_load);
+            }, error_callback, {
+                'ajax_group': (page > 1 ? 'feed_page' : 'feed'),
+                'request_type': 'GET'
+            });
+        };
+
+        send_request(base_params);
+    },
+
+    fetch_timeless_themes: function (callback, error_callback) {
+        var self = this;
+        this.make_request('/timeless/themes', {}, function (data) {
+            if (data) {
+                self.timeless_themes_data = data;
+                if (Array.isArray(data.recent_searches) && self.timeless_meta) {
+                    self.timeless_meta.recent_searches = data.recent_searches;
+                }
+            }
+            if (callback) callback(data);
+        }, error_callback, {
+            'request_type': 'GET'
+        });
+    },
+
+    delete_timeless_search_history: function (params, callback, error_callback) {
+        var self = this;
+        this.make_request('/timeless/search_history/delete', params || {}, function (data) {
+            if (data && data.code > 0 && Array.isArray(data.recent_searches)) {
+                if (self.timeless_meta) {
+                    self.timeless_meta.recent_searches = data.recent_searches;
+                }
+                if (self.timeless_themes_data) {
+                    self.timeless_themes_data.recent_searches = data.recent_searches;
+                }
+            }
+            if (callback) callback(data);
+        }, error_callback);
+    },
+
+    save_timeless_feedback: function (story_hash, value, callback, error_callback) {
+        var self = this;
+        this.make_request('/timeless/feedback', {
+            story_hash: story_hash,
+            value: value
+        }, function (data) {
+            if (data && data.code > 0) {
+                if (data.profile && self.timeless_meta) {
+                    self.timeless_meta.profile = data.profile;
+                }
+                var story = self.get_story(story_hash);
+                if (story) {
+                    var tl = _.clone(story.get('timeless') || {});
+                    tl.vote = data.value;
+                    story.set({ timeless: tl, recommendation_feedback: data.value });
+                }
+            }
+            if (callback) callback(data);
+        }, error_callback);
+    },
+
+    record_timeless_telemetry: function (payload, callback) {
+        var self = this;
+        this.make_request('/timeless/telemetry', payload, function (data) {
+            if (data && data.profile && self.timeless_meta) {
+                self.timeless_meta.profile = data.profile;
+            }
+            if (callback) callback(data);
+        }, null);
+    },
+
+    update_timeless_interests: function (params, callback, error_callback) {
+        var self = this;
+        this.make_request('/timeless/interests', params, function (data) {
+            if (data && data.profile && self.timeless_meta) {
+                self.timeless_meta.profile = data.profile;
+            }
+            if (callback) callback(data);
+        }, error_callback);
     },
 
     fetch_social_stories: function (feed_id, page, callback, error_callback, first_load) {

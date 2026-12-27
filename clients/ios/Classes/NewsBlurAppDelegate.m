@@ -244,6 +244,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 @synthesize isPremiumArchive;
 @synthesize isPremiumArchiveExtra;
 @synthesize isPremiumPro;
+@synthesize isStaff;
 @synthesize briefingEnabled;
 @synthesize premiumExpire;
 @synthesize userInteractionsArray;
@@ -309,6 +310,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     isPremiumArchive = NO;
     isPremiumArchiveExtra = NO;
     isPremiumPro = NO;
+    isStaff = [[NSUserDefaults standardUserDefaults] boolForKey:@"is_staff"];
     briefingEnabled = NO;
     premiumExpire = 0;
     
@@ -922,6 +924,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         // NewsBlurAppDelegate.m cancels old-server requests before login accepts credentials again.
         [ListenStoryBridge stopForAccountChange];
         [ReaderAppearance resetForAccountChange];
+        [[TimelessReadsStore shared] resetForAccountChange];
         [self clearNetworkManager];
     }
 }
@@ -1079,6 +1082,18 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     if (premiumExpire && ![premiumExpire isKindOfClass:[NSNull class]] && premiumExpire != 0) {
         self.premiumExpire = [premiumExpire integerValue];
     }
+}
+
+- (BOOL)isTimelessReadsVisible {
+    if (!self.isStaff) {
+        return NO;
+    }
+    NSUserDefaults *prefs = [NSUserDefaults standardUserDefaults];
+    if ([prefs objectForKey:@"show_timeless_reads"] != nil &&
+        ![prefs boolForKey:@"show_timeless_reads"]) {
+        return NO;
+    }
+    return YES;
 }
 
 - (void)showPremiumDialogForArchive {
@@ -1715,6 +1730,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     // NewsBlurAppDelegate.m stops a story being read aloud so it can't carry over to the next account.
     [ListenStoryBridge stopForAccountChange];
     [ReaderAppearance resetForAccountChange];
+    [[TimelessReadsStore shared] resetForAccountChange];
     [self.detailViewController resetDiscoveryForAccountChange];
     if (self.loginViewController.view.window != nil) {
         return;
@@ -1731,6 +1747,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     self.userInteractionsArray = nil;
     self.dictUnreadCounts = nil;
     self.dictTextFeeds = nil;
+    self.isStaff = NO;
+    [[NSUserDefaults standardUserDefaults] removeObjectForKey:@"is_staff"];
     
     [self popToRootWithCompletion:^{
         [self.feedsViewController.feedTitlesTable reloadData];
@@ -2494,6 +2512,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     self.dictUserProfile = nil;
     [NBLocalization resetForAccountChange];
     [ReaderAppearance resetForAccountChange];
+    [[TimelessReadsStore shared] resetForAccountChange];
     self.dictSocialServices = nil;
     self.dictSavedStoryTags = @{};
     self.dictSavedStoryFeedCounts = @{};
@@ -3029,6 +3048,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
                                           @"trending:well_read",
                                           @"trending:long_reads",
                                           @"trending:good_reads",
+                                          @"trending:timeless_reads",
                                           @"widget_stories",
                                           nil];
 
@@ -4375,6 +4395,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         NSLog(@"Marked as starred: %@", storyHash);
+        [[TimelessReadsStore shared] recordSaved:YES forStoryHash:storyHash appDelegate:self];
         callback();
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         NSLog(@"Failed marked as starred: %@", storyHash);
@@ -5222,6 +5243,9 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
                [storiesCollection.activeFolder isEqualToString:@"trending:good_reads"]) {
         titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"Good Reads"]];
     } else if (storiesCollection.isRiverView &&
+               [TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+        titleLabel.text = [@"     " stringByAppendingString:[TimelessReadsStore folderTitleFor:storiesCollection.activeFolder]];
+    } else if (storiesCollection.isRiverView &&
                [storiesCollection.activeFolder isEqualToString:@"everything"]) {
         titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"All Site Stories"]];
     } else if (storiesCollection.isRiverView &&
@@ -5290,6 +5314,9 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         } else if (storiesCollection.isRiverView &&
                    [storiesCollection.activeFolder isEqualToString:@"trending:good_reads"]) {
             titleImage = [UIImage systemImageNamed:@"star.fill"];
+        } else if (storiesCollection.isRiverView &&
+                   [TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+            titleImage = [TimelessReadsStore folderIconFor:storiesCollection.activeFolder];
         } else if (storiesCollection.isSocialRiverView &&
                    [storiesCollection.activeFolder isEqualToString:@"river_blurblogs"]) {
             titleImage = [UIImage imageNamed:@"all-shares"];
@@ -5352,6 +5379,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         return @"Long Reads";
     } else if ([folder isEqualToString:@"trending:good_reads"]) {
         return @"Good Reads";
+    } else if ([TimelessReadsStore isTimelessFolder:folder]) {
+        return [TimelessReadsStore folderTitleFor:folder];
     } else if ([folder isEqualToString:@"dashboard"]) {
         return @"NewsBlur Dashboard";
     } else if ([folder isEqualToString:@"everything"] || [folder isEqualToString:@" "]) {
@@ -5382,6 +5411,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         return [UIImage imageNamed:@"trending-long-reads"];
     } else if ([folder isEqualToString:@"trending:good_reads"]) {
         return [UIImage systemImageNamed:@"star.fill"];
+    } else if ([TimelessReadsStore isTimelessFolder:folder]) {
+        return [TimelessReadsStore folderIconFor:folder];
     } else if ([folder isEqualToString:@"river_blurblogs"]) {
         return [UIImage imageNamed:@"all-shares"];
     } else if ([folder isEqualToString:@"dashboard"]) {

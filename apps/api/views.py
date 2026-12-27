@@ -521,6 +521,7 @@ def share_story(request, token=None):
             shared_story.story_feed_id,
             shared_story.story_hash,
             read_user_id=accounts.read_user_id(shared_story.story_feed_id),
+            check_timeless=True,
         )
         accounts.record_reads([shared_story.story_hash])
         accounts.announce_reads([shared_story.story_hash])

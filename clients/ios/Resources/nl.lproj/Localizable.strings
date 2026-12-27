@@ -247,6 +247,7 @@
 "%@ said Less like this" = "%@ zei: Minder zoals dit";
 "%@ said More like this" = "%@ zei: ‘Meer hiervan’";
 "%@ saved." = "%@ opgeslagen.";
+"%@ saves" = "%@ keer opgeslagen";
 "%@ saves and shares" = "%@ slaat op en deelt";
 "%@ searches" = "%@ zoekopdrachten";
 "%@ sent you a story" = "%@ heeft je een artikel gestuurd";
@@ -396,6 +397,7 @@
 "14d" = "14 d";
 "15 min" = "15 min";
 "15 stories" = "15 artikelen";
+"15m+" = "15 min.+";
 "180d" = "180 d";
 "2,000 stories" = "2.000 artikelen";
 "20 stories" = "20 artikelen";
@@ -415,6 +417,7 @@
 "5,000 stories" = "5.000 artikelen";
 "50 / 50 zigzag" = "50 / 50 zigzag";
 "500 stories" = "500 artikelen";
+"5–15m" = "5–15 min.";
 "6 months (Semi-annual)" = "6 maanden (halfjaarlijks)";
 "60 / 40 feature" = "60/40-functie";
 "60 min" = "60 min";
@@ -428,6 +431,7 @@
 "< 5/month" = "< 5/maand";
 "< 60/month" = "< 60/maand";
 "< 90/month" = "< 90/maand";
+"<5m" = "<5m";
 "<?xml version=\"1.0\"?><opml version=\"2.0\">..." = "<?xml version=\"1.0\"?><opml version=\"2.0\">...";
 "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps." = "Een e-mail op vrijdagmiddag met een overzicht van de afgelopen 7 dagen: ongelezen mappen, tijd tot de eerste lezing, escalaties en hiaten.";
 "A clearer, closer sound" = "Een helderder, voller geluid";
@@ -480,6 +484,7 @@
 "ACS URL" = "ACS-URL";
 "ACS URL as a pattern (OneLogin)" = "ACS-URL als patroon (OneLogin)";
 "AI" = "AI";
+"AI & Machine Learning" = "AI en machine learning";
 "AI Keys" = "AI-sleutels";
 "AI answer saved to team history." = "AI-antwoord opgeslagen in de teamgeschiedenis.";
 "AI executive summary" = "AI-samenvatting voor leidinggevenden";
@@ -717,6 +722,7 @@
 "Another folder there already has this name." = "Een andere map daar heeft deze naam al.";
 "Answer" = "Antwoord";
 "Answered" = "Beantwoord";
+"Any" = "Alle";
 "Any agents, scripts, or automations using this key will stop authenticating immediately." = "Agents, scripts of automatiseringen die deze sleutel gebruiken, kunnen zich onmiddellijk niet meer authenticeren.";
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur." = "Elk https-adres. NewsBlur stuurt voor elk artikel JSON, ondertekend zodat je server kan controleren of het van NewsBlur komt.";
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here." = "Elk openbaar kanaal, of een privé-kanaal waarvoor je NewsBlur uitnodigt. Kies de werkruimte in Slack en daarna hier het kanaal.";
@@ -754,6 +760,7 @@
 "Approved" = "Goedgekeurd";
 "Approved and added" = "Goedgekeurd en toegevoegd";
 "Approved and added %@." = "Goedgekeurd en toegevoegd: %@.";
+"Archive" = "Archief";
 "Archive search & saved searches" = "Archief doorzoeken en opgeslagen zoekopdrachten";
 "Archive search, Ask AI, trackers, prompts, translation & usage" = "Archief doorzoeken, Vraag AI, trackers, prompts, vertalingen en gebruik";
 "Arctic Cyan" = "Arctisch cyaan";
@@ -761,6 +768,7 @@
 "Are you sure you wish to mute %@?" = "Weet je zeker dat je %@ wilt dempen?";
 "Arriving %@" = "Wordt geladen %@";
 "Arrows" = "Pijlen";
+"Arts, Film & Music" = "Kunst, film en muziek";
 "As of %@" = "Per %@";
 "Ascending" = "Oplopend";
 "Ask" = "Vragen";
@@ -861,6 +869,7 @@
 "Billing period" = "Factureringsperiode";
 "Billing profile saved and synced to Stripe." = "Facturatieprofiel opgeslagen en gesynchroniseerd met Stripe.";
 "Billing profile saved." = "Factureringsprofiel opgeslagen.";
+"Biology & Nature" = "Biologie en natuur";
 "Black" = "Zwart";
 "Block" = "Blok";
 "Blocked" = "Geblokkeerd";
@@ -905,6 +914,7 @@
 "Bullets" = "Opsommingstekens";
 "Bundle folder name" = "Naam van bundelmap";
 "Bundle folders, channels, and teammates per client" = "Bundel mappen, kanalen en teamgenoten per klant";
+"Business & Startups" = "Bedrijfsleven en startups";
 "Buttons" = "Knoppen";
 "By %@" = "Door %@";
 "By assignee" = "Op basis van toegewezene";
@@ -1058,6 +1068,7 @@
 "Cinema hero" = "Bioscoophero";
 "Cinema stack" = "Bioscoopstapel";
 "Citations" = "Bronvermeldingen";
+"Cities & Architecture" = "Steden en architectuur";
 "Cities & Transit" = "Steden en openbaar vervoer";
 "Claim" = "Claimen";
 "Claimed" = "Geclaimd";
@@ -1092,6 +1103,7 @@
 "Client workspace deleted." = "De clientwerkruimte is verwijderd.";
 "Client workspace saved." = "Clientwerkruimte opgeslagen.";
 "Client workspaces" = "Clientwerkruimten";
+"Climate & Energy" = "Klimaat en energie";
 "Clock" = "Klok";
 "Close" = "Sluiten";
 "Close Original View" = "Oorspronkelijke weergave sluiten";
@@ -1125,6 +1137,7 @@
 "Company & PO reference" = "Bedrijf en PO-referentie";
 "Company, person & topic trackers" = "Bedrijfs-, persoons- en onderwerptrackers";
 "Compliance" = "Naleving";
+"Computing & Software" = "Computers en software";
 "Configuration" = "Configuratie";
 "Configure" = "Configureren";
 "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed." = "Configureer Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce of HubSpot via Team → Integraties om artikelen rechtstreeks vanuit je feed door te sturen.";
@@ -1316,6 +1329,7 @@
 "Decline" = "Afwijzen";
 "Decline all copies" = "Alle kopieën afwijzen";
 "Deduplicate matching alerts" = "Dubbele overeenkomende meldingen verwijderen";
+"Deep Dives" = "Verdiepende artikelen";
 "Default" = "Standaard";
 "Default browser" = "Standaardbrowser";
 "Default folder" = "Standaardmap";
@@ -1370,6 +1384,7 @@
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Feeds beschrijven die je zoekt is een functie van Premium Archive. Upgrade om op beschrijving te zoeken.";
 "Description" = "Beschrijving";
 "Description (optional)" = "Beschrijving (optioneel)";
+"Design & Craft" = "Design en ambacht";
 "Destination" = "Bestemming";
 "Destination accepted the test item." = "De bestemming heeft het testitem geaccepteerd.";
 "Destination folder" = "Doelmap";
@@ -1459,6 +1474,7 @@
 "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want." = "Elk teamlid ontvangt ze op de eigen telefoon, in de browser en per e-mail. Bij optionele regels kan elk teamlid de meldingen uitschakelen die diegene niet wil ontvangen.";
 "Earlier" = "Eerder";
 "Earlier comments" = "Eerdere reacties";
+"Economics & Finance" = "Economie en financiën";
 "Edge emblem" = "Randembleem";
 "Edge tap" = "Tik op de rand";
 "Edit" = "Bewerken";
@@ -1484,6 +1500,7 @@
 "Editing folders" = "Mappen bewerken";
 "Editorial" = "Redactioneel";
 "Editorial Index" = "Redactionele index";
+"Education & Learning" = "Onderwijs en leren";
 "Elevated" = "Verhoogd";
 "Elevated cards" = "Verhoogde kaarten";
 "Elevated hero" = "Verhoogde hoofdfoto";
@@ -1523,6 +1540,7 @@
 "Enforced (%d ranges)" = "Afgedwongen (%d bereiken)";
 "Engagement tracking" = "Betrokkenheid bijhouden";
 "Engineering %@" = "Engineering %@";
+"Engineering & Hardware" = "Techniek en hardware";
 "Engineers writing about how large systems fail" = "Ingenieurs die schrijven over hoe grote systemen falen";
 "Enrolled" = "Ingeschreven";
 "Enter %@." = "Voer %@ in.";
@@ -1722,6 +1740,7 @@
 "Film Photo" = "Filmcamera";
 "Film photography with notes on cameras and film stocks" = "Analoge fotografie met informatie over camera’s en films";
 "Filter" = "Filteren";
+"Filter by keyword..." = "Filter op trefwoord...";
 "Filter icons..." = "Pictogrammen filteren...";
 "Filter list by folder" = "Lijst filteren op map";
 "Filter saved" = "Filter opgeslagen";
@@ -1803,9 +1822,11 @@
 "Font..." = "Lettertype...";
 "Font…" = "Lettertype…";
 "Food" = "Eten";
+"Food & Travel" = "Eten en reizen";
 "Footer" = "Voettekst";
 "For %2$@, at a maximum size of %1$@ people" = "Voor %2$@, met maximaal %1$@ personen";
 "For %@." = "Voor %@.";
+"For You" = "Voor jou";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "Voeg voor een waarde die nooit verandert ook de claim met de object-ID toe. Kies vervolgens onder ‘Wie is elke persoon’ hier ‘Een kenmerk’ en typ de naam van die claim.";
 "For chosen teammates, none of whom get it now." = "Voor geselecteerde teamleden, van wie niemand het nu krijgt.";
 "For each teammate." = "Per teamlid.";
@@ -1858,6 +1879,7 @@
 "Full-screen" = "Volledig scherm";
 "Gallery mat" = "Passe-partout voor galerij";
 "Games" = "Games";
+"Games & Sports" = "Games en sport";
 "Gap in schedule — falling back to assigned teammates" = "Gat in het rooster — terugvallen op toegewezen teamgenoten";
 "Gap — falls back to assigned" = "Tussenruimte — valt terug op toegewezen";
 "Gazette" = "Krant";
@@ -1939,6 +1961,7 @@
 "Header pad" = "Ruimte rond koptekst";
 "Headlines" = "Koppen";
 "Health" = "Gezondheid";
+"Health & Medicine" = "Gezondheid en geneeskunde";
 "Hearts" = "Hartjes";
 "Height" = "Hoogte";
 "Hero + pairs" = "Uitgelicht + duo’s";
@@ -1949,6 +1972,7 @@
 "Hide Reading Footer" = "Leesvoettekst verbergen";
 "Hide Sidebar" = "Zijbalk verbergen";
 "Hide Story Titles" = "Artikeltitels verbergen";
+"Hide Tags" = "Tags verbergen";
 "Hide Text" = "Tekst verbergen";
 "Hide [training level]" = "Verbergen";
 "Hide beats any number of likes:" = "‘Verbergen’ wint van elk aantal ‘Vind ik leuk’-beoordelingen:";
@@ -1972,6 +1996,7 @@
 "Highlighted by %@" = "Gemarkeerd door %@";
 "Highlights" = "Hoogtepunten";
 "Highly relevant" = "Zeer relevant";
+"History & Biography" = "Geschiedenis en biografie";
 "Hold stories outside these hours and deliver them as a summary when the window opens." = "Bewaar artikelen buiten deze uren en bezorg ze als samenvatting zodra dit tijdvenster opent.";
 "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through." = "Pauzeer teammeldingen 's nachts en ontvang een samenvatting zodra de stille uren voorbij zijn. Escalaties komen nog steeds binnen.";
 "Home" = "Startpagina";
@@ -2087,6 +2112,7 @@
 "Integrations" = "Integraties";
 "Interactions" = "Interacties";
 "Interests" = "Interesses";
+"Internet & Digital Culture" = "Internet en digitale cultuur";
 "Into %@, then removed" = "Naar %@, daarna verwijderd";
 "Intro note (optional)" = "Introductietekst (optioneel)";
 "Intro notes can be up to 2,000 characters." = "Introductienotities mogen maximaal 2.000 tekens bevatten.";
@@ -2291,6 +2317,7 @@
 "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere." = "Geef je provider toestemming om teamleden toe te voegen en te verwijderen. Als je provider iemand verwijdert, wordt diegene van het team verwijderd en overal afgemeld.";
 "Library" = "Bibliotheek";
 "Library, newsletters, watchers, starters & media" = "Bibliotheek, nieuwsbrieven, volgers, starters en media";
+"Life & Relationships" = "Leven en relaties";
 "Light" = "Licht";
 "Light appearance" = "Lichte weergave";
 "Light spread" = "Lichte spreiding";
@@ -2475,6 +2502,7 @@
 "Matching stories" = "Overeenkomende artikelen";
 "Matching stories with interests" = "Artikelen op basis van interesses";
 "Matching transcripts" = "Overeenkomende transcripties";
+"Math & Physics" = "Wiskunde en natuurkunde";
 "Max stories" = "Maximaal aantal artikelen";
 "Max stories: %d" = "Max. aantal artikelen: %d";
 "Maximum of 10 Tax IDs reached. Remove one to add another." = "Het maximum van 10 btw-nummers is bereikt. Verwijder er één om een ander toe te voegen.";
@@ -3165,6 +3193,7 @@
 "Permission scope" = "Machtigingsbereik";
 "Person" = "Persoon";
 "Personal" = "Persoonlijk";
+"Personal Essays" = "Persoonlijke essays";
 "Personal [read mode]" = "Persoonlijk";
 "Personal blogs about restoring old houses" = "Persoonlijke blogs over het opknappen van oude huizen";
 "Personal email" = "Persoonlijk e-mailadres";
@@ -3173,6 +3202,7 @@
 "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders." = "Persoonlijke leesstatus. Jullie houden allebei je eigen leesstatus bij en niemand ziet wat je leest, behalve op %@ sites die ook in gedeelde mappen of mappen met leesbevestigingen staan.";
 "Personal read status. You each keep your own read status and nobody sees what you read." = "Persoonlijke leesstatus. Jullie houden allebei je eigen leesstatus bij en niemand ziet wat je leest.";
 "Personal:" = "Persoonlijk:";
+"Philosophy & Ideas" = "Filosofie en ideeën";
 "Phone" = "Telefoon";
 "Phone is off for %1$@, at %2$@'s choice." = "Telefoon is uitgeschakeld voor %1$@, op verzoek van %2$@.";
 "Photo + footer" = "Foto + voettekst";
@@ -3218,6 +3248,7 @@
 "Plum Berry" = "Pruimenbes";
 "Podcast" = "Podcast";
 "Polaroid" = "Polaroid";
+"Politics & Law" = "Politiek en recht";
 "Polling trigger URL" = "URL voor pollingtrigger";
 "Pooled AI & Listen usage" = "Gedeeld gebruik van AI en Luisteren";
 "Pooled AI usage" = "Gedeeld AI-gebruik";
@@ -3302,6 +3333,7 @@
 "Provider removed" = "Provider verwijderd";
 "Providers that give you a client ID and secret" = "Providers die je een client-ID en geheim geven";
 "Provisioning (SCIM)" = "Provisioning (SCIM)";
+"Psychology & Mind" = "Psychologie en geest";
 "Public page" = "Openbare pagina";
 "Public page URL" = "URL van de openbare pagina";
 "Public read-only page" = "Openbare pagina die alleen kan worden bekeken";
@@ -3418,6 +3450,7 @@
 "Really remove?" = "Weet je het zeker? Verwijderen?";
 "Recent deliveries" = "Recente leveringen";
 "Recent handoff notes" = "Recente overdrachtsnotities";
+"Recent searches" = "Recente zoekopdrachten";
 "Recent sends" = "Recent verzonden";
 "Recent teammate sign-ins" = "Recente aanmeldingen van teamleden";
 "Recipients" = "Ontvangers";
@@ -3469,6 +3502,7 @@
 "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again." = "Relevantie leert je interesses uit je keuzes bij ‘Meer zoals dit’ en ‘Minder zoals dit’. AI-matching vergelijkt nieuwe artikelen met elke beschrijving. Als je een beschrijving wijzigt, blijft die wijziging behouden wanneer relevantie opnieuw leert.";
 "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this." = "Relevantie zet de artikelen die je waarschijnlijk wilt lezen bovenaan. De functie leert van wat je leest, opslaat, deelt en traint, en van ‘Meer zoals dit’ en ‘Minder zoals dit’.";
 "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train." = "Relevantie verdeelt deze lijst in vijf groepen, van zeer relevant tot helemaal niet relevant. De indeling leert van wat je leest, opslaat en traint.";
+"Religion & Spirituality" = "Religie en spiritualiteit";
 "Reload Integrations to fetch your team's live on-duty .ics calendar link." = "Laad Integraties opnieuw om de actuele .ics-agendalink voor dienstdoende teamleden op te halen.";
 "Reload Sites" = "Sites opnieuw laden";
 "Reloading..." = "Opnieuw laden...";
@@ -3741,8 +3775,10 @@
 "Search YouTube channels..." = "YouTube-kanalen zoeken...";
 "Search again" = "Opnieuw zoeken";
 "Search all team stories and transcripts" = "Zoek in alle artikelen en transcripties van het team";
+"Search by description" = "Zoeken op beschrijving";
 "Search by email or username" = "Zoeken op e-mailadres of gebruikersnaam";
 "Search channels" = "Kanalen doorzoeken";
+"Search essays by theme, idea..." = "Zoek essays op thema, idee...";
 "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys." = "Doorzoek alles wat het team heeft ontvangen, stel AI vragen in een map, volg bedrijven, personen en onderwerpen, deel AI-promptfilters, vertaal artikelen één keer voor het team, bekijk het gezamenlijke AI- en luisterverbruik en stel je eigen AI-sleutels in.";
 "Search feeds" = "Feeds zoeken";
 "Search interests and sites" = "Zoek interesses en sites";
@@ -3920,6 +3956,7 @@
 "Shelf" = "Plank";
 "Shift ends %@" = "Dienst eindigt %@";
 "Shopping" = "Winkelen";
+"Short Reads" = "Korte artikelen";
 "Short [grid height]" = "Laag";
 "Short [preview length]" = "Kort";
 "Short description shown under the page title" = "Korte beschrijving onder de paginatitel";
@@ -3942,6 +3979,7 @@
 "Show Sites" = "Sites tonen";
 "Show Story Titles" = "Artikeltitels tonen";
 "Show Team Folders in Menu Bar" = "Teammappen in de menubalk tonen";
+"Show Timeless Reads" = "Tijdloze artikelen weergeven";
 "Show Train" = "Tonen: Trainen";
 "Show Widely Read Stories" = "Veelgelezen artikelen weergeven";
 "Show a catch-up card after you've been away this long." = "Toon een inhaalkaart als je zo lang afwezig bent geweest.";
@@ -3976,6 +4014,7 @@
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Toont een melding met ‘N nieuwe artikelen’ wanneer er artikelen binnenkomen in de geopende feed of map.";
 "Shows the music settings" = "Toont de muziekvoorkeuren";
 "Shows this group" = "Deze groep weergeven";
+"Shuffle" = "Willekeurig";
 "Side thumb" = "Zijduim";
 "Sidebar" = "Zijbalk";
 "Sidecar" = "Zijbalk";
@@ -4075,6 +4114,7 @@
 "So far" = "Tot nu toe";
 "Social" = "Sociaal";
 "Social OIDC sign-in updated." = "Sociale OIDC-aanmelding bijgewerkt.";
+"Society & Institutions" = "Samenleving en instellingen";
 "Soft" = "Zacht";
 "Soft tiles" = "Zachte tegels";
 "Soft tint" = "Zachte tint";
@@ -4108,6 +4148,7 @@
 "Source" = "Bron";
 "Source added" = "Bron toegevoegd";
 "Sources" = "Bronnen";
+"Space & Astronomy" = "Ruimte en astronomie";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "Met Spatie en Shift-Spatie scrol je met dit percentage van het zichtbare artikel. Onderaan opent Spatie het volgende ongelezen artikel. Bovenaan opent Shift-Spatie het vorige artikel.";
 "Space scroll amount" = "Scrollafstand met Spatie";
 "Speaker boost" = "Stemversterking";
@@ -4632,6 +4673,7 @@
 "Theme" = "Thema";
 "Theme variant for dark mode" = "Themavariant voor donkere modus";
 "Theme variant for light mode" = "Themavariant voor lichte modus";
+"Themes & Tags" = "Thema’s en tags";
 "Then from %@" = "Daarna uit %@";
 "Then from this list" = "Daarna uit deze lijst";
 "Then go to %1$@ and turn on %2$@, %3$@ and %4$@." = "Ga vervolgens naar %1$@ en schakel %2$@, %3$@ en %4$@ in.";
@@ -4743,6 +4785,7 @@
 "Time off — %@" = "Vrije tijd — %@";
 "Time to first read (last 12 weeks)" = "Tijd tot eerste lezing (afgelopen 12 weken)";
 "Time zone" = "Tijdzone";
+"Timeless Reads" = "Tijdloze artikelen";
 "Timeline" = "Tijdlijn";
 "Timetable" = "Rooster";
 "Timezone" = "Tijdzone";
@@ -4782,6 +4825,7 @@
 "Tools" = "Tools";
 "Top" = "Boven";
 "Top Level" = "Hoofdniveau";
+"Top Saved" = "Meest opgeslagen";
 "Top banner" = "Bovenste banner";
 "Top color rail" = "Bovenste kleurstrook";
 "Top feeds" = "Topfeeds";
@@ -4990,6 +5034,7 @@
 "Upgrade to Premium Archive" = "Upgraden naar Premium Archive";
 "Upgrade to Premium Archive Extra" = "Upgraden naar Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Upgrade naar Premium Archive voor %@ credits per maand.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Upgrade naar Premium Archive voor semantisch zoeken en een adaptieve rangschikking van Voor jou.";
 "Upgrade to Premium Pro" = "Upgraden naar Premium Pro";
 "Upload Custom Image" = "Aangepaste afbeelding uploaden";
 "Upright serif" = "Rechtopstaand schreeflettertype";
@@ -5187,6 +5232,7 @@
 "Write an AI prompt filter of up to 500 characters and choose Focus or Hide." = "Schrijf een AI-promptfilter van maximaal 500 tekens en kies Focus of Verbergen.";
 "Write-only key storage" = "Alleen-lezen opslag van sleutels";
 "Write-only security" = "Alleen-lezenbeveiliging";
+"Writing & Literature" = "Schrijven en literatuur";
 "Writing style" = "Schrijfstijl";
 "X feeds" = "X-feeds";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "Voor X-feeds is gebruiksgebaseerde facturering nodig, ongeacht je abonnement. Een account controleren waarop niets nieuws staat is gratis; reacties en retweets tellen niet mee.";

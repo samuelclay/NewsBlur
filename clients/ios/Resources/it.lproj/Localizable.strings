@@ -247,6 +247,7 @@
 "%@ said Less like this" = "%@ ha detto «Meno contenuti simili»";
 "%@ said More like this" = "%@ ha selezionato «Più contenuti simili»";
 "%@ saved." = "%@ salvato.";
+"%@ saves" = "%@ salvataggi";
 "%@ saves and shares" = "%@ salvataggi e condivisioni";
 "%@ searches" = "%@ ricerche";
 "%@ sent you a story" = "%@ ti ha inviato un articolo";
@@ -396,6 +397,7 @@
 "14d" = "14g";
 "15 min" = "15 min";
 "15 stories" = "15 articoli";
+"15m+" = "15m+";
 "180d" = "180 g";
 "2,000 stories" = "2.000 articoli";
 "20 stories" = "20 articoli";
@@ -415,6 +417,7 @@
 "5,000 stories" = "5.000 articoli";
 "50 / 50 zigzag" = "Zigzag 50 / 50";
 "500 stories" = "500 articoli";
+"5–15m" = "5–15m";
 "6 months (Semi-annual)" = "6 mesi (semestrale)";
 "60 / 40 feature" = "Funzionalità 60/40";
 "60 min" = "60 min";
@@ -428,6 +431,7 @@
 "< 5/month" = "< 5/mese";
 "< 60/month" = "< 60/mese";
 "< 90/month" = "< 90/mese";
+"<5m" = "<5 min";
 "<?xml version=\"1.0\"?><opml version=\"2.0\">..." = "<?xml version=\"1.0\"?><opml version=\"2.0\">...";
 "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps." = "Un'email del venerdì pomeriggio che riepiloga gli ultimi 7 giorni: cartelle non lette, tempo alla prima lettura, escalation e lacune.";
 "A clearer, closer sound" = "Un suono più nitido e ravvicinato";
@@ -480,6 +484,7 @@
 "ACS URL" = "URL ACS";
 "ACS URL as a pattern (OneLogin)" = "URL ACS come pattern (OneLogin)";
 "AI" = "IA";
+"AI & Machine Learning" = "IA e apprendimento automatico";
 "AI Keys" = "Chiavi AI";
 "AI answer saved to team history." = "La risposta dell'IA è stata salvata nella cronologia del team.";
 "AI executive summary" = "Riepilogo esecutivo IA";
@@ -717,6 +722,7 @@
 "Another folder there already has this name." = "Esiste già un'altra cartella con questo nome.";
 "Answer" = "Risposta";
 "Answered" = "Risposto";
+"Any" = "Qualsiasi";
 "Any agents, scripts, or automations using this key will stop authenticating immediately." = "Gli agenti, gli script o le automazioni che usano questa chiave smetteranno subito di autenticarsi.";
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur." = "Qualsiasi indirizzo HTTPS. NewsBlur invia dati JSON per ogni articolo, firmati in modo che il tuo server possa verificare che provengano da NewsBlur.";
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here." = "Qualsiasi canale pubblico o un canale privato a cui inviti NewsBlur. Scegli lo spazio di lavoro in Slack, poi il canale qui.";
@@ -754,6 +760,7 @@
 "Approved" = "Approvato";
 "Approved and added" = "Approvato e aggiunto";
 "Approved and added %@." = "Approvato e aggiunto %@.";
+"Archive" = "Archive";
 "Archive search & saved searches" = "Ricerca nell’archivio e ricerche salvate";
 "Archive search, Ask AI, trackers, prompts, translation & usage" = "Ricerca nell'archivio, Chiedi all'IA, tracker, prompt, traduzione e utilizzo";
 "Arctic Cyan" = "Ciano artico";
@@ -761,6 +768,7 @@
 "Are you sure you wish to mute %@?" = "Vuoi davvero silenziare %@?";
 "Arriving %@" = "In arrivo %@";
 "Arrows" = "Frecce";
+"Arts, Film & Music" = "Arti, cinema e musica";
 "As of %@" = "Al %@";
 "Ascending" = "Crescente";
 "Ask" = "Chiedi";
@@ -861,6 +869,7 @@
 "Billing period" = "Periodo di fatturazione";
 "Billing profile saved and synced to Stripe." = "Profilo di fatturazione salvato e sincronizzato con Stripe.";
 "Billing profile saved." = "Profilo di fatturazione salvato.";
+"Biology & Nature" = "Biologia e natura";
 "Black" = "Nero";
 "Block" = "Blocco";
 "Blocked" = "Bloccato";
@@ -905,6 +914,7 @@
 "Bullets" = "Elenchi puntati";
 "Bundle folder name" = "Nome della cartella del bundle";
 "Bundle folders, channels, and teammates per client" = "Raggruppa cartelle, canali e compagni di squadra per cliente";
+"Business & Startups" = "Imprese e startup";
 "Buttons" = "Pulsanti";
 "By %@" = "Di %@";
 "By assignee" = "Per assegnatario";
@@ -1058,6 +1068,7 @@
 "Cinema hero" = "Hero cinematografico";
 "Cinema stack" = "Stack cinema";
 "Citations" = "Citazioni";
+"Cities & Architecture" = "Città e architettura";
 "Cities & Transit" = "Città e trasporti";
 "Claim" = "Riscatta";
 "Claimed" = "Riscattato";
@@ -1092,6 +1103,7 @@
 "Client workspace deleted." = "Spazio di lavoro del cliente eliminato.";
 "Client workspace saved." = "Spazio di lavoro del cliente salvato.";
 "Client workspaces" = "Spazi di lavoro dei clienti";
+"Climate & Energy" = "Clima ed energia";
 "Clock" = "Orologio";
 "Close" = "Chiudi";
 "Close Original View" = "Chiudi vista originale";
@@ -1125,6 +1137,7 @@
 "Company & PO reference" = "Azienda e riferimento ordine d'acquisto";
 "Company, person & topic trackers" = "Monitoraggio di aziende, persone e argomenti";
 "Compliance" = "Conformità";
+"Computing & Software" = "Informatica e software";
 "Configuration" = "Configurazione";
 "Configure" = "Configura";
 "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed." = "Configura Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce o HubSpot in Team → Integrazioni per inviare articoli direttamente dal tuo feed.";
@@ -1316,6 +1329,7 @@
 "Decline" = "Rifiuta";
 "Decline all copies" = "Rifiuta tutte le copie";
 "Deduplicate matching alerts" = "Elimina gli avvisi duplicati";
+"Deep Dives" = "Approfondimenti";
 "Default" = "Predefinito";
 "Default browser" = "Browser predefinito";
 "Default folder" = "Cartella predefinita";
@@ -1370,6 +1384,7 @@
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Descrivere i feed che vuoi è una funzionalità di Premium Archive. Passa a Premium Archive per cercare per descrizione.";
 "Description" = "Descrizione";
 "Description (optional)" = "Descrizione (facoltativa)";
+"Design & Craft" = "Design e artigianato";
 "Destination" = "Destinazione";
 "Destination accepted the test item." = "La destinazione ha accettato l'elemento di test.";
 "Destination folder" = "Cartella di destinazione";
@@ -1459,6 +1474,7 @@
 "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want." = "Ogni membro del team li riceve sul proprio telefono, browser ed email. Per le regole facoltative, ogni membro può disattivare quelle che non desidera.";
 "Earlier" = "Precedente";
 "Earlier comments" = "Commenti precedenti";
+"Economics & Finance" = "Economia e finanza";
 "Edge emblem" = "Emblema sul bordo";
 "Edge tap" = "Tocco sul bordo";
 "Edit" = "Modifica";
@@ -1484,6 +1500,7 @@
 "Editing folders" = "Modifica delle cartelle";
 "Editorial" = "Editoriale";
 "Editorial Index" = "Indice editoriale";
+"Education & Learning" = "Istruzione e apprendimento";
 "Elevated" = "In rilievo";
 "Elevated cards" = "Schede in rilievo";
 "Elevated hero" = "Immagine hero rialzata";
@@ -1523,6 +1540,7 @@
 "Enforced (%d ranges)" = "Applicato (intervalli %d)";
 "Engagement tracking" = "Monitoraggio del coinvolgimento";
 "Engineering %@" = "Ingegneria %@";
+"Engineering & Hardware" = "Ingegneria e hardware";
 "Engineers writing about how large systems fail" = "Ingegneri che raccontano come si guastano i sistemi complessi";
 "Enrolled" = "Iscritto";
 "Enter %@." = "Inserisci %@.";
@@ -1722,6 +1740,7 @@
 "Film Photo" = "Foto su pellicola";
 "Film photography with notes on cameras and film stocks" = "Fotografia analogica con appunti su fotocamere e pellicole";
 "Filter" = "Filtro";
+"Filter by keyword..." = "Filtra per parola chiave...";
 "Filter icons..." = "Filtra icone...";
 "Filter list by folder" = "Filtra l'elenco per cartella";
 "Filter saved" = "Filtro salvato";
@@ -1803,9 +1822,11 @@
 "Font..." = "Carattere...";
 "Font…" = "Carattere…";
 "Food" = "Cibo";
+"Food & Travel" = "Cibo e viaggi";
 "Footer" = "Piè di pagina";
 "For %2$@, at a maximum size of %1$@ people" = "Per %2$@, con un massimo di %1$@ persone";
 "For %@." = "Per %@.";
+"For You" = "Per te";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "Per un valore che non cambia mai, aggiungi anche l'attributo ID oggetto. Poi, alla voce “Chi è ogni persona”, seleziona “Un attributo” e inserisci il nome di quell'attributo.";
 "For chosen teammates, none of whom get it now." = "Per i compagni di team selezionati, che al momento non lo ricevono.";
 "For each teammate." = "Per ogni membro del team.";
@@ -1858,6 +1879,7 @@
 "Full-screen" = "Schermo intero";
 "Gallery mat" = "Passepartout galleria";
 "Games" = "Giochi";
+"Games & Sports" = "Giochi e sport";
 "Gap in schedule — falling back to assigned teammates" = "Intervallo nella pianificazione: assegnazione ai compagni di squadra previsti";
 "Gap — falls back to assigned" = "Intervallo — usa il valore assegnato come ripiego";
 "Gazette" = "Gazzetta";
@@ -1939,6 +1961,7 @@
 "Header pad" = "Spaziatura intestazione";
 "Headlines" = "Titoli";
 "Health" = "Salute";
+"Health & Medicine" = "Salute e medicina";
 "Hearts" = "Reazioni";
 "Height" = "Altezza";
 "Hero + pairs" = "In evidenza + coppie";
@@ -1949,6 +1972,7 @@
 "Hide Reading Footer" = "Nascondi il piè di pagina di lettura";
 "Hide Sidebar" = "Nascondi barra laterale";
 "Hide Story Titles" = "Nascondi i titoli degli articoli";
+"Hide Tags" = "Nascondi i tag";
 "Hide Text" = "Nascondi testo";
 "Hide [training level]" = "Nascondi";
 "Hide beats any number of likes:" = "Nascondi batte un numero qualsiasi di Mi piace:";
@@ -1972,6 +1996,7 @@
 "Highlighted by %@" = "Evidenziato da %@";
 "Highlights" = "In evidenza";
 "Highly relevant" = "Molto pertinente";
+"History & Biography" = "Storia e biografie";
 "Hold stories outside these hours and deliver them as a summary when the window opens." = "Metti in attesa gli articoli al di fuori di questi orari e inviali in un riepilogo all'apertura della fascia oraria.";
 "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through." = "Sospendi gli avvisi del team durante la notte e ricevi un riepilogo al termine delle ore di silenzio. Le escalation continuano ad arrivare.";
 "Home" = "Home";
@@ -2087,6 +2112,7 @@
 "Integrations" = "Integrazioni";
 "Interactions" = "Interazioni";
 "Interests" = "Interessi";
+"Internet & Digital Culture" = "Internet e cultura digitale";
 "Into %@, then removed" = "Dentro %@, poi rimosso";
 "Intro note (optional)" = "Nota introduttiva (facoltativa)";
 "Intro notes can be up to 2,000 characters." = "Le note introduttive possono contenere fino a 2.000 caratteri.";
@@ -2291,6 +2317,7 @@
 "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere." = "Consenti al tuo provider di aggiungere e rimuovere membri del team. Se rimuovi qualcuno dal provider, verrà rimosso dal team e disconnesso ovunque.";
 "Library" = "Libreria";
 "Library, newsletters, watchers, starters & media" = "Libreria, newsletter, monitoraggi, elementi iniziali e contenuti multimediali";
+"Life & Relationships" = "Vita e relazioni";
 "Light" = "Chiaro";
 "Light appearance" = "Aspetto chiaro";
 "Light spread" = "Diffusione leggera";
@@ -2475,6 +2502,7 @@
 "Matching stories" = "Articoli corrispondenti";
 "Matching stories with interests" = "Articoli in linea con i tuoi interessi";
 "Matching transcripts" = "Trascrizioni corrispondenti";
+"Math & Physics" = "Matematica e fisica";
 "Max stories" = "Numero massimo di articoli";
 "Max stories: %d" = "Articoli massimi: %d";
 "Maximum of 10 Tax IDs reached. Remove one to add another." = "Hai raggiunto il limite di 10 codici fiscali. Rimuovine uno per aggiungerne un altro.";
@@ -3165,6 +3193,7 @@
 "Permission scope" = "Ambito delle autorizzazioni";
 "Person" = "Persona";
 "Personal" = "Personale";
+"Personal Essays" = "Saggi personali";
 "Personal [read mode]" = "Personale";
 "Personal blogs about restoring old houses" = "Blog personali sul restauro di vecchie case";
 "Personal email" = "Email personale";
@@ -3173,6 +3202,7 @@
 "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders." = "Stato di lettura personale. Ognuno mantiene il proprio stato di lettura e nessuno vede cosa leggi, tranne nei siti %@ che si trovano anche nelle cartelle condivise o di conferma di lettura.";
 "Personal read status. You each keep your own read status and nobody sees what you read." = "Stato di lettura personale. Ognuno mantiene il proprio stato di lettura e nessuno vede cosa leggi.";
 "Personal:" = "Personale:";
+"Philosophy & Ideas" = "Filosofia e idee";
 "Phone" = "Telefono";
 "Phone is off for %1$@, at %2$@'s choice." = "Il telefono è disattivato per %1$@, su scelta di %2$@.";
 "Photo + footer" = "Foto + piè di pagina";
@@ -3218,6 +3248,7 @@
 "Plum Berry" = "Prugna e frutti di bosco";
 "Podcast" = "Podcast";
 "Polaroid" = "Polaroid";
+"Politics & Law" = "Politica e diritto";
 "Polling trigger URL" = "URL di attivazione per polling";
 "Pooled AI & Listen usage" = "Utilizzo condiviso di AI e Ascolto";
 "Pooled AI usage" = "Utilizzo condiviso dell'IA";
@@ -3302,6 +3333,7 @@
 "Provider removed" = "Provider rimosso";
 "Providers that give you a client ID and secret" = "Provider che ti forniscono un ID client e un segreto";
 "Provisioning (SCIM)" = "Provisioning (SCIM)";
+"Psychology & Mind" = "Psicologia e mente";
 "Public page" = "Pagina pubblica";
 "Public page URL" = "URL della pagina pubblica";
 "Public read-only page" = "Pagina pubblica di sola lettura";
@@ -3418,6 +3450,7 @@
 "Really remove?" = "Vuoi davvero rimuoverlo?";
 "Recent deliveries" = "Consegne recenti";
 "Recent handoff notes" = "Note recenti sul passaggio di consegne";
+"Recent searches" = "Ricerche recenti";
 "Recent sends" = "Invii recenti";
 "Recent teammate sign-ins" = "Accessi recenti dei membri del team";
 "Recipients" = "Destinatari";
@@ -3469,6 +3502,7 @@
 "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again." = "La pertinenza apprende i tuoi interessi dalle tue scelte «Più articoli come questo» e «Meno articoli come questo», mentre la corrispondenza basata sull'IA confronta i nuovi articoli con ogni descrizione. Se ne modifichi una, la modifica rimane anche quando la pertinenza apprende di nuovo.";
 "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this." = "La pertinenza porta in cima gli articoli che probabilmente ti interessano di più. Impara da ciò che leggi, salvi, condividi e usi per l'addestramento, oltre che da “Più simili” e “Meno simili”.";
 "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train." = "La pertinenza suddivide questo elenco in cinque gruppi, da molto pertinente a per niente pertinente, imparando da ciò che leggi, salvi e usi per l'addestramento.";
+"Religion & Spirituality" = "Religione e spiritualità";
 "Reload Integrations to fetch your team's live on-duty .ics calendar link." = "Ricarica le integrazioni per recuperare il link al calendario .ics dei turni attuali del tuo team.";
 "Reload Sites" = "Ricarica i siti";
 "Reloading..." = "Ricaricamento...";
@@ -3741,8 +3775,10 @@
 "Search YouTube channels..." = "Cerca canali YouTube...";
 "Search again" = "Cerca di nuovo";
 "Search all team stories and transcripts" = "Cerca in tutti gli articoli e le trascrizioni del team";
+"Search by description" = "Cerca per descrizione";
 "Search by email or username" = "Cerca per email o nome utente";
 "Search channels" = "Cerca canali";
+"Search essays by theme, idea..." = "Cerca saggi per tema, idea...";
 "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys." = "Cerca tutto ciò che ha ricevuto il team, chiedi all'IA informazioni su una cartella, monitora aziende, persone e argomenti, condividi filtri di prompt IA, traduci gli articoli una volta per tutto il team, controlla l'utilizzo condiviso di IA e Ascolto e configura le tue chiavi IA.";
 "Search feeds" = "Cerca nei feed";
 "Search interests and sites" = "Cerca interessi e siti";
@@ -3920,6 +3956,7 @@
 "Shelf" = "Scaffale";
 "Shift ends %@" = "Il turno termina %@";
 "Shopping" = "Acquisti";
+"Short Reads" = "Articoli brevi";
 "Short [grid height]" = "Basso";
 "Short [preview length]" = "Breve";
 "Short description shown under the page title" = "Breve descrizione mostrata sotto il titolo della pagina";
@@ -3942,6 +3979,7 @@
 "Show Sites" = "Mostra siti";
 "Show Story Titles" = "Mostra i titoli degli articoli";
 "Show Team Folders in Menu Bar" = "Mostra le cartelle del team nella barra dei menu";
+"Show Timeless Reads" = "Mostra gli articoli senza tempo";
 "Show Train" = "Mostra Addestra";
 "Show Widely Read Stories" = "Mostra gli articoli più letti";
 "Show a catch-up card after you've been away this long." = "Mostra una scheda di recupero dopo questo periodo di assenza.";
@@ -3976,6 +4014,7 @@
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Mostra un fumetto «N nuovi articoli» quando arrivano articoli nel feed o nella cartella aperta.";
 "Shows the music settings" = "Mostra le impostazioni musicali";
 "Shows this group" = "Mostra questo gruppo";
+"Shuffle" = "Riproduzione casuale";
 "Side thumb" = "Miniatura laterale";
 "Sidebar" = "Barra laterale";
 "Sidecar" = "Pannello laterale";
@@ -4075,6 +4114,7 @@
 "So far" = "Finora";
 "Social" = "Social";
 "Social OIDC sign-in updated." = "Accesso social OIDC aggiornato.";
+"Society & Institutions" = "Società e istituzioni";
 "Soft" = "Morbido";
 "Soft tiles" = "Riquadri morbidi";
 "Soft tint" = "Tinta tenue";
@@ -4108,6 +4148,7 @@
 "Source" = "Fonte";
 "Source added" = "Fonte aggiunta";
 "Sources" = "Fonti";
+"Space & Astronomy" = "Spazio e astronomia";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "La barra spaziatrice e Maiusc+barra spaziatrice scorrono questa percentuale dell’articolo visibile. In fondo, la barra spaziatrice apre l’articolo non letto successivo. In cima, Maiusc+barra spaziatrice apre l’articolo precedente.";
 "Space scroll amount" = "Quantità di scorrimento con la barra spaziatrice";
 "Speaker boost" = "Potenziamento voce";
@@ -4632,6 +4673,7 @@
 "Theme" = "Tema";
 "Theme variant for dark mode" = "Variante del tema per la modalità scura";
 "Theme variant for light mode" = "Variante del tema per la modalità chiara";
+"Themes & Tags" = "Temi e tag";
 "Then from %@" = "Poi da %@";
 "Then from this list" = "Poi da questo elenco";
 "Then go to %1$@ and turn on %2$@, %3$@ and %4$@." = "Poi vai su %1$@ e attiva %2$@, %3$@ e %4$@.";
@@ -4743,6 +4785,7 @@
 "Time off — %@" = "Ferie — %@";
 "Time to first read (last 12 weeks)" = "Tempo fino alla prima lettura (ultime 12 settimane)";
 "Time zone" = "Fuso orario";
+"Timeless Reads" = "Articoli senza tempo";
 "Timeline" = "Cronologia";
 "Timetable" = "Orario";
 "Timezone" = "Fuso orario";
@@ -4782,6 +4825,7 @@
 "Tools" = "Strumenti";
 "Top" = "In alto";
 "Top Level" = "Livello superiore";
+"Top Saved" = "Più salvati";
 "Top banner" = "Banner superiore";
 "Top color rail" = "Fascia colorata superiore";
 "Top feeds" = "Feed migliori";
@@ -4990,6 +5034,7 @@
 "Upgrade to Premium Archive" = "Passa a Premium Archive";
 "Upgrade to Premium Archive Extra" = "Passa a Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Passa a Premium Archive per %@ crediti al mese.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Passa a Premium Archive per la ricerca semantica e la classifica adattiva Per te.";
 "Upgrade to Premium Pro" = "Passa a Premium Pro";
 "Upload Custom Image" = "Carica un'immagine personalizzata";
 "Upright serif" = "Serif verticale";
@@ -5187,6 +5232,7 @@
 "Write an AI prompt filter of up to 500 characters and choose Focus or Hide." = "Scrivi un filtro con prompt AI di massimo 500 caratteri e scegli In evidenza o Nascondi.";
 "Write-only key storage" = "Archiviazione delle chiavi in sola scrittura";
 "Write-only security" = "Sicurezza in sola scrittura";
+"Writing & Literature" = "Scrittura e letteratura";
 "Writing style" = "Stile di scrittura";
 "X feeds" = "Feed X";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "I feed X richiedono la fatturazione a consumo con qualsiasi piano. Controllare un account senza novità non costa nulla; risposte e repost sono esclusi.";

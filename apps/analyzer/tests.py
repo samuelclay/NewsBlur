@@ -2848,3 +2848,71 @@ class Test_AIPromptClassifierFolderScope(TransactionTestCase):
         )
         self.assertEqual(data["scores"][tech_story["story_hash"]], 1)
         self.assertEqual(data["scores"][swift_story["story_hash"]], -1)
+
+    def test_text_classifiers_skip_strip_tags_when_inapplicable_and_sort_batches_prompts(self):
+        from unittest.mock import patch
+
+        from apps.analyzer.models import (
+            MClassifierText,
+            apply_classifier_text_regex,
+            apply_classifier_texts,
+            sort_classifiers_by_feed,
+        )
+
+        # Feed-specific regex classifier on tech_feed does NOT apply to plain apply_classifier_texts
+        # and does NOT apply to other_feed at all.
+        regex_clf = MClassifierText(
+            user_id=self.user.pk,
+            feed_id=self.tech_feed.pk,
+            text=r"rust\s+\d+",
+            is_regex=True,
+            score=1,
+        )
+        plain_clf = MClassifierText(
+            user_id=self.user.pk,
+            feed_id=self.tech_feed.pk,
+            text="compiler",
+            is_regex=False,
+            score=1,
+        )
+        other_story = {"story_feed_id": self.other_feed.pk, "story_content": "<p>compiler rust 1</p>"}
+        tech_story = {"story_feed_id": self.tech_feed.pk, "story_content": "<p><em>compiler</em> rust 2</p>"}
+
+        with patch("apps.analyzer.models.strip_tags", side_effect=AssertionError("strip_tags called")) as _:
+            self.assertEqual(apply_classifier_texts([regex_clf], tech_story), 0)
+            self.assertEqual(apply_classifier_texts([plain_clf], other_story), 0)
+            self.assertEqual(apply_classifier_text_regex([plain_clf], tech_story), 0)
+            self.assertEqual(apply_classifier_text_regex([regex_clf], other_story), 0)
+
+        # Applicable classifiers still strip HTML tags and match across inline markup.
+        self.assertEqual(apply_classifier_texts([plain_clf], tech_story), 1)
+        self.assertEqual(apply_classifier_text_regex([regex_clf], tech_story), 1)
+
+        # sort_classifiers_by_feed issues one batched MClassifierPrompt query across all feeds
+        # while returning both shared (feed_id=0) and feed-specific prompts per feed.
+        feed_prompt = MClassifierPrompt.objects.create(
+            user_id=self.user.pk,
+            feed_id=self.tech_feed.pk,
+            prompt="systems essays",
+            classifier_type="focus",
+        )
+        self.addCleanup(feed_prompt.delete)
+        orig_qs_manager = MClassifierPrompt.objects
+        prompt_calls = []
+
+        class _CountingPromptManager:
+            def filter(self, *args, **kwargs):
+                prompt_calls.append(kwargs)
+                return orig_qs_manager.filter(*args, **kwargs)
+
+        with patch.object(MClassifierPrompt, "objects", _CountingPromptManager()):
+            sorted_clfs = sort_classifiers_by_feed(
+                self.user,
+                feed_ids=[self.tech_feed.pk, self.swift_feed.pk, self.other_feed.pk],
+                hidden_text_filters=None,
+            )
+        self.assertEqual(len(prompt_calls), 1)
+        self.assertIn("systems essays", sorted_clfs[self.tech_feed.pk]["prompts"])
+        self.assertIn("programming languages", sorted_clfs[self.tech_feed.pk]["prompts"])
+        self.assertNotIn("systems essays", sorted_clfs[self.other_feed.pk]["prompts"])
+        self.assertIn("programming languages", sorted_clfs[self.other_feed.pk]["prompts"])

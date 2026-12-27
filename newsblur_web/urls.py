@@ -54,6 +54,8 @@ urlpatterns = [
     url(r"^archive/?$", reader_views.index),
     url(r"^briefing/?$", reader_views.index),
     url(r"^briefing/(?!stories|preferences|status|generate)", reader_views.index),
+    url(r"^timeless/?$", reader_views.index),
+    url(r"^timeless/(?!stories|themes|feedback|telemetry|interests|search_history)", reader_views.index),
     url(r"^social/\d+/.*?", reader_views.index),
     url(r"^user/.*?", reader_views.index),
     url(r"^null/.*?", reader_views.index),
@@ -91,6 +93,7 @@ urlpatterns = [
     # urls.py: SCIM 2.0, where a Premium Team Enterprise team's identity provider keeps its directory (apps/team/scim.py).
     url(r"^scim/v2/", include("apps.team.scim_urls")),
     url(r"^relevance/", include("apps.relevance.urls")),
+    url(r"^timeless/", include("apps.timeless.urls")),
     url(r"^_haproxychk", static_views.haproxy_check),
     url(r"^admin/", admin.site.urls),
     url(r"^pricing/?$", static_views.pricing, name="pricing"),

@@ -502,6 +502,8 @@ static void NBRegisterStoriesDefaultsObserver(void) {
             return @"Long Reads";
         } else if ([activeFolder isEqualToString:@"trending:good_reads"]) {
             return @"Good Reads";
+        } else if ([TimelessReadsStore isTimelessFolder:activeFolder]) {
+            return [TimelessReadsStore folderTitleFor:activeFolder];
         } else if ([activeFolder isEqualToString:@"daily_briefing"]) {
             return @"Daily Briefing";
         } else if (isSavedView && isHighlightsView) {
@@ -1207,6 +1209,10 @@ static void NBRegisterStoriesDefaultsObserver(void) {
     NSString *newStoryIdStr = [NSString stringWithFormat:@"%@", [newStory valueForKey:@"story_hash"]];
     [self replaceStory:newStory withId:newStoryIdStr];
     if (appDelegate.activeUsername.length) [StoryFirstPageCache.shared recordStory:newStory fields:@[@"starred", @"starred_date", @"user_tags", @"highlights"] account:appDelegate.activeUsername host:appDelegate.url];
+    id savedHash = [newStory objectForKey:@"story_hash"];
+    if ([savedHash isKindOfClass:[NSString class]]) {
+        [[TimelessReadsStore shared] recordSaved:saved forStoryHash:savedHash appDelegate:self.appDelegate];
+    }
 
     
     return newStory;

@@ -8264,6 +8264,9 @@ msgstr "Недійсний feed_id"
 msgid "Invalid feed_id."
 msgstr "Недійсний feed_id."
 
+msgid "Invalid feedback value."
+msgstr "Некоректне значення відгуку."
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "Неприпустимий шлях до папки. Виберіть папку ще раз."
 
@@ -8665,6 +8668,9 @@ msgstr "Тип"
 
 msgid "Kind words from daily readers."
 msgstr "Щирі слова від тих, хто читає нас щодня."
+
+msgid "Label is required."
+msgstr "Потрібно вказати назву."
 
 msgid "Label-based filter rules"
 msgstr "Правила фільтрів на основі міток"
@@ -12239,6 +12245,9 @@ msgstr "Замовлення на купівлю"
 msgid "POST required"
 msgstr "Потрібен метод POST"
 
+msgid "POST required."
+msgstr "Потрібен метод POST."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr ""
 "Прокручуйте статтю сторінками вниз або вгору, а наприкінці переходьте до наступної чи попередньої "
@@ -13270,6 +13279,9 @@ msgstr "Введіть адресу<br>електронної пошти"
 
 msgid "Query is required"
 msgstr "Потрібен запит"
+
+msgid "Query or clear_all is required."
+msgstr "Потрібно вказати query або clear_all."
 
 msgid "Questions"
 msgstr "Запитання"
@@ -18075,6 +18087,12 @@ msgstr "Три стилі письма"
 msgid "Tidy"
 msgstr "Охайний"
 
+msgid "Timeless Reads"
+msgstr "Статті поза часом"
+
+msgid "Timeless story not found."
+msgstr "Статтю Timeless не знайдено."
+
 msgid "Timetables, rotations, handoffs and escalations"
 msgstr "Розклади, чергування, передавання справ і ескалації"
 
@@ -18250,6 +18268,9 @@ msgstr "Верхній рівень"
 
 msgid "Top stories"
 msgstr "Найважливіші статті"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "Керування темами й власні інтереси потребують Premium Archive."
 
 msgid "Total Paid"
 msgstr "Усього сплачено"
@@ -22646,6 +22667,9 @@ msgstr "с"
 #, python-format
 msgid "slow (%(median)s)"
 msgstr "повільно (%(median)s)"
+
+msgid "story_hash is required."
+msgstr "Потрібно вказати story_hash."
 
 msgid "team folder"
 msgstr "папка команди"

@@ -218,6 +218,11 @@ public class UIUtils {
         iconView.setImageResource(imageId);
     }
 
+    public static void setupToolbar(AppCompatActivity activity, Drawable iconDrawable, String title, boolean showHomeEnabled) {
+        ImageView iconView = setupCustomToolbar(activity, title, showHomeEnabled);
+        iconView.setImageDrawable(iconDrawable);
+    }
+
     public static void setupToolbar(AppCompatActivity activity, Bitmap iconBitmap, String title, boolean showHomeEnabled) {
         ImageView iconView = setupCustomToolbar(activity, title, showHomeEnabled);
         iconView.setImageBitmap(iconBitmap);
@@ -312,6 +317,8 @@ public class UIUtils {
             activityClass = LongReadsReading.class;
         } else if (fs.isGoodReads()) {
             activityClass = GoodReadsReading.class;
+        } else if (fs.isTimelessReads()) {
+            activityClass = TimelessReadsReading.class;
         } else if (fs.isDailyBriefing()) {
             activityClass = DailyBriefingReading.class;
         } else {

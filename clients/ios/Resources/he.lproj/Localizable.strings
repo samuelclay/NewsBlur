@@ -247,6 +247,7 @@
 "%@ said Less like this" = "%@ אמר/ה ״פחות כאלה״";
 "%@ said More like this" = "%@ אמר: עוד כאלה";
 "%@ saved." = "%@ נשמר.";
+"%@ saves" = "%@ שמירות";
 "%@ saves and shares" = "%@ שומר ומשתף";
 "%@ searches" = "%@ חיפושים";
 "%@ sent you a story" = "%@ שלח לך כתבה";
@@ -396,6 +397,7 @@
 "14d" = "14 ימים";
 "15 min" = "15 דקות";
 "15 stories" = "15 כתבות";
+"15m+" = "15 דקות ומעלה";
 "180d" = "180d";
 "2,000 stories" = "2,000 כתבות";
 "20 stories" = "20 כתבות";
@@ -415,6 +417,7 @@
 "5,000 stories" = "5,000 כתבות";
 "50 / 50 zigzag" = "זיגזג 50 / 50";
 "500 stories" = "500 כתבות";
+"5–15m" = "5–15 דקות";
 "6 months (Semi-annual)" = "6 חודשים (חצי שנתי)";
 "60 / 40 feature" = "תכונת 60 / 40";
 "60 min" = "60 דקות";
@@ -428,6 +431,7 @@
 "< 5/month" = "פחות מ־5 לחודש";
 "< 60/month" = "פחות מ־60 לחודש";
 "< 90/month" = "פחות מ־90 לחודש";
+"<5m" = "<5m";
 "<?xml version=\"1.0\"?><opml version=\"2.0\">..." = "<?xml version=\"1.0\"?><opml version=\"2.0\">...";
 "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps." = "אימייל שנשלח ביום שישי אחר הצהריים ומסכם את 7 הימים האחרונים: תיקיות עם כתבות שלא נקראו, זמן עד לקריאה ראשונה, הסלמות ופערים.";
 "A clearer, closer sound" = "צליל ברור וקרוב יותר";
@@ -480,6 +484,7 @@
 "ACS URL" = "כתובת URL של ACS";
 "ACS URL as a pattern (OneLogin)" = "כתובת ACS כתבנית (OneLogin)";
 "AI" = "בינה מלאכותית";
+"AI & Machine Learning" = "בינה מלאכותית ולמידת מכונה";
 "AI Keys" = "מפתחות AI";
 "AI answer saved to team history." = "התשובה של AI נשמרה בהיסטוריית הצוות.";
 "AI executive summary" = "סיכום מנהלים מבוסס AI";
@@ -717,6 +722,7 @@
 "Another folder there already has this name." = "כבר קיימת שם תיקייה אחרת בשם הזה.";
 "Answer" = "תשובה";
 "Answered" = "נענה";
+"Any" = "כלשהו";
 "Any agents, scripts, or automations using this key will stop authenticating immediately." = "כל סוכן, סקריפט או אוטומציה שמשתמשים במפתח הזה יפסיקו להזדהות מיד.";
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur." = "כל כתובת HTTPS. NewsBlur שולח JSON עבור כל כתבה, חתום כדי שהשרת שלך יוכל לוודא שהוא הגיע מ־NewsBlur.";
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here." = "כל ערוץ ציבורי, או ערוץ פרטי שתזמינו אליו את NewsBlur. בוחרים את סביבת העבודה ב־Slack ואת הערוץ כאן.";
@@ -754,6 +760,7 @@
 "Approved" = "אושר";
 "Approved and added" = "אושר ונוסף";
 "Approved and added %@." = "אושר ונוסף %@.";
+"Archive" = "העברה לארכיון";
 "Archive search & saved searches" = "חיפוש בארכיון וחיפושים שמורים";
 "Archive search, Ask AI, trackers, prompts, translation & usage" = "חיפוש בארכיון, שאלו את ה-AI, עוקבים, הנחיות, תרגום ושימוש";
 "Arctic Cyan" = "ציאן ארקטי";
@@ -761,6 +768,7 @@
 "Are you sure you wish to mute %@?" = "בטוח שברצונך להשתיק את %@?";
 "Arriving %@" = "הגעה בעוד %@";
 "Arrows" = "חצים";
+"Arts, Film & Music" = "אמנות, קולנוע ומוזיקה";
 "As of %@" = "נכון ל־%@";
 "Ascending" = "בסדר עולה";
 "Ask" = "שאל";
@@ -861,6 +869,7 @@
 "Billing period" = "תקופת חיוב";
 "Billing profile saved and synced to Stripe." = "פרופיל החיוב נשמר וסונכרן עם Stripe.";
 "Billing profile saved." = "פרופיל החיוב נשמר.";
+"Biology & Nature" = "ביולוגיה וטבע";
 "Black" = "שחור";
 "Block" = "בלוק";
 "Blocked" = "חסום";
@@ -905,6 +914,7 @@
 "Bullets" = "תבליטים";
 "Bundle folder name" = "שם תיקיית האיגוד";
 "Bundle folders, channels, and teammates per client" = "איגוד תיקיות, ערוצים וחברי צוות לפי לקוח";
+"Business & Startups" = "עסקים וסטארטאפים";
 "Buttons" = "כפתורים";
 "By %@" = "מאת %@";
 "By assignee" = "לפי המוקצה";
@@ -1058,6 +1068,7 @@
 "Cinema hero" = "תמונת פתיחה קולנועית";
 "Cinema stack" = "מחסנית קולנוע";
 "Citations" = "ציטוטים";
+"Cities & Architecture" = "ערים ואדריכלות";
 "Cities & Transit" = "ערים ותחבורה ציבורית";
 "Claim" = "תביעה";
 "Claimed" = "נתבע";
@@ -1092,6 +1103,7 @@
 "Client workspace deleted." = "סביבת העבודה של הלקוח נמחקה.";
 "Client workspace saved." = "סביבת העבודה של הלקוח נשמרה.";
 "Client workspaces" = "סביבות עבודה ללקוחות";
+"Climate & Energy" = "אקלים ואנרגיה";
 "Clock" = "שעון";
 "Close" = "סגירה";
 "Close Original View" = "סגירת התצוגה המקורית";
@@ -1125,6 +1137,7 @@
 "Company & PO reference" = "חברה ואסמכתת הזמנת רכש";
 "Company, person & topic trackers" = "מעקב אחר חברות, אנשים ונושאים";
 "Compliance" = "ציות";
+"Computing & Software" = "מחשוב ותוכנה";
 "Configuration" = "תצורה";
 "Configure" = "הגדרה";
 "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed." = "הגדירו את Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce או HubSpot דרך צוות ← אינטגרציות כדי לשלוח כתבות ישירות מהפיד שלכם.";
@@ -1316,6 +1329,7 @@
 "Decline" = "דחייה";
 "Decline all copies" = "דחיית כל העותקים";
 "Deduplicate matching alerts" = "מניעת כפילויות בהתראות תואמות";
+"Deep Dives" = "צלילות מעמיקות";
 "Default" = "ברירת מחדל";
 "Default browser" = "דפדפן ברירת מחדל";
 "Default folder" = "תיקיית ברירת מחדל";
@@ -1370,6 +1384,7 @@
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "תיאור הפידים הרצויים הוא תכונה של Premium Archive. שדרגו כדי לחפש לפי תיאור.";
 "Description" = "תיאור";
 "Description (optional)" = "תיאור (אופציונלי)";
+"Design & Craft" = "עיצוב ויצירה";
 "Destination" = "יעד";
 "Destination accepted the test item." = "היעד אישר את פריט הבדיקה.";
 "Destination folder" = "תיקיית יעד";
@@ -1459,6 +1474,7 @@
 "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want." = "כל חבר צוות מקבל אותם בטלפון, בדפדפן ובאימייל שלו. בכללים אופציונליים, כל חבר צוות יכול להשבית את אלה שאינו רוצה.";
 "Earlier" = "מוקדם יותר";
 "Earlier comments" = "תגובות קודמות";
+"Economics & Finance" = "כלכלה ופיננסים";
 "Edge emblem" = "סמל קצה";
 "Edge tap" = "הקשה בקצה";
 "Edit" = "עריכה";
@@ -1484,6 +1500,7 @@
 "Editing folders" = "עריכת תיקיות";
 "Editorial" = "מאמר מערכת";
 "Editorial Index" = "אינדקס מאמרי מערכת";
+"Education & Learning" = "חינוך ולמידה";
 "Elevated" = "מוגבה";
 "Elevated cards" = "כרטיסים מוגבהים";
 "Elevated hero" = "תמונת גיבור מורמת";
@@ -1523,6 +1540,7 @@
 "Enforced (%d ranges)" = "נאכף (%d טווחים)";
 "Engagement tracking" = "מעקב אחר מעורבות";
 "Engineering %@" = "הנדסה %@";
+"Engineering & Hardware" = "הנדסה וחומרה";
 "Engineers writing about how large systems fail" = "מהנדסים כותבים על כשלים במערכות גדולות";
 "Enrolled" = "נרשם";
 "Enter %@." = "יש להזין %@.";
@@ -1722,6 +1740,7 @@
 "Film Photo" = "תמונת פילם";
 "Film photography with notes on cameras and film stocks" = "צילום בפילם, עם הערות על מצלמות וסוגי פילם";
 "Filter" = "סינון";
+"Filter by keyword..." = "סינון לפי מילת מפתח...";
 "Filter icons..." = "סינון סמלים...";
 "Filter list by folder" = "סינון הרשימה לפי תיקייה";
 "Filter saved" = "המסנן נשמר";
@@ -1803,9 +1822,11 @@
 "Font..." = "גופן...";
 "Font…" = "גופן…";
 "Food" = "אוכל";
+"Food & Travel" = "אוכל וטיולים";
 "Footer" = "כותרת תחתונה";
 "For %2$@, at a maximum size of %1$@ people" = "עבור %2$@, עד לגודל מרבי של %1$@ אנשים";
 "For %@." = "עבור %@.";
+"For You" = "בשבילך";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "כדי להשתמש בערך שלא משתנה לעולם, יש להוסיף גם את טענת מזהה האובייקט. לאחר מכן, תחת ״Who is each person״ כאן, בחרו ״An attribute״ והקלידו את שם הטענה.";
 "For chosen teammates, none of whom get it now." = "עבור חברי הצוות שנבחרו, שאף אחד מהם לא מקבל זאת כרגע.";
 "For each teammate." = "לכל חבר צוות.";
@@ -1858,6 +1879,7 @@
 "Full-screen" = "מסך מלא";
 "Gallery mat" = "משטח מסגרת לגלריה";
 "Games" = "משחקים";
+"Games & Sports" = "משחקים וספורט";
 "Gap in schedule — falling back to assigned teammates" = "פער בלוח הזמנים — מעבר לחברי צוות שהוקצו";
 "Gap — falls back to assigned" = "פער — חוזר לברירת המחדל שהוקצתה";
 "Gazette" = "עיתון";
@@ -1939,6 +1961,7 @@
 "Header pad" = "ריפוד הכותרת";
 "Headlines" = "כותרות";
 "Health" = "בריאות";
+"Health & Medicine" = "בריאות ורפואה";
 "Hearts" = "לבבות";
 "Height" = "גובה";
 "Hero + pairs" = "ראשי + זוגות";
@@ -1949,6 +1972,7 @@
 "Hide Reading Footer" = "הסתרת הכותרת התחתונה של הקריאה";
 "Hide Sidebar" = "הסתרת סרגל הצד";
 "Hide Story Titles" = "הסתרת כותרות כתבות";
+"Hide Tags" = "הסתרת תגיות";
 "Hide Text" = "הסתרת טקסט";
 "Hide [training level]" = "הסתרה";
 "Hide beats any number of likes:" = "״הסתרה״ גוברת על כל מספר של ״אהבתי״:";
@@ -1972,6 +1996,7 @@
 "Highlighted by %@" = "הודגש על ידי %@";
 "Highlights" = "הדגשות";
 "Highly relevant" = "רלוונטי מאוד";
+"History & Biography" = "היסטוריה וביוגרפיה";
 "Hold stories outside these hours and deliver them as a summary when the window opens." = "השהה כתבות מחוץ לשעות האלה ושלח אותן כתקציר כשהחלון ייפתח.";
 "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through." = "השהיית התראות הצוות למשך הלילה וקבלת סיכום כשהשעות השקטות מסתיימות. התראות דחופות עדיין יגיעו.";
 "Home" = "דף הבית";
@@ -2087,6 +2112,7 @@
 "Integrations" = "אינטגרציות";
 "Interactions" = "אינטראקציות";
 "Interests" = "תחומי עניין";
+"Internet & Digital Culture" = "אינטרנט ותרבות דיגיטלית";
 "Into %@, then removed" = "לתוך %@, ואז יוסרו";
 "Intro note (optional)" = "הערת פתיחה (אופציונלי)";
 "Intro notes can be up to 2,000 characters." = "הערות המבוא יכולות להכיל עד 2,000 תווים.";
@@ -2291,6 +2317,7 @@
 "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere." = "אפשר לספק שלך להוסיף ולהסיר חברי צוות. הסרת מישהו שם תסיר אותו מהצוות ותנתק אותו מכל המקומות.";
 "Library" = "ספרייה";
 "Library, newsletters, watchers, starters & media" = "ספרייה, ניוזלטרים, עוקבים, פריטי התחלה ומדיה";
+"Life & Relationships" = "חיים ומערכות יחסים";
 "Light" = "בהיר";
 "Light appearance" = "מראה בהיר";
 "Light spread" = "פיזור קל";
@@ -2475,6 +2502,7 @@
 "Matching stories" = "כתבות תואמות";
 "Matching stories with interests" = "התאמת כתבות לתחומי עניין";
 "Matching transcripts" = "תמלילים תואמים";
+"Math & Physics" = "מתמטיקה ופיזיקה";
 "Max stories" = "מספר מרבי של כתבות";
 "Max stories: %d" = "מספר מרבי של כתבות: %d";
 "Maximum of 10 Tax IDs reached. Remove one to add another." = "הגעת למספר המרבי של 10 מזהי מס. הסירו אחד כדי להוסיף מזהה נוסף.";
@@ -3165,6 +3193,7 @@
 "Permission scope" = "היקף ההרשאות";
 "Person" = "אדם";
 "Personal" = "אישי";
+"Personal Essays" = "מסות אישיות";
 "Personal [read mode]" = "אישי";
 "Personal blogs about restoring old houses" = "בלוגים אישיים על שיפוץ בתים ישנים";
 "Personal email" = "אימייל אישי";
@@ -3173,6 +3202,7 @@
 "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders." = "סטטוס קריאה אישי. לכל אחד מכם יש סטטוס קריאה משלו, ואיש אינו רואה מה קראתם, למעט באתרים %@ שנמצאים גם בתיקיות משותפות או בתיקיות אישורי קריאה.";
 "Personal read status. You each keep your own read status and nobody sees what you read." = "סטטוס קריאה אישי. כל אחד שומר על סטטוס הקריאה שלו, ואיש אינו רואה מה קראת.";
 "Personal:" = "אישי:";
+"Philosophy & Ideas" = "פילוסופיה ורעיונות";
 "Phone" = "טלפון";
 "Phone is off for %1$@, at %2$@'s choice." = "הטלפון מושבת עבור %1$@, לפי בחירת %2$@.";
 "Photo + footer" = "תמונה + כותרת תחתונה";
@@ -3218,6 +3248,7 @@
 "Plum Berry" = "שזיף ופירות יער";
 "Podcast" = "פודקאסט";
 "Polaroid" = "פולארויד";
+"Politics & Law" = "פוליטיקה ומשפט";
 "Polling trigger URL" = "כתובת URL להפעלת בדיקה תקופתית";
 "Pooled AI & Listen usage" = "שימוש משותף ב-AI ובהאזנה";
 "Pooled AI usage" = "שימוש משותף בבינה מלאכותית";
@@ -3302,6 +3333,7 @@
 "Provider removed" = "הספק הוסר";
 "Providers that give you a client ID and secret" = "ספקים שנותנים לך מזהה לקוח וסוד";
 "Provisioning (SCIM)" = "הקצאה (SCIM)";
+"Psychology & Mind" = "פסיכולוגיה ותודעה";
 "Public page" = "דף ציבורי";
 "Public page URL" = "כתובת URL של דף ציבורי";
 "Public read-only page" = "דף ציבורי לקריאה בלבד";
@@ -3418,6 +3450,7 @@
 "Really remove?" = "להסיר בוודאות?";
 "Recent deliveries" = "משלוחים אחרונים";
 "Recent handoff notes" = "הערות מסירה אחרונות";
+"Recent searches" = "חיפושים אחרונים";
 "Recent sends" = "שליחות אחרונות";
 "Recent teammate sign-ins" = "כניסות אחרונות של חברי הצוות";
 "Recipients" = "נמענים";
@@ -3469,6 +3502,7 @@
 "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again." = "המערכת לומדת מה מעניין אותך לפי הלחיצות על ״עוד כאלה״ ו״פחות כאלה״, והתאמה בעזרת AI משווה כתבות חדשות לכל אחד מהתיאורים. אם תשנו אחד מהם, השינוי יישמר גם לאחר שהמערכת תלמד שוב מה מעניין אתכם.";
 "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this." = "הרלוונטיות מציגה בראש את הכתבות שסביר להניח שתרצו לקרוא. היא לומדת ממה שקראתם, שמרתם, שיתפתם ואימנתם, וגם מהבחירות ״עוד כאלה״ ו״פחות כאלה״.";
 "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train." = "המיון לפי רלוונטיות מחלק את הרשימה לחמש קבוצות, מרלוונטיות מאוד ועד לא רלוונטיות כלל, ולומד ממה שקראת, שמרת ואימנת.";
+"Religion & Spirituality" = "דת ורוחניות";
 "Reload Integrations to fetch your team's live on-duty .ics calendar link." = "טענו מחדש את האינטגרציות כדי לקבל קישור חי ליומן .ics של תורנויות הצוות.";
 "Reload Sites" = "טען מחדש אתרים";
 "Reloading..." = "טוען מחדש...";
@@ -3741,8 +3775,10 @@
 "Search YouTube channels..." = "חיפוש בערוצי YouTube...";
 "Search again" = "חיפוש מחדש";
 "Search all team stories and transcripts" = "חיפוש בכל כתבות הצוות ובתמלילים";
+"Search by description" = "חיפוש לפי תיאור";
 "Search by email or username" = "חיפוש לפי אימייל או שם משתמש";
 "Search channels" = "חיפוש ערוצים";
+"Search essays by theme, idea..." = "חיפוש מסות לפי נושא, רעיון...";
 "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys." = "חיפוש בכל מה שהצוות קיבל, שאלו את ה-AI על תיקייה, עקבו אחר חברות, אנשים ונושאים, שתפו מסנני הנחיות ל-AI, תרגמו כתבות פעם אחת עבור הצוות, בדקו את השימוש המשותף ב-AI ובהאזנה והגדירו מפתחות AI משלכם.";
 "Search feeds" = "חיפוש בפידים";
 "Search interests and sites" = "חיפוש בתחומי עניין ובאתרים";
@@ -3920,6 +3956,7 @@
 "Shelf" = "מדף";
 "Shift ends %@" = "המשמרת מסתיימת %@";
 "Shopping" = "קניות";
+"Short Reads" = "קריאות קצרות";
 "Short [grid height]" = "נמוך";
 "Short [preview length]" = "קצר";
 "Short description shown under the page title" = "תיאור קצר שמופיע מתחת לכותרת הדף";
@@ -3942,6 +3979,7 @@
 "Show Sites" = "הצגת אתרים";
 "Show Story Titles" = "הצגת כותרות הכתבות";
 "Show Team Folders in Menu Bar" = "הצגת תיקיות הצוות בשורת התפריטים";
+"Show Timeless Reads" = "הצגת כתבות נצחיות";
 "Show Train" = "הצגת האימון";
 "Show Widely Read Stories" = "הצגת כתבות שנקראו רבות";
 "Show a catch-up card after you've been away this long." = "הצגת כרטיס השלמת פערים אחרי היעדרות של פרק זמן זה.";
@@ -3976,6 +4014,7 @@
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "הצגת תגית ״N כתבות חדשות״ כשכתבות מגיעות לפיד או לתיקייה הפתוחים.";
 "Shows the music settings" = "הצגת הגדרות המוזיקה";
 "Shows this group" = "הצגת הקבוצה הזו";
+"Shuffle" = "ערבוב";
 "Side thumb" = "אגודל צדדי";
 "Sidebar" = "סרגל צד";
 "Sidecar" = "חלונית צד";
@@ -4075,6 +4114,7 @@
 "So far" = "עד כה";
 "Social" = "חברתי";
 "Social OIDC sign-in updated." = "הכניסה באמצעות OIDC חברתי עודכנה.";
+"Society & Institutions" = "חברה ומוסדות";
 "Soft" = "רך";
 "Soft tiles" = "אריחים רכים";
 "Soft tint" = "גוון עדין";
@@ -4108,6 +4148,7 @@
 "Source" = "מקור";
 "Source added" = "המקור נוסף";
 "Sources" = "מקורות";
+"Space & Astronomy" = "חלל ואסטרונומיה";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "רווח ו-Shift-Rווח גוללים באחוז הזה של הכתבה המוצגת. בתחתית, רווח פותח את הכתבה הבאה שלא נקראה. בראש, Shift-Rווח פותח את הכתבה הקודמת.";
 "Space scroll amount" = "כמות הגלילה באמצעות רווח";
 "Speaker boost" = "הגברת קול הדובר";
@@ -4632,6 +4673,7 @@
 "Theme" = "ערכת נושא";
 "Theme variant for dark mode" = "וריאציית ערכת נושא למצב כהה";
 "Theme variant for light mode" = "וריאנט ערכת נושא למצב בהיר";
+"Themes & Tags" = "נושאים ותגיות";
 "Then from %@" = "ואז מ־%@";
 "Then from this list" = "ואז מהרשימה הזו";
 "Then go to %1$@ and turn on %2$@, %3$@ and %4$@." = "לאחר מכן עברו אל %1$@ והפעילו את %2$@, את %3$@ ואת %4$@.";
@@ -4743,6 +4785,7 @@
 "Time off — %@" = "חופשה — %@";
 "Time to first read (last 12 weeks)" = "זמן עד לקריאה הראשונה (12 השבועות האחרונים)";
 "Time zone" = "אזור זמן";
+"Timeless Reads" = "קריאות נצחיות";
 "Timeline" = "ציר זמן";
 "Timetable" = "לוח זמנים";
 "Timezone" = "אזור זמן";
@@ -4782,6 +4825,7 @@
 "Tools" = "כלים";
 "Top" = "למעלה";
 "Top Level" = "רמה עליונה";
+"Top Saved" = "הכתבות השמורות ביותר";
 "Top banner" = "באנר עליון";
 "Top color rail" = "פס צבע עליון";
 "Top feeds" = "פידים מובילים";
@@ -4990,6 +5034,7 @@
 "Upgrade to Premium Archive" = "שדרגו ל-Premium Archive";
 "Upgrade to Premium Archive Extra" = "שדרגו ל-Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "שדרוג ל־Premium Archive תמורת %@ קרדיטים בחודש.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "שדרגו ל־Premium Archive כדי ליהנות מחיפוש סמנטי ומדירוג For You מותאם.";
 "Upgrade to Premium Pro" = "שדרוג ל־Premium Pro";
 "Upload Custom Image" = "העלאת תמונה מותאמת אישית";
 "Upright serif" = "סריפית זקופה";
@@ -5187,6 +5232,7 @@
 "Write an AI prompt filter of up to 500 characters and choose Focus or Hide." = "כתבו מסנן הנחיות לבינה מלאכותית באורך של עד 500 תווים ובחרו במיקוד או בהסתרה.";
 "Write-only key storage" = "אחסון מפתחות לכתיבה בלבד";
 "Write-only security" = "אבטחה לקריאה בלבד";
+"Writing & Literature" = "כתיבה וספרות";
 "Writing style" = "סגנון כתיבה";
 "X feeds" = "פידי X";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "פידי X מחייבים הפעלת חיוב לפי שימוש בכל תוכנית. בדיקת חשבון שאין בו פריטים חדשים היא בחינם, ותשובות וציוצים מחדש אינם נכללים.";

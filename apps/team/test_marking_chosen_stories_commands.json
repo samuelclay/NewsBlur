@@ -173,6 +173,24 @@
      "2592000"
     ],
     [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "__warm__"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:near-free"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:far-free"
+    ],
+    [
      "db0",
      "PUBLISH",
      "solo-free",
@@ -431,6 +449,24 @@
      "EXPIRE",
      "lRS:user:solo-free",
      "2592000"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "__warm__"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:near-free"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:far-free"
     ],
     [
      "db0",
@@ -709,6 +745,24 @@
      "2592000"
     ],
     [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "__warm__"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:near-premium"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:far-premium"
+    ],
+    [
      "db0",
      "PUBLISH",
      "solo-premium",
@@ -969,6 +1023,24 @@
      "2592000"
     ],
     [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "__warm__"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:near-premium"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:far-premium"
+    ],
+    [
      "db0",
      "PUBLISH",
      "solo-premium",
@@ -1083,11 +1155,11 @@
     "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-archive LIMIT <n>",
     "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-archive LIMIT <n>",
     "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-archive LIMIT <n>",
-    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive)",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive)",
     "SAVEPOINT \"<savepoint>\"",
     "~FY~SBUPDATE \"reader_usersubscription\" SET \"last_read_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true WHERE \"reader_usersubscription\".\"id\" = <n>",
     "RELEASE SAVEPOINT \"<savepoint>\"",
-    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive)",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive)",
     "SAVEPOINT \"<savepoint>\"",
     "~FY~SBUPDATE \"reader_usersubscription\" SET \"last_read_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true WHERE \"reader_usersubscription\".\"id\" = <n>",
     "RELEASE SAVEPOINT \"<savepoint>\""
@@ -1246,6 +1318,24 @@
     ],
     [
      "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "__warm__"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:near-archive"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:far-archive"
+    ],
+    [
+     "db1",
      "ZREM",
      "uU:user:solo-archive",
      "feed:near-archive:d5f92d"
@@ -1272,13 +1362,13 @@
      "db0",
      "PUBLISH",
      "solo-archive",
-     "feed:feed:far-archive"
+     "feed:feed:near-archive"
     ],
     [
      "db0",
      "PUBLISH",
      "solo-archive",
-     "feed:feed:near-archive"
+     "feed:feed:far-archive"
     ],
     [
      "db0",
@@ -1312,11 +1402,11 @@
     "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-archive LIMIT <n>",
     "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-archive LIMIT <n>",
     "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-archive LIMIT <n>",
-    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive)",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive)",
     "SAVEPOINT \"<savepoint>\"",
     "~FY~SBUPDATE \"reader_usersubscription\" SET \"last_read_date\" = '<date>'::timestamp WHERE \"reader_usersubscription\".\"id\" = <n>",
     "RELEASE SAVEPOINT \"<savepoint>\"",
-    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive)",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive)",
     "SAVEPOINT \"<savepoint>\"",
     "~FY~SBUPDATE \"reader_usersubscription\" SET \"last_read_date\" = '<date>'::timestamp WHERE \"reader_usersubscription\".\"id\" = <n>",
     "RELEASE SAVEPOINT \"<savepoint>\""
@@ -1530,6 +1620,24 @@
     ],
     [
      "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "__warm__"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:near-archive"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:far-archive"
+    ],
+    [
+     "db1",
      "ZREM",
      "uU:user:solo-archive",
      "feed:near-archive:b92829"
@@ -1568,13 +1676,13 @@
      "db0",
      "PUBLISH",
      "solo-archive",
-     "feed:feed:far-archive"
+     "feed:feed:near-archive"
     ],
     [
      "db0",
      "PUBLISH",
      "solo-archive",
-     "feed:feed:near-archive"
+     "feed:feed:far-archive"
     ],
     [
      "db0",
@@ -1680,11 +1788,11 @@
     "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-pro LIMIT <n>",
     "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-pro LIMIT <n>",
     "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-pro LIMIT <n>",
-    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
     "SAVEPOINT \"<savepoint>\"",
     "~FY~SBUPDATE \"reader_usersubscription\" SET \"last_read_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true WHERE \"reader_usersubscription\".\"id\" = <n>",
     "RELEASE SAVEPOINT \"<savepoint>\"",
-    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
     "SAVEPOINT \"<savepoint>\"",
     "~FY~SBUPDATE \"reader_usersubscription\" SET \"last_read_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true WHERE \"reader_usersubscription\".\"id\" = <n>",
     "RELEASE SAVEPOINT \"<savepoint>\""
@@ -1843,6 +1951,24 @@
     ],
     [
      "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "__warm__"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:near-pro"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:far-pro"
+    ],
+    [
+     "db1",
      "ZREM",
      "uU:user:solo-pro",
      "feed:near-pro:5b480a"
@@ -1869,13 +1995,13 @@
      "db0",
      "PUBLISH",
      "solo-pro",
-     "feed:feed:near-pro"
+     "feed:feed:far-pro"
     ],
     [
      "db0",
      "PUBLISH",
      "solo-pro",
-     "feed:feed:far-pro"
+     "feed:feed:near-pro"
     ],
     [
      "db0",
@@ -1910,11 +2036,11 @@
     "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-pro LIMIT <n>",
     "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-pro LIMIT <n>",
     "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-pro LIMIT <n>",
-    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
     "SAVEPOINT \"<savepoint>\"",
     "~FY~SBUPDATE \"reader_usersubscription\" SET \"last_read_date\" = '<date>'::timestamp WHERE \"reader_usersubscription\".\"id\" = <n>",
     "RELEASE SAVEPOINT \"<savepoint>\"",
-    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
     "SAVEPOINT \"<savepoint>\"",
     "~FY~SBUPDATE \"reader_usersubscription\" SET \"last_read_date\" = '<date>'::timestamp WHERE \"reader_usersubscription\".\"id\" = <n>",
     "RELEASE SAVEPOINT \"<savepoint>\""
@@ -2128,6 +2254,24 @@
     ],
     [
      "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "__warm__"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:near-pro"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "TL:feed_ids:v1",
+     "feed:far-pro"
+    ],
+    [
+     "db1",
      "ZREM",
      "uU:user:solo-pro",
      "feed:near-pro:ae139e"
@@ -2166,13 +2310,13 @@
      "db0",
      "PUBLISH",
      "solo-pro",
-     "feed:feed:near-pro"
+     "feed:feed:far-pro"
     ],
     [
      "db0",
      "PUBLISH",
      "solo-pro",
-     "feed:feed:far-pro"
+     "feed:feed:near-pro"
     ],
     [
      "db0",

@@ -1828,6 +1828,11 @@ msgid_plural "%(count)s requests"
 msgstr[0] "%(count)s 个请求"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s 次保存"
+
+#, python-format
 msgid "%(count)s save or share"
 msgid_plural "%(count)s saves and shares"
 msgstr[0] "%(count)s 次保存或分享"
@@ -3549,6 +3554,9 @@ msgstr "14 天"
 msgid "15 min"
 msgstr "15 分钟"
 
+msgid "15m+"
+msgstr "15 分钟以上"
+
 msgid "16:10 floating"
 msgstr "16:10 浮动"
 
@@ -3615,6 +3623,9 @@ msgstr "50/50 锯齿"
 msgid "5× faster feed updates"
 msgstr "订阅源更新速度提升 5 倍"
 
+msgid "5–15m"
+msgstr "5–15 分钟"
+
 msgid "6-digit authenticator code"
 msgstr "6 位身份验证器代码"
 
@@ -3650,6 +3661,9 @@ msgstr "< 1 分钟"
 
 msgid "< 30 stories/month"
 msgstr "每月少于 30 篇文章"
+
+msgid "<5m"
+msgstr "少于 5 分钟"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -3904,6 +3918,9 @@ msgstr "ACS URL 模式（OneLogin）"
 
 msgid "AI"
 msgstr "AI"
+
+msgid "AI & Machine Learning"
+msgstr "人工智能与机器学习"
 
 msgid "AI Model"
 msgstr "AI 模型"
@@ -4173,6 +4190,9 @@ msgstr "添加频道"
 
 msgid "Add a classifier"
 msgstr "添加分类器"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "添加自定义主题（例如城市规划、手工艺）…"
 
 msgid "Add a domain"
 msgstr "添加域名"
@@ -4776,6 +4796,9 @@ msgid ""
 "NewsBlur."
 msgstr "任何 HTTPS 地址。NewsBlur 会为每篇文章发送 JSON，并附上签名，供你的服务器验证其确实来自 NewsBlur。"
 
+msgid "Any length"
+msgstr "不限时长"
+
 msgid ""
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the "
 "channel here."
@@ -4965,6 +4988,9 @@ msgstr "方向键滚动距离（像素）"
 
 msgid "Arrows"
 msgstr "箭头"
+
+msgid "Arts, Film & Music"
+msgstr "艺术、电影与音乐"
 
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "提醒一下，请使用智能度滑块选择筛选方式："
@@ -5426,6 +5452,9 @@ msgstr "绑定 Esc 键"
 msgid "Bio"
 msgstr "简介"
 
+msgid "Biology & Nature"
+msgstr "生物与自然"
+
 msgid "Black ink badge"
 msgstr "黑色墨水徽章"
 
@@ -5501,6 +5530,9 @@ msgstr "新科幻与奇幻小说书评"
 
 msgid "Bookmarklet"
 msgstr "书签工具"
+
+msgid "Boosted — click to mute this topic"
+msgstr "已提高权重 — 点击即可屏蔽此主题"
 
 msgid "Borderless"
 msgstr "无边框"
@@ -5648,6 +5680,9 @@ msgstr "要点"
 
 msgid "Bundle teammates into groups to share folders at once or preselect them when inviting new teammates."
 msgstr "将队友分组，方便一次性共享文件夹，或在邀请新队友时预先选中他们。"
+
+msgid "Business & Startups"
+msgstr "商业与初创企业"
 
 msgid "Business hours"
 msgstr "营业时间"
@@ -6244,6 +6279,9 @@ msgstr "已选中。再次选择即可清除"
 msgid "Cited team stories"
 msgstr "引用的团队文章"
 
+msgid "Cities & Architecture"
+msgstr "城市与建筑"
+
 msgid "Claim"
 msgstr "认领"
 
@@ -6383,6 +6421,12 @@ msgstr "点击文章上方的放大镜，或按 /，即可搜索文章标题、�
 msgid "Click to block"
 msgstr "点击以屏蔽"
 
+msgid "Click to boost this topic"
+msgstr "点击以提高此主题的权重"
+
+msgid "Click to filter by this topic"
+msgstr ""
+
 msgid "Click to rebind shortcut"
 msgstr "点击重新绑定快捷键"
 
@@ -6407,6 +6451,9 @@ msgstr "暂时无法保存客户端密钥。请稍后重试。"
 
 msgid "Client workspaces"
 msgstr "客户工作区"
+
+msgid "Climate & Energy"
+msgstr "气候与能源"
 
 msgid "Clock"
 msgstr "时钟"
@@ -6570,6 +6617,9 @@ msgstr "完整的数据所有权"
 
 msgid "Compliance & audit suite is part of Premium Team Enterprise"
 msgstr "合规与审计套件是高级版团队企业套餐的一部分"
+
+msgid "Computing & Software"
+msgstr "计算机与软件"
 
 msgid "Concentric card"
 msgstr "同心卡片"
@@ -7282,6 +7332,9 @@ msgstr "拒绝所有副本"
 msgid "Decrease focus level"
 msgstr "降低聚焦级别"
 
+msgid "Deep Dives"
+msgstr "深度解读"
+
 msgid "Deep reads the community gave real time to"
 msgstr "社区读者真正花时间读完的深度长文"
 
@@ -7459,6 +7512,9 @@ msgstr "描述"
 
 msgid "Description (optional)"
 msgstr "描述（可选）"
+
+msgid "Design & Craft"
+msgstr "设计与手工艺"
 
 msgid "Destination folder for Google Alerts"
 msgstr "Google Alerts 的目标文件夹"
@@ -7896,6 +7952,9 @@ msgid ""
 "what they pick — no cap."
 msgstr "每有一人注册并订阅，你就能获得订阅免费时长。奖励时长根据对方选择的套餐而定，且没有上限。"
 
+msgid "Economics & Finance"
+msgstr "经济与金融"
+
 msgid "Edge emblem"
 msgstr "边缘徽章"
 
@@ -7960,6 +8019,9 @@ msgstr "编辑精选文章会在独立屏幕中打开"
 
 msgid "Education"
 msgstr "教育"
+
+msgid "Education & Learning"
+msgstr "教育与学习"
 
 msgid "Email"
 msgstr "电子邮件"
@@ -8133,6 +8195,9 @@ msgstr "结束时间（返回前请留空）"
 msgid "Enforced (%(count)s range)"
 msgid_plural "Enforced (%(count)s ranges)"
 msgstr[0] "已强制执行（%(count)s 个范围）"
+
+msgid "Engineering & Hardware"
+msgstr "工程与硬件"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "撰写大型系统故障分析的工程师"
@@ -8358,6 +8423,12 @@ msgstr "更极客风"
 
 msgid "Evening"
 msgstr "晚上"
+
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "常读常新的文章与经久不衰的长篇作品"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr "此合集中的常青随笔，根据持久的写作技艺和你的阅读偏好排序。"
 
 msgid "Every"
 msgstr "每"
@@ -8979,6 +9050,9 @@ msgstr "按类别筛选"
 msgid "Filter by date range"
 msgstr "按日期范围筛选"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "按关键词筛选（解锁归档版即可使用语义搜索）…"
+
 msgid "Filter by site or classifier..."
 msgstr "按网站或分类器筛选…"
 
@@ -9026,6 +9100,9 @@ msgstr "按文件夹筛选文字记录"
 
 msgid "Filter transcripts by media type"
 msgstr "按媒体类型筛选转录"
+
+msgid "Filtered — click to clear"
+msgstr ""
 
 msgid "Filtering for"
 msgstr "筛选条件："
@@ -9311,6 +9388,9 @@ msgstr "字体"
 msgid "Food"
 msgstr "美食"
 
+msgid "Food & Travel"
+msgstr "美食与旅行"
+
 #, python-format
 msgid "For %(names)s."
 msgstr "适用于 %(names)s。"
@@ -9331,6 +9411,9 @@ msgstr "适用于 Mac"
 
 msgid "For Safari on Mac"
 msgstr "适用于 Mac 上的 Safari"
+
+msgid "For You"
+msgstr "为你推荐"
 
 msgid ""
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose"
@@ -9620,6 +9703,9 @@ msgstr "画廊纸张"
 
 msgid "Games"
 msgstr "游戏"
+
+msgid "Games & Sports"
+msgstr "游戏与体育"
 
 msgid "Gaming"
 msgstr "游戏"
@@ -10015,6 +10101,9 @@ msgstr "标题"
 msgid "Health"
 msgstr "健康"
 
+msgid "Health & Medicine"
+msgstr "健康与医学"
+
 msgid "Healthy"
 msgstr "正常"
 
@@ -10155,6 +10244,9 @@ msgstr "高度相关"
 
 msgid "History"
 msgstr "历史记录"
+
+msgid "History & Biography"
+msgstr "历史与传记"
 
 msgid ""
 "Hold non-critical team alerts during these hours and send a summary when they end. Unread escalations still"
@@ -10653,6 +10745,9 @@ msgstr "兴趣"
 
 msgid "Internal Integration Token"
 msgstr "内部集成令牌"
+
+msgid "Internet & Digital Culture"
+msgstr "互联网与数字文化"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -11414,6 +11509,9 @@ msgstr "开始吧 "
 msgid "Let's get some sites to read."
 msgstr "来添加一些网站阅读吧。"
 
+msgid "Life & Relationships"
+msgstr "生活与人际关系"
+
 msgid "Light"
 msgstr "浅色"
 
@@ -12118,6 +12216,9 @@ msgstr "匹配的文章会显示在聚焦中"
 msgid "Matching stories with interests"
 msgstr "与兴趣偏好匹配的文章"
 
+msgid "Math & Physics"
+msgstr "数学与物理"
+
 msgid "Max stories"
 msgstr "文章数量上限"
 
@@ -12542,6 +12643,9 @@ msgstr "已屏蔽 · %(time)s后解除屏蔽"
 
 msgid "Muted · unmuting soon"
 msgstr "已屏蔽 · 即将解除屏蔽"
+
+msgid "Muted — click to clear"
+msgstr "已屏蔽 — 点击以清除"
 
 msgid "Mutes"
 msgstr "屏蔽项"
@@ -15107,6 +15211,9 @@ msgstr "个人"
 msgid "Personal Access Token"
 msgstr "个人访问令牌"
 
+msgid "Personal Essays"
+msgstr "个人随笔"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "记录老房修复过程的个人博客"
 
@@ -15136,6 +15243,9 @@ msgstr "个人已读状态。你们各自保留自己的已读状态，其他人
 
 msgid "Personal:"
 msgstr "个人："
+
+msgid "Philosophy & Ideas"
+msgstr "哲学与思想"
 
 msgid "Phone"
 msgstr "电话"
@@ -15318,6 +15428,9 @@ msgstr "使用 --server 或 NEWSBLUR_SERVER 环境变量，将其指向自行托
 
 msgid "Polaroid"
 msgstr "拍立得"
+
+msgid "Politics & Law"
+msgstr "政治与法律"
 
 msgid "Polling trigger URL (authenticate with a Team API key)"
 msgstr "轮询触发 URL（使用团队 API 密钥进行身份验证）"
@@ -15754,6 +15867,9 @@ msgstr "可提供客户端 ID 和密钥的提供方"
 msgid "Provisioning (SCIM)"
 msgstr "用户配置（SCIM）"
 
+msgid "Psychology & Mind"
+msgstr "心理与心智"
+
 msgid "Public blurblog sharing"
 msgstr "公开分享 Blurblog"
 
@@ -16188,6 +16304,9 @@ msgstr "正在读取已保存的文章…"
 msgid "Reading the list..."
 msgstr "正在读取列表…"
 
+msgid "Reading time"
+msgstr "阅读时长"
+
 msgid "Reading view"
 msgstr "阅读视图"
 
@@ -16274,6 +16393,9 @@ msgstr "最近的简报"
 
 msgid "Recent interactions"
 msgstr "近期互动"
+
+msgid "Recent searches"
+msgstr "最近搜索"
 
 msgid "Recent sends"
 msgstr "最近发送记录"
@@ -16479,6 +16601,9 @@ msgid ""
 "read, save and train."
 msgstr "相关性会根据你阅读、保存和训练的文章，将此列表分为五组，从高度相关到完全不相关，并从中学习。"
 
+msgid "Religion & Spirituality"
+msgstr "宗教与灵性"
+
 msgid "Reload NewsBlur"
 msgstr "重新加载 NewsBlur"
 
@@ -16562,6 +16687,9 @@ msgstr "从接下来播放中移除"
 
 msgid "Remove from history"
 msgstr "从历史记录中移除"
+
+msgid "Remove from recent searches"
+msgstr "从最近搜索中移除"
 
 msgid "Remove hook"
 msgstr "移除钩子"
@@ -17604,6 +17732,9 @@ msgstr "搜索和对话框"
 msgid "Search All Site Stories"
 msgstr "搜索所有网站的文章"
 
+msgid "Search Timeless Reads"
+msgstr "搜索历久弥新的阅读"
+
 msgid "Search YouTube channels..."
 msgstr "搜索 YouTube 频道…"
 
@@ -17619,11 +17750,17 @@ msgstr "再次搜索"
 msgid "Search archives..."
 msgstr "搜索归档…"
 
+msgid "Search by description"
+msgstr "按描述搜索"
+
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "按名称或关键词搜索，或粘贴网址…"
 
 msgid "Search channels"
 msgstr "搜索频道"
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "按主题、想法或问题搜索随笔…"
 
 msgid "Search every story and transcript your team has received..."
 msgstr "搜索团队收到的所有文章和文字记录……"
@@ -18386,6 +18523,9 @@ msgstr "购物"
 msgid "Short"
 msgstr "矮"
 
+msgid "Short Reads"
+msgstr "短篇阅读"
+
 msgid "Short context shown at the top of each email"
 msgstr "显示在每封邮件顶部的简短背景说明"
 
@@ -18511,6 +18651,12 @@ msgstr "显示工具提示"
 msgid "Show unread counts in the window title"
 msgstr "在窗口标题中显示未读数量"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr "正在显示热门已保存文章。升级到高级归档版，即可使用自适应的「为你推荐」排序和自定义主题引导。"
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr "正在显示关键词匹配结果。升级到高级归档版，即可使用语义搜索和自适应的「为你推荐」排序。"
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "显示 <b>%(start_date)s</b> 至 <b>%(end_date)s</b> 之间的文章"
@@ -18541,6 +18687,9 @@ msgstr "显示在电子邮件摘要、公开文件夹页面和内联网小组件
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "显示带有未读数量的工具栏按钮"
+
+msgid "Shuffle"
+msgstr "随机排序"
 
 msgid "Side thumb"
 msgstr "侧边缩略图"
@@ -18972,6 +19121,9 @@ msgstr "社交关系"
 msgid "Social features"
 msgstr "社交功能"
 
+msgid "Society & Institutions"
+msgstr "社会与机构"
+
 msgid "Soft"
 msgstr "柔和"
 
@@ -19121,6 +19273,9 @@ msgid ""
 "month once %(percent)s of them are used."
 msgstr "按相关性排序只使用团队套餐包含的额度，不会产生额外费用。使用其中 %(percent)s 后，本月将暂停此功能。"
 
+msgid "Sort essays"
+msgstr "按文章排序"
+
 msgid "Sort team folders by relevance, one order taught by the whole team"
 msgstr "按相关性排序团队文件夹，整个团队共同训练出排序结果"
 
@@ -19148,6 +19303,9 @@ msgstr "来源"
 
 msgid "South Africa VAT"
 msgstr "南非增值税"
+
+msgid "Space & Astronomy"
+msgstr "太空与天文学"
 
 msgid "Space bar"
 msgstr "空格键"
@@ -20518,6 +20676,9 @@ msgstr "告知团队你有这个"
 msgid "Temporarily turn off feeds"
 msgstr "暂时关闭订阅源"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr "数以万计的历久弥新的随笔和博客，按主题添加标签，并根据你关注的内容进行筛选。"
+
 msgid "Terminal"
 msgstr "终端"
 
@@ -21373,8 +21534,14 @@ msgstr "主题：浅色"
 msgid "Theme: Sepia"
 msgstr "主题：棕褐色"
 
+msgid "Themes"
+msgstr "主题"
+
 msgid "Themes & Customization"
 msgstr "主题与自定义"
+
+msgid "Themes & Tags"
+msgstr "主题与标签"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -21846,6 +22013,12 @@ msgstr "时间范围"
 msgid "Time: %(value_1)s"
 msgstr "时间：%(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "永恒佳作"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "NewsBlur 上的常青阅读"
+
 msgid "Timeline"
 msgstr "时间线"
 
@@ -22041,6 +22214,9 @@ msgstr "热门域名"
 msgid "Top Level"
 msgstr "顶层"
 
+msgid "Top Saved"
+msgstr "热门已保存文章"
+
 msgid "Top banner"
 msgstr "顶部横幅"
 
@@ -22107,6 +22283,9 @@ msgstr "训练 &amp; 筛选"
 
 msgid "Train NewsBlur to show you what you want and hide what you don't. You're in control, not an algorithm."
 msgstr "训练 NewsBlur，让它显示你想看的内容，并隐藏你不想看的内容。由你掌控，而不是由算法决定。"
+
+msgid "Train Timeless Reads"
+msgstr "训练永恒佳作"
 
 msgid "Train a folder once for everybody"
 msgstr "为所有人训练一次文件夹"
@@ -22834,6 +23013,9 @@ msgstr "升级"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "升级到 %(value_1)s"
+
+msgid "Upgrade to Archive"
+msgstr "升级到归档版"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "升级到归档版或专业版"
@@ -23708,6 +23890,9 @@ msgstr "发布前请写一条简短备注。"
 
 msgid "Write an AI prompt describing stories to focus or hide."
 msgstr "编写 AI 提示，描述要聚焦或隐藏的文章。"
+
+msgid "Writing & Literature"
+msgstr "写作与文学"
 
 msgid "Writing style"
 msgstr "写作风格"

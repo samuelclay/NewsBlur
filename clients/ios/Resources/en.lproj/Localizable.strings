@@ -247,6 +247,7 @@
 "%@ said Less like this" = "%@ said Less like this";
 "%@ said More like this" = "%@ said More like this";
 "%@ saved." = "%@ saved.";
+"%@ saves" = "%@ saves";
 "%@ saves and shares" = "%@ saves and shares";
 "%@ searches" = "%@ searches";
 "%@ sent you a story" = "%@ sent you a story";
@@ -396,6 +397,7 @@
 "14d" = "14d";
 "15 min" = "15 min";
 "15 stories" = "15 stories";
+"15m+" = "15m+";
 "180d" = "180d";
 "2,000 stories" = "2,000 stories";
 "20 stories" = "20 stories";
@@ -415,6 +417,7 @@
 "5,000 stories" = "5,000 stories";
 "50 / 50 zigzag" = "50 / 50 zigzag";
 "500 stories" = "500 stories";
+"5–15m" = "5–15m";
 "6 months (Semi-annual)" = "6 months (Semi-annual)";
 "60 / 40 feature" = "60 / 40 feature";
 "60 min" = "60 min";
@@ -428,6 +431,7 @@
 "< 5/month" = "< 5/month";
 "< 60/month" = "< 60/month";
 "< 90/month" = "< 90/month";
+"<5m" = "<5m";
 "<?xml version=\"1.0\"?><opml version=\"2.0\">..." = "<?xml version=\"1.0\"?><opml version=\"2.0\">...";
 "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps." = "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps.";
 "A clearer, closer sound" = "A clearer, closer sound";
@@ -480,6 +484,7 @@
 "ACS URL" = "ACS URL";
 "ACS URL as a pattern (OneLogin)" = "ACS URL as a pattern (OneLogin)";
 "AI" = "AI";
+"AI & Machine Learning" = "AI & Machine Learning";
 "AI Keys" = "AI Keys";
 "AI answer saved to team history." = "AI answer saved to team history.";
 "AI executive summary" = "AI executive summary";
@@ -717,6 +722,7 @@
 "Another folder there already has this name." = "Another folder there already has this name.";
 "Answer" = "Answer";
 "Answered" = "Answered";
+"Any" = "Any";
 "Any agents, scripts, or automations using this key will stop authenticating immediately." = "Any agents, scripts, or automations using this key will stop authenticating immediately.";
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur." = "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur.";
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here." = "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here.";
@@ -754,6 +760,7 @@
 "Approved" = "Approved";
 "Approved and added" = "Approved and added";
 "Approved and added %@." = "Approved and added %@.";
+"Archive" = "Archive";
 "Archive search & saved searches" = "Archive search & saved searches";
 "Archive search, Ask AI, trackers, prompts, translation & usage" = "Archive search, Ask AI, trackers, prompts, translation & usage";
 "Arctic Cyan" = "Arctic Cyan";
@@ -761,6 +768,7 @@
 "Are you sure you wish to mute %@?" = "Are you sure you wish to mute %@?";
 "Arriving %@" = "Arriving %@";
 "Arrows" = "Arrows";
+"Arts, Film & Music" = "Arts, Film & Music";
 "As of %@" = "As of %@";
 "Ascending" = "Ascending";
 "Ask" = "Ask";
@@ -861,6 +869,7 @@
 "Billing period" = "Billing period";
 "Billing profile saved and synced to Stripe." = "Billing profile saved and synced to Stripe.";
 "Billing profile saved." = "Billing profile saved.";
+"Biology & Nature" = "Biology & Nature";
 "Black" = "Black";
 "Block" = "Block";
 "Blocked" = "Blocked";
@@ -905,6 +914,7 @@
 "Bullets" = "Bullets";
 "Bundle folder name" = "Bundle folder name";
 "Bundle folders, channels, and teammates per client" = "Bundle folders, channels, and teammates per client";
+"Business & Startups" = "Business & Startups";
 "Buttons" = "Buttons";
 "By %@" = "By %@";
 "By assignee" = "By assignee";
@@ -1058,6 +1068,7 @@
 "Cinema hero" = "Cinema hero";
 "Cinema stack" = "Cinema stack";
 "Citations" = "Citations";
+"Cities & Architecture" = "Cities & Architecture";
 "Cities & Transit" = "Cities & Transit";
 "Claim" = "Claim";
 "Claimed" = "Claimed";
@@ -1092,6 +1103,7 @@
 "Client workspace deleted." = "Client workspace deleted.";
 "Client workspace saved." = "Client workspace saved.";
 "Client workspaces" = "Client workspaces";
+"Climate & Energy" = "Climate & Energy";
 "Clock" = "Clock";
 "Close" = "Close";
 "Close Original View" = "Close Original View";
@@ -1125,6 +1137,7 @@
 "Company & PO reference" = "Company & PO reference";
 "Company, person & topic trackers" = "Company, person & topic trackers";
 "Compliance" = "Compliance";
+"Computing & Software" = "Computing & Software";
 "Configuration" = "Configuration";
 "Configure" = "Configure";
 "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed." = "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed.";
@@ -1316,6 +1329,7 @@
 "Decline" = "Decline";
 "Decline all copies" = "Decline all copies";
 "Deduplicate matching alerts" = "Deduplicate matching alerts";
+"Deep Dives" = "Deep Dives";
 "Default" = "Default";
 "Default browser" = "Default browser";
 "Default folder" = "Default folder";
@@ -1370,6 +1384,7 @@
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description.";
 "Description" = "Description";
 "Description (optional)" = "Description (optional)";
+"Design & Craft" = "Design & Craft";
 "Destination" = "Destination";
 "Destination accepted the test item." = "Destination accepted the test item.";
 "Destination folder" = "Destination folder";
@@ -1459,6 +1474,7 @@
 "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want." = "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want.";
 "Earlier" = "Earlier";
 "Earlier comments" = "Earlier comments";
+"Economics & Finance" = "Economics & Finance";
 "Edge emblem" = "Edge emblem";
 "Edge tap" = "Edge tap";
 "Edit" = "Edit";
@@ -1484,6 +1500,7 @@
 "Editing folders" = "Editing folders";
 "Editorial" = "Editorial";
 "Editorial Index" = "Editorial Index";
+"Education & Learning" = "Education & Learning";
 "Elevated" = "Elevated";
 "Elevated cards" = "Elevated cards";
 "Elevated hero" = "Elevated hero";
@@ -1523,6 +1540,7 @@
 "Enforced (%d ranges)" = "Enforced (%d ranges)";
 "Engagement tracking" = "Engagement tracking";
 "Engineering %@" = "Engineering %@";
+"Engineering & Hardware" = "Engineering & Hardware";
 "Engineers writing about how large systems fail" = "Engineers writing about how large systems fail";
 "Enrolled" = "Enrolled";
 "Enter %@." = "Enter %@.";
@@ -1722,6 +1740,7 @@
 "Film Photo" = "Film Photo";
 "Film photography with notes on cameras and film stocks" = "Film photography with notes on cameras and film stocks";
 "Filter" = "Filter";
+"Filter by keyword..." = "Filter by keyword...";
 "Filter icons..." = "Filter icons...";
 "Filter list by folder" = "Filter list by folder";
 "Filter saved" = "Filter saved";
@@ -1803,9 +1822,11 @@
 "Font..." = "Font...";
 "Font…" = "Font…";
 "Food" = "Food";
+"Food & Travel" = "Food & Travel";
 "Footer" = "Footer";
 "For %2$@, at a maximum size of %1$@ people" = "For %2$@, at a maximum size of %1$@ people";
 "For %@." = "For %@.";
+"For You" = "For You";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name.";
 "For chosen teammates, none of whom get it now." = "For chosen teammates, none of whom get it now.";
 "For each teammate." = "For each teammate.";
@@ -1858,6 +1879,7 @@
 "Full-screen" = "Full-screen";
 "Gallery mat" = "Gallery mat";
 "Games" = "Games";
+"Games & Sports" = "Games & Sports";
 "Gap in schedule — falling back to assigned teammates" = "Gap in schedule — falling back to assigned teammates";
 "Gap — falls back to assigned" = "Gap — falls back to assigned";
 "Gazette" = "Gazette";
@@ -1939,6 +1961,7 @@
 "Header pad" = "Header pad";
 "Headlines" = "Headlines";
 "Health" = "Health";
+"Health & Medicine" = "Health & Medicine";
 "Hearts" = "Hearts";
 "Height" = "Height";
 "Hero + pairs" = "Hero + pairs";
@@ -1949,6 +1972,7 @@
 "Hide Reading Footer" = "Hide Reading Footer";
 "Hide Sidebar" = "Hide Sidebar";
 "Hide Story Titles" = "Hide Story Titles";
+"Hide Tags" = "Hide Tags";
 "Hide Text" = "Hide Text";
 "Hide [training level]" = "Hide";
 "Hide beats any number of likes:" = "Hide beats any number of likes:";
@@ -1972,6 +1996,7 @@
 "Highlighted by %@" = "Highlighted by %@";
 "Highlights" = "Highlights";
 "Highly relevant" = "Highly relevant";
+"History & Biography" = "History & Biography";
 "Hold stories outside these hours and deliver them as a summary when the window opens." = "Hold stories outside these hours and deliver them as a summary when the window opens.";
 "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through." = "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through.";
 "Home" = "Home";
@@ -2087,6 +2112,7 @@
 "Integrations" = "Integrations";
 "Interactions" = "Interactions";
 "Interests" = "Interests";
+"Internet & Digital Culture" = "Internet & Digital Culture";
 "Into %@, then removed" = "Into %@, then removed";
 "Intro note (optional)" = "Intro note (optional)";
 "Intro notes can be up to 2,000 characters." = "Intro notes can be up to 2,000 characters.";
@@ -2291,6 +2317,7 @@
 "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere." = "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere.";
 "Library" = "Library";
 "Library, newsletters, watchers, starters & media" = "Library, newsletters, watchers, starters & media";
+"Life & Relationships" = "Life & Relationships";
 "Light" = "Light";
 "Light appearance" = "Light appearance";
 "Light spread" = "Light spread";
@@ -2475,6 +2502,7 @@
 "Matching stories" = "Matching stories";
 "Matching stories with interests" = "Matching stories with interests";
 "Matching transcripts" = "Matching transcripts";
+"Math & Physics" = "Math & Physics";
 "Max stories" = "Max stories";
 "Max stories: %d" = "Max stories: %d";
 "Maximum of 10 Tax IDs reached. Remove one to add another." = "Maximum of 10 Tax IDs reached. Remove one to add another.";
@@ -3165,6 +3193,7 @@
 "Permission scope" = "Permission scope";
 "Person" = "Person";
 "Personal" = "Personal";
+"Personal Essays" = "Personal Essays";
 "Personal [read mode]" = "Personal";
 "Personal blogs about restoring old houses" = "Personal blogs about restoring old houses";
 "Personal email" = "Personal email";
@@ -3173,6 +3202,7 @@
 "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders." = "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders.";
 "Personal read status. You each keep your own read status and nobody sees what you read." = "Personal read status. You each keep your own read status and nobody sees what you read.";
 "Personal:" = "Personal:";
+"Philosophy & Ideas" = "Philosophy & Ideas";
 "Phone" = "Phone";
 "Phone is off for %1$@, at %2$@'s choice." = "Phone is off for %1$@, at %2$@'s choice.";
 "Photo + footer" = "Photo + footer";
@@ -3218,6 +3248,7 @@
 "Plum Berry" = "Plum Berry";
 "Podcast" = "Podcast";
 "Polaroid" = "Polaroid";
+"Politics & Law" = "Politics & Law";
 "Polling trigger URL" = "Polling trigger URL";
 "Pooled AI & Listen usage" = "Pooled AI & Listen usage";
 "Pooled AI usage" = "Pooled AI usage";
@@ -3302,6 +3333,7 @@
 "Provider removed" = "Provider removed";
 "Providers that give you a client ID and secret" = "Providers that give you a client ID and secret";
 "Provisioning (SCIM)" = "Provisioning (SCIM)";
+"Psychology & Mind" = "Psychology & Mind";
 "Public page" = "Public page";
 "Public page URL" = "Public page URL";
 "Public read-only page" = "Public read-only page";
@@ -3418,6 +3450,7 @@
 "Really remove?" = "Really remove?";
 "Recent deliveries" = "Recent deliveries";
 "Recent handoff notes" = "Recent handoff notes";
+"Recent searches" = "Recent searches";
 "Recent sends" = "Recent sends";
 "Recent teammate sign-ins" = "Recent teammate sign-ins";
 "Recipients" = "Recipients";
@@ -3469,6 +3502,7 @@
 "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again." = "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again.";
 "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this." = "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this.";
 "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train." = "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train.";
+"Religion & Spirituality" = "Religion & Spirituality";
 "Reload Integrations to fetch your team's live on-duty .ics calendar link." = "Reload Integrations to fetch your team's live on-duty .ics calendar link.";
 "Reload Sites" = "Reload Sites";
 "Reloading..." = "Reloading...";
@@ -3741,8 +3775,10 @@
 "Search YouTube channels..." = "Search YouTube channels...";
 "Search again" = "Search again";
 "Search all team stories and transcripts" = "Search all team stories and transcripts";
+"Search by description" = "Search by description";
 "Search by email or username" = "Search by email or username";
 "Search channels" = "Search channels";
+"Search essays by theme, idea..." = "Search essays by theme, idea...";
 "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys." = "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys.";
 "Search feeds" = "Search feeds";
 "Search interests and sites" = "Search interests and sites";
@@ -3920,6 +3956,7 @@
 "Shelf" = "Shelf";
 "Shift ends %@" = "Shift ends %@";
 "Shopping" = "Shopping";
+"Short Reads" = "Short Reads";
 "Short [grid height]" = "Short";
 "Short [preview length]" = "Short";
 "Short description shown under the page title" = "Short description shown under the page title";
@@ -3942,6 +3979,7 @@
 "Show Sites" = "Show Sites";
 "Show Story Titles" = "Show Story Titles";
 "Show Team Folders in Menu Bar" = "Show Team Folders in Menu Bar";
+"Show Timeless Reads" = "Show Timeless Reads";
 "Show Train" = "Show Train";
 "Show Widely Read Stories" = "Show Widely Read Stories";
 "Show a catch-up card after you've been away this long." = "Show a catch-up card after you've been away this long.";
@@ -3976,6 +4014,7 @@
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Shows an \"N new stories\" pill when stories arrive in the open feed or folder.";
 "Shows the music settings" = "Shows the music settings";
 "Shows this group" = "Shows this group";
+"Shuffle" = "Shuffle";
 "Side thumb" = "Side thumb";
 "Sidebar" = "Sidebar";
 "Sidecar" = "Sidecar";
@@ -4075,6 +4114,7 @@
 "So far" = "So far";
 "Social" = "Social";
 "Social OIDC sign-in updated." = "Social OIDC sign-in updated.";
+"Society & Institutions" = "Society & Institutions";
 "Soft" = "Soft";
 "Soft tiles" = "Soft tiles";
 "Soft tint" = "Soft tint";
@@ -4108,6 +4148,7 @@
 "Source" = "Source";
 "Source added" = "Source added";
 "Sources" = "Sources";
+"Space & Astronomy" = "Space & Astronomy";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story.";
 "Space scroll amount" = "Space scroll amount";
 "Speaker boost" = "Speaker boost";
@@ -4632,6 +4673,7 @@
 "Theme" = "Theme";
 "Theme variant for dark mode" = "Theme variant for dark mode";
 "Theme variant for light mode" = "Theme variant for light mode";
+"Themes & Tags" = "Themes & Tags";
 "Then from %@" = "Then from %@";
 "Then from this list" = "Then from this list";
 "Then go to %1$@ and turn on %2$@, %3$@ and %4$@." = "Then go to %1$@ and turn on %2$@, %3$@ and %4$@.";
@@ -4743,6 +4785,7 @@
 "Time off — %@" = "Time off — %@";
 "Time to first read (last 12 weeks)" = "Time to first read (last 12 weeks)";
 "Time zone" = "Time zone";
+"Timeless Reads" = "Timeless Reads";
 "Timeline" = "Timeline";
 "Timetable" = "Timetable";
 "Timezone" = "Timezone";
@@ -4782,6 +4825,7 @@
 "Tools" = "Tools";
 "Top" = "Top";
 "Top Level" = "Top Level";
+"Top Saved" = "Top Saved";
 "Top banner" = "Top banner";
 "Top color rail" = "Top color rail";
 "Top feeds" = "Top feeds";
@@ -4990,6 +5034,7 @@
 "Upgrade to Premium Archive" = "Upgrade to Premium Archive";
 "Upgrade to Premium Archive Extra" = "Upgrade to Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Upgrade to Premium Archive for %@ credits a month.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Upgrade to Premium Archive for semantic search and adaptive For You ranking.";
 "Upgrade to Premium Pro" = "Upgrade to Premium Pro";
 "Upload Custom Image" = "Upload Custom Image";
 "Upright serif" = "Upright serif";
@@ -5187,6 +5232,7 @@
 "Write an AI prompt filter of up to 500 characters and choose Focus or Hide." = "Write an AI prompt filter of up to 500 characters and choose Focus or Hide.";
 "Write-only key storage" = "Write-only key storage";
 "Write-only security" = "Write-only security";
+"Writing & Literature" = "Writing & Literature";
 "Writing style" = "Writing style";
 "X feeds" = "X feeds";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out.";

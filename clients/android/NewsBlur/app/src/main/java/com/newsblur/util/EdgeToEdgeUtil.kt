@@ -182,6 +182,13 @@ object EdgeToEdgeUtil {
                 }
                 // Reading.kt leaves the height Listen's mini player covers above the footer on the window.
                 bottom += rootView.getTag(R.id.listen_mini_player_inset) as? Int ?: 0
+                // EdgeToEdgeUtil.kt also clears the fixed Timeless feedback bar when mounted above the footer.
+                val timelessBar = rootView.findViewById<View>(R.id.timeless_feedback_bar)
+                if (isLaidOut && timelessBar != null && timelessBar.isLaidOut && timelessBar.isShown && timelessBar.height > 0) {
+                    getLocationOnScreen(viewportLocation)
+                    timelessBar.getLocationOnScreen(controlsLocation)
+                    bottom = maxOf(bottom, viewportLocation[1] + height - controlsLocation[1] + gap)
+                }
                 if (targetView.paddingBottom != bottom) targetView.updateBottomPadding(bottom)
                 true
             }

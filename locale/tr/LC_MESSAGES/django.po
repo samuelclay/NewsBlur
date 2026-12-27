@@ -8119,6 +8119,9 @@ msgstr "Geçersiz feed_id"
 msgid "Invalid feed_id."
 msgstr "Geçersiz feed_id."
 
+msgid "Invalid feedback value."
+msgstr "Geçersiz geri bildirim değeri."
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "Klasör yolu geçersiz. Lütfen klasörü yeniden seçin."
 
@@ -8500,6 +8503,9 @@ msgstr "Tür"
 
 msgid "Kind words from daily readers."
 msgstr "Her gün okuyanlardan güzel sözler."
+
+msgid "Label is required."
+msgstr "Etiket gerekli."
 
 msgid "Label-based filter rules"
 msgstr "Etiket tabanlı filtre kuralları"
@@ -12040,6 +12046,9 @@ msgstr "Satın alma siparişi"
 msgid "POST required"
 msgstr "POST gerekli"
 
+msgid "POST required."
+msgstr "POST isteği gerekli."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "Haberde aşağı veya yukarı ilerleyin; sonuna geldiğinizde sonraki ya da önceki okunmamış habere geçin"
 
@@ -13059,6 +13068,9 @@ msgstr "E-postanızı<br>kutucuğa yazın"
 
 msgid "Query is required"
 msgstr "Sorgu gerekli"
+
+msgid "Query or clear_all is required."
+msgstr "Query veya clear_all gerekli."
 
 msgid "Questions"
 msgstr "Sorular"
@@ -17805,6 +17817,12 @@ msgstr "Üç yazı stili"
 msgid "Tidy"
 msgstr "Düzenli"
 
+msgid "Timeless Reads"
+msgstr "Kalıcı Okumalar"
+
+msgid "Timeless story not found."
+msgstr "Zamansız haber bulunamadı."
+
 msgid "Timetables, rotations, handoffs and escalations"
 msgstr "Zaman çizelgeleri, rotasyonlar, devir teslimler ve üst makama iletmeler"
 
@@ -17983,6 +18001,9 @@ msgstr "En Üst Düzey"
 
 msgid "Top stories"
 msgstr "Öne çıkan haberler"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "Konu yönlendirme ve özel ilgi alanları Premium Archive gerektirir."
 
 msgid "Total Paid"
 msgstr "Toplam Ödeme"
@@ -22313,6 +22334,9 @@ msgstr "sn"
 #, python-format
 msgid "slow (%(median)s)"
 msgstr "yavaş (%(median)s)"
+
+msgid "story_hash is required."
+msgstr "story_hash gerekli."
 
 msgid "team folder"
 msgstr "ekip klasörü"

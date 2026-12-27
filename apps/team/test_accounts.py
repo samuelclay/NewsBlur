@@ -10,7 +10,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache.backends.locmem import LocMemCache
 from django.db import connection
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 
 from apps.profile.models import Profile
@@ -20,11 +20,7 @@ from apps.team.accounts import site_accounts
 from apps.team.models import TeamMember
 from apps.team.sites import remove_team_site
 from apps.team.tasks import TeamOwnerSeen
-from apps.team.test_folder_callers import (
-    CITY_HALL,
-    FIRST_FEED_ID,
-    TeamFolderCallersMixin,
-)
+from apps.team.test_folder_callers import CITY_HALL, FIRST_FEED_ID, TeamFolderCallersMixin
 from apps.team.test_folders import RECEIPTS
 
 # apps/team/test_accounts.py: what marks the one query that reads a seat (apps/team/folders.py active_seat), which
@@ -365,6 +361,7 @@ class Test_SiteAccountsOwnersActivity(SiteAccountsMixin, TestCase):
         self.assertEqual(r.zscore("s:%s" % self.harbor.pk, self.owner.pk), 0)
 
 
+@override_settings(AI_CREDITS_USAGE_BILLING=False, STRIPE_PRICE_TEXT_CLASSIFICATION="")
 class Test_SiteAccountsCost(SiteAccountsMixin, TestCase):
     """The feed lists and refresh_feeds run for every account many times a day, and almost none is on a team. The
     counts on the commit before team sites were read through the owner, with this setup: SQL queries, Redis commands
@@ -389,9 +386,9 @@ class Test_SiteAccountsCost(SiteAccountsMixin, TestCase):
     (apps/team/presence.py) adds one Redis HGETALL for teammates on feeds and flat."""
 
     COSTS = {
-        "premium": {"feeds": (29, 13, 1), "flat": (29, 13, 1), "refresh": (6, 13, 1)},
-        "pro": {"feeds": (32, 13, 1), "flat": (32, 13, 1), "refresh": (7, 13, 1)},
-        "teammate": {"feeds": (37, 14, 8), "flat": (36, 14, 8), "refresh": (9, 13, 2)},
+        "premium": {"feeds": (15, 13, 1), "flat": (15, 13, 1), "refresh": (6, 13, 1)},
+        "pro": {"feeds": (18, 13, 1), "flat": (18, 13, 1), "refresh": (7, 13, 1)},
+        "teammate": {"feeds": (23, 14, 8), "flat": (22, 14, 8), "refresh": (9, 13, 2)},
     }
 
     def measure(self, user, method, path, data):

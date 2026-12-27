@@ -228,7 +228,7 @@ open class ItemListContextMenuDelegateImpl(
             ListTextSize.XXL -> menu.findItem(R.id.menu_text_size_xxl).isChecked = true
         }
 
-        StoryTitleSettingsMenu.prepareReadModes(menu, prefsRepo.getMarkStoryReadBehavior())
+        StoryTitleSettingsMenu.prepareReadModes(menu, prefsRepo.getMarkStoryReadBehavior(fs))
 
         return true
     }
@@ -254,7 +254,7 @@ open class ItemListContextMenuDelegateImpl(
         saveSearchFeedId: String?,
     ): Boolean {
         StoryTitleSettingsMenu.behaviorForItem(item.itemId)?.let { behavior ->
-            prefsRepo.setMarkStoryReadBehavior(behavior)
+            prefsRepo.setMarkStoryReadBehavior(behavior, fs)
             return true
         }
         if (item.itemId == android.R.id.home) {

@@ -26,6 +26,7 @@ import com.newsblur.util.FeedExt.isAndroidNotifyFocus
 import com.newsblur.util.FeedExt.isAndroidNotifyUnread
 import com.newsblur.util.FeedSet
 import com.newsblur.util.Session
+import com.newsblur.util.TimelessReadsState
 import com.newsblur.util.UIUtils
 import com.newsblur.util.discoverThemePalette
 
@@ -74,6 +75,25 @@ sealed class StoryListKind {
         }
 
         override fun saveSearchFeedId(): String? = saveSearchId
+    }
+
+    class Timeless(
+        private val themeSlug: String?,
+    ) : StoryListKind() {
+        override fun setupToolbar(list: ItemsList) {
+            val base = list.getString(R.string.timeless_reads_title)
+            val themeName = TimelessReadsState.themeNameForSlug(list, themeSlug)
+            val title = if (themeName != null) "$base — $themeName" else base
+            val pill = TimelessReadsState.buildThemePillDrawable(list, themeSlug, list.prefsRepo.getResolvedTheme(list))
+            if (pill != null) {
+                UIUtils.setupToolbar(list, pill, title, false)
+            } else {
+                UIUtils.setupToolbar(list, R.drawable.ic_timeless_reads, title, false)
+            }
+        }
+
+        override fun saveSearchFeedId(): String =
+            if (!themeSlug.isNullOrBlank()) "timeless:$themeSlug" else "trending:timeless_reads"
     }
 
     class Saved(
@@ -456,6 +476,10 @@ sealed class StoryListKind {
 
                 GoodReadsItemsList::class.java.name -> {
                     Titled(R.drawable.ic_good_reads, R.string.good_reads_title, "trending:good_reads")
+                }
+
+                TimelessReadsItemsList::class.java.name -> {
+                    Timeless(feedSet.timelessThemeSlug)
                 }
 
                 else -> {

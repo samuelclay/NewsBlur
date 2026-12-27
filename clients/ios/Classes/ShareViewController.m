@@ -378,6 +378,10 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
                                                                 withNewUserProfiles:userProfiles];
     }
     [self replaceStory:[results objectForKey:@"story"] withReplyId:nil];
+    id sharedHash = results[@"story"][@"story_hash"];
+    if ([sharedHash isKindOfClass:[NSString class]]) {
+        [[TimelessReadsStore shared] recordShared:YES forStoryHash:sharedHash appDelegate:appDelegate];
+    }
     if (NBShareStoriesMatch(appDelegate.activeStory, results[@"story"])) {
         [appDelegate.feedDetailViewController redrawUnreadStory];
     } else {
@@ -429,6 +433,10 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
         appDelegate.activeComment = nil;
     }
     [self replaceStory:unsharedStory withReplyId:nil];
+    id unsharedHash = unsharedStory[@"story_hash"];
+    if ([unsharedHash isKindOfClass:[NSString class]]) {
+        [[TimelessReadsStore shared] recordShared:NO forStoryHash:unsharedHash appDelegate:appDelegate];
+    }
     if (NBShareStoriesMatch(appDelegate.activeStory, unsharedStory)) {
         [appDelegate.feedDetailViewController redrawUnreadStory];
     } else {

@@ -220,6 +220,9 @@ class FeedDetailViewController: FeedDetailObjCViewController {
 
     private var tryFeedRefresh: TryFeedRefresh?
     private var attemptedTryFeedRefresh: TryFeedRefreshContext?
+    private var timelessFilterHostingController: UIHostingController<TimelessFilterBarView>?
+    private var defaultStoryTitlesTableTopConstraint: NSLayoutConstraint?
+    private var timelessStoryTitlesTableTopConstraint: NSLayoutConstraint?
     var tryFeedRefreshPollInterval: TimeInterval { 2 }
     var tryFeedRefreshTimeout: TimeInterval { 60 }
 
@@ -278,6 +281,9 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         cancelTryFeedRefresh()
         lastShownStoryLocation = nil
         super.resetFeedDetail()
+        if isViewLoaded {
+            updateTimelessFilterBarVisibility()
+        }
     }
 
     override func reloadStories() {
@@ -656,6 +662,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         super.viewWillAppear(animated)
 
         correctReturnFrameIfNeeded()
+        updateTimelessFilterBarVisibility()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -724,6 +731,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         } else if !appDelegate.isTryFeedView && tryFeedBannerView != nil {
             hideTryFeedSubscribeBanner()
         }
+        updateTimelessFilterBarVisibility()
     }
     
     @objc override func changedLayout() {
@@ -736,10 +744,74 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         deferredReload()
     }
 
-    private func updateContentVisibility() {
-        let shouldShowStoryTitlesTable = shouldShowDailyBriefingStoryTitles || (!isDailyBriefingView && isLegacyTable && !isDashboard)
+    private var shouldShowStoryTitlesTable: Bool {
+        shouldShowDailyBriefingStoryTitles || (!isDailyBriefingView && isLegacyTable && !isDashboard)
+    }
 
+    // FeedDetailViewController.swift mounts TimelessFilterBarView above the legacy Classic UITableView
+    // so Timeless sort, reading-time, search, and topic controls stay reachable outside SwiftUI Grid/List.
+    private func updateTimelessFilterBarVisibility() {
+        let showLegacyBar =
+            shouldShowStoryTitlesTable &&
+            TimelessReadsStore.isTimelessFolder(storiesCollection?.activeFolder)
+
+        if showLegacyBar {
+            let host: UIHostingController<TimelessFilterBarView>
+            if let existing = timelessFilterHostingController {
+                host = existing
+            } else {
+                let filterBar = TimelessFilterBarView(
+                    store: TimelessReadsStore.shared,
+                    onReload: { [weak self] in
+                        self?.reloadTimelessStories()
+                    },
+                    onClearSearch: { [weak self] in
+                        self?.clearTimelessSearchAndReload()
+                    }
+                )
+                let created = UIHostingController(rootView: filterBar)
+                created.sizingOptions = [.intrinsicContentSize]
+                created.view.translatesAutoresizingMaskIntoConstraints = false
+                created.view.backgroundColor = .clear
+                addChild(created)
+                view.addSubview(created.view)
+                created.didMove(toParent: self)
+
+                let topAnchor = storyTitlesHeaderBar?.contentTopAnchor ?? view.topAnchor
+                NSLayoutConstraint.activate([
+                    created.view.topAnchor.constraint(equalTo: topAnchor),
+                    created.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+                    created.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                ])
+                timelessFilterHostingController = created
+                host = created
+            }
+
+            if defaultStoryTitlesTableTopConstraint == nil {
+                defaultStoryTitlesTableTopConstraint = view.constraints.first { constraint in
+                    constraint.isActive &&
+                    constraint !== timelessStoryTitlesTableTopConstraint &&
+                    ((constraint.firstItem === storyTitlesTable && constraint.firstAttribute == .top) ||
+                     (constraint.secondItem === storyTitlesTable && constraint.secondAttribute == .top))
+                }
+            }
+            defaultStoryTitlesTableTopConstraint?.isActive = false
+            if timelessStoryTitlesTableTopConstraint == nil {
+                timelessStoryTitlesTableTopConstraint =
+                    storyTitlesTable.topAnchor.constraint(equalTo: host.view.bottomAnchor)
+            }
+            timelessStoryTitlesTableTopConstraint?.isActive = true
+            host.view.isHidden = false
+        } else {
+            timelessFilterHostingController?.view.isHidden = true
+            timelessStoryTitlesTableTopConstraint?.isActive = false
+            defaultStoryTitlesTableTopConstraint?.isActive = true
+        }
+    }
+
+    private func updateContentVisibility() {
         storyTitlesTable.isHidden = !shouldShowStoryTitlesTable
+        updateTimelessFilterBarVisibility()
 
         if let gridViewController {
             gridViewController.view.isHidden = isDailyBriefingView || isLegacyTable || isDashboard
@@ -842,6 +914,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         storiesCollection.searchQuery = nil
         storiesCollection.savedSearchQuery = nil
         storyCache.resetForAccountChange()
+        TimelessReadsStore.shared.resetForAccountChange()
         title = nil
         navigationItem.titleView = nil
         // FeedDetailObjCViewController.m uses this same state before any feed is selected.
@@ -1179,6 +1252,7 @@ extension FeedDetailViewController: FeedDetailInteraction {
         return !appDelegate.isPremium &&
         storiesCollection.isRiverView &&
         !storiesCollection.isDailyBriefing &&
+        !TimelessReadsStore.isTimelessFolder(storiesCollection.activeFolder) &&
         !storiesCollection.isReadView &&
         !storiesCollection.isWidgetView &&
         !storiesCollection.isSocialView &&

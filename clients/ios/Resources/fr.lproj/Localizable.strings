@@ -247,6 +247,7 @@
 "%@ said Less like this" = "%@ a indiqué « Moins de contenu similaire »";
 "%@ said More like this" = "%@ a choisi « Plus comme ça »";
 "%@ saved." = "%@ enregistré.";
+"%@ saves" = "%@ enregistrements";
 "%@ saves and shares" = "%@ enregistrements et partages";
 "%@ searches" = "%@ recherches";
 "%@ sent you a story" = "%@ vous a envoyé un article";
@@ -396,6 +397,7 @@
 "14d" = "14 j";
 "15 min" = "15 min";
 "15 stories" = "15 articles";
+"15m+" = "15 min et plus";
 "180d" = "180 j";
 "2,000 stories" = "2 000 articles";
 "20 stories" = "20 articles";
@@ -415,6 +417,7 @@
 "5,000 stories" = "5 000 articles";
 "50 / 50 zigzag" = "Zigzag 50 / 50";
 "500 stories" = "500 articles";
+"5–15m" = "5 à 15 min";
 "6 months (Semi-annual)" = "6 mois (semestriel)";
 "60 / 40 feature" = "Fonctionnalité 60 / 40";
 "60 min" = "60 min";
@@ -428,6 +431,7 @@
 "< 5/month" = "< 5/mois";
 "< 60/month" = "< 60/mois";
 "< 90/month" = "< 90/mois";
+"<5m" = "<5 min";
 "<?xml version=\"1.0\"?><opml version=\"2.0\">..." = "<?xml version=\"1.0\"?><opml version=\"2.0\">...";
 "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps." = "Un e-mail envoyé le vendredi après-midi récapitulant les 7 derniers jours : dossiers non lus, délai avant première lecture, escalades et lacunes.";
 "A clearer, closer sound" = "Un son plus clair et plus proche";
@@ -480,6 +484,7 @@
 "ACS URL" = "URL ACS";
 "ACS URL as a pattern (OneLogin)" = "URL ACS sous forme de modèle (OneLogin)";
 "AI" = "IA";
+"AI & Machine Learning" = "IA et apprentissage automatique";
 "AI Keys" = "Clés d’IA";
 "AI answer saved to team history." = "Réponse de l’IA enregistrée dans l’historique de l’équipe.";
 "AI executive summary" = "Résumé exécutif par l’IA";
@@ -717,6 +722,7 @@
 "Another folder there already has this name." = "Un autre dossier porte déjà ce nom à cet emplacement.";
 "Answer" = "Réponse";
 "Answered" = "Réponse reçue";
+"Any" = "Tous";
 "Any agents, scripts, or automations using this key will stop authenticating immediately." = "Tous les agents, scripts ou automatisations utilisant cette clé cesseront immédiatement de pouvoir s’authentifier.";
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur." = "N’importe quelle adresse https. NewsBlur envoie un JSON pour chaque article, signé pour que votre serveur puisse vérifier qu’il provient de NewsBlur.";
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here." = "N’importe quel canal public, ou un canal privé auquel vous invitez NewsBlur. Vous choisissez l’espace de travail dans Slack, puis le canal ici.";
@@ -754,6 +760,7 @@
 "Approved" = "Approuvé";
 "Approved and added" = "Approuvé et ajouté";
 "Approved and added %@." = "%@ approuvé et ajouté.";
+"Archive" = "Archive";
 "Archive search & saved searches" = "Recherche dans les archives et recherches enregistrées";
 "Archive search, Ask AI, trackers, prompts, translation & usage" = "Recherche dans les archives, Demander à l’IA, traceurs, prompts, traduction et utilisation";
 "Arctic Cyan" = "Cyan arctique";
@@ -761,6 +768,7 @@
 "Are you sure you wish to mute %@?" = "Voulez-vous vraiment mettre %@ en sourdine ?";
 "Arriving %@" = "Arrivée de %@";
 "Arrows" = "Flèches";
+"Arts, Film & Music" = "Arts, cinéma et musique";
 "As of %@" = "À la date du %@";
 "Ascending" = "Ordre croissant";
 "Ask" = "Demander";
@@ -861,6 +869,7 @@
 "Billing period" = "Période de facturation";
 "Billing profile saved and synced to Stripe." = "Profil de facturation enregistré et synchronisé avec Stripe.";
 "Billing profile saved." = "Profil de facturation enregistré.";
+"Biology & Nature" = "Biologie et nature";
 "Black" = "Noir";
 "Block" = "Bloc";
 "Blocked" = "Bloqué";
@@ -905,6 +914,7 @@
 "Bullets" = "Puces";
 "Bundle folder name" = "Nom du dossier de la collection";
 "Bundle folders, channels, and teammates per client" = "Regroupez dossiers, canaux et coéquipiers par client";
+"Business & Startups" = "Entreprises et start-up";
 "Buttons" = "Boutons";
 "By %@" = "Par %@";
 "By assignee" = "Par responsable";
@@ -1058,6 +1068,7 @@
 "Cinema hero" = "Visuel principal Cinéma";
 "Cinema stack" = "Pile cinéma";
 "Citations" = "Citations";
+"Cities & Architecture" = "Villes et architecture";
 "Cities & Transit" = "Villes et transports";
 "Claim" = "Réclamer";
 "Claimed" = "Revendiqué";
@@ -1092,6 +1103,7 @@
 "Client workspace deleted." = "Espace de travail client supprimé.";
 "Client workspace saved." = "Espace de travail client enregistré.";
 "Client workspaces" = "Espaces de travail client";
+"Climate & Energy" = "Climat et énergie";
 "Clock" = "Horloge";
 "Close" = "Fermer";
 "Close Original View" = "Fermer la vue d’origine";
@@ -1125,6 +1137,7 @@
 "Company & PO reference" = "Entreprise et référence du bon de commande";
 "Company, person & topic trackers" = "Suivis d’entreprises, de personnes et de sujets";
 "Compliance" = "Conformité";
+"Computing & Software" = "Informatique et logiciels";
 "Configuration" = "Configuration";
 "Configure" = "Configurer";
 "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed." = "Configurez Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce ou HubSpot dans Équipe → Intégrations pour envoyer directement des articles depuis votre flux.";
@@ -1316,6 +1329,7 @@
 "Decline" = "Refuser";
 "Decline all copies" = "Refuser toutes les copies";
 "Deduplicate matching alerts" = "Dédupliquer les alertes correspondantes";
+"Deep Dives" = "Analyses approfondies";
 "Default" = "Par défaut";
 "Default browser" = "Navigateur par défaut";
 "Default folder" = "Dossier par défaut";
@@ -1370,6 +1384,7 @@
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Décrire les flux que vous recherchez est une fonctionnalité Premium Archive. Passez à Premium Archive pour effectuer une recherche par description.";
 "Description" = "Description";
 "Description (optional)" = "Description (facultatif)";
+"Design & Craft" = "Design et artisanat";
 "Destination" = "Destination";
 "Destination accepted the test item." = "La destination a accepté l’élément de test.";
 "Destination folder" = "Dossier de destination";
@@ -1459,6 +1474,7 @@
 "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want." = "Chaque membre de l’équipe les reçoit sur son téléphone, dans son navigateur et par e-mail. Pour les règles facultatives, chaque membre peut désactiver celles qu’il ne souhaite pas recevoir.";
 "Earlier" = "Précédent";
 "Earlier comments" = "Commentaires précédents";
+"Economics & Finance" = "Économie et finance";
 "Edge emblem" = "Emblème Edge";
 "Edge tap" = "Toucher le bord";
 "Edit" = "Modifier";
@@ -1484,6 +1500,7 @@
 "Editing folders" = "Modification des dossiers";
 "Editorial" = "Éditorial";
 "Editorial Index" = "Index éditorial";
+"Education & Learning" = "Éducation et apprentissage";
 "Elevated" = "Relief";
 "Elevated cards" = "Cartes surélevées";
 "Elevated hero" = "Visuel principal en relief";
@@ -1523,6 +1540,7 @@
 "Enforced (%d ranges)" = "Appliqué (%d plages)";
 "Engagement tracking" = "Suivi de l’engagement";
 "Engineering %@" = "Ingénierie %@";
+"Engineering & Hardware" = "Ingénierie et matériel informatique";
 "Engineers writing about how large systems fail" = "Des ingénieurs expliquent comment les grands systèmes tombent en panne";
 "Enrolled" = "Inscrit";
 "Enter %@." = "Saisissez %@.";
@@ -1722,6 +1740,7 @@
 "Film Photo" = "Photo argentique";
 "Film photography with notes on cameras and film stocks" = "Photographie argentique et notes sur les appareils photo et les pellicules";
 "Filter" = "Filtrer";
+"Filter by keyword..." = "Filtrer par mot-clé...";
 "Filter icons..." = "Filtrer les icônes…";
 "Filter list by folder" = "Filtrer la liste par dossier";
 "Filter saved" = "Filtre enregistré";
@@ -1803,9 +1822,11 @@
 "Font..." = "Police…";
 "Font…" = "Police…";
 "Food" = "Nourriture";
+"Food & Travel" = "Gastronomie et voyages";
 "Footer" = "Pied de page";
 "For %2$@, at a maximum size of %1$@ people" = "Pour %2$@, jusqu’à %1$@ personnes";
 "For %@." = "Pour %@.";
+"For You" = "Pour vous";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "Pour une valeur qui ne change jamais, ajoutez aussi la revendication d’identifiant d’objet. Puis, sous « Qui est chaque personne ? », choisissez « Un attribut » et saisissez le nom de cette revendication.";
 "For chosen teammates, none of whom get it now." = "Pour les coéquipiers choisis, aucun ne le reçoit pour l’instant.";
 "For each teammate." = "Pour chaque membre de l’équipe.";
@@ -1858,6 +1879,7 @@
 "Full-screen" = "Plein écran";
 "Gallery mat" = "Passe-partout galerie";
 "Games" = "Jeux";
+"Games & Sports" = "Jeux et sport";
 "Gap in schedule — falling back to assigned teammates" = "Créneau non couvert — attribution aux coéquipiers désignés";
 "Gap — falls back to assigned" = "En cas d’absence, revient à la personne attribuée";
 "Gazette" = "Gazette";
@@ -1939,6 +1961,7 @@
 "Header pad" = "Marge de l’en-tête";
 "Headlines" = "Titres";
 "Health" = "Santé";
+"Health & Medicine" = "Santé et médecine";
 "Hearts" = "Cœurs";
 "Height" = "Hauteur";
 "Hero + pairs" = "À la une + paires";
@@ -1949,6 +1972,7 @@
 "Hide Reading Footer" = "Masquer le pied de page de lecture";
 "Hide Sidebar" = "Masquer la barre latérale";
 "Hide Story Titles" = "Masquer les titres des articles";
+"Hide Tags" = "Masquer les tags";
 "Hide Text" = "Masquer le texte";
 "Hide [training level]" = "Masquer";
 "Hide beats any number of likes:" = "« Masquer » l’emporte sur n’importe quel nombre de « J’aime » :";
@@ -1972,6 +1996,7 @@
 "Highlighted by %@" = "Mis en évidence par %@";
 "Highlights" = "À la une";
 "Highly relevant" = "Très pertinent";
+"History & Biography" = "Histoire et biographies";
 "Hold stories outside these hours and deliver them as a summary when the window opens." = "Mettez en attente les articles en dehors de ces horaires et envoyez-les sous forme de résumé à l’ouverture de la plage horaire.";
 "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through." = "Mettez en pause les alertes de l’équipe pendant la nuit et recevez un récapitulatif à la fin des heures calmes. Les alertes urgentes continuent d’arriver.";
 "Home" = "Accueil";
@@ -2087,6 +2112,7 @@
 "Integrations" = "Intégrations";
 "Interactions" = "Interactions";
 "Interests" = "Centres d’intérêt";
+"Internet & Digital Culture" = "Internet et culture numérique";
 "Into %@, then removed" = "Dans %@, puis retiré";
 "Intro note (optional)" = "Note de présentation (facultatif)";
 "Intro notes can be up to 2,000 characters." = "Les notes d’introduction peuvent contenir jusqu’à 2 000 caractères.";
@@ -2291,6 +2317,7 @@
 "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere." = "Autorisez votre fournisseur à ajouter et à retirer des membres de l’équipe. Si vous retirez quelqu’un depuis son interface, cette personne sera exclue de l’équipe et déconnectée partout.";
 "Library" = "Bibliothèque";
 "Library, newsletters, watchers, starters & media" = "Bibliothèque, newsletters, observateurs, éléments de démarrage et médias";
+"Life & Relationships" = "Vie et relations";
 "Light" = "Clair";
 "Light appearance" = "Apparence claire";
 "Light spread" = "Diffusion douce";
@@ -2475,6 +2502,7 @@
 "Matching stories" = "Articles correspondants";
 "Matching stories with interests" = "Articles correspondant aux centres d’intérêt";
 "Matching transcripts" = "Transcriptions correspondantes";
+"Math & Physics" = "Mathématiques et physique";
 "Max stories" = "Nombre maximal d’articles";
 "Max stories: %d" = "Nombre maximal d’articles : %d";
 "Maximum of 10 Tax IDs reached. Remove one to add another." = "Vous avez atteint la limite de 10 numéros d’identification fiscale. Supprimez-en un pour en ajouter un autre.";
@@ -3165,6 +3193,7 @@
 "Permission scope" = "Portée des autorisations";
 "Person" = "Personne";
 "Personal" = "Personnel";
+"Personal Essays" = "Essais personnels";
 "Personal [read mode]" = "Personnel";
 "Personal blogs about restoring old houses" = "Blogs personnels sur la restauration de vieilles maisons";
 "Personal email" = "Adresse e-mail personnelle";
@@ -3173,6 +3202,7 @@
 "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders." = "Statut de lecture personnel. Vous conservez chacun votre propre statut de lecture, et personne ne voit ce que vous lisez, sauf pour les sites %@ qui se trouvent aussi dans des dossiers partagés ou de confirmations de lecture.";
 "Personal read status. You each keep your own read status and nobody sees what you read." = "Statut de lecture personnel. Chacun conserve son propre statut de lecture et personne ne voit ce que vous lisez.";
 "Personal:" = "Personnel :";
+"Philosophy & Ideas" = "Philosophie et idées";
 "Phone" = "Téléphone";
 "Phone is off for %1$@, at %2$@'s choice." = "Le téléphone est désactivé pour %1$@, selon le choix de %2$@.";
 "Photo + footer" = "Photo + pied de page";
@@ -3218,6 +3248,7 @@
 "Plum Berry" = "Baie de prunier";
 "Podcast" = "Podcast";
 "Polaroid" = "Polaroid";
+"Politics & Law" = "Politique et droit";
 "Polling trigger URL" = "URL de déclenchement par interrogation";
 "Pooled AI & Listen usage" = "Utilisation mutualisée de l’IA et de l’écoute";
 "Pooled AI usage" = "Utilisation mutualisée de l’IA";
@@ -3302,6 +3333,7 @@
 "Provider removed" = "Fournisseur supprimé";
 "Providers that give you a client ID and secret" = "Fournisseurs qui vous donnent un identifiant et un secret client";
 "Provisioning (SCIM)" = "Provisionnement (SCIM)";
+"Psychology & Mind" = "Psychologie et esprit";
 "Public page" = "Page publique";
 "Public page URL" = "URL de la page publique";
 "Public read-only page" = "Page publique en lecture seule";
@@ -3418,6 +3450,7 @@
 "Really remove?" = "Voulez-vous vraiment supprimer ?";
 "Recent deliveries" = "Envois récents";
 "Recent handoff notes" = "Notes de passation récentes";
+"Recent searches" = "Recherches récentes";
 "Recent sends" = "Envois récents";
 "Recent teammate sign-ins" = "Connexions récentes des membres de l’équipe";
 "Recipients" = "Destinataires";
@@ -3469,6 +3502,7 @@
 "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again." = "La pertinence déduit vos centres d’intérêt de vos clics sur « J’aime » et « Je n’aime pas », et la correspondance par IA compare les nouveaux articles à chaque description. Si vous modifiez l’une d’elles, votre modification est conservée lors du prochain entraînement de la pertinence.";
 "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this." = "La pertinence place en haut les articles qui sont le plus susceptibles de vous intéresser. Elle apprend de ce que vous lisez, enregistrez, partagez et entraînez, ainsi que de vos choix « Plus comme ceci » et « Moins comme ceci ».";
 "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train." = "La pertinence répartit cette liste en cinq groupes, du plus pertinent au moins pertinent, en tenant compte de ce que vous lisez, enregistrez et utilisez pour l’entraînement.";
+"Religion & Spirituality" = "Religion et spiritualité";
 "Reload Integrations to fetch your team's live on-duty .ics calendar link." = "Actualisez les intégrations pour récupérer le lien du calendrier .ics de permanence en temps réel de votre équipe.";
 "Reload Sites" = "Recharger les sites";
 "Reloading..." = "Rechargement...";
@@ -3741,8 +3775,10 @@
 "Search YouTube channels..." = "Rechercher des chaînes YouTube…";
 "Search again" = "Rechercher à nouveau";
 "Search all team stories and transcripts" = "Rechercher dans les articles et les transcriptions de l’équipe";
+"Search by description" = "Rechercher par description";
 "Search by email or username" = "Rechercher par adresse e-mail ou nom d’utilisateur";
 "Search channels" = "Rechercher des canaux";
+"Search essays by theme, idea..." = "Rechercher des essais par thème, idée...";
 "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys." = "Recherchez dans tout ce que l’équipe a reçu, demandez à l’IA d’analyser un dossier, suivez des entreprises, des personnes et des sujets, partagez des filtres de consigne IA, traduisez les articles une seule fois pour toute l’équipe, consultez l’utilisation mutualisée de l’IA et de l’écoute, et configurez vos propres clés IA.";
 "Search feeds" = "Rechercher des flux";
 "Search interests and sites" = "Rechercher des centres d’intérêt et des sites";
@@ -3920,6 +3956,7 @@
 "Shelf" = "Étagère";
 "Shift ends %@" = "Le service se termine à %@";
 "Shopping" = "Achats";
+"Short Reads" = "Lectures courtes";
 "Short [grid height]" = "Bas";
 "Short [preview length]" = "Court";
 "Short description shown under the page title" = "Brève description affichée sous le titre de la page";
@@ -3942,6 +3979,7 @@
 "Show Sites" = "Afficher les sites";
 "Show Story Titles" = "Afficher les titres des articles";
 "Show Team Folders in Menu Bar" = "Afficher les dossiers de l’équipe dans la barre de menus";
+"Show Timeless Reads" = "Afficher les lectures intemporelles";
 "Show Train" = "Afficher l’entraînement";
 "Show Widely Read Stories" = "Afficher les articles les plus lus";
 "Show a catch-up card after you've been away this long." = "Afficher une carte de rattrapage après une absence de cette durée.";
@@ -3976,6 +4014,7 @@
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Affiche une pastille « N nouveaux articles » lorsque des articles arrivent dans le flux ou le dossier ouvert.";
 "Shows the music settings" = "Affiche les paramètres de musique";
 "Shows this group" = "Affiche ce groupe";
+"Shuffle" = "Mélanger";
 "Side thumb" = "Miniature latérale";
 "Sidebar" = "Barre latérale";
 "Sidecar" = "Volet latéral";
@@ -4075,6 +4114,7 @@
 "So far" = "Jusqu’à présent";
 "Social" = "Réseaux sociaux";
 "Social OIDC sign-in updated." = "Connexion sociale OIDC mise à jour.";
+"Society & Institutions" = "Société et institutions";
 "Soft" = "Doux";
 "Soft tiles" = "Tuiles douces";
 "Soft tint" = "Teinte douce";
@@ -4108,6 +4148,7 @@
 "Source" = "Source";
 "Source added" = "Source ajoutée";
 "Sources" = "Sources";
+"Space & Astronomy" = "Espace et astronomie";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "La barre d’espace et Maj + barre d’espace font défiler l’article visible de ce pourcentage. En bas, la barre d’espace ouvre l’article non lu suivant. En haut, Maj + barre d’espace ouvre l’article précédent.";
 "Space scroll amount" = "Distance de défilement de la barre d’espace";
 "Speaker boost" = "Amplification de la voix";
@@ -4632,6 +4673,7 @@
 "Theme" = "Thème";
 "Theme variant for dark mode" = "Variante de thème pour le mode sombre";
 "Theme variant for light mode" = "Variante de thème pour le mode clair";
+"Themes & Tags" = "Thèmes et tags";
 "Then from %@" = "Puis depuis %@";
 "Then from this list" = "Puis depuis cette liste";
 "Then go to %1$@ and turn on %2$@, %3$@ and %4$@." = "Allez ensuite dans %1$@ et activez %2$@, %3$@ et %4$@.";
@@ -4743,6 +4785,7 @@
 "Time off — %@" = "Congé — %@";
 "Time to first read (last 12 weeks)" = "Délai avant la première lecture (12 dernières semaines)";
 "Time zone" = "Fuseau horaire";
+"Timeless Reads" = "Lectures intemporelles";
 "Timeline" = "Chronologie";
 "Timetable" = "Horaire";
 "Timezone" = "Fuseau horaire";
@@ -4782,6 +4825,7 @@
 "Tools" = "Outils";
 "Top" = "En haut";
 "Top Level" = "Niveau supérieur";
+"Top Saved" = "Les plus enregistrés";
 "Top banner" = "Bannière supérieure";
 "Top color rail" = "Bande de couleur supérieure";
 "Top feeds" = "Flux les plus populaires";
@@ -4990,6 +5034,7 @@
 "Upgrade to Premium Archive" = "Passer à Premium Archive";
 "Upgrade to Premium Archive Extra" = "Passer à Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Passez à Premium Archive pour %@ crédits par mois.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Passez à Premium Archive pour la recherche sémantique et le classement adaptatif « Pour vous ».";
 "Upgrade to Premium Pro" = "Passer à Premium Pro";
 "Upload Custom Image" = "Importer une image personnalisée";
 "Upright serif" = "Sérif droit";
@@ -5187,6 +5232,7 @@
 "Write an AI prompt filter of up to 500 characters and choose Focus or Hide." = "Rédigez un filtre de consigne IA de 500 caractères maximum, puis choisissez Prioritaires ou Masquer.";
 "Write-only key storage" = "Stockage de clés à écriture seule";
 "Write-only security" = "Sécurité en écriture seule";
+"Writing & Literature" = "Écriture et littérature";
 "Writing style" = "Style d’écriture";
 "X feeds" = "Flux X";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "Les flux X nécessitent l’activation de la facturation à l’usage, quelle que soit l’offre. Vérifier un compte sans nouveauté est gratuit ; les réponses et les republications ne sont pas prises en compte.";

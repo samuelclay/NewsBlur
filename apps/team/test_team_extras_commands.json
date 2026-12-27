@@ -7,8 +7,8 @@
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" INNER JOIN \"feeds\" ON (\"reader_usersubscription\".\"feed_id\" = \"feeds\".\"id\") WHERE \"reader_usersubscription\".\"user_id\" = user:solo-archive",
-    "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:near-archive ORDER BY \"feeds\".\"feed_title\" ASC",
     "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:far-archive ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:near-archive ORDER BY \"feeds\".\"feed_title\" ASC",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
@@ -19,13 +19,6 @@
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE \"reader_usersubscription\".\"user_id\" = user:solo-archive",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE \"reader_usersubscription\".\"user_id\" = user:solo-archive",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE \"reader_usersubscription\".\"user_id\" = user:solo-archive",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
     "UPDATE \"profile_profile\" SET \"last_seen_on\" = '<date>'::timestamp, \"last_seen_ip\" = '127.0.0.1' WHERE \"profile_profile\".\"id\" = <n>"
@@ -118,22 +111,8 @@
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" INNER JOIN \"feeds\" ON (\"reader_usersubscription\".\"feed_id\" = \"feeds\".\"id\") WHERE ((\"reader_usersubscription\".\"active\" OR (NOT \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"mute_expires_at\" IS NOT NULL AND \"reader_usersubscription\".\"mute_expires_at\" <= '<date>'::timestamp)) AND \"reader_usersubscription\".\"user_id\" = user:solo-archive)",
     "~FYSELECT * FROM \"reader_usersubscription\" INNER JOIN \"feeds\" ON (\"reader_usersubscription\".\"feed_id\" = \"feeds\".\"id\") WHERE (NOT \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-archive)",
-    "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:near-archive ORDER BY \"feeds\".\"feed_title\" ASC",
     "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:far-archive ORDER BY \"feeds\".\"feed_title\" ASC",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:near-archive ORDER BY \"feeds\".\"feed_title\" ASC",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
@@ -372,46 +351,12 @@
     ],
     [
      "db0",
-     "SINTER",
-     "C:feed:near-archive:13a841",
-     "F:user:solo-archive:F"
-    ],
-    [
-     "db0",
-     "SMEMBERS",
-     "C:feed:near-archive:13a841"
-    ],
-    [
-     "db0",
      "SCARD",
      "S:feed:near-archive:13a841"
     ],
     [
      "db0",
-     "SINTER",
-     "S:feed:near-archive:13a841",
-     "F:user:solo-archive:F"
-    ],
-    [
-     "db0",
-     "SDIFF",
-     "S:feed:near-archive:13a841",
-     "F:user:solo-archive:F"
-    ],
-    [
-     "db0",
      "SCARD",
-     "C:feed:near-archive:c91468"
-    ],
-    [
-     "db0",
-     "SINTER",
-     "C:feed:near-archive:c91468",
-     "F:user:solo-archive:F"
-    ],
-    [
-     "db0",
-     "SMEMBERS",
      "C:feed:near-archive:c91468"
     ],
     [
@@ -421,48 +366,13 @@
     ],
     [
      "db0",
-     "SINTER",
-     "S:feed:near-archive:c91468",
-     "F:user:solo-archive:F"
-    ],
-    [
-     "db0",
-     "SDIFF",
-     "S:feed:near-archive:c91468",
-     "F:user:solo-archive:F"
-    ],
-    [
-     "db0",
      "SCARD",
-     "C:feed:far-archive:8dd3c7"
-    ],
-    [
-     "db0",
-     "SINTER",
-     "C:feed:far-archive:8dd3c7",
-     "F:user:solo-archive:F"
-    ],
-    [
-     "db0",
-     "SMEMBERS",
      "C:feed:far-archive:8dd3c7"
     ],
     [
      "db0",
      "SCARD",
      "S:feed:far-archive:8dd3c7"
-    ],
-    [
-     "db0",
-     "SINTER",
-     "S:feed:far-archive:8dd3c7",
-     "F:user:solo-archive:F"
-    ],
-    [
-     "db0",
-     "SDIFF",
-     "S:feed:far-archive:8dd3c7",
-     "F:user:solo-archive:F"
     ],
     [
      "db0",
@@ -503,7 +413,6 @@
    ],
    [
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"limit\": 10, \"sort\": {\"starred_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]"
    ],
    [
@@ -537,31 +446,8 @@
     ],
     [
      "db0",
-     "SINTER",
-     "C:feed:near-archive:c91468",
-     "F:user:solo-archive:F"
-    ],
-    [
-     "db0",
-     "SMEMBERS",
-     "C:feed:near-archive:c91468"
-    ],
-    [
-     "db0",
      "SCARD",
      "S:feed:near-archive:c91468"
-    ],
-    [
-     "db0",
-     "SINTER",
-     "S:feed:near-archive:c91468",
-     "F:user:solo-archive:F"
-    ],
-    [
-     "db0",
-     "SDIFF",
-     "S:feed:near-archive:c91468",
-     "F:user:solo-archive:F"
     ],
     [
      "db0",
@@ -578,7 +464,6 @@
    ],
    [
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\", \"user_tags\": \"re:harbor\"}, \"find\": \"starred_stories\", \"limit\": 10, \"sort\": {\"starred_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]"
    ],
    [
@@ -612,31 +497,8 @@
     ],
     [
      "db0",
-     "SINTER",
-     "C:feed:near-archive:c91468",
-     "F:user:solo-archive:F"
-    ],
-    [
-     "db0",
-     "SMEMBERS",
-     "C:feed:near-archive:c91468"
-    ],
-    [
-     "db0",
      "SCARD",
      "S:feed:near-archive:c91468"
-    ],
-    [
-     "db0",
-     "SINTER",
-     "S:feed:near-archive:c91468",
-     "F:user:solo-archive:F"
-    ],
-    [
-     "db0",
-     "SDIFF",
-     "S:feed:near-archive:c91468",
-     "F:user:solo-archive:F"
     ],
     [
      "db0",
@@ -653,7 +515,6 @@
    ],
    [
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": [\"feed:near-archive:c91468\"]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"limit\": 100, \"sort\": {\"starred_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]"
    ],
    [
@@ -687,31 +548,8 @@
     ],
     [
      "db0",
-     "SINTER",
-     "C:feed:near-archive:c91468",
-     "F:user:solo-archive:F"
-    ],
-    [
-     "db0",
-     "SMEMBERS",
-     "C:feed:near-archive:c91468"
-    ],
-    [
-     "db0",
      "SCARD",
      "S:feed:near-archive:c91468"
-    ],
-    [
-     "db0",
-     "SINTER",
-     "S:feed:near-archive:c91468",
-     "F:user:solo-archive:F"
-    ],
-    [
-     "db0",
-     "SDIFF",
-     "S:feed:near-archive:c91468",
-     "F:user:solo-archive:F"
     ],
     [
      "db0",
@@ -728,7 +566,6 @@
    ],
    [
     "[\"find\", {\"filter\": {\"$and\": [{\"user_id\": \"user:solo-archive\"}, {\"$or\": [{\"story_title\": \"re:Ferry\"}, {\"story_author_name\": \"re:Ferry\"}, {\"story_tags\": \"re:Ferry\"}]}]}, \"find\": \"starred_stories\", \"limit\": 10, \"sort\": {\"starred_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]"
    ],
    [
@@ -756,7 +593,6 @@
    ],
    [
     "[\"find\", {\"filter\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"limit\": 10, \"sort\": {\"starred_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]"
    ],
    [
@@ -899,10 +735,8 @@
    ],
    [
     "[\"find\", {\"filter\": {\"story_feed_id\": {\"$in\": [\"feed:near-archive\", \"feed:far-archive\"]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"limit\": 12, \"sort\": {\"starred_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]",
-    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
-    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:far-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
+    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-archive\", \"feed:far-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
     "[\"aggregate\", {\"aggregate\": \"prompt_classifier\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]",
     "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]"
@@ -1288,11 +1122,9 @@
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": [\"feed:near-archive:c91468\", \"feed:far-archive:8dd3c7\", \"feed:near-archive:13a841\"]}}, \"find\": \"stories\", \"sort\": {\"story_date\": -1}}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"folder_auto_mark_read\"}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": [\"feed:near-archive:c91468\", \"feed:far-archive:8dd3c7\", \"feed:near-archive:13a841\"]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"sort\": {\"starred_date\": -1}}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]",
-    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
-    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:far-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
+    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-archive\", \"feed:far-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
     "[\"aggregate\", {\"aggregate\": \"prompt_classifier\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]",
     "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]"
@@ -1398,7 +1230,6 @@
    [
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"story_feed_id\": \"feed:near-archive\", \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"limit\": 6, \"sort\": {\"starred_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
     "[\"find\", {\"filter\": {\"story_feed_id\": \"feed:near-archive\", \"story_hash\": {\"$in\": [\"feed:near-archive:13a841\", \"feed:near-archive:c91468\"]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"hint\": {\"story_hash\": 1, \"user_id\": 1}, \"sort\": {\"starred_date\": -1}}]",
@@ -1559,7 +1390,6 @@
    [
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"story_feed_id\": \"feed:near-archive\"}, \"find\": \"stories\", \"limit\": 6, \"sort\": {\"story_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"folder_auto_mark_read\"}]",
@@ -1609,8 +1439,6 @@
     ]
    ],
    [
-    "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": []}}, \"find\": \"stories\"}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": []}, \"user_id\": \"user:solo-archive\"}, \"find\": \"shared_stories\", \"hint\": {\"story_hash\": 1}, \"projection\": {\"comments\": 1, \"quote\": 1, \"shared_date\": 1, \"story_hash\": 1}, \"sort\": {\"shared_date\": -1}}]",
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": []}, \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"hint\": {\"story_hash\": 1, \"user_id\": 1}, \"sort\": {\"starred_date\": -1}}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]"
@@ -1633,6 +1461,7 @@
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" INNER JOIN \"feeds\" ON (\"reader_usersubscription\".\"feed_id\" = \"feeds\".\"id\") WHERE \"reader_usersubscription\".\"user_id\" = user:solo-archive",
+    "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:far-archive ORDER BY \"feeds\".\"feed_title\" ASC",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-archive ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
@@ -1641,24 +1470,9 @@
     "~FY~SBUPDATE \"reader_usersubscription\" SET \"unread_count_updated\" = '<date>'::timestamp, \"oldest_unread_story_date\" = '<date>'::timestamp WHERE (\"reader_usersubscription\".\"last_read_date\" = '<date>'::timestamp AND \"reader_usersubscription\".\"id\" = <n>)",
     "~FY~SBUPDATE \"reader_usersubscription\" SET \"needs_unread_recalc\" = false WHERE (\"reader_usersubscription\".\"last_read_date\" = '<date>'::timestamp AND \"reader_usersubscription\".\"id\" = <n>)",
     "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:near-archive ORDER BY \"feeds\".\"feed_title\" ASC",
-    "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:far-archive ORDER BY \"feeds\".\"feed_title\" ASC",
     "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
@@ -2224,8 +2038,8 @@
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" INNER JOIN \"feeds\" ON (\"reader_usersubscription\".\"feed_id\" = \"feeds\".\"id\") WHERE \"reader_usersubscription\".\"user_id\" = user:solo-pro",
-    "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:near-pro ORDER BY \"feeds\".\"feed_title\" ASC",
     "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:far-pro ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:near-pro ORDER BY \"feeds\".\"feed_title\" ASC",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
@@ -2236,13 +2050,6 @@
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE \"reader_usersubscription\".\"user_id\" = user:solo-pro",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE \"reader_usersubscription\".\"user_id\" = user:solo-pro",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE \"reader_usersubscription\".\"user_id\" = user:solo-pro",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
@@ -2337,22 +2144,8 @@
     "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" INNER JOIN \"feeds\" ON (\"reader_usersubscription\".\"feed_id\" = \"feeds\".\"id\") WHERE ((\"reader_usersubscription\".\"active\" OR (NOT \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"mute_expires_at\" IS NOT NULL AND \"reader_usersubscription\".\"mute_expires_at\" <= '<date>'::timestamp)) AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
     "~FYSELECT * FROM \"reader_usersubscription\" INNER JOIN \"feeds\" ON (\"reader_usersubscription\".\"feed_id\" = \"feeds\".\"id\") WHERE (NOT \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
-    "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:near-pro ORDER BY \"feeds\".\"feed_title\" ASC",
     "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:far-pro ORDER BY \"feeds\".\"feed_title\" ASC",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:near-pro ORDER BY \"feeds\".\"feed_title\" ASC",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
@@ -2597,46 +2390,12 @@
     ],
     [
      "db0",
-     "SINTER",
-     "C:feed:near-pro:ef6179",
-     "F:user:solo-pro:F"
-    ],
-    [
-     "db0",
-     "SMEMBERS",
-     "C:feed:near-pro:ef6179"
-    ],
-    [
-     "db0",
      "SCARD",
      "S:feed:near-pro:ef6179"
     ],
     [
      "db0",
-     "SINTER",
-     "S:feed:near-pro:ef6179",
-     "F:user:solo-pro:F"
-    ],
-    [
-     "db0",
-     "SDIFF",
-     "S:feed:near-pro:ef6179",
-     "F:user:solo-pro:F"
-    ],
-    [
-     "db0",
      "SCARD",
-     "C:feed:near-pro:ccbd37"
-    ],
-    [
-     "db0",
-     "SINTER",
-     "C:feed:near-pro:ccbd37",
-     "F:user:solo-pro:F"
-    ],
-    [
-     "db0",
-     "SMEMBERS",
      "C:feed:near-pro:ccbd37"
     ],
     [
@@ -2646,48 +2405,13 @@
     ],
     [
      "db0",
-     "SINTER",
-     "S:feed:near-pro:ccbd37",
-     "F:user:solo-pro:F"
-    ],
-    [
-     "db0",
-     "SDIFF",
-     "S:feed:near-pro:ccbd37",
-     "F:user:solo-pro:F"
-    ],
-    [
-     "db0",
      "SCARD",
-     "C:feed:far-pro:cfea6c"
-    ],
-    [
-     "db0",
-     "SINTER",
-     "C:feed:far-pro:cfea6c",
-     "F:user:solo-pro:F"
-    ],
-    [
-     "db0",
-     "SMEMBERS",
      "C:feed:far-pro:cfea6c"
     ],
     [
      "db0",
      "SCARD",
      "S:feed:far-pro:cfea6c"
-    ],
-    [
-     "db0",
-     "SINTER",
-     "S:feed:far-pro:cfea6c",
-     "F:user:solo-pro:F"
-    ],
-    [
-     "db0",
-     "SDIFF",
-     "S:feed:far-pro:cfea6c",
-     "F:user:solo-pro:F"
     ],
     [
      "db0",
@@ -2728,7 +2452,6 @@
    ],
    [
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"limit\": 10, \"sort\": {\"starred_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]"
    ],
    [
@@ -2763,31 +2486,8 @@
     ],
     [
      "db0",
-     "SINTER",
-     "C:feed:near-pro:ccbd37",
-     "F:user:solo-pro:F"
-    ],
-    [
-     "db0",
-     "SMEMBERS",
-     "C:feed:near-pro:ccbd37"
-    ],
-    [
-     "db0",
      "SCARD",
      "S:feed:near-pro:ccbd37"
-    ],
-    [
-     "db0",
-     "SINTER",
-     "S:feed:near-pro:ccbd37",
-     "F:user:solo-pro:F"
-    ],
-    [
-     "db0",
-     "SDIFF",
-     "S:feed:near-pro:ccbd37",
-     "F:user:solo-pro:F"
     ],
     [
      "db0",
@@ -2804,7 +2504,6 @@
    ],
    [
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\", \"user_tags\": \"re:harbor\"}, \"find\": \"starred_stories\", \"limit\": 10, \"sort\": {\"starred_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]"
    ],
    [
@@ -2839,31 +2538,8 @@
     ],
     [
      "db0",
-     "SINTER",
-     "C:feed:near-pro:ccbd37",
-     "F:user:solo-pro:F"
-    ],
-    [
-     "db0",
-     "SMEMBERS",
-     "C:feed:near-pro:ccbd37"
-    ],
-    [
-     "db0",
      "SCARD",
      "S:feed:near-pro:ccbd37"
-    ],
-    [
-     "db0",
-     "SINTER",
-     "S:feed:near-pro:ccbd37",
-     "F:user:solo-pro:F"
-    ],
-    [
-     "db0",
-     "SDIFF",
-     "S:feed:near-pro:ccbd37",
-     "F:user:solo-pro:F"
     ],
     [
      "db0",
@@ -2880,7 +2556,6 @@
    ],
    [
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": [\"feed:near-pro:ccbd37\"]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"limit\": 100, \"sort\": {\"starred_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]"
    ],
    [
@@ -2915,31 +2590,8 @@
     ],
     [
      "db0",
-     "SINTER",
-     "C:feed:near-pro:ccbd37",
-     "F:user:solo-pro:F"
-    ],
-    [
-     "db0",
-     "SMEMBERS",
-     "C:feed:near-pro:ccbd37"
-    ],
-    [
-     "db0",
      "SCARD",
      "S:feed:near-pro:ccbd37"
-    ],
-    [
-     "db0",
-     "SINTER",
-     "S:feed:near-pro:ccbd37",
-     "F:user:solo-pro:F"
-    ],
-    [
-     "db0",
-     "SDIFF",
-     "S:feed:near-pro:ccbd37",
-     "F:user:solo-pro:F"
     ],
     [
      "db0",
@@ -2956,7 +2608,6 @@
    ],
    [
     "[\"find\", {\"filter\": {\"$and\": [{\"user_id\": \"user:solo-pro\"}, {\"$or\": [{\"story_title\": \"re:Ferry\"}, {\"story_author_name\": \"re:Ferry\"}, {\"story_tags\": \"re:Ferry\"}]}]}, \"find\": \"starred_stories\", \"limit\": 10, \"sort\": {\"starred_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]"
    ],
    [
@@ -2985,7 +2636,6 @@
    ],
    [
     "[\"find\", {\"filter\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"limit\": 10, \"sort\": {\"starred_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]"
    ],
    [
@@ -3132,10 +2782,8 @@
    ],
    [
     "[\"find\", {\"filter\": {\"story_feed_id\": {\"$in\": [\"feed:near-pro\", \"feed:far-pro\"]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"limit\": 12, \"sort\": {\"starred_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]",
-    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
-    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:far-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
+    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-pro\", \"feed:far-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
     "[\"aggregate\", {\"aggregate\": \"prompt_classifier\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]",
     "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]"
@@ -3523,11 +3171,9 @@
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": [\"feed:near-pro:ccbd37\", \"feed:far-pro:cfea6c\", \"feed:near-pro:ef6179\"]}}, \"find\": \"stories\", \"sort\": {\"story_date\": -1}}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"folder_auto_mark_read\"}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": [\"feed:near-pro:ccbd37\", \"feed:far-pro:cfea6c\", \"feed:near-pro:ef6179\"]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"sort\": {\"starred_date\": -1}}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]",
-    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
-    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:far-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
+    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-pro\", \"feed:far-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
     "[\"aggregate\", {\"aggregate\": \"prompt_classifier\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]",
     "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]"
@@ -3635,7 +3281,6 @@
    [
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"story_feed_id\": \"feed:near-pro\", \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"limit\": 6, \"sort\": {\"starred_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
     "[\"find\", {\"filter\": {\"story_feed_id\": \"feed:near-pro\", \"story_hash\": {\"$in\": [\"feed:near-pro:ef6179\", \"feed:near-pro:ccbd37\"]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"hint\": {\"story_hash\": 1, \"user_id\": 1}, \"sort\": {\"starred_date\": -1}}]",
@@ -3798,7 +3443,6 @@
    [
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"story_feed_id\": \"feed:near-pro\"}, \"find\": \"stories\", \"limit\": 6, \"sort\": {\"story_date\": -1}}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"folder_auto_mark_read\"}]",
@@ -3849,8 +3493,6 @@
     ]
    ],
    [
-    "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": []}}, \"find\": \"stories\"}]",
-    "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": []}, \"user_id\": \"user:solo-pro\"}, \"find\": \"shared_stories\", \"hint\": {\"story_hash\": 1}, \"projection\": {\"comments\": 1, \"quote\": 1, \"shared_date\": 1, \"story_hash\": 1}, \"sort\": {\"shared_date\": -1}}]",
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": []}, \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"hint\": {\"story_hash\": 1, \"user_id\": 1}, \"sort\": {\"starred_date\": -1}}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]"
@@ -3874,6 +3516,7 @@
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" INNER JOIN \"feeds\" ON (\"reader_usersubscription\".\"feed_id\" = \"feeds\".\"id\") WHERE \"reader_usersubscription\".\"user_id\" = user:solo-pro",
+    "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:far-pro ORDER BY \"feeds\".\"feed_title\" ASC",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
@@ -3882,24 +3525,9 @@
     "~FY~SBUPDATE \"reader_usersubscription\" SET \"unread_count_updated\" = '<date>'::timestamp, \"oldest_unread_story_date\" = '<date>'::timestamp WHERE (\"reader_usersubscription\".\"last_read_date\" = '<date>'::timestamp AND \"reader_usersubscription\".\"id\" = <n>)",
     "~FY~SBUPDATE \"reader_usersubscription\" SET \"needs_unread_recalc\" = false WHERE (\"reader_usersubscription\".\"last_read_date\" = '<date>'::timestamp AND \"reader_usersubscription\".\"id\" = <n>)",
     "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:near-pro ORDER BY \"feeds\".\"feed_title\" ASC",
-    "~FYSELECT * FROM \"feeds\" INNER JOIN \"feeds_similar_feeds\" ON (\"feeds\".\"id\" = \"feeds_similar_feeds\".\"to_feed_id\") WHERE \"feeds_similar_feeds\".\"from_feed_id\" = feed:far-pro ORDER BY \"feeds\".\"feed_title\" ASC",
     "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
-    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",

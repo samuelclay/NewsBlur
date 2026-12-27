@@ -247,6 +247,7 @@
 "%@ said Less like this" = "%@ chọn “Ít nội dung như thế này hơn”";
 "%@ said More like this" = "%@ đã chọn “Thích nội dung tương tự”";
 "%@ saved." = "Đã lưu %@.";
+"%@ saves" = "%@ lượt lưu";
 "%@ saves and shares" = "Lượt lưu và chia sẻ của %@";
 "%@ searches" = "%@ lượt tìm kiếm";
 "%@ sent you a story" = "%@ đã gửi cho bạn một bài viết";
@@ -396,6 +397,7 @@
 "14d" = "14 ngày";
 "15 min" = "15 phút";
 "15 stories" = "15 bài viết";
+"15m+" = "Từ 15 phút";
 "180d" = "180 ngày";
 "2,000 stories" = "2.000 bài viết";
 "20 stories" = "20 bài viết";
@@ -415,6 +417,7 @@
 "5,000 stories" = "5.000 bài viết";
 "50 / 50 zigzag" = "50 / 50 răng cưa";
 "500 stories" = "500 bài viết";
+"5–15m" = "5–15 phút";
 "6 months (Semi-annual)" = "6 tháng (nửa năm)";
 "60 / 40 feature" = "Tính năng 60 / 40";
 "60 min" = "60 phút";
@@ -428,6 +431,7 @@
 "< 5/month" = "< 5/tháng";
 "< 60/month" = "< 60/tháng";
 "< 90/month" = "< 90/tháng";
+"<5m" = "<5 phút";
 "<?xml version=\"1.0\"?><opml version=\"2.0\">..." = "<?xml version=\"1.0\"?><opml version=\"2.0\">...";
 "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps." = "Email chiều thứ Sáu tổng kết 7 ngày qua: các thư mục chưa đọc, thời gian đến lần đọc đầu tiên, các lần chuyển cấp và những khoảng trống.";
 "A clearer, closer sound" = "Âm thanh rõ và gần hơn";
@@ -480,6 +484,7 @@
 "ACS URL" = "URL ACS";
 "ACS URL as a pattern (OneLogin)" = "URL ACS theo mẫu (OneLogin)";
 "AI" = "AI";
+"AI & Machine Learning" = "AI & học máy";
 "AI Keys" = "Khóa AI";
 "AI answer saved to team history." = "Câu trả lời AI đã được lưu vào lịch sử nhóm.";
 "AI executive summary" = "Bản tóm tắt điều hành bằng AI";
@@ -717,6 +722,7 @@
 "Another folder there already has this name." = "Đã có thư mục khác ở đó mang tên này.";
 "Answer" = "Trả lời";
 "Answered" = "Đã trả lời";
+"Any" = "Bất kỳ";
 "Any agents, scripts, or automations using this key will stop authenticating immediately." = "Mọi tác nhân, tập lệnh hoặc quy trình tự động dùng khóa này sẽ không thể xác thực ngay lập tức.";
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur." = "Bất kỳ địa chỉ https nào. NewsBlur gửi JSON cho mỗi bài viết, có chữ ký để máy chủ của bạn xác minh dữ liệu đến từ NewsBlur.";
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here." = "Bất kỳ kênh công khai nào, hoặc kênh riêng tư mà bạn mời NewsBlur vào. Bạn chọn không gian làm việc trong Slack, rồi chọn kênh tại đây.";
@@ -754,6 +760,7 @@
 "Approved" = "Đã phê duyệt";
 "Approved and added" = "Đã phê duyệt và thêm";
 "Approved and added %@." = "Đã phê duyệt và thêm %@.";
+"Archive" = "Archive";
 "Archive search & saved searches" = "Tìm kiếm trong kho lưu trữ & các tìm kiếm đã lưu";
 "Archive search, Ask AI, trackers, prompts, translation & usage" = "Tìm kiếm kho lưu trữ, Hỏi AI, trình theo dõi, câu lệnh, dịch và mức sử dụng";
 "Arctic Cyan" = "Xanh lục lam Bắc Cực";
@@ -761,6 +768,7 @@
 "Are you sure you wish to mute %@?" = "Bạn có chắc muốn tắt tiếng %@ không?";
 "Arriving %@" = "Đang đến %@";
 "Arrows" = "Mũi tên";
+"Arts, Film & Music" = "Nghệ thuật, phim ảnh & âm nhạc";
 "As of %@" = "Tính đến %@";
 "Ascending" = "Tăng dần";
 "Ask" = "Hỏi";
@@ -861,6 +869,7 @@
 "Billing period" = "Kỳ thanh toán";
 "Billing profile saved and synced to Stripe." = "Hồ sơ thanh toán đã được lưu và đồng bộ với Stripe.";
 "Billing profile saved." = "Đã lưu hồ sơ thanh toán.";
+"Biology & Nature" = "Sinh học & Thiên nhiên";
 "Black" = "Đen";
 "Block" = "Khối";
 "Blocked" = "Đã chặn";
@@ -905,6 +914,7 @@
 "Bullets" = "Dấu đầu dòng";
 "Bundle folder name" = "Tên thư mục gói";
 "Bundle folders, channels, and teammates per client" = "Gộp thư mục, kênh và đồng đội theo từng khách hàng";
+"Business & Startups" = "Kinh doanh & khởi nghiệp";
 "Buttons" = "Nút";
 "By %@" = "Bởi %@";
 "By assignee" = "Theo người được giao";
@@ -1058,6 +1068,7 @@
 "Cinema hero" = "Ảnh chính phong cách điện ảnh";
 "Cinema stack" = "Bộ giao diện điện ảnh";
 "Citations" = "Trích dẫn";
+"Cities & Architecture" = "Đô thị & kiến trúc";
 "Cities & Transit" = "Đô thị và giao thông công cộng";
 "Claim" = "Nhận";
 "Claimed" = "Đã nhận quyền";
@@ -1092,6 +1103,7 @@
 "Client workspace deleted." = "Đã xóa không gian làm việc của khách hàng.";
 "Client workspace saved." = "Đã lưu không gian làm việc của khách hàng.";
 "Client workspaces" = "Không gian làm việc của khách hàng";
+"Climate & Energy" = "Khí hậu & năng lượng";
 "Clock" = "Đồng hồ";
 "Close" = "Đóng";
 "Close Original View" = "Đóng chế độ xem bản gốc";
@@ -1125,6 +1137,7 @@
 "Company & PO reference" = "Công ty và mã tham chiếu đơn đặt hàng";
 "Company, person & topic trackers" = "Trình theo dõi công ty, cá nhân và chủ đề";
 "Compliance" = "Tuân thủ";
+"Computing & Software" = "Máy tính & Phần mềm";
 "Configuration" = "Cấu hình";
 "Configure" = "Cấu hình";
 "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed." = "Thiết lập Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce hoặc HubSpot trong Nhóm → Tích hợp để đẩy bài viết trực tiếp từ nguồn cấp của bạn.";
@@ -1316,6 +1329,7 @@
 "Decline" = "Từ chối";
 "Decline all copies" = "Từ chối tất cả bản sao";
 "Deduplicate matching alerts" = "Loại bỏ cảnh báo trùng lặp";
+"Deep Dives" = "Phân tích chuyên sâu";
 "Default" = "Mặc định";
 "Default browser" = "Trình duyệt mặc định";
 "Default folder" = "Thư mục mặc định";
@@ -1370,6 +1384,7 @@
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Mô tả nguồn cấp bạn muốn là tính năng của gói Premium Archive. Nâng cấp để tìm kiếm theo mô tả.";
 "Description" = "Mô tả";
 "Description (optional)" = "Mô tả (không bắt buộc)";
+"Design & Craft" = "Thiết kế & thủ công";
 "Destination" = "Đích đến";
 "Destination accepted the test item." = "Đích đã nhận mục thử nghiệm.";
 "Destination folder" = "Thư mục đích";
@@ -1459,6 +1474,7 @@
 "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want." = "Mỗi thành viên trong nhóm nhận thông báo trên điện thoại, trình duyệt và email riêng. Với các quy tắc tùy chọn, mỗi thành viên có thể tắt những quy tắc họ không muốn.";
 "Earlier" = "Trước đó";
 "Earlier comments" = "Các bình luận trước đó";
+"Economics & Finance" = "Kinh tế & tài chính";
 "Edge emblem" = "Biểu tượng Edge";
 "Edge tap" = "Chạm cạnh";
 "Edit" = "Chỉnh sửa";
@@ -1484,6 +1500,7 @@
 "Editing folders" = "Chỉnh sửa thư mục";
 "Editorial" = "Tường thuật";
 "Editorial Index" = "Mục lục tường thuật";
+"Education & Learning" = "Giáo dục & học tập";
 "Elevated" = "Nổi";
 "Elevated cards" = "Thẻ nổi";
 "Elevated hero" = "Ảnh chính nổi";
@@ -1523,6 +1540,7 @@
 "Enforced (%d ranges)" = "Được thực thi (%d dải)";
 "Engagement tracking" = "Theo dõi mức độ tương tác";
 "Engineering %@" = "Kỹ thuật %@";
+"Engineering & Hardware" = "Kỹ thuật & Phần cứng";
 "Engineers writing about how large systems fail" = "Kỹ sư viết về cách các hệ thống lớn gặp sự cố";
 "Enrolled" = "Đã đăng ký";
 "Enter %@." = "Nhập %@.";
@@ -1722,6 +1740,7 @@
 "Film Photo" = "Ảnh phim";
 "Film photography with notes on cameras and film stocks" = "Nhiếp ảnh phim cùng ghi chú về máy ảnh và các loại phim";
 "Filter" = "Lọc";
+"Filter by keyword..." = "Lọc theo từ khóa...";
 "Filter icons..." = "Lọc biểu tượng...";
 "Filter list by folder" = "Lọc danh sách theo thư mục";
 "Filter saved" = "Đã lưu bộ lọc";
@@ -1803,9 +1822,11 @@
 "Font..." = "Phông chữ...";
 "Font…" = "Phông chữ…";
 "Food" = "Ẩm thực";
+"Food & Travel" = "Ẩm thực & Du lịch";
 "Footer" = "Chân trang";
 "For %2$@, at a maximum size of %1$@ people" = "Dành cho %2$@, tối đa %1$@ người";
 "For %@." = "Dành cho %@.";
+"For You" = "Dành cho bạn";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "Để dùng một giá trị không bao giờ thay đổi, hãy thêm cả xác nhận quyền sở hữu ID đối tượng. Sau đó, trong mục “Mỗi người là ai” tại đây, chọn “Một thuộc tính” và nhập tên của xác nhận quyền sở hữu đó.";
 "For chosen teammates, none of whom get it now." = "Dành cho các thành viên nhóm được chọn, hiện chưa ai trong số họ nhận được.";
 "For each teammate." = "Cho mỗi đồng đội.";
@@ -1858,6 +1879,7 @@
 "Full-screen" = "Toàn màn hình";
 "Gallery mat" = "Viền ảnh";
 "Games" = "Trò chơi";
+"Games & Sports" = "Trò chơi & Thể thao";
 "Gap in schedule — falling back to assigned teammates" = "Lịch bị gián đoạn — chuyển sang các thành viên nhóm được chỉ định";
 "Gap — falls back to assigned" = "Khoảng trống — dùng giá trị được chỉ định làm phương án dự phòng";
 "Gazette" = "Báo";
@@ -1939,6 +1961,7 @@
 "Header pad" = "Khoảng đệm đầu trang";
 "Headlines" = "Tiêu đề";
 "Health" = "Sức khỏe";
+"Health & Medicine" = "Sức khỏe & y học";
 "Hearts" = "Lượt thích";
 "Height" = "Chiều cao";
 "Hero + pairs" = "Bài nổi bật + các cặp";
@@ -1949,6 +1972,7 @@
 "Hide Reading Footer" = "Ẩn chân trang đọc";
 "Hide Sidebar" = "Ẩn thanh bên";
 "Hide Story Titles" = "Ẩn tiêu đề bài viết";
+"Hide Tags" = "Ẩn thẻ";
 "Hide Text" = "Ẩn văn bản";
 "Hide [training level]" = "Ẩn";
 "Hide beats any number of likes:" = "“Ẩn” có giá trị hơn bất kỳ số lượt thích nào:";
@@ -1972,6 +1996,7 @@
 "Highlighted by %@" = "Được %@ đánh dấu";
 "Highlights" = "Điểm nổi bật";
 "Highly relevant" = "Rất phù hợp";
+"History & Biography" = "Lịch sử & Tiểu sử";
 "Hold stories outside these hours and deliver them as a summary when the window opens." = "Giữ lại bài viết ngoài khung giờ này và gửi dưới dạng bản tóm tắt khi khung giờ bắt đầu.";
 "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through." = "Tạm dừng cảnh báo của nhóm qua đêm và nhận bản tóm tắt khi giờ yên tĩnh kết thúc. Các cảnh báo leo thang vẫn được gửi đến.";
 "Home" = "Trang chủ";
@@ -2087,6 +2112,7 @@
 "Integrations" = "Tích hợp";
 "Interactions" = "Tương tác";
 "Interests" = "Sở thích";
+"Internet & Digital Culture" = "Internet & văn hóa số";
 "Into %@, then removed" = "Chuyển vào %@, rồi xóa khỏi vị trí cũ";
 "Intro note (optional)" = "Lời nhắn mở đầu (không bắt buộc)";
 "Intro notes can be up to 2,000 characters." = "Ghi chú giới thiệu có thể dài tối đa 2.000 ký tự.";
@@ -2291,6 +2317,7 @@
 "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere." = "Cho phép nhà cung cấp của bạn thêm và xóa đồng đội. Khi xóa ai đó ở đó, người ấy sẽ bị xóa khỏi nhóm và đăng xuất khỏi mọi nơi.";
 "Library" = "Thư viện";
 "Library, newsletters, watchers, starters & media" = "Thư viện, bản tin email, người theo dõi, nội dung khởi đầu và phương tiện";
+"Life & Relationships" = "Cuộc sống & Mối quan hệ";
 "Light" = "Sáng";
 "Light appearance" = "Giao diện sáng";
 "Light spread" = "Tỏa sáng nhẹ";
@@ -2475,6 +2502,7 @@
 "Matching stories" = "Các bài viết phù hợp";
 "Matching stories with interests" = "Các bài viết phù hợp với sở thích";
 "Matching transcripts" = "Bản chép lời phù hợp";
+"Math & Physics" = "Toán học & Vật lý";
 "Max stories" = "Số bài viết tối đa";
 "Max stories: %d" = "Số bài tối đa: %d";
 "Maximum of 10 Tax IDs reached. Remove one to add another." = "Đã đạt tối đa 10 mã số thuế. Xóa một mã để thêm mã khác.";
@@ -3165,6 +3193,7 @@
 "Permission scope" = "Phạm vi quyền";
 "Person" = "Người";
 "Personal" = "Cá nhân";
+"Personal Essays" = "Bài luận cá nhân";
 "Personal [read mode]" = "Cá nhân";
 "Personal blogs about restoring old houses" = "Blog cá nhân về việc cải tạo nhà cũ";
 "Personal email" = "Email cá nhân";
@@ -3173,6 +3202,7 @@
 "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders." = "Trạng thái đã đọc riêng tư. Mỗi người tự giữ trạng thái đã đọc của mình và không ai thấy bạn đã đọc gì, ngoại trừ trên các trang web %@ cũng có trong thư mục dùng chung hoặc thư mục biên nhận đã đọc.";
 "Personal read status. You each keep your own read status and nobody sees what you read." = "Trạng thái đã đọc cá nhân. Mỗi người tự quản lý trạng thái đã đọc của mình và không ai thấy bạn đọc gì.";
 "Personal:" = "Cá nhân:";
+"Philosophy & Ideas" = "Triết học & ý tưởng";
 "Phone" = "Điện thoại";
 "Phone is off for %1$@, at %2$@'s choice." = "Điện thoại đã bị tắt đối với %1$@, theo lựa chọn của %2$@.";
 "Photo + footer" = "Ảnh + chân trang";
@@ -3218,6 +3248,7 @@
 "Plum Berry" = "Mận mọng";
 "Podcast" = "Podcast";
 "Polaroid" = "Polaroid";
+"Politics & Law" = "Chính trị & Luật pháp";
 "Polling trigger URL" = "URL kích hoạt thăm dò";
 "Pooled AI & Listen usage" = "Mức sử dụng AI và Nghe dùng chung";
 "Pooled AI usage" = "Mức sử dụng AI dùng chung";
@@ -3302,6 +3333,7 @@
 "Provider removed" = "Đã xóa nhà cung cấp";
 "Providers that give you a client ID and secret" = "Các nhà cung cấp cấp cho bạn mã khách hàng và khóa bí mật";
 "Provisioning (SCIM)" = "Cấp phát (SCIM)";
+"Psychology & Mind" = "Tâm lý & tâm trí";
 "Public page" = "Trang công khai";
 "Public page URL" = "URL trang công khai";
 "Public read-only page" = "Trang chỉ đọc công khai";
@@ -3418,6 +3450,7 @@
 "Really remove?" = "Bạn có chắc muốn xóa không?";
 "Recent deliveries" = "Lần gửi gần đây";
 "Recent handoff notes" = "Ghi chú bàn giao gần đây";
+"Recent searches" = "Tìm kiếm gần đây";
 "Recent sends" = "Các lần gửi gần đây";
 "Recent teammate sign-ins" = "Các lần đăng nhập gần đây của thành viên";
 "Recipients" = "Người nhận";
@@ -3469,6 +3502,7 @@
 "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again." = "Tính năng Mức độ liên quan học sở thích của bạn từ các lần bạn chọn Thích hơn nội dung này và Thích ít nội dung này, còn tính năng đối sánh AI so sánh bài viết mới với từng mô tả. Mọi thay đổi bạn thực hiện vẫn được giữ lại khi tính năng Mức độ liên quan học lại.";
 "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this." = "Mức độ liên quan đưa những bài viết bạn có khả năng muốn đọc nhất lên đầu. Tính năng này học từ những gì bạn đọc, lưu, chia sẻ và dùng để huấn luyện, cũng như từ lựa chọn Thích thêm nội dung tương tự và Thích ít nội dung tương tự.";
 "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train." = "Relevance sắp xếp danh sách này thành năm nhóm, từ rất phù hợp đến hoàn toàn không phù hợp, dựa trên những gì bạn đọc, lưu và huấn luyện.";
+"Religion & Spirituality" = "Tôn giáo & tâm linh";
 "Reload Integrations to fetch your team's live on-duty .ics calendar link." = "Tải lại mục Tích hợp để lấy liên kết lịch trực .ics hiện tại của nhóm.";
 "Reload Sites" = "Tải lại trang web";
 "Reloading..." = "Đang tải lại...";
@@ -3741,8 +3775,10 @@
 "Search YouTube channels..." = "Tìm kênh YouTube...";
 "Search again" = "Tìm kiếm lại";
 "Search all team stories and transcripts" = "Tìm kiếm tất cả bài viết và bản ghi chép của nhóm";
+"Search by description" = "Tìm kiếm theo mô tả";
 "Search by email or username" = "Tìm theo email hoặc tên người dùng";
 "Search channels" = "Tìm kiếm kênh";
+"Search essays by theme, idea..." = "Tìm bài luận theo giao diện, ý tưởng...";
 "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys." = "Tìm kiếm mọi thứ nhóm đã nhận, hỏi AI trong một thư mục, theo dõi công ty, người và chủ đề, chia sẻ bộ lọc lời nhắc AI, dịch bài viết một lần cho cả nhóm, xem lại mức sử dụng AI và Nghe dùng chung, cũng như thiết lập khóa AI của riêng bạn.";
 "Search feeds" = "Tìm kiếm nguồn cấp";
 "Search interests and sites" = "Tìm kiếm chủ đề quan tâm và trang web";
@@ -3920,6 +3956,7 @@
 "Shelf" = "Kệ";
 "Shift ends %@" = "Ca làm kết thúc lúc %@";
 "Shopping" = "Mua sắm";
+"Short Reads" = "Bài đọc ngắn";
 "Short [grid height]" = "Thấp";
 "Short [preview length]" = "Ngắn";
 "Short description shown under the page title" = "Mô tả ngắn hiển thị bên dưới tiêu đề trang";
@@ -3942,6 +3979,7 @@
 "Show Sites" = "Hiển thị trang web";
 "Show Story Titles" = "Hiển thị tiêu đề bài viết";
 "Show Team Folders in Menu Bar" = "Hiển thị thư mục nhóm trên thanh menu";
+"Show Timeless Reads" = "Hiện Bài đọc vượt thời gian";
 "Show Train" = "Hiện Huấn luyện";
 "Show Widely Read Stories" = "Hiển thị bài viết được đọc nhiều";
 "Show a catch-up card after you've been away this long." = "Hiển thị thẻ cập nhật sau khoảng thời gian bạn vắng mặt này.";
@@ -3976,6 +4014,7 @@
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Hiển thị nhãn “N bài viết mới” khi có bài viết mới trong nguồn cấp hoặc thư mục đang mở.";
 "Shows the music settings" = "Hiện cài đặt nhạc";
 "Shows this group" = "Hiển thị nhóm này";
+"Shuffle" = "Xáo trộn";
 "Side thumb" = "Hình thu nhỏ bên cạnh";
 "Sidebar" = "Thanh bên";
 "Sidecar" = "Sidecar";
@@ -4075,6 +4114,7 @@
 "So far" = "Tính đến hiện tại";
 "Social" = "Mạng xã hội";
 "Social OIDC sign-in updated." = "Đã cập nhật đăng nhập Social OIDC.";
+"Society & Institutions" = "Xã hội & các thể chế";
 "Soft" = "Mềm";
 "Soft tiles" = "Ô vuông mềm mại";
 "Soft tint" = "Tông màu nhạt";
@@ -4108,6 +4148,7 @@
 "Source" = "Nguồn";
 "Source added" = "Đã thêm nguồn";
 "Sources" = "Nguồn";
+"Space & Astronomy" = "Không gian & thiên văn học";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "Phím cách và Shift-Phím cách cuộn theo tỷ lệ phần trăm này của bài viết đang hiển thị. Ở cuối bài viết, phím cách mở bài viết chưa đọc tiếp theo. Ở đầu bài viết, Shift-Phím cách mở bài viết trước đó.";
 "Space scroll amount" = "Lượng cuộn bằng phím cách";
 "Speaker boost" = "Tăng cường giọng nói";
@@ -4632,6 +4673,7 @@
 "Theme" = "Giao diện";
 "Theme variant for dark mode" = "Biến thể giao diện cho chế độ tối";
 "Theme variant for light mode" = "Biến thể giao diện cho chế độ sáng";
+"Themes & Tags" = "Giao diện & thẻ";
 "Then from %@" = "Tiếp theo từ %@";
 "Then from this list" = "Tiếp theo từ danh sách này";
 "Then go to %1$@ and turn on %2$@, %3$@ and %4$@." = "Sau đó, truy cập %1$@ và bật %2$@, %3$@ và %4$@.";
@@ -4743,6 +4785,7 @@
 "Time off — %@" = "Nghỉ phép — %@";
 "Time to first read (last 12 weeks)" = "Thời gian đến lần đọc đầu tiên (12 tuần gần đây)";
 "Time zone" = "Múi giờ";
+"Timeless Reads" = "Bài đọc vượt thời gian";
 "Timeline" = "Dòng thời gian";
 "Timetable" = "Lịch trình";
 "Timezone" = "Múi giờ";
@@ -4782,6 +4825,7 @@
 "Tools" = "Công cụ";
 "Top" = "Trên cùng";
 "Top Level" = "Cấp cao nhất";
+"Top Saved" = "Bài viết đã lưu hàng đầu";
 "Top banner" = "Biểu ngữ trên cùng";
 "Top color rail" = "Dải màu phía trên";
 "Top feeds" = "Nguồn cấp hàng đầu";
@@ -4990,6 +5034,7 @@
 "Upgrade to Premium Archive" = "Nâng cấp lên Premium Archive";
 "Upgrade to Premium Archive Extra" = "Nâng cấp lên Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Nâng cấp lên gói Premium Archive để nhận %@ tín dụng mỗi tháng.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Nâng cấp lên Premium Archive để dùng tìm kiếm ngữ nghĩa và xếp hạng For You thích ứng.";
 "Upgrade to Premium Pro" = "Nâng cấp lên Premium Pro";
 "Upload Custom Image" = "Tải ảnh tùy chỉnh lên";
 "Upright serif" = "Phông serif đứng";
@@ -5187,6 +5232,7 @@
 "Write an AI prompt filter of up to 500 characters and choose Focus or Hide." = "Viết bộ lọc lời nhắc AI tối đa 500 ký tự và chọn Tập trung hoặc Ẩn.";
 "Write-only key storage" = "Lưu trữ khóa chỉ ghi";
 "Write-only security" = "Bảo mật chỉ cho phép ghi";
+"Writing & Literature" = "Viết lách & văn học";
 "Writing style" = "Văn phong";
 "X feeds" = "Nguồn cấp X";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "Nguồn cấp X cần bật tính phí theo mức sử dụng ở mọi gói. Kiểm tra tài khoản không có nội dung mới thì miễn phí; câu trả lời và bài đăng đăng lại không được tính.";

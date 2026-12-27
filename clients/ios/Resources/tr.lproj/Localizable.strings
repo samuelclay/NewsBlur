@@ -247,6 +247,7 @@
 "%@ said Less like this" = "%@ bunu daha az beğendiğini söyledi";
 "%@ said More like this" = "%@, “Bunun gibi daha fazla” dedi";
 "%@ saved." = "%@ kaydedildi.";
+"%@ saves" = "%@ kaydediyor";
 "%@ saves and shares" = "%@ kaydetme ve paylaşma";
 "%@ searches" = "%@ arama";
 "%@ sent you a story" = "%@ size bir haber gönderdi";
@@ -396,6 +397,7 @@
 "14d" = "14g";
 "15 min" = "15 dk";
 "15 stories" = "15 haber";
+"15m+" = "15 dk+";
 "180d" = "180g";
 "2,000 stories" = "2.000 haber";
 "20 stories" = "20 haber";
@@ -415,6 +417,7 @@
 "5,000 stories" = "5.000 haber";
 "50 / 50 zigzag" = "50 / 50 zikzak";
 "500 stories" = "500 haber";
+"5–15m" = "5–15 dk";
 "6 months (Semi-annual)" = "6 ay (Altı aylık)";
 "60 / 40 feature" = "60 / 40 özelliği";
 "60 min" = "60 dk";
@@ -428,6 +431,7 @@
 "< 5/month" = "< 5/ay";
 "< 60/month" = "< 60/ay";
 "< 90/month" = "< 90/ay";
+"<5m" = "<5dk";
 "<?xml version=\"1.0\"?><opml version=\"2.0\">..." = "<?xml version=\"1.0\"?><opml version=\"2.0\">...";
 "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps." = "Son 7 günü kapsayan cuma öğleden sonra e-postası: okunmamış klasörler, ilk okumaya kadar geçen süre, üst makama aktarılanlar ve eksikler.";
 "A clearer, closer sound" = "Daha net ve yakından gelen bir ses";
@@ -480,6 +484,7 @@
 "ACS URL" = "ACS URL'si";
 "ACS URL as a pattern (OneLogin)" = "Desen olarak ACS URL'si (OneLogin)";
 "AI" = "Yapay zekâ";
+"AI & Machine Learning" = "Yapay Zekâ ve Makine Öğrenimi";
 "AI Keys" = "Yapay Zekâ Anahtarları";
 "AI answer saved to team history." = "Yapay zekâ yanıtı ekip geçmişine kaydedildi.";
 "AI executive summary" = "Yapay zekâ yönetici özeti";
@@ -717,6 +722,7 @@
 "Another folder there already has this name." = "Burada aynı ada sahip başka bir klasör zaten var.";
 "Answer" = "Yanıt";
 "Answered" = "Yanıtlandı";
+"Any" = "Herhangi biri";
 "Any agents, scripts, or automations using this key will stop authenticating immediately." = "Bu anahtarı kullanan tüm aracıların, betiklerin veya otomasyonların kimlik doğrulaması hemen durur.";
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur." = "Herhangi bir https adresi. NewsBlur, her haber için sunucunuzun NewsBlur tarafından gönderildiğini doğrulayabilmesi amacıyla imzalanmış JSON gönderir.";
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here." = "Herhangi bir herkese açık kanala veya NewsBlur'ı davet ettiğiniz özel bir kanala. Slack'te çalışma alanını, burada ise kanalı seçin.";
@@ -754,6 +760,7 @@
 "Approved" = "Onaylandı";
 "Approved and added" = "Onaylandı ve eklendi";
 "Approved and added %@." = "Onaylandı ve %@ eklendi.";
+"Archive" = "Arşiv";
 "Archive search & saved searches" = "Arşiv araması ve kayıtlı aramalar";
 "Archive search, Ask AI, trackers, prompts, translation & usage" = "Arşivde arama, Yapay Zekâya Sor, izleyiciler, istemler, çeviri ve kullanım";
 "Arctic Cyan" = "Arktik Camgöbeği";
@@ -761,6 +768,7 @@
 "Are you sure you wish to mute %@?" = "%@ öğesini sessize almak istediğinizden emin misiniz?";
 "Arriving %@" = "%@ geliyor";
 "Arrows" = "Oklar";
+"Arts, Film & Music" = "Sanat, Film ve Müzik";
 "As of %@" = "%@ itibarıyla";
 "Ascending" = "Artan";
 "Ask" = "Sor";
@@ -861,6 +869,7 @@
 "Billing period" = "Faturalandırma dönemi";
 "Billing profile saved and synced to Stripe." = "Faturalandırma profili kaydedildi ve Stripe ile eşitlendi.";
 "Billing profile saved." = "Faturalandırma profili kaydedildi.";
+"Biology & Nature" = "Biyoloji ve Doğa";
 "Black" = "Siyah";
 "Block" = "Blok";
 "Blocked" = "Engellendi";
@@ -905,6 +914,7 @@
 "Bullets" = "Madde işaretleri";
 "Bundle folder name" = "Paket klasörünün adı";
 "Bundle folders, channels, and teammates per client" = "Her müşteri için klasörleri, kanalları ve ekip arkadaşlarını paketleyin";
+"Business & Startups" = "İş Dünyası ve Girişimler";
 "Buttons" = "Düğmeler";
 "By %@" = "%@ tarafından";
 "By assignee" = "Atanan kişiye göre";
@@ -1058,6 +1068,7 @@
 "Cinema hero" = "Sinema ana görseli";
 "Cinema stack" = "Sinema yığını";
 "Citations" = "Atıflar";
+"Cities & Architecture" = "Şehirler ve Mimari";
 "Cities & Transit" = "Şehirler ve ulaşım";
 "Claim" = "Talep et";
 "Claimed" = "Talep edildi";
@@ -1092,6 +1103,7 @@
 "Client workspace deleted." = "İstemci çalışma alanı silindi.";
 "Client workspace saved." = "İstemci çalışma alanı kaydedildi.";
 "Client workspaces" = "Müşteri çalışma alanları";
+"Climate & Energy" = "İklim ve Enerji";
 "Clock" = "Saat";
 "Close" = "Kapat";
 "Close Original View" = "Orijinal Görünümü Kapat";
@@ -1125,6 +1137,7 @@
 "Company & PO reference" = "Şirket ve satın alma siparişi referansı";
 "Company, person & topic trackers" = "Şirket, kişi ve konu izleyicileri";
 "Compliance" = "Uyumluluk";
+"Computing & Software" = "Bilgisayar ve Yazılım";
 "Configuration" = "Yapılandırma";
 "Configure" = "Yapılandır";
 "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed." = "Haberleri doğrudan akışınızdan göndermek için Ekip → Entegrasyonlar bölümünde Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce veya HubSpot'u yapılandırın.";
@@ -1316,6 +1329,7 @@
 "Decline" = "Reddet";
 "Decline all copies" = "Tüm kopyaları reddet";
 "Deduplicate matching alerts" = "Eşleşen uyarıları tekilleştir";
+"Deep Dives" = "Derinlemesine İncelemeler";
 "Default" = "Varsayılan";
 "Default browser" = "Varsayılan tarayıcı";
 "Default folder" = "Varsayılan klasör";
@@ -1370,6 +1384,7 @@
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "İstediğiniz akışları açıklama özelliği Premium Archive'a özeldir. Açıklamaya göre arama yapmak için Premium Archive'a yükseltin.";
 "Description" = "Açıklama";
 "Description (optional)" = "Açıklama (isteğe bağlı)";
+"Design & Craft" = "Tasarım ve El Sanatları";
 "Destination" = "Hedef";
 "Destination accepted the test item." = "Hedef, test öğesini kabul etti.";
 "Destination folder" = "Hedef klasör";
@@ -1459,6 +1474,7 @@
 "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want." = "Her ekip üyesi bildirimleri kendi telefonunda, tarayıcısında ve e-postasında alır. İsteğe bağlı kurallarda ekip üyeleri istemediklerini kapatabilir.";
 "Earlier" = "Daha önce";
 "Earlier comments" = "Önceki yorumlar";
+"Economics & Finance" = "Ekonomi ve Finans";
 "Edge emblem" = "Edge amblemi";
 "Edge tap" = "Kenar dokunuşu";
 "Edit" = "Düzenle";
@@ -1484,6 +1500,7 @@
 "Editing folders" = "Klasörleri düzenleme";
 "Editorial" = "Editoryal";
 "Editorial Index" = "Editoryal Dizin";
+"Education & Learning" = "Eğitim ve Öğrenme";
 "Elevated" = "Yükseltilmiş";
 "Elevated cards" = "Yükseltilmiş kartlar";
 "Elevated hero" = "Öne çıkarılmış görsel";
@@ -1523,6 +1540,7 @@
 "Enforced (%d ranges)" = "Zorunlu (%d aralık)";
 "Engagement tracking" = "Etkileşim takibi";
 "Engineering %@" = "Mühendislik %@";
+"Engineering & Hardware" = "Mühendislik ve Donanım";
 "Engineers writing about how large systems fail" = "Büyük sistemlerin nasıl arızalandığını yazan mühendisler";
 "Enrolled" = "Kaydoldu";
 "Enter %@." = "%@ girin.";
@@ -1722,6 +1740,7 @@
 "Film Photo" = "Film Fotoğrafı";
 "Film photography with notes on cameras and film stocks" = "Fotoğraf makineleri ve film türleri hakkında notlarla analog fotoğrafçılık";
 "Filter" = "Filtre";
+"Filter by keyword..." = "Anahtar kelimeye göre filtrele...";
 "Filter icons..." = "Simgeleri filtrele...";
 "Filter list by folder" = "Listeyi klasöre göre filtrele";
 "Filter saved" = "Filtre kaydedildi";
@@ -1803,9 +1822,11 @@
 "Font..." = "Yazı tipi...";
 "Font…" = "Yazı tipi…";
 "Food" = "Yemek";
+"Food & Travel" = "Yemek ve Seyahat";
 "Footer" = "Altbilgi";
 "For %2$@, at a maximum size of %1$@ people" = "%2$@ için en fazla %1$@ kişi";
 "For %@." = "%@ için.";
+"For You" = "Size Özel";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "Hiç değişmeyen bir değer için nesne kimliği talebini de ekleyin. Ardından, buradaki \"Her kişi kimdir\" bölümünde \"Bir öznitelik\" seçeneğini seçin ve bu talebin adını yazın.";
 "For chosen teammates, none of whom get it now." = "Seçilen takım arkadaşları için; şu anda hiçbiri almıyor.";
 "For each teammate." = "Her ekip arkadaşı için.";
@@ -1858,6 +1879,7 @@
 "Full-screen" = "Tam ekran";
 "Gallery mat" = "Galeri paspartusu";
 "Games" = "Oyunlar";
+"Games & Sports" = "Oyunlar ve Spor";
 "Gap in schedule — falling back to assigned teammates" = "Programda boşluk var — yedek olarak atanmış ekip üyeleri kullanılıyor";
 "Gap — falls back to assigned" = "Boşluk — atanana geri döner";
 "Gazette" = "Gazete";
@@ -1939,6 +1961,7 @@
 "Header pad" = "Üstbilgi boşluğu";
 "Headlines" = "Başlıklar";
 "Health" = "Sağlık";
+"Health & Medicine" = "Sağlık ve Tıp";
 "Hearts" = "Kalpler";
 "Height" = "Yükseklik";
 "Hero + pairs" = "Öne çıkan + ikililer";
@@ -1949,6 +1972,7 @@
 "Hide Reading Footer" = "Okuma Altbilgisini Gizle";
 "Hide Sidebar" = "Kenar çubuğunu gizle";
 "Hide Story Titles" = "Haber başlıklarını gizle";
+"Hide Tags" = "Etiketleri Gizle";
 "Hide Text" = "Metni Gizle";
 "Hide [training level]" = "Gizle";
 "Hide beats any number of likes:" = "“Gizle”, istediğiniz sayıda beğeninin önüne geçer:";
@@ -1972,6 +1996,7 @@
 "Highlighted by %@" = "%@ tarafından vurgulandı";
 "Highlights" = "Öne Çıkanlar";
 "Highly relevant" = "Son derece alakalı";
+"History & Biography" = "Tarih ve Biyografi";
 "Hold stories outside these hours and deliver them as a summary when the window opens." = "Bu saatlerin dışındaki haberleri bekletin ve zaman aralığı açıldığında özet olarak iletin.";
 "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through." = "Ekip uyarılarını gece boyunca duraklatın ve sessiz saatler sona erdiğinde bir özet alın. Acil bildirimler yine iletilir.";
 "Home" = "Ana sayfa";
@@ -2087,6 +2112,7 @@
 "Integrations" = "Entegrasyonlar";
 "Interactions" = "Etkileşimler";
 "Interests" = "İlgi Alanları";
+"Internet & Digital Culture" = "İnternet ve Dijital Kültür";
 "Into %@, then removed" = "%@ konumuna taşı, sonra kaldır";
 "Intro note (optional)" = "Tanıtım notu (isteğe bağlı)";
 "Intro notes can be up to 2,000 characters." = "Tanıtım notları en fazla 2.000 karakter olabilir.";
@@ -2291,6 +2317,7 @@
 "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere." = "Sağlayıcınızın ekip üyeleri ekleyip kaldırmasına izin verin. Birini sağlayıcıda kaldırmanız, o kişiyi ekipten çıkarır ve tüm oturumlardan kapatır.";
 "Library" = "Kütüphane";
 "Library, newsletters, watchers, starters & media" = "Kütüphane, bültenler, izleyiciler, başlangıç içerikleri ve medya";
+"Life & Relationships" = "Yaşam ve İlişkiler";
 "Light" = "Açık";
 "Light appearance" = "Açık görünüm";
 "Light spread" = "Hafif dağınık";
@@ -2475,6 +2502,7 @@
 "Matching stories" = "Eşleşen haberler";
 "Matching stories with interests" = "İlgi alanlarıyla eşleşen haberler";
 "Matching transcripts" = "Eşleşen dökümler";
+"Math & Physics" = "Matematik ve Fizik";
 "Max stories" = "En fazla haber";
 "Max stories: %d" = "En fazla haber: %d";
 "Maximum of 10 Tax IDs reached. Remove one to add another." = "En fazla 10 Vergi Kimliği sınırına ulaşıldı. Yeni bir tane eklemek için birini kaldırın.";
@@ -3165,6 +3193,7 @@
 "Permission scope" = "İzin kapsamı";
 "Person" = "Kişi";
 "Personal" = "Kişisel";
+"Personal Essays" = "Kişisel Denemeler";
 "Personal [read mode]" = "Kişisel";
 "Personal blogs about restoring old houses" = "Eski evleri restore etmeyi anlatan kişisel bloglar";
 "Personal email" = "Kişisel e-posta";
@@ -3173,6 +3202,7 @@
 "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders." = "Kişisel okunma durumu. Her biriniz kendi okunma durumunuzu korursunuz ve paylaşılan veya okundu bilgisi klasörlerinde de bulunan %@ siteler dışında kimse ne okuduğunuzu görmez.";
 "Personal read status. You each keep your own read status and nobody sees what you read." = "Kişisel okundu durumu. Her biriniz kendi okundu durumunuzu korursunuz ve kimse ne okuduğunuzu görmez.";
 "Personal:" = "Kişisel:";
+"Philosophy & Ideas" = "Felsefe ve Düşünceler";
 "Phone" = "Telefon";
 "Phone is off for %1$@, at %2$@'s choice." = "%1$@ için telefon, %2$@ tercihine göre kapalı.";
 "Photo + footer" = "Fotoğraf + alt bilgi";
@@ -3218,6 +3248,7 @@
 "Plum Berry" = "Erik Böğürtleni";
 "Podcast" = "Podcast";
 "Polaroid" = "Polaroid";
+"Politics & Law" = "Siyaset ve Hukuk";
 "Polling trigger URL" = "Yoklama tetikleme URL'si";
 "Pooled AI & Listen usage" = "Ortak AI ve Dinleme kullanımı";
 "Pooled AI usage" = "Paylaşılan yapay zekâ kullanımı";
@@ -3302,6 +3333,7 @@
 "Provider removed" = "Sağlayıcı kaldırıldı";
 "Providers that give you a client ID and secret" = "İstemci kimliği ve gizli anahtar sağlayan sağlayıcılar";
 "Provisioning (SCIM)" = "Sağlama (SCIM)";
+"Psychology & Mind" = "Psikoloji ve Zihin";
 "Public page" = "Herkese açık sayfa";
 "Public page URL" = "Herkese açık sayfa URL'si";
 "Public read-only page" = "Herkese açık, salt okunur sayfa";
@@ -3418,6 +3450,7 @@
 "Really remove?" = "Gerçekten kaldırılsın mı?";
 "Recent deliveries" = "Son teslimatlar";
 "Recent handoff notes" = "Son devir notları";
+"Recent searches" = "Son aramalar";
 "Recent sends" = "Son gönderimler";
 "Recent teammate sign-ins" = "Son ekip arkadaşı oturum açmaları";
 "Recipients" = "Alıcılar";
@@ -3469,6 +3502,7 @@
 "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again." = "Alaka düzeyi, Beğen ve Beğenme seçimlerinizden ilgi alanlarınızı öğrenir; yapay zekâ eşleştirmesi de yeni haberleri her açıklamayla karşılaştırır. Bunlardan herhangi birini değiştirdiğinizde, alaka düzeyi yeniden öğrendiğinde de değişikliğiniz korunur.";
 "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this." = "Alaka düzeyi, en çok ilgilenme olasılığınız olan haberleri en üste taşır. Okuduklarınızdan, kaydettiklerinizden, paylaştıklarınızdan ve eğittiklerinizden; ayrıca Daha fazlası bunun gibi ve Daha az bunun gibi seçimlerinizden öğrenir.";
 "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train." = "Alaka düzeyi, okuduklarınızdan, kaydettiklerinizden ve eğitiminizden öğrenerek bu listeyi çok alakalıdan hiç alakalı olmayana doğru beş gruba ayırır.";
+"Religion & Spirituality" = "Din ve Maneviyat";
 "Reload Integrations to fetch your team's live on-duty .ics calendar link." = "Ekibinizin güncel görevdeki personel .ics takvim bağlantısını almak için Entegrasyonları yeniden yükleyin.";
 "Reload Sites" = "Siteleri yeniden yükle";
 "Reloading..." = "Yeniden yükleniyor...";
@@ -3741,8 +3775,10 @@
 "Search YouTube channels..." = "YouTube kanallarında ara...";
 "Search again" = "Yeniden ara";
 "Search all team stories and transcripts" = "Tüm ekip haberlerinde ve dökümlerinde ara";
+"Search by description" = "Açıklamaya göre ara";
 "Search by email or username" = "E-posta veya kullanıcı adına göre arayın";
 "Search channels" = "Kanallarda ara";
+"Search essays by theme, idea..." = "Denemeleri tema veya fikre göre arayın...";
 "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys." = "Ekibin aldığı her şeyi arayın, bir klasörde Yapay Zekâya Sor özelliğini kullanın, şirketleri, kişileri ve konuları izleyin, yapay zekâ istem filtrelerini paylaşın, haberleri ekip için bir kez çevirin, ortak yapay zekâ ve Dinle kullanımını inceleyin ve kendi yapay zekâ anahtarlarınızı yapılandırın.";
 "Search feeds" = "Akışlarda ara";
 "Search interests and sites" = "İlgi alanlarında ve sitelerde ara";
@@ -3920,6 +3956,7 @@
 "Shelf" = "Raf";
 "Shift ends %@" = "Vardiya bitişi: %@";
 "Shopping" = "Alışveriş";
+"Short Reads" = "Kısa Okumalar";
 "Short [grid height]" = "Kısa";
 "Short [preview length]" = "Kısa";
 "Short description shown under the page title" = "Sayfa başlığının altında gösterilen kısa açıklama";
@@ -3942,6 +3979,7 @@
 "Show Sites" = "Siteleri göster";
 "Show Story Titles" = "Haber Başlıklarını Göster";
 "Show Team Folders in Menu Bar" = "Ekip Klasörlerini Menü Çubuğunda Göster";
+"Show Timeless Reads" = "Zamansız Okumaları Göster";
 "Show Train" = "Eğitimi göster";
 "Show Widely Read Stories" = "Çok Okunan Haberleri Göster";
 "Show a catch-up card after you've been away this long." = "Bu kadar süre uzakta kaldıktan sonra bir yetişme kartı göster.";
@@ -3976,6 +4014,7 @@
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Açık akışa veya klasöre yeni haberler geldiğinde “N yeni haber” rozeti gösterir.";
 "Shows the music settings" = "Müzik ayarlarını gösterir";
 "Shows this group" = "Bu grubu gösterir";
+"Shuffle" = "Karıştır";
 "Side thumb" = "Yan başparmak";
 "Sidebar" = "Kenar çubuğu";
 "Sidecar" = "Yan panel";
@@ -4075,6 +4114,7 @@
 "So far" = "Şimdiye kadar";
 "Social" = "Sosyal";
 "Social OIDC sign-in updated." = "Sosyal OIDC oturum açma bilgileri güncellendi.";
+"Society & Institutions" = "Toplum ve Kurumlar";
 "Soft" = "Yumuşak";
 "Soft tiles" = "Yumuşak döşemeler";
 "Soft tint" = "Yumuşak renk tonu";
@@ -4108,6 +4148,7 @@
 "Source" = "Kaynak";
 "Source added" = "Kaynak eklendi";
 "Sources" = "Kaynaklar";
+"Space & Astronomy" = "Uzay ve Astronomi";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "Boşluk ve Shift-Boşluk, görüntülenen haberin bu yüzdesi kadar kaydırır. En altta Boşluk, sonraki okunmamış haberi açar. En üstte Shift-Boşluk, önceki haberi açar.";
 "Space scroll amount" = "Boşluk tuşuyla kaydırma miktarı";
 "Speaker boost" = "Konuşmacı güçlendirme";
@@ -4632,6 +4673,7 @@
 "Theme" = "Tema";
 "Theme variant for dark mode" = "Koyu mod tema çeşidi";
 "Theme variant for light mode" = "Açık mod için tema çeşidi";
+"Themes & Tags" = "Temalar ve Etiketler";
 "Then from %@" = "Ardından %@";
 "Then from this list" = "Ardından bu listeden";
 "Then go to %1$@ and turn on %2$@, %3$@ and %4$@." = "Ardından %1$@ adresine gidin ve %2$@, %3$@ ve %4$@ seçeneklerini etkinleştirin.";
@@ -4743,6 +4785,7 @@
 "Time off — %@" = "İzin — %@";
 "Time to first read (last 12 weeks)" = "İlk okumaya kadar geçen süre (son 12 hafta)";
 "Time zone" = "Saat dilimi";
+"Timeless Reads" = "Zamansız Okumalar";
 "Timeline" = "Zaman çizelgesi";
 "Timetable" = "Zaman çizelgesi";
 "Timezone" = "Saat dilimi";
@@ -4782,6 +4825,7 @@
 "Tools" = "Araçlar";
 "Top" = "Üst";
 "Top Level" = "En Üst Düzey";
+"Top Saved" = "En Çok Kaydedilenler";
 "Top banner" = "Üst banner";
 "Top color rail" = "Üst renk şeridi";
 "Top feeds" = "En iyi akışlar";
@@ -4990,6 +5034,7 @@
 "Upgrade to Premium Archive" = "Premium Archive'a yükselt";
 "Upgrade to Premium Archive Extra" = "Premium Archive Ekstra’ya yükselt";
 "Upgrade to Premium Archive for %@ credits a month." = "Ayda %@ kredi karşılığında Premium Archive'a yükseltin.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Anlamsal arama ve uyarlanabilir Sana Özel sıralaması için Premium Archive'a yükseltin.";
 "Upgrade to Premium Pro" = "Premium Pro'ya yükselt";
 "Upload Custom Image" = "Özel Görsel Yükle";
 "Upright serif" = "Dik serif";
@@ -5187,6 +5232,7 @@
 "Write an AI prompt filter of up to 500 characters and choose Focus or Hide." = "En fazla 500 karakterlik bir yapay zekâ istemi filtresi yazın ve Odak veya Gizle'yi seçin.";
 "Write-only key storage" = "Yalnızca yazılabilir anahtar depolama alanı";
 "Write-only security" = "Yalnızca yazma güvenliği";
+"Writing & Literature" = "Yazarlık ve Edebiyat";
 "Writing style" = "Yazım tarzı";
 "X feeds" = "X akışları";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "X akışları tüm planlarda kullanıma bağlı faturalandırma gerektirir. Yeni bir şeyi olmayan hesabı kontrol etmek ücretsizdir; yanıtlar ve yeniden gönderiler hesaba katılmaz.";

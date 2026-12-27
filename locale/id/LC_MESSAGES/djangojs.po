@@ -2000,6 +2000,12 @@ msgstr[0] "%(count)s permintaan"
 msgstr[1] "%(count)s permintaan"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s simpanan"
+msgstr[1] "%(count)s simpanan"
+
+#, python-format
 msgid "%(count)s save or share"
 msgid_plural "%(count)s saves and shares"
 msgstr[0] "%(count)s kali disimpan atau dibagikan"
@@ -3897,6 +3903,9 @@ msgstr "14 hari"
 msgid "15 min"
 msgstr "15 menit"
 
+msgid "15m+"
+msgstr "15 menit+"
+
 msgid "16:10 floating"
 msgstr "16:10 mengambang"
 
@@ -3963,6 +3972,9 @@ msgstr "Zigzag 50/50"
 msgid "5× faster feed updates"
 msgstr "Pembaruan feed 5× lebih cepat"
 
+msgid "5–15m"
+msgstr "5–15 mnt"
+
 msgid "6-digit authenticator code"
 msgstr "Kode autentikator 6 digit"
 
@@ -3999,6 +4011,9 @@ msgstr "< 1 menit"
 
 msgid "< 30 stories/month"
 msgstr "< 30 artikel/bulan"
+
+msgid "<5m"
+msgstr "<5 mnt"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -4290,6 +4305,9 @@ msgstr "URL ACS sebagai pola (OneLogin)"
 msgid "AI"
 msgstr "AI"
 
+msgid "AI & Machine Learning"
+msgstr "AI & Pembelajaran Mesin"
+
 msgid "AI Model"
 msgstr "Model AI"
 
@@ -4579,6 +4597,9 @@ msgstr "Tambahkan kanal"
 
 msgid "Add a classifier"
 msgstr "Tambahkan pengklasifikasi"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "Tambahkan tema khusus (misalnya urbanisme, kerajinan)…"
 
 msgid "Add a domain"
 msgstr "Tambahkan domain"
@@ -5226,6 +5247,9 @@ msgstr ""
 "Alamat https apa pun. NewsBlur mengirim JSON untuk setiap artikel, ditandatangani agar server Anda dapat "
 "memverifikasi bahwa data tersebut berasal dari NewsBlur."
 
+msgid "Any length"
+msgstr "Panjang apa pun"
+
 msgid ""
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the "
 "channel here."
@@ -5430,6 +5454,9 @@ msgstr "Jarak gulir panah dalam piksel"
 
 msgid "Arrows"
 msgstr "Panah"
+
+msgid "Arts, Film & Music"
+msgstr "Seni, Film & Musik"
 
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "Sebagai pengingat, gunakan penggeser kecerdasan untuk memilih filter:"
@@ -5905,6 +5932,9 @@ msgstr "Tetapkan Esc"
 msgid "Bio"
 msgstr "Bio"
 
+msgid "Biology & Nature"
+msgstr "Biologi & Alam"
+
 msgid "Black ink badge"
 msgstr "Lencana tinta hitam"
 
@@ -5980,6 +6010,9 @@ msgstr "Ulasan buku fiksi ilmiah dan fantasi terbaru"
 
 msgid "Bookmarklet"
 msgstr "Bookmarklet"
+
+msgid "Boosted — click to mute this topic"
+msgstr "Dinaikkan — klik untuk membisukan topik ini"
 
 msgid "Borderless"
 msgstr "Tanpa batas"
@@ -6133,6 +6166,9 @@ msgid "Bundle teammates into groups to share folders at once or preselect them w
 msgstr ""
 "Kelompokkan rekan tim untuk membagikan folder sekaligus atau memilih mereka terlebih dahulu saat mengundang"
 " rekan tim baru."
+
+msgid "Business & Startups"
+msgstr "Bisnis & Perusahaan Rintisan"
 
 msgid "Business hours"
 msgstr "Jam kerja"
@@ -6741,6 +6777,9 @@ msgstr "Dipilih. Pilih lagi untuk membatalkan"
 msgid "Cited team stories"
 msgstr "Artikel tim yang dikutip"
 
+msgid "Cities & Architecture"
+msgstr "Kota & Arsitektur"
+
 msgid "Claim"
 msgstr "Klaim"
 
@@ -6890,6 +6929,12 @@ msgstr ""
 msgid "Click to block"
 msgstr "Klik untuk memblokir"
 
+msgid "Click to boost this topic"
+msgstr "Klik untuk meningkatkan peringkat topik ini"
+
+msgid "Click to filter by this topic"
+msgstr ""
+
 msgid "Click to rebind shortcut"
 msgstr "Klik untuk mengubah pintasan"
 
@@ -6914,6 +6959,9 @@ msgstr "Rahasia klien belum dapat disimpan. Coba lagi nanti."
 
 msgid "Client workspaces"
 msgstr "Ruang kerja klien"
+
+msgid "Climate & Energy"
+msgstr "Iklim & Energi"
 
 msgid "Clock"
 msgstr "Jam"
@@ -7079,6 +7127,9 @@ msgstr "Kepemilikan data sepenuhnya"
 
 msgid "Compliance & audit suite is part of Premium Team Enterprise"
 msgstr "Rangkaian kepatuhan dan audit termasuk dalam Premium Team Enterprise"
+
+msgid "Computing & Software"
+msgstr "Komputasi & Perangkat Lunak"
 
 msgid "Concentric card"
 msgstr "Kartu konsentris"
@@ -7817,6 +7868,9 @@ msgstr "Tolak semua salinan"
 msgid "Decrease focus level"
 msgstr "Kurangi tingkat Fokus"
 
+msgid "Deep Dives"
+msgstr "Ulasan Mendalam"
+
 msgid "Deep reads the community gave real time to"
 msgstr "Bacaan mendalam yang benar-benar disimak komunitas"
 
@@ -7997,6 +8051,9 @@ msgstr "Deskripsi"
 
 msgid "Description (optional)"
 msgstr "Deskripsi (opsional)"
+
+msgid "Design & Craft"
+msgstr "Desain & Kerajinan"
 
 msgid "Destination folder for Google Alerts"
 msgstr "Folder tujuan untuk Google Alerts"
@@ -8459,6 +8516,9 @@ msgstr ""
 "Dapatkan waktu langganan gratis untuk setiap orang yang mendaftar dan berlangganan. Kredit bertambah sesuai"
 " paket yang mereka pilih — tanpa batas."
 
+msgid "Economics & Finance"
+msgstr "Ekonomi & Keuangan"
+
 msgid "Edge emblem"
 msgstr "Emblem tepi"
 
@@ -8523,6 +8583,9 @@ msgstr "Artikel editorial terbuka di layarnya sendiri"
 
 msgid "Education"
 msgstr "Pendidikan"
+
+msgid "Education & Learning"
+msgstr "Pendidikan & Pembelajaran"
 
 msgid "Email"
 msgstr "Email"
@@ -8704,6 +8767,9 @@ msgid "Enforced (%(count)s range)"
 msgid_plural "Enforced (%(count)s ranges)"
 msgstr[0] "Diberlakukan (rentang %(count)s)"
 msgstr[1] "Diberlakukan (%(count)s rentang)"
+
+msgid "Engineering & Hardware"
+msgstr "Teknik & Perangkat Keras"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "Insinyur yang menulis tentang cara sistem besar mengalami kegagalan"
@@ -8933,6 +8999,14 @@ msgstr "Lebih teknis"
 
 msgid "Evening"
 msgstr "Sore"
+
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "Esai abadi dan tulisan panjang yang tak lekang oleh waktu"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr ""
+"Esai abadi dalam koleksi ini, diurutkan berdasarkan kualitas pengerjaan yang bertahan lama dan sinyal "
+"bacaan Anda."
 
 msgid "Every"
 msgstr "Setiap"
@@ -9591,6 +9665,9 @@ msgstr "Filter berdasarkan kategori"
 msgid "Filter by date range"
 msgstr "Filter berdasarkan rentang tanggal"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "Filter berdasarkan kata kunci (Arsip membuka pencarian semantik)…"
+
 msgid "Filter by site or classifier..."
 msgstr "Filter berdasarkan situs atau pengklasifikasi..."
 
@@ -9640,6 +9717,9 @@ msgstr "Filter transkrip berdasarkan folder"
 
 msgid "Filter transcripts by media type"
 msgstr "Filter transkrip berdasarkan jenis media"
+
+msgid "Filtered — click to clear"
+msgstr ""
 
 msgid "Filtering for"
 msgstr "Memfilter untuk"
@@ -9933,6 +10013,9 @@ msgstr "Font"
 msgid "Food"
 msgstr "Makanan"
 
+msgid "Food & Travel"
+msgstr "Makanan & Perjalanan"
+
 #, python-format
 msgid "For %(names)s."
 msgstr "Untuk %(names)s."
@@ -9954,6 +10037,9 @@ msgstr "Untuk Mac"
 
 msgid "For Safari on Mac"
 msgstr "Untuk Safari di Mac"
+
+msgid "For You"
+msgstr "Untuk Anda"
 
 msgid ""
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose"
@@ -10254,6 +10340,9 @@ msgstr "Kertas galeri"
 
 msgid "Games"
 msgstr "Permainan"
+
+msgid "Games & Sports"
+msgstr "Permainan & Olahraga"
 
 msgid "Gaming"
 msgstr "Game"
@@ -10662,6 +10751,9 @@ msgstr "Judul berita"
 msgid "Health"
 msgstr "Kesehatan"
 
+msgid "Health & Medicine"
+msgstr "Kesehatan & Kedokteran"
+
 msgid "Healthy"
 msgstr "Sehat"
 
@@ -10805,6 +10897,9 @@ msgstr "Sangat relevan"
 
 msgid "History"
 msgstr "Riwayat"
+
+msgid "History & Biography"
+msgstr "Sejarah & Biografi"
 
 msgid ""
 "Hold non-critical team alerts during these hours and send a summary when they end. Unread escalations still"
@@ -11322,6 +11417,9 @@ msgstr "Minat"
 
 msgid "Internal Integration Token"
 msgstr "Token Integrasi Internal"
+
+msgid "Internet & Digital Culture"
+msgstr "Internet & Budaya Digital"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -12147,6 +12245,9 @@ msgstr "Mari Mulai "
 msgid "Let's get some sites to read."
 msgstr "Mari cari beberapa situs untuk dibaca."
 
+msgid "Life & Relationships"
+msgstr "Kehidupan & Hubungan"
+
 msgid "Light"
 msgstr "Terang"
 
@@ -12901,6 +13002,9 @@ msgstr "Artikel yang cocok muncul di Fokus"
 msgid "Matching stories with interests"
 msgstr "Artikel yang cocok dengan minat"
 
+msgid "Math & Physics"
+msgstr "Matematika & Fisika"
+
 msgid "Max stories"
 msgstr "Artikel maksimum"
 
@@ -13339,6 +13443,9 @@ msgstr "Dibisukan · aktif kembali dalam %(time)s"
 
 msgid "Muted · unmuting soon"
 msgstr "Dibisukan · segera aktif kembali"
+
+msgid "Muted — click to clear"
+msgstr "Dibisukan — klik untuk menghapus"
 
 msgid "Mutes"
 msgstr "Pembisuan"
@@ -16076,6 +16183,9 @@ msgstr "Pribadi"
 msgid "Personal Access Token"
 msgstr "Token Akses Pribadi"
 
+msgid "Personal Essays"
+msgstr "Esai Pribadi"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "Blog pribadi tentang merestorasi rumah-rumah tua"
 
@@ -16114,6 +16224,9 @@ msgstr ""
 
 msgid "Personal:"
 msgstr "Pribadi:"
+
+msgid "Philosophy & Ideas"
+msgstr "Filsafat & Gagasan"
 
 msgid "Phone"
 msgstr "Ponsel"
@@ -16299,6 +16412,9 @@ msgstr "Arahkan ke instans yang dihosting sendiri dengan --server atau variabel 
 
 msgid "Polaroid"
 msgstr "Polaroid"
+
+msgid "Politics & Law"
+msgstr "Politik & Hukum"
 
 msgid "Polling trigger URL (authenticate with a Team API key)"
 msgstr "URL pemicu polling (autentikasi dengan kunci API Tim)"
@@ -16750,6 +16866,9 @@ msgstr "Penyedia yang memberikan ID klien dan rahasia"
 
 msgid "Provisioning (SCIM)"
 msgstr "Penyediaan (SCIM)"
+
+msgid "Psychology & Mind"
+msgstr "Psikologi & Pikiran"
 
 msgid "Public blurblog sharing"
 msgstr "Berbagi blurblog publik"
@@ -17217,6 +17336,9 @@ msgstr "Membaca artikel tersimpan..."
 msgid "Reading the list..."
 msgstr "Memuat daftar..."
 
+msgid "Reading time"
+msgstr "Waktu membaca"
+
 msgid "Reading view"
 msgstr "Tampilan membaca"
 
@@ -17316,6 +17438,9 @@ msgstr "Ringkasan terbaru"
 
 msgid "Recent interactions"
 msgstr "Interaksi terbaru"
+
+msgid "Recent searches"
+msgstr "Penelusuran terbaru"
 
 msgid "Recent sends"
 msgstr "Pengiriman terbaru"
@@ -17536,6 +17661,9 @@ msgstr ""
 "Relevansi mengelompokkan daftar ini ke dalam lima kelompok, dari sangat relevan hingga sama sekali tidak "
 "relevan, dengan mempelajari apa yang Anda baca, simpan, dan gunakan untuk melatihnya."
 
+msgid "Religion & Spirituality"
+msgstr "Agama & Spiritualitas"
+
 msgid "Reload NewsBlur"
 msgstr "Muat Ulang NewsBlur"
 
@@ -17623,6 +17751,9 @@ msgstr "Hapus dari Berikutnya"
 
 msgid "Remove from history"
 msgstr "Hapus dari riwayat"
+
+msgid "Remove from recent searches"
+msgstr "Hapus dari pencarian terbaru"
 
 msgid "Remove hook"
 msgstr "Hapus hook"
@@ -18694,6 +18825,9 @@ msgstr "Pencarian & dialog"
 msgid "Search All Site Stories"
 msgstr "Cari di Artikel Semua Situs"
 
+msgid "Search Timeless Reads"
+msgstr "Cari Bacaan Abadi"
+
 msgid "Search YouTube channels..."
 msgstr "Cari kanal YouTube..."
 
@@ -18709,11 +18843,17 @@ msgstr "Cari lagi"
 msgid "Search archives..."
 msgstr "Cari arsip..."
 
+msgid "Search by description"
+msgstr "Cari berdasarkan deskripsi"
+
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "Cari berdasarkan nama, kata kunci, atau tempel URL..."
 
 msgid "Search channels"
 msgstr "Cari kanal"
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "Cari esai berdasarkan tema, gagasan, atau pertanyaan…"
 
 msgid "Search every story and transcript your team has received..."
 msgstr "Cari semua artikel dan transkrip yang diterima tim Anda..."
@@ -19512,6 +19652,9 @@ msgstr "Belanja"
 msgid "Short"
 msgstr "Pendek"
 
+msgid "Short Reads"
+msgstr "Bacaan Singkat"
+
 msgid "Short context shown at the top of each email"
 msgstr "Konteks singkat yang ditampilkan di bagian atas setiap email"
 
@@ -19639,6 +19782,16 @@ msgstr "Tampilkan tooltip"
 msgid "Show unread counts in the window title"
 msgstr "Tampilkan jumlah belum dibaca di judul jendela"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr ""
+"Menampilkan esai yang Paling Banyak Disimpan. Tingkatkan ke Premium Archive untuk pemeringkatan adaptif "
+"Untuk Anda dan pengaturan tema khusus."
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr ""
+"Menampilkan artikel yang cocok dengan kata kunci. Tingkatkan ke Premium Archive untuk penelusuran semantik "
+"dan pemeringkatan adaptif Untuk Anda."
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "Menampilkan artikel antara <b>%(start_date)s</b> dan <b>%(end_date)s</b>"
@@ -19673,6 +19826,9 @@ msgstr ""
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "Menampilkan tombol bilah alat dengan jumlah artikel belum dibaca"
+
+msgid "Shuffle"
+msgstr "Acak"
 
 msgid "Side thumb"
 msgstr "Gambar mini samping"
@@ -20138,6 +20294,9 @@ msgstr "Koneksi Sosial"
 msgid "Social features"
 msgstr "Fitur sosial"
 
+msgid "Society & Institutions"
+msgstr "Masyarakat & Institusi"
+
 msgid "Soft"
 msgstr "Lembut"
 
@@ -20299,6 +20458,9 @@ msgstr ""
 "Pengurutan berdasarkan relevansi hanya menggunakan kredit yang termasuk dalam paket tim Anda dan tidak "
 "pernah dikenai biaya. Fitur ini akan dijeda selama bulan tersebut setelah %(percent)s kredit digunakan."
 
+msgid "Sort essays"
+msgstr "Urutkan esai"
+
 msgid "Sort team folders by relevance, one order taught by the whole team"
 msgstr "Urutkan folder tim berdasarkan relevansi, dengan urutan yang dipelajari dari seluruh tim"
 
@@ -20326,6 +20488,9 @@ msgstr "Sumber"
 
 msgid "South Africa VAT"
 msgstr "PPN Afrika Selatan"
+
+msgid "Space & Astronomy"
+msgstr "Antariksa & Astronomi"
 
 msgid "Space bar"
 msgstr "Tombol spasi"
@@ -21783,6 +21948,11 @@ msgstr "Beri tahu tim bahwa Anda memiliki artikel ini"
 msgid "Temporarily turn off feeds"
 msgstr "Nonaktifkan feed sementara"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr ""
+"Puluhan ribu esai dan blog yang tak lekang oleh waktu, diberi tag berdasarkan tema dan disesuaikan dengan "
+"hal-hal yang menarik perhatian Anda."
+
 msgid "Terminal"
 msgstr "Terminal"
 
@@ -22714,8 +22884,14 @@ msgstr "Tema: Terang"
 msgid "Theme: Sepia"
 msgstr "Tema: Sepia"
 
+msgid "Themes"
+msgstr "Tema"
+
 msgid "Themes & Customization"
 msgstr "Tema & Kustomisasi"
+
+msgid "Themes & Tags"
+msgstr "Tema & Tag"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -23239,6 +23415,12 @@ msgstr "Rentang waktu"
 msgid "Time: %(value_1)s"
 msgstr "Waktu: %(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "Bacaan Abadi"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "Bacaan Abadi di NewsBlur"
+
 msgid "Timeline"
 msgstr "Linimasa"
 
@@ -23441,6 +23623,9 @@ msgstr "Domain Teratas"
 msgid "Top Level"
 msgstr "Level Teratas"
 
+msgid "Top Saved"
+msgstr "Paling Banyak Disimpan"
+
 msgid "Top banner"
 msgstr "Spanduk atas"
 
@@ -23514,6 +23699,9 @@ msgid "Train NewsBlur to show you what you want and hide what you don't. You're 
 msgstr ""
 "Latih NewsBlur untuk menampilkan konten yang Anda inginkan dan menyembunyikan yang tidak Anda inginkan. "
 "Anda yang memegang kendali, bukan algoritma."
+
+msgid "Train Timeless Reads"
+msgstr "Latih Bacaan Abadi"
 
 msgid "Train a folder once for everybody"
 msgstr "Latih folder sekali untuk semua orang"
@@ -24295,6 +24483,9 @@ msgstr "Tingkatkan"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "Tingkatkan ke %(value_1)s"
+
+msgid "Upgrade to Archive"
+msgstr "Tingkatkan ke Archive"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "Tingkatkan ke Archive atau Pro"
@@ -25205,6 +25396,9 @@ msgstr "Tulis catatan singkat sebelum memposting."
 
 msgid "Write an AI prompt describing stories to focus or hide."
 msgstr "Tulis prompt AI yang menjelaskan artikel untuk difokuskan atau disembunyikan."
+
+msgid "Writing & Literature"
+msgstr "Penulisan & Sastra"
 
 msgid "Writing style"
 msgstr "Gaya penulisan"

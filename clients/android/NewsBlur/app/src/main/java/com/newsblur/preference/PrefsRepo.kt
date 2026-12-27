@@ -47,6 +47,7 @@ import com.newsblur.util.Font
 import com.newsblur.util.GestureAction
 import com.newsblur.util.LanguageSettings
 import com.newsblur.util.ListOrderFilter
+import com.newsblur.util.TimelessReadsState
 import com.newsblur.util.MarkAllReadConfirmation
 import com.newsblur.util.MarkStoryReadBehavior
 import com.newsblur.util.NotificationUtils
@@ -233,6 +234,7 @@ class PrefsRepo(
         // PrefsRepo.kt stops Listen first so the signed-out account's story stops playing and its notification goes.
         ListenManager.from(context).stopForAccountChange()
         RealtimeUpdates.from(context).stopForAccountChange()
+        TimelessReadsState.resetForAccountChange()
         SyncService.stop(context)
         syncServiceState.clearState()
 
@@ -281,6 +283,7 @@ class PrefsRepo(
         // The previous account's story mustn't keep playing, or report its listening, as the new one.
         ListenManager.from(context).stopForAccountChange()
         RealtimeUpdates.from(context).stopForAccountChange()
+        TimelessReadsState.resetForAccountChange()
         // wipe the prefs store except for the cookie and login keys since we need to
         // authenticate further API calls
         val keys: MutableSet<String> = HashSet(prefs.all.keys)
@@ -830,6 +833,10 @@ class PrefsRepo(
 
     fun isEnableRowGoodReads() = prefs.getBoolean(PrefConstants.ENABLE_ROW_GOOD_READS, true)
 
+    fun isEnableRowTimelessReads() = prefs.getBoolean(PrefConstants.ENABLE_ROW_TIMELESS_READS, true)
+
+    fun isShowTimelessReads() = getIsStaff() && isEnableRowTimelessReads()
+
     fun showPublicComments() = prefs.getBoolean(PrefConstants.SHOW_PUBLIC_COMMENTS, true)
 
     fun isReaderControlsAlwaysVisible() = prefs.getBoolean(PrefConstants.READER_CONTROLS_ALWAYS_VISIBLE, false)
@@ -1131,10 +1138,15 @@ class PrefsRepo(
         prefs.edit { putBoolean(PrefConstants.READER_FULLSCREEN, enabled) }
     }
 
-    fun isMarkReadOnFeedScroll() = getMarkStoryReadBehavior() == MarkStoryReadBehavior.ON_SCROLL
+    @JvmOverloads
+    fun isMarkReadOnFeedScroll(fs: FeedSet? = null) = getMarkStoryReadBehavior(fs) == MarkStoryReadBehavior.ON_SCROLL
 
-    fun setMarkReadOnScroll(value: Boolean) {
-        setMarkStoryReadBehavior(if (value) MarkStoryReadBehavior.ON_SCROLL else MarkStoryReadBehavior.IMMEDIATELY)
+    @JvmOverloads
+    fun setMarkReadOnScroll(
+        value: Boolean,
+        fs: FeedSet? = null,
+    ) {
+        setMarkStoryReadBehavior(if (value) MarkStoryReadBehavior.ON_SCROLL else MarkStoryReadBehavior.IMMEDIATELY, fs)
     }
 
     fun isOfflineEnabled() = prefs.getBoolean(PrefConstants.ENABLE_OFFLINE, false)
@@ -1563,7 +1575,19 @@ class PrefsRepo(
 
     fun getCookie(): String? = prefs.getString(PrefConstants.PREF_COOKIE, null)
 
-    fun getMarkStoryReadBehavior(): MarkStoryReadBehavior {
+    @JvmOverloads
+    fun getMarkStoryReadBehavior(fs: FeedSet? = null): MarkStoryReadBehavior {
+        // PrefsRepo.kt: Timeless Reads keeps its own mark-read timing preference (defaulting to
+        // selection-only, never scroll) independent of the global setting.
+        if (fs?.isTimelessReads == true) {
+            val stored =
+                prefs.getString(
+                    PrefConstants.TIMELESS_STORY_MARK_READ_BEHAVIOR,
+                    MarkStoryReadBehavior.IMMEDIATELY.name,
+                )
+            return MarkStoryReadBehavior.entries.firstOrNull { it.name == stored }
+                ?: MarkStoryReadBehavior.IMMEDIATELY
+        }
         val stored = prefs.getString(PrefConstants.STORY_MARK_READ_BEHAVIOR, MarkStoryReadBehavior.IMMEDIATELY.name)
         val behavior = MarkStoryReadBehavior.entries.firstOrNull { it.name == stored } ?: MarkStoryReadBehavior.IMMEDIATELY
         // PrefsRepo.kt previously stored scrolling separately. Preserve explicit delays and manual mode.
@@ -1574,7 +1598,17 @@ class PrefsRepo(
         }
     }
 
-    fun setMarkStoryReadBehavior(behavior: MarkStoryReadBehavior) {
+    @JvmOverloads
+    fun setMarkStoryReadBehavior(
+        behavior: MarkStoryReadBehavior,
+        fs: FeedSet? = null,
+    ) {
+        if (fs?.isTimelessReads == true) {
+            prefs.edit {
+                putString(PrefConstants.TIMELESS_STORY_MARK_READ_BEHAVIOR, behavior.name)
+            }
+            return
+        }
         prefs.edit {
             putString(PrefConstants.STORY_MARK_READ_BEHAVIOR, behavior.name)
             putBoolean(PrefConstants.STORIES_MARK_READ_ON_SCROLL, behavior == MarkStoryReadBehavior.ON_SCROLL)

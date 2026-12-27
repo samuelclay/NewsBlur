@@ -480,6 +480,12 @@ class PreferencesViewModel: ObservableObject {
             hidden.formUnion(["story_title_swipe_left", "story_title_swipe_right"])
         }
 
+        // PreferencesView.swift: Keep Timeless Reads toggle hidden for non-staff accounts.
+        let isStaff = NewsBlurAppDelegate.shared?.isStaff ?? defaults.bool(forKey: "is_staff")
+        if !isStaff {
+            hidden.insert("show_timeless_reads")
+        }
+
         // PreferencesView.swift publishes hidden keys only when they change, so other settings don't redraw every row.
         if hidden != hiddenKeys {
             hiddenKeys = hidden
@@ -772,6 +778,12 @@ class PreferencesViewModel: ObservableObject {
                         icon: "star.fill",
                         iconColor: .yellow,
                         type: .toggle(key: "show_good_reads", defaultValue: true)
+                    ),
+                    PreferenceItem(
+                        title: NBLocalization.text("Show Timeless Reads"),
+                        icon: "safari.fill",
+                        iconColor: .teal,
+                        type: .toggle(key: "show_timeless_reads", defaultValue: true)
                     )
                 ]
             ),

@@ -1994,6 +1994,12 @@ msgstr[0] "%(count)s solicitud"
 msgstr[1] "%(count)s solicitudes"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s guardado"
+msgstr[1] "%(count)s guardados"
+
+#, python-format
 msgid "%(count)s save or share"
 msgid_plural "%(count)s saves and shares"
 msgstr[0] "%(count)s guardado o compartido"
@@ -3885,6 +3891,9 @@ msgstr "14 días"
 msgid "15 min"
 msgstr "15 min"
 
+msgid "15m+"
+msgstr "15 min+"
+
 msgid "16:10 floating"
 msgstr "16:10 flotante"
 
@@ -3951,6 +3960,9 @@ msgstr "Zigzag 50/50"
 msgid "5× faster feed updates"
 msgstr "Actualizaciones de feeds 5 veces más rápidas"
 
+msgid "5–15m"
+msgstr "5–15 min"
+
 msgid "6-digit authenticator code"
 msgstr "Código de autenticación de 6 dígitos"
 
@@ -3987,6 +3999,9 @@ msgstr "< 1 min"
 
 msgid "< 30 stories/month"
 msgstr "< 30 artículos/mes"
+
+msgid "<5m"
+msgstr "<5m"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -4275,6 +4290,9 @@ msgstr "URL ACS como patrón (OneLogin)"
 
 msgid "AI"
 msgstr "IA"
+
+msgid "AI & Machine Learning"
+msgstr "IA y aprendizaje automático"
 
 msgid "AI Model"
 msgstr "Modelo de IA"
@@ -4571,6 +4589,9 @@ msgstr "Añadir un canal"
 
 msgid "Add a classifier"
 msgstr "Añadir un clasificador"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "Añadir un tema personalizado (p. ej., urbanismo, artesanía)…"
 
 msgid "Add a domain"
 msgstr "Añadir un dominio"
@@ -5220,6 +5241,9 @@ msgstr ""
 "Cualquier dirección HTTPS. NewsBlur envía JSON por cada artículo, firmado para que tu servidor pueda "
 "comprobar que procede de NewsBlur."
 
+msgid "Any length"
+msgstr "Cualquier longitud"
+
 msgid ""
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the "
 "channel here."
@@ -5428,6 +5452,9 @@ msgstr "Distancia de desplazamiento con las flechas en píxeles"
 
 msgid "Arrows"
 msgstr "Flechas"
+
+msgid "Arts, Film & Music"
+msgstr "Arte, cine y música"
 
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "Como recordatorio, usa el control deslizante de inteligencia para seleccionar un filtro:"
@@ -5903,6 +5930,9 @@ msgstr "Asignar Esc"
 msgid "Bio"
 msgstr "Biografía"
 
+msgid "Biology & Nature"
+msgstr "Biología y naturaleza"
+
 msgid "Black ink badge"
 msgstr "Insignia de tinta negra"
 
@@ -5978,6 +6008,9 @@ msgstr "Reseñas de nuevos libros de ciencia ficción y fantasía"
 
 msgid "Bookmarklet"
 msgstr "Bookmarklet"
+
+msgid "Boosted — click to mute this topic"
+msgstr "Potenciado — haz clic para silenciar este tema"
 
 msgid "Borderless"
 msgstr "Sin bordes"
@@ -6131,6 +6164,9 @@ msgid "Bundle teammates into groups to share folders at once or preselect them w
 msgstr ""
 "Agrupa a los compañeros de equipo para compartir carpetas de una vez o preseleccionarlos al invitar a "
 "nuevos integrantes."
+
+msgid "Business & Startups"
+msgstr "Negocios y startups"
 
 msgid "Business hours"
 msgstr "Horario laboral"
@@ -6739,6 +6775,9 @@ msgstr "Seleccionado. Vuelve a seleccionarlo para quitar la selección"
 msgid "Cited team stories"
 msgstr "Artículos citados del equipo"
 
+msgid "Cities & Architecture"
+msgstr "Ciudades y arquitectura"
+
 msgid "Claim"
 msgstr "Reclamar"
 
@@ -6886,6 +6925,12 @@ msgstr ""
 msgid "Click to block"
 msgstr "Haz clic para bloquear"
 
+msgid "Click to boost this topic"
+msgstr "Haz clic para potenciar este tema"
+
+msgid "Click to filter by this topic"
+msgstr ""
+
 msgid "Click to rebind shortcut"
 msgstr "Haz clic para reasignar el atajo"
 
@@ -6910,6 +6955,9 @@ msgstr "Todavía no se pueden guardar los secretos del cliente. Inténtalo de nu
 
 msgid "Client workspaces"
 msgstr "Espacios de trabajo de clientes"
+
+msgid "Climate & Energy"
+msgstr "Clima y energía"
 
 msgid "Clock"
 msgstr "Reloj"
@@ -7073,6 +7121,9 @@ msgstr "Propiedad total de los datos"
 
 msgid "Compliance & audit suite is part of Premium Team Enterprise"
 msgstr "El conjunto de herramientas de cumplimiento y auditoría forma parte de Premium Team Enterprise"
+
+msgid "Computing & Software"
+msgstr "Informática y software"
 
 msgid "Concentric card"
 msgstr "Tarjeta concéntrica"
@@ -7821,6 +7872,9 @@ msgstr "Rechazar todas las copias"
 msgid "Decrease focus level"
 msgstr "Reducir el nivel de Enfoque"
 
+msgid "Deep Dives"
+msgstr "Análisis en profundidad"
+
 msgid "Deep reads the community gave real time to"
 msgstr "Lecturas en profundidad a las que la comunidad dedicó tiempo"
 
@@ -8003,6 +8057,9 @@ msgstr "Descripción"
 
 msgid "Description (optional)"
 msgstr "Descripción (opcional)"
+
+msgid "Design & Craft"
+msgstr "Diseño y artesanía"
 
 msgid "Destination folder for Google Alerts"
 msgstr "Carpeta de destino para las alertas de Google"
@@ -8467,6 +8524,9 @@ msgstr ""
 "Gana tiempo gratis de suscripción por cada persona que se registre y se suscriba. El crédito aumenta según "
 "el plan que elijan, sin límite."
 
+msgid "Economics & Finance"
+msgstr "Economía y finanzas"
+
 msgid "Edge emblem"
 msgstr "Emblema de borde"
 
@@ -8531,6 +8591,9 @@ msgstr "Los artículos editoriales se abren en su propia pantalla"
 
 msgid "Education"
 msgstr "Educación"
+
+msgid "Education & Learning"
+msgstr "Educación y aprendizaje"
 
 msgid "Email"
 msgstr "Correo electrónico"
@@ -8710,6 +8773,9 @@ msgid "Enforced (%(count)s range)"
 msgid_plural "Enforced (%(count)s ranges)"
 msgstr[0] "Aplicado (%(count)s intervalo)"
 msgstr[1] "Aplicado (%(count)s intervalos)"
+
+msgid "Engineering & Hardware"
+msgstr "Ingeniería y hardware"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "Ingenieros que escriben sobre cómo fallan los sistemas a gran escala"
@@ -8943,6 +9009,12 @@ msgstr "Aún más friki"
 
 msgid "Evening"
 msgstr "Tarde"
+
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "Ensayos atemporales y textos extensos perdurables"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr "Ensayos atemporales de esta colección, clasificados según su calidad duradera y tus hábitos de lectura."
 
 msgid "Every"
 msgstr "Cada"
@@ -9601,6 +9673,9 @@ msgstr "Filtrar por categoría"
 msgid "Filter by date range"
 msgstr "Filtrar por rango de fechas"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "Filtrar por palabra clave (Archive desbloquea la búsqueda semántica)…"
+
 msgid "Filter by site or classifier..."
 msgstr "Filtrar por sitio o clasificador..."
 
@@ -9650,6 +9725,9 @@ msgstr "Filtrar transcripciones por carpeta"
 
 msgid "Filter transcripts by media type"
 msgstr "Filtrar transcripciones por tipo de contenido"
+
+msgid "Filtered — click to clear"
+msgstr ""
 
 msgid "Filtering for"
 msgstr "Filtrando por"
@@ -9945,6 +10023,9 @@ msgstr "Fuente"
 msgid "Food"
 msgstr "Comida"
 
+msgid "Food & Travel"
+msgstr "Gastronomía y viajes"
+
 #, python-format
 msgid "For %(names)s."
 msgstr "Para %(names)s."
@@ -9966,6 +10047,9 @@ msgstr "Para Mac"
 
 msgid "For Safari on Mac"
 msgstr "Para Safari en Mac"
+
+msgid "For You"
+msgstr "Para ti"
 
 msgid ""
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose"
@@ -10268,6 +10352,9 @@ msgstr "Papel de galería"
 
 msgid "Games"
 msgstr "Juegos"
+
+msgid "Games & Sports"
+msgstr "Juegos y deportes"
 
 msgid "Gaming"
 msgstr "Videojuegos"
@@ -10676,6 +10763,9 @@ msgstr "Titulares"
 msgid "Health"
 msgstr "Salud"
 
+msgid "Health & Medicine"
+msgstr "Salud y medicina"
+
 msgid "Healthy"
 msgstr "Correcto"
 
@@ -10819,6 +10909,9 @@ msgstr "Muy relevante"
 
 msgid "History"
 msgstr "Historial"
+
+msgid "History & Biography"
+msgstr "Historia y biografías"
 
 msgid ""
 "Hold non-critical team alerts during these hours and send a summary when they end. Unread escalations still"
@@ -11344,6 +11437,9 @@ msgstr "Intereses"
 
 msgid "Internal Integration Token"
 msgstr "Token de integración interna"
+
+msgid "Internet & Digital Culture"
+msgstr "Internet y cultura digital"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -12155,6 +12251,9 @@ msgstr "Empecemos "
 msgid "Let's get some sites to read."
 msgstr "Vamos a buscar algunos sitios para leer."
 
+msgid "Life & Relationships"
+msgstr "Vida y relaciones"
+
 msgid "Light"
 msgstr "Claro"
 
@@ -12913,6 +13012,9 @@ msgstr "Los artículos coincidentes aparecen en Enfoque"
 msgid "Matching stories with interests"
 msgstr "Artículos que coinciden con tus intereses"
 
+msgid "Math & Physics"
+msgstr "Matemáticas y física"
+
 msgid "Max stories"
 msgstr "Máximo de artículos"
 
@@ -13358,6 +13460,9 @@ msgstr "Silenciado · se volverá a activar en %(time)s"
 
 msgid "Muted · unmuting soon"
 msgstr "Silenciado · se reactivará pronto"
+
+msgid "Muted — click to clear"
+msgstr "Silenciado: haz clic para borrar"
 
 msgid "Mutes"
 msgstr "Silenciamientos"
@@ -16112,6 +16217,9 @@ msgstr "Personal"
 msgid "Personal Access Token"
 msgstr "Token de acceso personal"
 
+msgid "Personal Essays"
+msgstr "Ensayos personales"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "Blogs personales sobre la restauración de casas antiguas"
 
@@ -16146,6 +16254,9 @@ msgstr "Estado de lectura personal. Cada persona conserva su propio estado de le
 
 msgid "Personal:"
 msgstr "Personal:"
+
+msgid "Philosophy & Ideas"
+msgstr "Filosofía e ideas"
 
 msgid "Phone"
 msgstr "Teléfono"
@@ -16331,6 +16442,9 @@ msgstr "Indica una instancia autoalojada con --server o la variable de entorno N
 
 msgid "Polaroid"
 msgstr "Polaroid"
+
+msgid "Politics & Law"
+msgstr "Política y derecho"
 
 msgid "Polling trigger URL (authenticate with a Team API key)"
 msgstr "URL del activador de sondeo (autentícate con una clave de API del equipo)"
@@ -16781,6 +16895,9 @@ msgstr "Proveedores que te dan un ID de cliente y un secreto"
 
 msgid "Provisioning (SCIM)"
 msgstr "Aprovisionamiento (SCIM)"
+
+msgid "Psychology & Mind"
+msgstr "Psicología y mente"
 
 msgid "Public blurblog sharing"
 msgstr "Compartir en un blurblog público"
@@ -17256,6 +17373,9 @@ msgstr "Leyendo el artículo guardado..."
 msgid "Reading the list..."
 msgstr "Leyendo la lista..."
 
+msgid "Reading time"
+msgstr "Tiempo de lectura"
+
 msgid "Reading view"
 msgstr "Vista de lectura"
 
@@ -17356,6 +17476,9 @@ msgstr "Resúmenes recientes"
 
 msgid "Recent interactions"
 msgstr "Interacciones recientes"
+
+msgid "Recent searches"
+msgstr "Búsquedas recientes"
 
 msgid "Recent sends"
 msgstr "Envíos recientes"
@@ -17575,6 +17698,9 @@ msgstr ""
 "La relevancia organiza esta lista en cinco grupos, desde muy relevante hasta nada relevante, según lo que "
 "lees, guardas y entrenas."
 
+msgid "Religion & Spirituality"
+msgstr "Religión y espiritualidad"
+
 msgid "Reload NewsBlur"
 msgstr "Recargar NewsBlur"
 
@@ -17662,6 +17788,9 @@ msgstr "Quitar de A continuación"
 
 msgid "Remove from history"
 msgstr "Eliminar del historial"
+
+msgid "Remove from recent searches"
+msgstr "Eliminar de las búsquedas recientes"
 
 msgid "Remove hook"
 msgstr "Quitar integración"
@@ -18737,6 +18866,9 @@ msgstr "Búsqueda y cuadros de diálogo"
 msgid "Search All Site Stories"
 msgstr "Buscar en artículos de todos los sitios"
 
+msgid "Search Timeless Reads"
+msgstr "Buscar en Lecturas atemporales"
+
 msgid "Search YouTube channels..."
 msgstr "Buscar canales de YouTube..."
 
@@ -18752,11 +18884,17 @@ msgstr "Buscar de nuevo"
 msgid "Search archives..."
 msgstr "Buscar en el archivo..."
 
+msgid "Search by description"
+msgstr "Buscar por descripción"
+
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "Buscar por nombre, palabra clave o pegar una URL..."
 
 msgid "Search channels"
 msgstr "Buscar canales"
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "Busca ensayos por tema, idea o pregunta…"
 
 msgid "Search every story and transcript your team has received..."
 msgstr "Busca en todos los artículos y transcripciones que ha recibido tu equipo..."
@@ -19558,6 +19696,9 @@ msgstr "Compras"
 msgid "Short"
 msgstr "Bajo"
 
+msgid "Short Reads"
+msgstr "Lecturas breves"
+
 msgid "Short context shown at the top of each email"
 msgstr "Breve contexto que aparece al principio de cada correo electrónico"
 
@@ -19687,6 +19828,16 @@ msgstr "Mostrar descripciones emergentes"
 msgid "Show unread counts in the window title"
 msgstr "Mostrar recuentos de no leídos en el título de la ventana"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr ""
+"Se muestran los ensayos más guardados. Mejora a Premium Archive para usar la clasificación adaptativa de "
+"«Para ti» y ajustar el tema personalizado."
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr ""
+"Se muestran coincidencias de palabras clave. Mejora a Premium Archive para usar la búsqueda semántica y la "
+"clasificación adaptativa de «Para ti»."
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "Mostrando artículos entre <b>%(start_date)s</b> y <b>%(end_date)s</b>"
@@ -19721,6 +19872,9 @@ msgstr ""
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "Muestra un botón en la barra de herramientas con el número de elementos sin leer"
+
+msgid "Shuffle"
+msgstr "Aleatorio"
 
 msgid "Side thumb"
 msgstr "Miniatura lateral"
@@ -20188,6 +20342,9 @@ msgstr "Conexiones sociales"
 msgid "Social features"
 msgstr "Funciones sociales"
 
+msgid "Society & Institutions"
+msgstr "Sociedad e instituciones"
+
 msgid "Soft"
 msgstr "Suave"
 
@@ -20345,6 +20502,9 @@ msgstr ""
 "La opción «Ordenar por relevancia» solo usa los créditos incluidos en el plan de tu equipo y nunca se "
 "factura. Se pausa durante el mes cuando se usan %(percent)s de ellos."
 
+msgid "Sort essays"
+msgstr "Ordenar ensayos"
+
 msgid "Sort team folders by relevance, one order taught by the whole team"
 msgstr "Ordenar las carpetas del equipo por relevancia, según el orden que aprende todo el equipo"
 
@@ -20372,6 +20532,9 @@ msgstr "Fuentes"
 
 msgid "South Africa VAT"
 msgstr "IVA de Sudáfrica"
+
+msgid "Space & Astronomy"
+msgstr "Espacio y astronomía"
 
 msgid "Space bar"
 msgstr "Barra espaciadora"
@@ -21836,6 +21999,11 @@ msgstr "Informa al equipo de que tienes este artículo"
 msgid "Temporarily turn off feeds"
 msgstr "Desactivar temporalmente los feeds"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr ""
+"Decenas de miles de ensayos y blogs que perduran, organizados por tema y adaptados a lo que capta tu "
+"atención."
+
 msgid "Terminal"
 msgstr "Terminal"
 
@@ -22771,8 +22939,14 @@ msgstr "Tema: claro"
 msgid "Theme: Sepia"
 msgstr "Tema: sepia"
 
+msgid "Themes"
+msgstr "Temas"
+
 msgid "Themes & Customization"
 msgstr "Temas y personalización"
+
+msgid "Themes & Tags"
+msgstr "Temas y etiquetas"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -23308,6 +23482,12 @@ msgstr "Intervalo de tiempo"
 msgid "Time: %(value_1)s"
 msgstr "Período: %(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "Lecturas atemporales"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "Lecturas atemporales en NewsBlur"
+
 msgid "Timeline"
 msgstr "Cronología"
 
@@ -23510,6 +23690,9 @@ msgstr "Dominios principales"
 msgid "Top Level"
 msgstr "Nivel superior"
 
+msgid "Top Saved"
+msgstr "Más guardados"
+
 msgid "Top banner"
 msgstr "Banner superior"
 
@@ -23583,6 +23766,9 @@ msgid "Train NewsBlur to show you what you want and hide what you don't. You're 
 msgstr ""
 "Entrena NewsBlur para que te muestre lo que quieres y oculte lo que no. Tú tienes el control, no un "
 "algoritmo."
+
+msgid "Train Timeless Reads"
+msgstr "Entrenar lecturas atemporales"
 
 msgid "Train a folder once for everybody"
 msgstr "Entrenar una carpeta una vez para todos"
@@ -24367,6 +24553,9 @@ msgstr "Mejorar"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "Mejorar el plan a %(value_1)s"
+
+msgid "Upgrade to Archive"
+msgstr "Mejorar a Archive"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "Pásate a Archive o Pro"
@@ -25282,6 +25471,9 @@ msgstr "Escribe una nota breve antes de publicar."
 
 msgid "Write an AI prompt describing stories to focus or hide."
 msgstr "Escribe una instrucción para la IA que describa los artículos en los que enfocarse u ocultar."
+
+msgid "Writing & Literature"
+msgstr "Escritura y literatura"
 
 msgid "Writing style"
 msgstr "Estilo de escritura"

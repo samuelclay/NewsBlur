@@ -247,6 +247,7 @@
 "%@ said Less like this" = "%@님이 “이런 스토리를 덜 보고 싶어요”라고 답했습니다.";
 "%@ said More like this" = "%@님이 “이와 비슷한 스토리 더 보기”를 선택했습니다";
 "%@ saved." = "%@을(를) 저장했습니다.";
+"%@ saves" = "%@회 저장";
 "%@ saves and shares" = "%@님의 저장 및 공유";
 "%@ searches" = "검색 %@개";
 "%@ sent you a story" = "%@님이 스토리를 보냈습니다";
@@ -396,6 +397,7 @@
 "14d" = "14일";
 "15 min" = "15분";
 "15 stories" = "스토리 15개";
+"15m+" = "15분 이상";
 "180d" = "180일";
 "2,000 stories" = "스토리 2,000개";
 "20 stories" = "스토리 20개";
@@ -415,6 +417,7 @@
 "5,000 stories" = "스토리 5,000개";
 "50 / 50 zigzag" = "50 / 50 지그재그";
 "500 stories" = "스토리 500개";
+"5–15m" = "5~15분";
 "6 months (Semi-annual)" = "6개월(반기)";
 "60 / 40 feature" = "60 / 40 기능";
 "60 min" = "60분";
@@ -428,6 +431,7 @@
 "< 5/month" = "월 5개 미만";
 "< 60/month" = "월 60개 미만";
 "< 90/month" = "월 90개 미만";
+"<5m" = "5분 미만";
 "<?xml version=\"1.0\"?><opml version=\"2.0\">..." = "<?xml version=\"1.0\"?><opml version=\"2.0\">...";
 "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps." = "지난 7일간의 읽지 않은 폴더, 첫 스토리를 읽기까지 걸린 시간, 에스컬레이션 및 공백을 정리한 금요일 오후 이메일입니다.";
 "A clearer, closer sound" = "더 선명하고 가까운 소리";
@@ -480,6 +484,7 @@
 "ACS URL" = "ACS URL";
 "ACS URL as a pattern (OneLogin)" = "패턴 형식의 ACS URL (OneLogin)";
 "AI" = "AI";
+"AI & Machine Learning" = "AI 및 머신러닝";
 "AI Keys" = "AI 키";
 "AI answer saved to team history." = "AI 답변을 팀 기록에 저장했습니다.";
 "AI executive summary" = "AI 경영진 요약";
@@ -717,6 +722,7 @@
 "Another folder there already has this name." = "해당 위치에 이미 같은 이름의 폴더가 있습니다.";
 "Answer" = "답변";
 "Answered" = "답변 완료";
+"Any" = "모두";
 "Any agents, scripts, or automations using this key will stop authenticating immediately." = "이 키를 사용하는 에이전트, 스크립트 또는 자동화는 즉시 인증이 중단됩니다.";
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur." = "https 주소라면 무엇이든 가능합니다. NewsBlur에서 각 스토리에 대한 JSON을 게시하며, 서버에서 NewsBlur에서 온 것인지 확인할 수 있도록 서명합니다.";
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here." = "모든 공개 채널 또는 NewsBlur을(를) 초대한 비공개 채널을 사용할 수 있습니다. Slack에서 워크스페이스를 선택한 다음 여기에서 채널을 선택하세요.";
@@ -754,6 +760,7 @@
 "Approved" = "승인됨";
 "Approved and added" = "승인 및 추가됨";
 "Approved and added %@." = "%@을 승인하고 추가했습니다.";
+"Archive" = "아카이브";
 "Archive search & saved searches" = "아카이브 검색 및 저장된 검색";
 "Archive search, Ask AI, trackers, prompts, translation & usage" = "보관함 검색, AI에게 질문, 추적기, 프롬프트, 번역 및 사용량";
 "Arctic Cyan" = "북극 시안";
@@ -761,6 +768,7 @@
 "Are you sure you wish to mute %@?" = "%@을(를) 음소거하시겠습니까?";
 "Arriving %@" = "도착 %@";
 "Arrows" = "화살표";
+"Arts, Film & Music" = "예술, 영화 및 음악";
 "As of %@" = "%@ 기준";
 "Ascending" = "오름차순";
 "Ask" = "질문하기";
@@ -861,6 +869,7 @@
 "Billing period" = "청구 기간";
 "Billing profile saved and synced to Stripe." = "결제 프로필이 저장되어 Stripe와 동기화되었습니다.";
 "Billing profile saved." = "결제 프로필이 저장되었습니다.";
+"Biology & Nature" = "생물학 및 자연";
 "Black" = "검정";
 "Block" = "블록";
 "Blocked" = "차단됨";
@@ -905,6 +914,7 @@
 "Bullets" = "글머리 기호";
 "Bundle folder name" = "번들 폴더 이름";
 "Bundle folders, channels, and teammates per client" = "고객별로 폴더, 채널, 팀원을 묶으세요";
+"Business & Startups" = "비즈니스 및 스타트업";
 "Buttons" = "버튼";
 "By %@" = "%@ 작성";
 "By assignee" = "담당자별";
@@ -1058,6 +1068,7 @@
 "Cinema hero" = "시네마 히어로";
 "Cinema stack" = "시네마 스택";
 "Citations" = "인용";
+"Cities & Architecture" = "도시 및 건축";
 "Cities & Transit" = "도시 및 교통";
 "Claim" = "요청";
 "Claimed" = "요청됨";
@@ -1092,6 +1103,7 @@
 "Client workspace deleted." = "클라이언트 작업 공간이 삭제되었습니다.";
 "Client workspace saved." = "클라이언트 워크스페이스가 저장되었습니다.";
 "Client workspaces" = "클라이언트 작업 공간";
+"Climate & Energy" = "기후 및 에너지";
 "Clock" = "시계";
 "Close" = "닫기";
 "Close Original View" = "원문 보기 닫기";
@@ -1125,6 +1137,7 @@
 "Company & PO reference" = "회사 및 구매 주문 참조";
 "Company, person & topic trackers" = "회사, 인물 및 주제 추적기";
 "Compliance" = "규정 준수";
+"Computing & Software" = "컴퓨팅 및 소프트웨어";
 "Configuration" = "설정";
 "Configure" = "설정";
 "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed." = "피드에서 스토리를 바로 전송하려면 Team → Integrations에서 Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce 또는 HubSpot을 설정하세요.";
@@ -1316,6 +1329,7 @@
 "Decline" = "거절";
 "Decline all copies" = "모든 사본 거부";
 "Deduplicate matching alerts" = "일치하는 알림 중복 제거";
+"Deep Dives" = "심층 분석";
 "Default" = "기본값";
 "Default browser" = "기본 브라우저";
 "Default folder" = "기본 폴더";
@@ -1370,6 +1384,7 @@
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "원하는 피드를 설명하는 기능은 프리미엄 아카이브 기능입니다. 설명으로 검색하려면 업그레이드하세요.";
 "Description" = "설명";
 "Description (optional)" = "설명 (선택 사항)";
+"Design & Craft" = "디자인 및 공예";
 "Destination" = "대상";
 "Destination accepted the test item." = "대상에서 테스트 항목을 수락했습니다.";
 "Destination folder" = "대상 폴더";
@@ -1459,6 +1474,7 @@
 "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want." = "각 팀원은 자신의 휴대전화, 브라우저, 이메일로 알림을 받습니다. 선택 규칙의 경우 각 팀원은 원하지 않는 알림을 끌 수 있습니다.";
 "Earlier" = "이전";
 "Earlier comments" = "이전 댓글";
+"Economics & Finance" = "경제 및 금융";
 "Edge emblem" = "Edge 엠블럼";
 "Edge tap" = "가장자리 탭";
 "Edit" = "편집";
@@ -1484,6 +1500,7 @@
 "Editing folders" = "폴더 편집";
 "Editorial" = "서술형";
 "Editorial Index" = "편집 색인";
+"Education & Learning" = "교육 및 학습";
 "Elevated" = "돌출";
 "Elevated cards" = "강조 카드";
 "Elevated hero" = "강조된 대표 이미지";
@@ -1523,6 +1540,7 @@
 "Enforced (%d ranges)" = "강제 적용됨 (%d개 범위)";
 "Engagement tracking" = "참여도 추적";
 "Engineering %@" = "엔지니어링 %@";
+"Engineering & Hardware" = "공학 및 하드웨어";
 "Engineers writing about how large systems fail" = "대규모 시스템이 실패하는 원인을 다루는 엔지니어들의 글";
 "Enrolled" = "등록됨";
 "Enter %@." = "%@을(를) 입력하세요.";
@@ -1722,6 +1740,7 @@
 "Film Photo" = "필름 사진";
 "Film photography with notes on cameras and film stocks" = "카메라와 필름 종류에 대한 설명이 담긴 필름 사진";
 "Filter" = "필터";
+"Filter by keyword..." = "키워드로 필터링...";
 "Filter icons..." = "아이콘 필터링...";
 "Filter list by folder" = "フォルダーでリストを絞り込む";
 "Filter saved" = "필터 저장됨";
@@ -1803,9 +1822,11 @@
 "Font..." = "글꼴...";
 "Font…" = "글꼴…";
 "Food" = "음식";
+"Food & Travel" = "음식 및 여행";
 "Footer" = "푸터";
 "For %2$@, at a maximum size of %1$@ people" = "%2$@ 기준, 최대 %1$@명";
 "For %@." = "%@의 경우.";
+"For You" = "For You";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "변하지 않는 값에는 개체 ID 클레임도 추가하세요. 그런 다음 여기에서 \"각 사용자를 식별하는 방법\"으로 \"속성\"을 선택하고 해당 클레임의 이름을 입력하세요.";
 "For chosen teammates, none of whom get it now." = "선택한 팀원에게 적용되며, 현재는 그 누구에게도 적용되지 않습니다.";
 "For each teammate." = "팀원별";
@@ -1858,6 +1879,7 @@
 "Full-screen" = "전체 화면";
 "Gallery mat" = "갤러리 매트";
 "Games" = "게임";
+"Games & Sports" = "게임 및 스포츠";
 "Gap in schedule — falling back to assigned teammates" = "일정에 공백이 있습니다. 배정된 팀원으로 대체합니다";
 "Gap — falls back to assigned" = "간격 — 할당된 값으로 대체";
 "Gazette" = "관보";
@@ -1939,6 +1961,7 @@
 "Header pad" = "헤더 여백";
 "Headlines" = "헤드라인";
 "Health" = "상태";
+"Health & Medicine" = "건강 및 의학";
 "Hearts" = "하트";
 "Height" = "높이";
 "Hero + pairs" = "대표 이미지 + 쌍";
@@ -1949,6 +1972,7 @@
 "Hide Reading Footer" = "읽기 하단 바 숨기기";
 "Hide Sidebar" = "사이드바 숨기기";
 "Hide Story Titles" = "스토리 제목 숨기기";
+"Hide Tags" = "태그 숨기기";
 "Hide Text" = "텍스트 숨기기";
 "Hide [training level]" = "숨기기";
 "Hide beats any number of likes:" = "숨기기는 좋아요가 아무리 많아도 우선합니다:";
@@ -1972,6 +1996,7 @@
 "Highlighted by %@" = "%@님이 강조 표시함";
 "Highlights" = "하이라이트";
 "Highly relevant" = "관련성이 매우 높음";
+"History & Biography" = "역사 및 전기";
 "Hold stories outside these hours and deliver them as a summary when the window opens." = "이 시간 외에 도착한 스토리는 보류했다가 지정된 시간이 시작되면 요약으로 전달합니다.";
 "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through." = "야간에는 팀 알림을 보류하고 조용한 시간이 끝나면 요약을 받으세요. 긴급 알림은 계속 전달됩니다.";
 "Home" = "홈";
@@ -2087,6 +2112,7 @@
 "Integrations" = "연동";
 "Interactions" = "상호작용";
 "Interests" = "관심사";
+"Internet & Digital Culture" = "인터넷 및 디지털 문화";
 "Into %@, then removed" = "%@에 넣은 후 제거";
 "Intro note (optional)" = "소개 메모 (선택 사항)";
 "Intro notes can be up to 2,000 characters." = "소개 메모는 최대 2,000자까지 입력할 수 있습니다.";
@@ -2291,6 +2317,7 @@
 "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere." = "공급자가 팀원을 추가하거나 삭제하도록 허용합니다. 공급자 측에서 누군가를 삭제하면 해당 팀원이 팀에서 제거되고 모든 서비스에서 로그아웃됩니다.";
 "Library" = "라이브러리";
 "Library, newsletters, watchers, starters & media" = "라이브러리, 뉴스레터, 감시자, 시작 도구 및 미디어";
+"Life & Relationships" = "생활 및 인간관계";
 "Light" = "라이트";
 "Light appearance" = "밝은 테마";
 "Light spread" = "은은한 색감";
@@ -2475,6 +2502,7 @@
 "Matching stories" = "일치하는 스토리";
 "Matching stories with interests" = "관심사와 일치하는 스토리";
 "Matching transcripts" = "일치하는 녹취록";
+"Math & Physics" = "수학 및 물리학";
 "Max stories" = "최대 스토리 수";
 "Max stories: %d" = "최대 스토리 수: %d";
 "Maximum of 10 Tax IDs reached. Remove one to add another." = "세금 ID는 최대 10개까지 등록할 수 있습니다. 다른 ID를 추가하려면 하나를 삭제하세요.";
@@ -3165,6 +3193,7 @@
 "Permission scope" = "권한 범위";
 "Person" = "사람";
 "Personal" = "개인";
+"Personal Essays" = "개인 에세이";
 "Personal [read mode]" = "개인";
 "Personal blogs about restoring old houses" = "오래된 집을 복원하는 개인 블로그";
 "Personal email" = "개인 이메일";
@@ -3173,6 +3202,7 @@
 "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders." = "개인 읽음 상태입니다. 각자 자신의 읽음 상태를 유지하며, 공유 또는 읽음 확인 폴더에도 포함된 %@ 사이트를 제외하면 다른 사람은 내가 읽은 내용을 볼 수 없습니다.";
 "Personal read status. You each keep your own read status and nobody sees what you read." = "개인별 읽음 상태입니다. 각자 자신의 읽음 상태를 유지하며, 다른 사람은 내가 무엇을 읽었는지 볼 수 없습니다.";
 "Personal:" = "개인:";
+"Philosophy & Ideas" = "철학 및 사상";
 "Phone" = "전화";
 "Phone is off for %1$@, at %2$@'s choice." = "%1$@の電話は、%2$@さんの設定によりオフになっています。";
 "Photo + footer" = "사진 + 하단 정보";
@@ -3218,6 +3248,7 @@
 "Plum Berry" = "자두 베리";
 "Podcast" = "팟캐스트";
 "Polaroid" = "폴라로이드";
+"Politics & Law" = "정치 및 법률";
 "Polling trigger URL" = "폴링 트리거 URL";
 "Pooled AI & Listen usage" = "공유 AI 및 Listen 사용량";
 "Pooled AI usage" = "공유 AI 사용량";
@@ -3302,6 +3333,7 @@
 "Provider removed" = "제공업체 삭제됨";
 "Providers that give you a client ID and secret" = "클라이언트 ID와 비밀 키를 제공하는 서비스";
 "Provisioning (SCIM)" = "프로비저닝(SCIM)";
+"Psychology & Mind" = "심리 및 정신";
 "Public page" = "공개 페이지";
 "Public page URL" = "공개 페이지 URL";
 "Public read-only page" = "공개 읽기 전용 페이지";
@@ -3418,6 +3450,7 @@
 "Really remove?" = "정말 삭제하시겠습니까?";
 "Recent deliveries" = "최근 전송 내역";
 "Recent handoff notes" = "최근 인계 메모";
+"Recent searches" = "최근 검색";
 "Recent sends" = "최근 발송";
 "Recent teammate sign-ins" = "최근 팀원 로그인";
 "Recipients" = "수신자";
@@ -3469,6 +3502,7 @@
 "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again." = "관련성 기능은 ‘더 보기’와 ‘덜 보기’를 선택해 사용자의 관심사를 학습하며, AI 매칭은 새 스토리와 각 설명을 대조합니다. 설명을 변경하면 관련성 기능이 다시 학습한 후에도 변경 사항이 유지됩니다.";
 "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this." = "관련도는 가장 관심이 있을 만한 스토리를 위에 표시합니다. 읽기, 저장, 공유, 학습시키기와 비슷한 스토리 더 보기 및 비슷한 스토리 덜 보기를 통해 학습합니다.";
 "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train." = "관련성 기능은 읽기, 저장, 학습시키기 활동을 바탕으로 이 목록을 관련성이 매우 높은 항목부터 전혀 관련 없는 항목까지 다섯 그룹으로 정렬합니다.";
+"Religion & Spirituality" = "종교 및 영성";
 "Reload Integrations to fetch your team's live on-duty .ics calendar link." = "팀의 실시간 당직 .ics 캘린더 링크를 가져오려면 연동을 새로고침하세요.";
 "Reload Sites" = "사이트 새로고침";
 "Reloading..." = "새로고침 중...";
@@ -3741,8 +3775,10 @@
 "Search YouTube channels..." = "YouTube 채널 검색...";
 "Search again" = "다시 검색";
 "Search all team stories and transcripts" = "팀의 모든 스토리와 대본 검색";
+"Search by description" = "설명으로 검색";
 "Search by email or username" = "이메일 또는 사용자 이름으로 검색";
 "Search channels" = "채널 검색";
+"Search essays by theme, idea..." = "주제나 아이디어로 에세이 검색...";
 "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys." = "팀이 받은 모든 항목을 검색하고, 폴더 전체에 AI에게 질문하고, 회사·사람·주제를 추적하고, AI 프롬프트 필터를 공유하고, 팀을 위해 스토리를 한 번만 번역하고, 공동 AI 및 듣기 사용량을 확인하고, 개인 AI 키를 설정하세요.";
 "Search feeds" = "피드 검색";
 "Search interests and sites" = "관심사 및 사이트 검색";
@@ -3920,6 +3956,7 @@
 "Shelf" = "선반";
 "Shift ends %@" = "교대 종료 %@";
 "Shopping" = "쇼핑";
+"Short Reads" = "짧게 읽기";
 "Short [grid height]" = "낮음";
 "Short [preview length]" = "짧게";
 "Short description shown under the page title" = "페이지 제목 아래에 표시되는 간단한 설명";
@@ -3942,6 +3979,7 @@
 "Show Sites" = "사이트 표시";
 "Show Story Titles" = "스토리 제목 표시";
 "Show Team Folders in Menu Bar" = "메뉴 막대에 팀 폴더 표시";
+"Show Timeless Reads" = "오래도록 읽히는 글 표시";
 "Show Train" = "학습 표시";
 "Show Widely Read Stories" = "많이 읽힌 스토리 표시";
 "Show a catch-up card after you've been away this long." = "이 기간 동안 자리를 비운 후 따라잡기 카드를 표시합니다.";
@@ -3976,6 +4014,7 @@
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "열린 피드나 폴더에 스토리가 도착하면 “N개의 새 스토리” 알림을 표시합니다.";
 "Shows the music settings" = "음악 설정 표시";
 "Shows this group" = "이 그룹 표시";
+"Shuffle" = "무작위 재생";
 "Side thumb" = "측면 썸네일";
 "Sidebar" = "사이드바";
 "Sidecar" = "사이드카";
@@ -4075,6 +4114,7 @@
 "So far" = "현재까지";
 "Social" = "소셜";
 "Social OIDC sign-in updated." = "소셜 OIDC 로그인이 업데이트되었습니다.";
+"Society & Institutions" = "사회 및 제도";
 "Soft" = "부드럽게";
 "Soft tiles" = "부드러운 타일";
 "Soft tint" = "은은한 색조";
@@ -4108,6 +4148,7 @@
 "Source" = "출처";
 "Source added" = "소스가 추가되었습니다";
 "Sources" = "출처";
+"Space & Astronomy" = "우주 및 천문학";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "스페이스와 Shift-스페이스를 누르면 표시된 스토리에서 이 비율만큼 스크롤합니다. 아래쪽에서 스페이스를 누르면 다음 읽지 않은 스토리가 열립니다. 위쪽에서 Shift-스페이스를 누르면 이전 스토리가 열립니다.";
 "Space scroll amount" = "스페이스 스크롤 양";
 "Speaker boost" = "화자 음량 증폭";
@@ -4632,6 +4673,7 @@
 "Theme" = "테마";
 "Theme variant for dark mode" = "다크 모드 테마 변형";
 "Theme variant for light mode" = "라이트 모드 테마 변형";
+"Themes & Tags" = "테마 및 태그";
 "Then from %@" = "%@에서 이어서";
 "Then from this list" = "그런 다음 이 목록에서";
 "Then go to %1$@ and turn on %2$@, %3$@ and %4$@." = "그런 다음 %1$@로 이동해 %2$@, %3$@, %4$@을(를) 켜세요.";
@@ -4743,6 +4785,7 @@
 "Time off — %@" = "휴가 — %@";
 "Time to first read (last 12 weeks)" = "첫 스토리를 읽기까지 걸린 시간(최근 12주)";
 "Time zone" = "시간대";
+"Timeless Reads" = "오래도록 읽히는 글";
 "Timeline" = "타임라인";
 "Timetable" = "시간표";
 "Timezone" = "시간대";
@@ -4782,6 +4825,7 @@
 "Tools" = "도구";
 "Top" = "상단";
 "Top Level" = "최상위";
+"Top Saved" = "저장 수 상위";
 "Top banner" = "상단 배너";
 "Top color rail" = "상단 색상 띠";
 "Top feeds" = "인기 피드";
@@ -4990,6 +5034,7 @@
 "Upgrade to Premium Archive" = "프리미엄 아카이브로 업그레이드";
 "Upgrade to Premium Archive Extra" = "프리미엄 아카이브 엑스트라로 업그레이드";
 "Upgrade to Premium Archive for %@ credits a month." = "월 %@크레딧을 이용하려면 프리미엄 아카이브로 업그레이드하세요.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "시맨틱 검색과 적응형 ‘추천’ 순위를 이용하려면 프리미엄 아카이브로 업그레이드하세요.";
 "Upgrade to Premium Pro" = "프리미엄 프로로 업그레이드";
 "Upload Custom Image" = "사용자 지정 이미지 업로드";
 "Upright serif" = "세리프체, 기울임 없음";
@@ -5187,6 +5232,7 @@
 "Write an AI prompt filter of up to 500 characters and choose Focus or Hide." = "최대 500자까지 AI 프롬프트 필터를 작성하고 집중 또는 숨기기를 선택하세요.";
 "Write-only key storage" = "쓰기 전용 키 저장소";
 "Write-only security" = "쓰기 전용 보안";
+"Writing & Literature" = "글쓰기 및 문학";
 "Writing style" = "글쓰기 스타일";
 "X feeds" = "X 피드";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "X 피드는 모든 요금제에서 사용량별 결제가 필요합니다. 새 소식이 없는 계정을 확인하는 것은 무료이며, 답글과 리트윗은 제외됩니다.";

@@ -247,6 +247,7 @@
 "%@ said Less like this" = "%@が「このような記事を減らす」を選択しました";
 "%@ said More like this" = "%@が「これに似た記事をもっと表示」を選択";
 "%@ saved." = "%@を保存しました。";
+"%@ saves" = "%@ 件の保存";
 "%@ saves and shares" = "%@の保存と共有";
 "%@ searches" = "%@ 件の検索";
 "%@ sent you a story" = "%@さんが記事を送信しました";
@@ -396,6 +397,7 @@
 "14d" = "14日";
 "15 min" = "15分";
 "15 stories" = "15件の記事";
+"15m+" = "15分以上";
 "180d" = "180日";
 "2,000 stories" = "2,000件の記事";
 "20 stories" = "20件の記事";
@@ -415,6 +417,7 @@
 "5,000 stories" = "5,000件の記事";
 "50 / 50 zigzag" = "50 / 50 ジグザグ";
 "500 stories" = "500件の記事";
+"5–15m" = "5～15分";
 "6 months (Semi-annual)" = "6か月（半年ごと）";
 "60 / 40 feature" = "60 / 40機能";
 "60 min" = "60分";
@@ -428,6 +431,7 @@
 "< 5/month" = "月5件未満";
 "< 60/month" = "月60件未満";
 "< 90/month" = "月90件未満";
+"<5m" = "5分未満";
 "<?xml version=\"1.0\"?><opml version=\"2.0\">..." = "<?xml version=\"1.0\"?><opml version=\"2.0\">...";
 "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps." = "過去7日間の未読フォルダー、初回閲覧までの時間、エスカレーション、空白期間をまとめた金曜午後のメールです。";
 "A clearer, closer sound" = "よりクリアで近くに聞こえる音";
@@ -480,6 +484,7 @@
 "ACS URL" = "ACS URL";
 "ACS URL as a pattern (OneLogin)" = "パターンとしてのACS URL（OneLogin）";
 "AI" = "AI";
+"AI & Machine Learning" = "AI・機械学習";
 "AI Keys" = "AIキー";
 "AI answer saved to team history." = "AIの回答をチーム履歴に保存しました。";
 "AI executive summary" = "AIによるエグゼクティブサマリー";
@@ -717,6 +722,7 @@
 "Another folder there already has this name." = "そこにはすでに同じ名前のフォルダーがあります。";
 "Answer" = "回答";
 "Answered" = "回答済み";
+"Any" = "すべて";
 "Any agents, scripts, or automations using this key will stop authenticating immediately." = "このキーを使うエージェント、スクリプト、自動化は、すぐに認証できなくなります。";
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur." = "任意のhttpsアドレス。NewsBlurは各記事のJSONを、NewsBlurから送信されたことをサーバーで確認できる署名付きで投稿します。";
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here." = "公開チャンネル、またはNewsBlurを招待した非公開チャンネルを指定できます。Slackでワークスペースを選び、ここでチャンネルを選択してください。";
@@ -754,6 +760,7 @@
 "Approved" = "承認済み";
 "Approved and added" = "承認して追加しました";
 "Approved and added %@." = "承認して%@を追加しました。";
+"Archive" = "アーカイブ";
 "Archive search & saved searches" = "アーカイブ検索と保存済み検索";
 "Archive search, Ask AI, trackers, prompts, translation & usage" = "アーカイブ検索、AIに質問、トラッカー、プロンプト、翻訳、利用状況";
 "Arctic Cyan" = "アークティックシアン";
@@ -761,6 +768,7 @@
 "Are you sure you wish to mute %@?" = "%@をミュートしてもよろしいですか？";
 "Arriving %@" = "到着%@";
 "Arrows" = "矢印";
+"Arts, Film & Music" = "芸術・映画・音楽";
 "As of %@" = "%@時点";
 "Ascending" = "昇順";
 "Ask" = "質問";
@@ -861,6 +869,7 @@
 "Billing period" = "請求期間";
 "Billing profile saved and synced to Stripe." = "請求先プロフィールを保存し、Stripe と同期しました。";
 "Billing profile saved." = "請求先情報を保存しました。";
+"Biology & Nature" = "生物学・自然";
 "Black" = "黒";
 "Block" = "ブロック";
 "Blocked" = "ブロック済み";
@@ -905,6 +914,7 @@
 "Bullets" = "箇条書き";
 "Bundle folder name" = "バンドルフォルダー名";
 "Bundle folders, channels, and teammates per client" = "クライアントごとにフォルダー、チャンネル、チームメンバーをまとめる";
+"Business & Startups" = "ビジネス・スタートアップ";
 "Buttons" = "ボタン";
 "By %@" = "%@による";
 "By assignee" = "担当者別";
@@ -1058,6 +1068,7 @@
 "Cinema hero" = "シネマ風ヒーロー";
 "Cinema stack" = "シネマスタック";
 "Citations" = "引用";
+"Cities & Architecture" = "都市・建築";
 "Cities & Transit" = "都市と交通";
 "Claim" = "請求";
 "Claimed" = "取得済み";
@@ -1092,6 +1103,7 @@
 "Client workspace deleted." = "クライアントのワークスペースを削除しました。";
 "Client workspace saved." = "クライアントのワークスペースを保存しました。";
 "Client workspaces" = "クライアントのワークスペース";
+"Climate & Energy" = "気候・エネルギー";
 "Clock" = "時計";
 "Close" = "閉じる";
 "Close Original View" = "オリジナル表示を閉じる";
@@ -1125,6 +1137,7 @@
 "Company & PO reference" = "会社名・発注書の参照番号";
 "Company, person & topic trackers" = "企業、人、トピックのトラッカー";
 "Compliance" = "コンプライアンス";
+"Computing & Software" = "コンピューター・ソフトウェア";
 "Configuration" = "設定";
 "Configure" = "設定";
 "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed." = "チーム → インテグレーションで Jira、Linear、Asana、Trello、Notion、Google Sheets、Salesforce、または HubSpot を設定すると、フィードから記事を直接送信できます。";
@@ -1316,6 +1329,7 @@
 "Decline" = "拒否";
 "Decline all copies" = "すべてのコピーを却下";
 "Deduplicate matching alerts" = "一致するアラートを重複排除";
+"Deep Dives" = "深掘り記事";
 "Default" = "デフォルト";
 "Default browser" = "既定のブラウザー";
 "Default folder" = "デフォルトのフォルダー";
@@ -1370,6 +1384,7 @@
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "希望するフィードを説明で探す機能は、プレミアムアーカイブの機能です。説明で検索するにはアップグレードしてください。";
 "Description" = "説明";
 "Description (optional)" = "説明（任意）";
+"Design & Craft" = "デザイン・ものづくり";
 "Destination" = "送信先";
 "Destination accepted the test item." = "テスト項目が宛先で受け付けられました。";
 "Destination folder" = "移動先のフォルダー";
@@ -1459,6 +1474,7 @@
 "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want." = "各チームメンバーは、自分のスマートフォン、ブラウザー、メールで通知を受け取ります。任意のルールについては、各メンバーが不要な通知をオフにできます。";
 "Earlier" = "前";
 "Earlier comments" = "以前のコメント";
+"Economics & Finance" = "経済・金融";
 "Edge emblem" = "エッジのエンブレム";
 "Edge tap" = "端をタップ";
 "Edit" = "編集";
@@ -1484,6 +1500,7 @@
 "Editing folders" = "フォルダーを編集";
 "Editorial" = "読み物";
 "Editorial Index" = "編集記事一覧";
+"Education & Learning" = "教育・学習";
 "Elevated" = "浮き上がり";
 "Elevated cards" = "浮き上がったカード";
 "Elevated hero" = "高めのヒーロー";
@@ -1523,6 +1540,7 @@
 "Enforced (%d ranges)" = "強制適用（%d個の範囲）";
 "Engagement tracking" = "エンゲージメントの追跡";
 "Engineering %@" = "エンジニアリング %@";
+"Engineering & Hardware" = "工学・ハードウェア";
 "Engineers writing about how large systems fail" = "大規模システムの障害について書くエンジニア";
 "Enrolled" = "登録済み";
 "Enter %@." = "%@を入力してください。";
@@ -1722,6 +1740,7 @@
 "Film Photo" = "フィルム写真";
 "Film photography with notes on cameras and film stocks" = "カメラやフィルムの種類についてのメモを添えたフィルム写真";
 "Filter" = "フィルター";
+"Filter by keyword..." = "キーワードで絞り込む...";
 "Filter icons..." = "アイコンを絞り込む…";
 "Filter list by folder" = "フォルダーでリストを絞り込む";
 "Filter saved" = "フィルターを保存しました";
@@ -1803,9 +1822,11 @@
 "Font..." = "フォント...";
 "Font…" = "フォント…";
 "Food" = "食べ物";
+"Food & Travel" = "食・旅行";
 "Footer" = "フッター";
 "For %2$@, at a maximum size of %1$@ people" = "%2$@の場合、最大%1$@人";
 "For %@." = "%@向け。";
+"For You" = "あなた向け";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "変更されない値には、オブジェクト ID のクレームも追加してください。次に、ここで「各ユーザーを識別する方法」の下にある「属性」を選び、そのクレーム名を入力してください。";
 "For chosen teammates, none of whom get it now." = "選択したチームメンバー向けですが、現時点で受け取る人はいません。";
 "For each teammate." = "チームメンバーごと";
@@ -1858,6 +1879,7 @@
 "Full-screen" = "全画面表示";
 "Gallery mat" = "ギャラリーマット";
 "Games" = "ゲーム";
+"Games & Sports" = "ゲーム・スポーツ";
 "Gap in schedule — falling back to assigned teammates" = "スケジュールに空きがあります。割り当て済みのチームメンバーに切り替えます";
 "Gap — falls back to assigned" = "空欄 — 割り当て済みの設定にフォールバック";
 "Gazette" = "新聞";
@@ -1939,6 +1961,7 @@
 "Header pad" = "ヘッダーの余白";
 "Headlines" = "見出し";
 "Health" = "健康";
+"Health & Medicine" = "健康・医療";
 "Hearts" = "ハート";
 "Height" = "高さ";
 "Hero + pairs" = "ヒーロー＋ペア";
@@ -1949,6 +1972,7 @@
 "Hide Reading Footer" = "読書フッターを非表示";
 "Hide Sidebar" = "サイドバーを隠す";
 "Hide Story Titles" = "記事タイトルを非表示";
+"Hide Tags" = "タグを非表示";
 "Hide Text" = "テキストを非表示";
 "Hide [training level]" = "非表示";
 "Hide beats any number of likes:" = "「非表示」は「いいね」がいくつあっても優先されます：";
@@ -1972,6 +1996,7 @@
 "Highlighted by %@" = "%@がハイライト";
 "Highlights" = "ハイライト";
 "Highly relevant" = "関連性が非常に高い";
+"History & Biography" = "歴史と伝記";
 "Hold stories outside these hours and deliver them as a summary when the window opens." = "この時間帯以外の記事は保留し、時間帯が始まったら要約として配信します。";
 "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through." = "夜間はチーム通知を保留し、静穏時間の終了時に概要を受け取ります。緊急通知は引き続き届きます。";
 "Home" = "ホーム";
@@ -2087,6 +2112,7 @@
 "Integrations" = "連携機能";
 "Interactions" = "やり取り";
 "Interests" = "興味";
+"Internet & Digital Culture" = "インターネット・デジタル文化";
 "Into %@, then removed" = "%@に移動してから削除";
 "Intro note (optional)" = "紹介メモ（任意）";
 "Intro notes can be up to 2,000 characters." = "紹介文は2,000文字以内で入力してください。";
@@ -2291,6 +2317,7 @@
 "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere." = "プロバイダーがチームメンバーを追加・削除できるようにします。プロバイダー側でメンバーを削除すると、その人はチームから外れ、すべての場所でサインアウトされます。";
 "Library" = "ライブラリ";
 "Library, newsletters, watchers, starters & media" = "ライブラリ、ニュースレター、ウォッチャー、スターター、メディア";
+"Life & Relationships" = "暮らしと人間関係";
 "Light" = "ライト";
 "Light appearance" = "ライトテーマ";
 "Light spread" = "光の広がり";
@@ -2475,6 +2502,7 @@
 "Matching stories" = "一致する記事";
 "Matching stories with interests" = "興味に一致する記事";
 "Matching transcripts" = "一致する文字起こし";
+"Math & Physics" = "数学・物理学";
 "Max stories" = "記事の上限数";
 "Max stories: %d" = "記事の上限：%d";
 "Maximum of 10 Tax IDs reached. Remove one to add another." = "税務IDは最大10件です。別のIDを追加するには、既存のものを削除してください。";
@@ -3165,6 +3193,7 @@
 "Permission scope" = "権限の範囲";
 "Person" = "人";
 "Personal" = "個人";
+"Personal Essays" = "個人的なエッセイ";
 "Personal [read mode]" = "個人用";
 "Personal blogs about restoring old houses" = "古い家の修復について書く個人ブログ";
 "Personal email" = "個人用メールアドレス";
@@ -3173,6 +3202,7 @@
 "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders." = "個人の既読状況です。各自が自分の既読状況を保持し、共有フォルダーまたは既読通知フォルダーにも含まれる%@サイトを除き、何を読んだかは他の人には表示されません。";
 "Personal read status. You each keep your own read status and nobody sees what you read." = "個人別の既読状況です。それぞれが自分の既読状況を管理し、誰にも閲覧した記事が知られることはありません。";
 "Personal:" = "個人：";
+"Philosophy & Ideas" = "哲学・思想";
 "Phone" = "電話";
 "Phone is off for %1$@, at %2$@'s choice." = "%1$@の電話は、%2$@さんの設定でオフになっています。";
 "Photo + footer" = "写真＋フッター";
@@ -3218,6 +3248,7 @@
 "Plum Berry" = "プラムベリー";
 "Podcast" = "ポッドキャスト";
 "Polaroid" = "ポラロイド";
+"Politics & Law" = "政治・法律";
 "Polling trigger URL" = "ポーリングトリガーURL";
 "Pooled AI & Listen usage" = "共有AI・Listen利用量";
 "Pooled AI usage" = "共有AI利用量";
@@ -3302,6 +3333,7 @@
 "Provider removed" = "プロバイダーを削除しました";
 "Providers that give you a client ID and secret" = "クライアントIDとシークレットを提供するプロバイダー";
 "Provisioning (SCIM)" = "プロビジョニング（SCIM）";
+"Psychology & Mind" = "心理学・心";
 "Public page" = "公開ページ";
 "Public page URL" = "公開ページの URL";
 "Public read-only page" = "公開の閲覧専用ページ";
@@ -3418,6 +3450,7 @@
 "Really remove?" = "本当に削除しますか？";
 "Recent deliveries" = "最近の配信";
 "Recent handoff notes" = "最近の引き継ぎメモ";
+"Recent searches" = "最近の検索";
 "Recent sends" = "最近の送信";
 "Recent teammate sign-ins" = "チームメイトの最近のログイン";
 "Recipients" = "宛先";
@@ -3469,6 +3502,7 @@
 "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again." = "関連度機能は、「これに似た記事をもっと見る」と「これに似た記事を減らす」の操作から興味を学習し、AIマッチングは新しい記事を各説明と照合します。説明を変更すると、関連度機能が再学習しても変更内容は保持されます。";
 "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this." = "関連度順では、読みたい可能性が最も高い記事が上位に表示されます。読む、保存する、共有する、学習させる操作や、「これに似た記事をもっと表示」「これに似た記事を減らす」の選択から学習します。";
 "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train." = "Relevanceは、読んだ記事、保存した記事、学習内容をもとに、この一覧を関連性の高いものからまったく関連性のないものまで、5つのグループに分類します。";
+"Religion & Spirituality" = "宗教・スピリチュアリティ";
 "Reload Integrations to fetch your team's live on-duty .ics calendar link." = "「連携」を再読み込みして、チームの現在の当番表の.icsカレンダーリンクを取得してください。";
 "Reload Sites" = "サイトを再読み込み";
 "Reloading..." = "再読み込み中...";
@@ -3741,8 +3775,10 @@
 "Search YouTube channels..." = "YouTubeチャンネルを検索...";
 "Search again" = "もう一度検索";
 "Search all team stories and transcripts" = "チームの記事と文字起こしをすべて検索";
+"Search by description" = "説明で検索";
 "Search by email or username" = "メールアドレスまたはユーザー名で検索";
 "Search channels" = "チャンネルを検索";
+"Search essays by theme, idea..." = "テーマやアイデアでエッセイを検索…";
 "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys." = "チームが受信したすべての内容を検索、フォルダー内の記事についてAIに質問、企業・人物・トピックを追跡、AIプロンプトフィルターを共有、記事をチーム用に一度だけ翻訳、AIとListenの共有利用状況を確認し、独自のAIキーを設定できます。";
 "Search feeds" = "フィードを検索";
 "Search interests and sites" = "興味・サイトを検索";
@@ -3920,6 +3956,7 @@
 "Shelf" = "棚";
 "Shift ends %@" = "シフト終了：%@";
 "Shopping" = "ショッピング";
+"Short Reads" = "短い記事";
 "Short [grid height]" = "低";
 "Short [preview length]" = "短";
 "Short description shown under the page title" = "ページタイトルの下に表示される短い説明";
@@ -3942,6 +3979,7 @@
 "Show Sites" = "サイトを表示";
 "Show Story Titles" = "記事タイトルを表示";
 "Show Team Folders in Menu Bar" = "メニューバーにチームフォルダーを表示";
+"Show Timeless Reads" = "時代を超えて読める記事を表示";
 "Show Train" = "学習を表示";
 "Show Widely Read Stories" = "よく読まれている記事を表示";
 "Show a catch-up card after you've been away this long." = "これだけの期間離れていた場合に、キャッチアップカードを表示します。";
@@ -3976,6 +4014,7 @@
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "開いているフィードまたはフォルダーに記事が届いたとき、「新着記事：N件」のピルを表示します。";
 "Shows the music settings" = "音楽の設定を表示";
 "Shows this group" = "このグループを表示";
+"Shuffle" = "シャッフル";
 "Side thumb" = "サイドサムネイル";
 "Sidebar" = "サイドバー";
 "Sidecar" = "サイドカー";
@@ -4075,6 +4114,7 @@
 "So far" = "これまで";
 "Social" = "ソーシャル";
 "Social OIDC sign-in updated." = "ソーシャル OIDC のサインイン設定を更新しました。";
+"Society & Institutions" = "社会・制度";
 "Soft" = "ソフト";
 "Soft tiles" = "ソフトタイル";
 "Soft tint" = "淡い色合い";
@@ -4108,6 +4148,7 @@
 "Source" = "ソース";
 "Source added" = "ソースを追加しました";
 "Sources" = "ソース";
+"Space & Astronomy" = "宇宙・天文学";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "SpaceキーとShift-Spaceキーで、表示中の記事のこの割合分だけスクロールします。下端では、Spaceキーで次の未読記事を開きます。上端では、Shift-Spaceキーで前の記事を開きます。";
 "Space scroll amount" = "Spaceキーでスクロールする量";
 "Speaker boost" = "スピーカー音量を増幅";
@@ -4632,6 +4673,7 @@
 "Theme" = "テーマ";
 "Theme variant for dark mode" = "ダークモードのテーマバリエーション";
 "Theme variant for light mode" = "ライトモードのテーマバリエーション";
+"Themes & Tags" = "テーマ・タグ";
 "Then from %@" = "%@から次に";
 "Then from this list" = "次にこのリストから";
 "Then go to %1$@ and turn on %2$@, %3$@ and %4$@." = "次に%1$@に移動し、%2$@、%3$@、%4$@を有効にしてください。";
@@ -4743,6 +4785,7 @@
 "Time off — %@" = "休暇 — %@";
 "Time to first read (last 12 weeks)" = "最初に読むまでの時間（過去12週間）";
 "Time zone" = "タイムゾーン";
+"Timeless Reads" = "時代を超えて読める記事";
 "Timeline" = "タイムライン";
 "Timetable" = "時間割";
 "Timezone" = "タイムゾーン";
@@ -4782,6 +4825,7 @@
 "Tools" = "ツール";
 "Top" = "上";
 "Top Level" = "最上位";
+"Top Saved" = "保存数トップ";
 "Top banner" = "トップバナー";
 "Top color rail" = "上部のカラーレール";
 "Top feeds" = "人気のフィード";
@@ -4990,6 +5034,7 @@
 "Upgrade to Premium Archive" = "プレミアムアーカイブにアップグレード";
 "Upgrade to Premium Archive Extra" = "プレミアムアーカイブ追加にアップグレード";
 "Upgrade to Premium Archive for %@ credits a month." = "月間 %@ クレジットのプレミアムアーカイブにアップグレード";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "セマンティック検索と適応型「あなた向け」ランキングを利用するには、プレミアムアーカイブにアップグレードしてください。";
 "Upgrade to Premium Pro" = "プレミアム Pro にアップグレード";
 "Upload Custom Image" = "カスタム画像をアップロード";
 "Upright serif" = "縦向きセリフ体";
@@ -5187,6 +5232,7 @@
 "Write an AI prompt filter of up to 500 characters and choose Focus or Hide." = "500文字以内のAIプロンプトフィルターを作成し、「フォーカス」または「非表示」を選択してください。";
 "Write-only key storage" = "書き込み専用キーの保存";
 "Write-only security" = "書き込み専用のセキュリティ";
+"Writing & Literature" = "執筆・文学";
 "Writing style" = "文体";
 "X feeds" = "Xフィード";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "Xフィードの利用には、どのプランでも従量課金が必要です。新着情報がないアカウントの確認は無料で、返信とリポストは対象外です。";

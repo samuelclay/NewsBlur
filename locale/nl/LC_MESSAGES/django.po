@@ -8201,6 +8201,9 @@ msgstr "Ongeldige feed_id"
 msgid "Invalid feed_id."
 msgstr "Ongeldige feed_id."
 
+msgid "Invalid feedback value."
+msgstr "Ongeldige feedbackwaarde."
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "Het mappad is ongeldig. Kies de map opnieuw."
 
@@ -8589,6 +8592,9 @@ msgstr "Soort"
 
 msgid "Kind words from daily readers."
 msgstr "Hartelijke woorden van dagelijkse lezers."
+
+msgid "Label is required."
+msgstr "Een label is verplicht."
 
 msgid "Label-based filter rules"
 msgstr "Filterregels op basis van tags"
@@ -12139,6 +12145,9 @@ msgstr "Postwissel"
 msgid "POST required"
 msgstr "POST vereist"
 
+msgid "POST required."
+msgstr "POST vereist."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr ""
 "Blader omhoog of omlaag door een artikel en ga aan het einde door naar het volgende of vorige ongelezen "
@@ -13161,6 +13170,9 @@ msgstr "Zet je e-mailadres<br>in het vak"
 
 msgid "Query is required"
 msgstr "Zoekopdracht is vereist"
+
+msgid "Query or clear_all is required."
+msgstr "Query of clear_all is vereist."
 
 msgid "Questions"
 msgstr "Vragen"
@@ -17958,6 +17970,12 @@ msgstr "Drie schrijfstijlen"
 msgid "Tidy"
 msgstr "Opgeruimd"
 
+msgid "Timeless Reads"
+msgstr "Tijdloze artikelen"
+
+msgid "Timeless story not found."
+msgstr "Tijdloos artikel niet gevonden."
+
 msgid "Timetables, rotations, handoffs and escalations"
 msgstr "Roosters, roulaties, overdrachten en escalaties"
 
@@ -18134,6 +18152,9 @@ msgstr "Hoofdniveau"
 
 msgid "Top stories"
 msgstr "Topartikelen"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "Themasturing en aangepaste interesses vereisen Premium Archive."
 
 msgid "Total Paid"
 msgstr "Totaal betaald"
@@ -22534,6 +22555,9 @@ msgstr "sec"
 #, python-format
 msgid "slow (%(median)s)"
 msgstr "langzaam (%(median)s)"
+
+msgid "story_hash is required."
+msgstr "story_hash is verplicht."
 
 msgid "team folder"
 msgstr "teammap"

@@ -8212,6 +8212,9 @@ msgstr "معرّف الخلاصة feed_id غير صالح"
 msgid "Invalid feed_id."
 msgstr "معرّف الخلاصة غير صالح."
 
+msgid "Invalid feedback value."
+msgstr "قيمة الملاحظات غير صالحة."
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "مسار المجلد غير صالح. يُرجى اختيار المجلد مرة أخرى."
 
@@ -8632,6 +8635,9 @@ msgstr "النوع"
 
 msgid "Kind words from daily readers."
 msgstr "كلمات طيبة من قرّاء يوميين."
+
+msgid "Label is required."
+msgstr "التسمية مطلوبة."
 
 msgid "Label-based filter rules"
 msgstr "قواعد التصفية حسب الوسوم"
@@ -12131,6 +12137,9 @@ msgstr "أمر شراء"
 msgid "POST required"
 msgstr "طلب POST مطلوب"
 
+msgid "POST required."
+msgstr "يتطلب طلب POST."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "تنقّل إلى أسفل القصة أو أعلاها، وانتقل في نهايتها إلى القصة التالية أو السابقة غير المقروءة"
 
@@ -13132,6 +13141,9 @@ msgstr "أدخل بريدك الإلكتروني<br>في المربع"
 
 msgid "Query is required"
 msgstr "الاستعلام مطلوب"
+
+msgid "Query or clear_all is required."
+msgstr "يلزم إدخال Query أو clear_all."
 
 msgid "Questions"
 msgstr "الأسئلة"
@@ -17810,6 +17822,12 @@ msgstr "ثلاثة أنماط كتابة"
 msgid "Tidy"
 msgstr "ترتيب"
 
+msgid "Timeless Reads"
+msgstr "قراءات خالدة"
+
+msgid "Timeless story not found."
+msgstr "لم يُعثر على القصة الخالدة."
+
 msgid "Timetables, rotations, handoffs and escalations"
 msgstr "الجداول الزمنية، والمناوبات، وتسليم المهام، والتصعيدات"
 
@@ -17984,6 +18002,9 @@ msgstr "المستوى الأعلى"
 
 msgid "Top stories"
 msgstr "أهم القصص"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "يتطلب توجيه الموضوعات والاهتمامات المخصصة خطة Premium Archive."
 
 msgid "Total Paid"
 msgstr "إجمالي المبلغ المدفوع"
@@ -22306,6 +22327,9 @@ msgstr "ث"
 #, python-format
 msgid "slow (%(median)s)"
 msgstr "بطيء (%(median)s)"
+
+msgid "story_hash is required."
+msgstr "حقل story_hash مطلوب."
 
 msgid "team folder"
 msgstr "مجلد الفريق"

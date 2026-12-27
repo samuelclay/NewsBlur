@@ -1963,6 +1963,26 @@ class UserSubscription(models.Model):
         if not stale_story_hashes:
             return
 
+        # apps/reader/models.py: Preserve read state for Timeless Reads essays (which are absent
+        # from F:<feed_id> or aged out of the normal feed window) in the durable TLRS:<user_id>
+        # set before trimming RS:<user_id>:<feed_id> and RS:<user_id>. Prefilter via the cached
+        # Timeless feed-id set so ordinary RSS feeds never incur a MongoDB lookup.
+        try:
+            from apps.timeless.models import MTimelessStory, persist_timeless_read_hashes
+
+            stale_list = [h.decode("utf-8") if isinstance(h, bytes) else h for h in stale_story_hashes]
+            candidate_hashes = MTimelessStory.filter_hashes_in_timeless_feeds(stale_list)
+            if candidate_hashes:
+                timeless_stale = MTimelessStory.objects(
+                    story_feed_id=self.feed_id, story_hash__in=candidate_hashes
+                ).distinct("story_hash")
+                if timeless_stale:
+                    persist_timeless_read_hashes(self.user_id, timeless_stale, r=r)
+        except Exception as exc:
+            logging.debug(
+                f" ***> Timeless read preservation failed during trim_read_stories ({self.feed_id}): {exc}"
+            )
+
         logging.user(
             self.user,
             "~FBTrimming ~FR%s~FB read stories (~SB%s~SN)..." % (len(stale_story_hashes), self.feed_id),
@@ -2033,6 +2053,25 @@ class UserSubscription(models.Model):
             r.sadd(key, *missing_rs)
         missing_count += len(missing_rs)
         new_total = new_count + missing_count
+        # apps/reader/models.py: Preserve any subscribed-feed Timeless story hashes dropped from
+        # RS:<user_id> during the SUNIONSTORE rebuild in the durable TLRS:<user_id> set.
+        if old_count > new_total:
+            try:
+                from apps.timeless.models import MTimelessStory, persist_timeless_read_hashes
+
+                current_rs = r.smembers(key)
+                dropped_list = [
+                    h.decode("utf-8") if isinstance(h, bytes) else h for h in (old_rs - current_rs)
+                ]
+                for start in range(0, len(dropped_list), 500):
+                    chunk = dropped_list[start : start + 500]
+                    timeless_dropped = MTimelessStory.objects(story_hash__in=chunk).distinct("story_hash")
+                    if timeless_dropped:
+                        persist_timeless_read_hashes(user_id, timeless_dropped, r=r)
+            except Exception as exc:
+                logging.debug(
+                    f" ***> Timeless read preservation failed during trim_user_read_stories ({user_id}): {exc}"
+                )
         logging.user(
             user,
             "~FBTrimming ~FR%s~FB/%s (~SB%s sub'ed ~SN+ ~SB%s unsub'ed~SN saved)"
@@ -2173,6 +2212,19 @@ class UserSubscription(models.Model):
 
         self.save(update_fields=changed)
 
+        # apps/reader/models.py: Mirror explicit user bulk mark-read actions (force=True from
+        # mark_feed_as_read / mark_all_as_read) into durable TLRS; recount-driven calls
+        # (calculate_feed_scores with force=False) must never mark older Timeless essays read.
+        if force:
+            try:
+                from apps.timeless.models import persist_timeless_feed_cutoff_read
+
+                persist_timeless_feed_cutoff_read(self.user_id, [self.feed_id], cutoff_date)
+            except Exception as exc:
+                logging.debug(
+                    f" ***> Timeless mark_feed_read sync failed (user={self.user_id}, feed={self.feed_id}): {exc}"
+                )
+
         return True
 
     def mark_newer_stories_read(self, cutoff_date, accounts=None):
@@ -2235,8 +2287,12 @@ class UserSubscription(models.Model):
             logging.user(request, "~FYRead story (%s) in feed: %s" % (story_hashes, self.feed))
             RUserStory.aggregate_mark_read(self.feed_id)
 
+        normalized_hashes = []
         for story_hash in set(story_hashes):
             # logging.user(request, "~FYRead story: %s" % (story_hash))
+            ensured_hash = MStory.ensure_story_hash(story_hash, story_feed_id=self.feed_id)
+            if ensured_hash:
+                normalized_hashes.append(ensured_hash)
             RUserStory.mark_read(
                 actor_id,
                 self.feed_id,
@@ -2252,12 +2308,11 @@ class UserSubscription(models.Model):
                 RUserUnreadStory.mark_read(self.user_id, story_hash)
 
         if story_pipeline is not None:
-            read_hashes = {
-                MStory.ensure_story_hash(story_hash, story_feed_id=self.feed_id)
-                for story_hash in story_hashes
-            }
-            accounts.write_reads(story_pipeline, sorted(read_hashes - {None}))
+            accounts.write_reads(story_pipeline, sorted(set(normalized_hashes)))
             story_pipeline.execute()
+
+        if normalized_hashes:
+            RUserStory._persist_timeless_reads(actor_id, normalized_hashes)
 
         for channel in channels:
             r.publish(channel, "feed:%s" % self.feed_id)
@@ -2311,12 +2366,14 @@ class UserSubscription(models.Model):
             expiry = Feed.days_of_story_hashes_for_feed(feed_id) * 24 * 60 * 60
             all_read_key = "RS:%s" % user_id
             feed_read_key = "RS:%s:%s" % (user_id, feed_id)
+            timeless_read_key = "TLRS:%s" % user_id
             list_key = "lRS:%s" % user_id
 
             pipeline = r.pipeline()
             for story in story_list:
                 pipeline.srem(all_read_key, story.story_hash)
                 pipeline.srem(feed_read_key, story.story_hash)
+                pipeline.srem(timeless_read_key, story.story_hash)
                 pipeline.lrem(list_key, 1, story.story_hash)
                 if user.profile.is_archive and story.story_date < unread_cutoff:
                     RUserUnreadStory.mark_unread(user_id, story.story_hash, story.story_date)
@@ -3165,10 +3222,14 @@ class RUserStory:
             # models.py: a team site whose read state user_id keeps on their own starts from the team's before its
             # stories are marked there (apps/team/read_rows.py).
             accounts.ensure_read_rows(story_hashes)
+        normalized_hashes = []
 
         for story_hash in story_hashes:
             feed_id, _ = MStory.split_story_hash(story_hash)
             feed_ids.add(feed_id)
+            ensured_hash = MStory.ensure_story_hash(story_hash, story_feed_id=feed_id)
+            if ensured_hash:
+                normalized_hashes.append(ensured_hash)
 
             if single_story:
                 cls.aggregate_mark_read(feed_id)
@@ -3191,6 +3252,8 @@ class RUserStory:
 
         if accounts:
             accounts.write_reads(p, story_hashes)
+        if normalized_hashes:
+            cls._persist_timeless_reads(user_id, normalized_hashes, r=p)
         p.execute()
 
         return list(feed_ids), list(friend_ids)
@@ -3251,6 +3314,35 @@ class RUserStory:
         r.expire(feed_read_key, 2 * settings.DAYS_OF_STORY_HASHES * 24 * 60 * 60)
 
     @classmethod
+    def _persist_timeless_reads(cls, user_id, story_hashes, r=None):
+        """Persist durable TLRS:<user_id> read flags for any Timeless essays in `story_hashes`."""
+        unique_hashes = list(dict.fromkeys(h for h in (story_hashes or []) if h))
+        if not user_id or not unique_hashes:
+            return
+        try:
+            from apps.timeless.models import MTimelessStory, persist_timeless_read_hashes
+
+            # apps/reader/models.py: Prefilter against the Redis-cached set of Timeless feed IDs
+            # so normal RSS mark-reads pay zero MongoDB round trips.
+            candidate_hashes = MTimelessStory.filter_hashes_in_timeless_feeds(unique_hashes)
+            if not candidate_hashes:
+                return
+
+            coll = MTimelessStory._get_collection()
+            timeless_hashes = []
+            for start in range(0, len(candidate_hashes), 500):
+                chunk = candidate_hashes[start : start + 500]
+                timeless_hashes.extend(
+                    doc["story_hash"]
+                    for doc in coll.find({"story_hash": {"$in": chunk}}, {"story_hash": 1, "_id": 0})
+                    if doc.get("story_hash")
+                )
+            if timeless_hashes:
+                persist_timeless_read_hashes(user_id, timeless_hashes, r=r)
+        except Exception as exc:
+            logging.debug(f" ***> Timeless read persistence lookup failed ({user_id}): {exc}")
+
+    @classmethod
     def mark_read(
         cls,
         user_id,
@@ -3262,6 +3354,7 @@ class RUserStory:
         username=None,
         ps=None,
         read_user_id=None,
+        check_timeless=False,
     ):
         """user_id read the story: its social read state and "Read stories" list (lRS) are theirs. The read state of
         its site that changes is read_user_id's, a team owner's for a team site (apps/team/accounts.py read_user_id),
@@ -3283,6 +3376,9 @@ class RUserStory:
 
         read_story_key = "RS:%s:%s" % (read_user_id or user_id, story_feed_id)
         redis_commands(read_story_key)
+
+        if check_timeless:
+            cls._persist_timeless_reads(user_id, [story_hash], r=r)
 
         if ps and username:
             for channel in pubsub_channels(username):
@@ -3359,6 +3455,8 @@ class RUserStory:
         all_read_stories_key = "RS:%s" % (read_user_id or user_id)
         redis_commands(all_read_stories_key)
 
+        r.srem("TLRS:%s" % user_id, story_hash)
+
         read_story_key = "RS:%s:%s" % (read_user_id or user_id, story_feed_id)
         redis_commands(read_story_key)
 
@@ -3412,6 +3510,23 @@ class RUserStory:
                     if story_date.tzinfo:
                         story_date = story_date.replace(tzinfo=None)
                     story_dates[story.story_hash] = int(time.mktime(story_date.timetuple()))
+
+            # Resolve dates for Timeless-only read stories that do not have an MStory row.
+            missing_hashes = [h for h in all_hashes if h not in story_dates]
+            if missing_hashes:
+                from apps.timeless.models import MTimelessStory
+
+                timeless_stories = (
+                    MTimelessStory.objects(story_hash__in=missing_hashes, is_active=True)
+                    .only("story_hash", "story_date", "created_at")
+                    .order_by()
+                )
+                for story in timeless_stories:
+                    story_date = story.story_date or story.created_at
+                    if story_date:
+                        if story_date.tzinfo:
+                            story_date = story_date.replace(tzinfo=None)
+                        story_dates[story.story_hash] = int(time.mktime(story_date.timetuple()))
 
             # Create temporary sorted set with story_date as score
             temp_key = "zT:RS:%s" % user_id

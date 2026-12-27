@@ -8081,6 +8081,9 @@ msgstr "feed_id không hợp lệ"
 msgid "Invalid feed_id."
 msgstr "feed_id không hợp lệ."
 
+msgid "Invalid feedback value."
+msgstr "Giá trị phản hồi không hợp lệ."
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "Đường dẫn thư mục không hợp lệ. Vui lòng chọn lại thư mục."
 
@@ -8465,6 +8468,9 @@ msgstr "Loại"
 
 msgid "Kind words from daily readers."
 msgstr "Những lời khen từ bạn đọc hằng ngày."
+
+msgid "Label is required."
+msgstr "Bắt buộc nhập nhãn."
 
 msgid "Label-based filter rules"
 msgstr "Quy tắc lọc dựa trên nhãn"
@@ -11969,6 +11975,9 @@ msgstr "Đơn đặt hàng"
 msgid "POST required"
 msgstr "Yêu cầu phương thức POST"
 
+msgid "POST required."
+msgstr "Yêu cầu POST."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "Cuộn lên hoặc xuống trong bài viết, rồi chuyển sang bài viết chưa đọc tiếp theo hoặc trước đó khi đến cuối"
 
@@ -12980,6 +12989,9 @@ msgstr "Nhập Email<br>của bạn vào ô"
 
 msgid "Query is required"
 msgstr "Bắt buộc nhập truy vấn"
+
+msgid "Query or clear_all is required."
+msgstr "Cần có query hoặc clear_all."
 
 msgid "Questions"
 msgstr "Câu hỏi"
@@ -17705,6 +17717,12 @@ msgstr "Ba phong cách viết"
 msgid "Tidy"
 msgstr "Gọn gàng"
 
+msgid "Timeless Reads"
+msgstr "Bài đọc vượt thời gian"
+
+msgid "Timeless story not found."
+msgstr "Không tìm thấy bài viết vượt thời gian."
+
 msgid "Timetables, rotations, handoffs and escalations"
 msgstr "Lịch làm việc, luân phiên, bàn giao và chuyển cấp"
 
@@ -17880,6 +17898,9 @@ msgstr "Cấp cao nhất"
 
 msgid "Top stories"
 msgstr "Bài viết hàng đầu"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "Điều hướng chủ đề và sở thích tùy chỉnh yêu cầu Premium Archive."
 
 msgid "Total Paid"
 msgstr "Tổng số đã thanh toán"
@@ -22178,6 +22199,9 @@ msgstr "giây"
 #, python-format
 msgid "slow (%(median)s)"
 msgstr "chậm (%(median)s)"
+
+msgid "story_hash is required."
+msgstr "Bắt buộc có story_hash."
 
 msgid "team folder"
 msgstr "thư mục nhóm"

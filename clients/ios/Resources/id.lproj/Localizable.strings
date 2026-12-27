@@ -247,6 +247,7 @@
 "%@ said Less like this" = "%@ mengatakan Kurangi artikel seperti ini";
 "%@ said More like this" = "%@ memilih Lebih banyak seperti ini";
 "%@ saved." = "%@ disimpan.";
+"%@ saves" = "%@ simpanan";
 "%@ saves and shares" = "%@ menyimpan dan membagikan";
 "%@ searches" = "%@ penelusuran";
 "%@ sent you a story" = "%@ mengirimkan artikel kepada Anda";
@@ -396,6 +397,7 @@
 "14d" = "14 hari";
 "15 min" = "15 mnt";
 "15 stories" = "15 artikel";
+"15m+" = "15 mnt+";
 "180d" = "180h";
 "2,000 stories" = "2.000 artikel";
 "20 stories" = "20 artikel";
@@ -415,6 +417,7 @@
 "5,000 stories" = "5.000 artikel";
 "50 / 50 zigzag" = "Zigzag 50 / 50";
 "500 stories" = "500 artikel";
+"5–15m" = "5–15 mnt";
 "6 months (Semi-annual)" = "6 bulan (Semesteran)";
 "60 / 40 feature" = "Fitur 60 / 40";
 "60 min" = "60 menit";
@@ -428,6 +431,7 @@
 "< 5/month" = "< 5/bulan";
 "< 60/month" = "< 60/bulan";
 "< 90/month" = "< 90/bulan";
+"<5m" = "<5 mnt";
 "<?xml version=\"1.0\"?><opml version=\"2.0\">..." = "<?xml version=\"1.0\"?><opml version=\"2.0\">...";
 "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps." = "Email Jumat sore yang merangkum 7 hari terakhir: folder belum dibaca, waktu hingga pertama kali dibaca, eskalasi, dan celah.";
 "A clearer, closer sound" = "Suara yang lebih jernih dan dekat";
@@ -480,6 +484,7 @@
 "ACS URL" = "URL ACS";
 "ACS URL as a pattern (OneLogin)" = "URL ACS sebagai pola (OneLogin)";
 "AI" = "AI";
+"AI & Machine Learning" = "AI & Pembelajaran Mesin";
 "AI Keys" = "Kunci AI";
 "AI answer saved to team history." = "Jawaban AI disimpan ke riwayat tim.";
 "AI executive summary" = "Ringkasan eksekutif AI";
@@ -717,6 +722,7 @@
 "Another folder there already has this name." = "Folder lain di sana sudah menggunakan nama ini.";
 "Answer" = "Jawaban";
 "Answered" = "Dijawab";
+"Any" = "Apa saja";
 "Any agents, scripts, or automations using this key will stop authenticating immediately." = "Semua agen, skrip, atau otomatisasi yang menggunakan kunci ini akan langsung berhenti melakukan autentikasi.";
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur." = "Alamat https apa pun. NewsBlur mengirim JSON untuk setiap artikel, ditandatangani agar server Anda dapat memverifikasi bahwa data tersebut berasal dari NewsBlur.";
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here." = "Saluran publik mana pun, atau saluran privat yang Anda undang NewsBlur untuk bergabung. Pilih ruang kerja di Slack, lalu pilih salurannya di sini.";
@@ -754,6 +760,7 @@
 "Approved" = "Disetujui";
 "Approved and added" = "Disetujui dan ditambahkan";
 "Approved and added %@." = "Disetujui dan ditambahkan %@.";
+"Archive" = "Archive";
 "Archive search & saved searches" = "Pencarian arsip & pencarian tersimpan";
 "Archive search, Ask AI, trackers, prompts, translation & usage" = "Pencarian arsip, Tanya AI, pelacak, prompt, penerjemahan & penggunaan";
 "Arctic Cyan" = "Sian Arktik";
@@ -761,6 +768,7 @@
 "Are you sure you wish to mute %@?" = "Yakin ingin membisukan %@?";
 "Arriving %@" = "Tiba %@";
 "Arrows" = "Panah";
+"Arts, Film & Music" = "Seni, Film & Musik";
 "As of %@" = "Per %@";
 "Ascending" = "Menaik";
 "Ask" = "Tanya";
@@ -861,6 +869,7 @@
 "Billing period" = "Periode penagihan";
 "Billing profile saved and synced to Stripe." = "Profil penagihan disimpan dan disinkronkan ke Stripe.";
 "Billing profile saved." = "Profil penagihan disimpan.";
+"Biology & Nature" = "Biologi & Alam";
 "Black" = "Hitam";
 "Block" = "Blok";
 "Blocked" = "Diblokir";
@@ -905,6 +914,7 @@
 "Bullets" = "Poin-poin";
 "Bundle folder name" = "Nama folder bundel";
 "Bundle folders, channels, and teammates per client" = "Kelompokkan folder, kanal, dan rekan tim per klien";
+"Business & Startups" = "Bisnis & Perusahaan Rintisan";
 "Buttons" = "Tombol";
 "By %@" = "Oleh %@";
 "By assignee" = "Berdasarkan penanggung jawab";
@@ -1058,6 +1068,7 @@
 "Cinema hero" = "Gambar utama sinema";
 "Cinema stack" = "Tumpukan bioskop";
 "Citations" = "Kutipan";
+"Cities & Architecture" = "Kota & Arsitektur";
 "Cities & Transit" = "Kota & Transportasi Umum";
 "Claim" = "Klaim";
 "Claimed" = "Diklaim";
@@ -1092,6 +1103,7 @@
 "Client workspace deleted." = "Ruang kerja klien dihapus.";
 "Client workspace saved." = "Ruang kerja klien disimpan.";
 "Client workspaces" = "Ruang kerja klien";
+"Climate & Energy" = "Iklim & Energi";
 "Clock" = "Jam";
 "Close" = "Tutup";
 "Close Original View" = "Tutup Tampilan Asli";
@@ -1125,6 +1137,7 @@
 "Company & PO reference" = "Perusahaan & referensi PO";
 "Company, person & topic trackers" = "Pelacak perusahaan, orang, dan topik";
 "Compliance" = "Kepatuhan";
+"Computing & Software" = "Komputasi & Perangkat Lunak";
 "Configuration" = "Konfigurasi";
 "Configure" = "Konfigurasikan";
 "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed." = "Konfigurasikan Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, atau HubSpot di Tim → Integrasi untuk mengirim artikel langsung dari feed Anda.";
@@ -1316,6 +1329,7 @@
 "Decline" = "Tolak";
 "Decline all copies" = "Tolak semua salinan";
 "Deduplicate matching alerts" = "Hapus duplikasi peringatan yang cocok";
+"Deep Dives" = "Ulasan Mendalam";
 "Default" = "Default";
 "Default browser" = "Browser default";
 "Default folder" = "Folder default";
@@ -1370,6 +1384,7 @@
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Mendeskripsikan feed yang Anda inginkan adalah fitur Premium Archive. Tingkatkan ke Premium Archive untuk mencari berdasarkan deskripsi.";
 "Description" = "Deskripsi";
 "Description (optional)" = "Deskripsi (opsional)";
+"Design & Craft" = "Desain & Kerajinan";
 "Destination" = "Tujuan";
 "Destination accepted the test item." = "Tujuan menerima item uji.";
 "Destination folder" = "Folder tujuan";
@@ -1459,6 +1474,7 @@
 "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want." = "Setiap rekan satu tim menerima notifikasi di ponsel, browser, dan email masing-masing. Untuk aturan opsional, setiap rekan satu tim dapat menonaktifkan notifikasi yang tidak diinginkan.";
 "Earlier" = "Sebelumnya";
 "Earlier comments" = "Komentar sebelumnya";
+"Economics & Finance" = "Ekonomi & Keuangan";
 "Edge emblem" = "Emblem tepi";
 "Edge tap" = "Ketukan tepi";
 "Edit" = "Edit";
@@ -1484,6 +1500,7 @@
 "Editing folders" = "Mengedit folder";
 "Editorial" = "Editorial";
 "Editorial Index" = "Indeks Editorial";
+"Education & Learning" = "Pendidikan & Pembelajaran";
 "Elevated" = "Terangkat";
 "Elevated cards" = "Kartu menonjol";
 "Elevated hero" = "Gambar utama menonjol";
@@ -1523,6 +1540,7 @@
 "Enforced (%d ranges)" = "Diberlakukan (rentang %d)";
 "Engagement tracking" = "Pelacakan keterlibatan";
 "Engineering %@" = "Rekayasa %@";
+"Engineering & Hardware" = "Teknik & Perangkat Keras";
 "Engineers writing about how large systems fail" = "Insinyur menulis tentang penyebab kegagalan sistem berskala besar";
 "Enrolled" = "Terdaftar";
 "Enter %@." = "Masukkan %@.";
@@ -1722,6 +1740,7 @@
 "Film Photo" = "Foto film";
 "Film photography with notes on cameras and film stocks" = "Fotografi film dengan catatan tentang kamera dan jenis film";
 "Filter" = "Filter";
+"Filter by keyword..." = "Filter berdasarkan kata kunci...";
 "Filter icons..." = "Filter ikon...";
 "Filter list by folder" = "Filter daftar berdasarkan folder";
 "Filter saved" = "Filter disimpan";
@@ -1803,9 +1822,11 @@
 "Font..." = "Font...";
 "Font…" = "Font…";
 "Food" = "Makanan";
+"Food & Travel" = "Makanan & Perjalanan";
 "Footer" = "Footer";
 "For %2$@, at a maximum size of %1$@ people" = "Untuk %2$@, dengan ukuran maksimum %1$@ orang";
 "For %@." = "Untuk %@.";
+"For You" = "Untuk Anda";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "Untuk nilai yang tidak pernah berubah, tambahkan juga klaim ID objek. Lalu, di bagian \"Siapa setiap orang\" di sini, pilih \"Atribut\" dan ketik nama klaim tersebut.";
 "For chosen teammates, none of whom get it now." = "Untuk rekan tim yang dipilih, yang saat ini tidak menerima apa pun.";
 "For each teammate." = "Untuk setiap rekan tim.";
@@ -1858,6 +1879,7 @@
 "Full-screen" = "Layar penuh";
 "Gallery mat" = "Alas galeri";
 "Games" = "Permainan";
+"Games & Sports" = "Permainan & Olahraga";
 "Gap in schedule — falling back to assigned teammates" = "Jadwal kosong — beralih ke rekan satu tim yang ditugaskan";
 "Gap — falls back to assigned" = "Jeda — kembali ke yang ditetapkan";
 "Gazette" = "Surat kabar";
@@ -1939,6 +1961,7 @@
 "Header pad" = "Jarak header";
 "Headlines" = "Judul berita";
 "Health" = "Kesehatan";
+"Health & Medicine" = "Kesehatan & Kedokteran";
 "Hearts" = "Hati";
 "Height" = "Tinggi";
 "Hero + pairs" = "Hero + pasangan";
@@ -1949,6 +1972,7 @@
 "Hide Reading Footer" = "Sembunyikan Footer Baca";
 "Hide Sidebar" = "Sembunyikan Sidebar";
 "Hide Story Titles" = "Sembunyikan Judul Artikel";
+"Hide Tags" = "Sembunyikan Tag";
 "Hide Text" = "Sembunyikan Teks";
 "Hide [training level]" = "Sembunyikan";
 "Hide beats any number of likes:" = "Sembunyikan mengalahkan berapa pun jumlah Suka:";
@@ -1972,6 +1996,7 @@
 "Highlighted by %@" = "Disorot oleh %@";
 "Highlights" = "Sorotan";
 "Highly relevant" = "Sangat relevan";
+"History & Biography" = "Sejarah & Biografi";
 "Hold stories outside these hours and deliver them as a summary when the window opens." = "Tahan artikel di luar jam ini, lalu kirimkan sebagai ringkasan saat rentang waktu dibuka.";
 "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through." = "Tahan notifikasi tim semalaman dan dapatkan ringkasan saat jam tenang berakhir. Notifikasi eskalasi tetap diteruskan.";
 "Home" = "Beranda";
@@ -2087,6 +2112,7 @@
 "Integrations" = "Integrasi";
 "Interactions" = "Interaksi";
 "Interests" = "Minat";
+"Internet & Digital Culture" = "Internet & Budaya Digital";
 "Into %@, then removed" = "Ke %@, lalu dihapus";
 "Intro note (optional)" = "Catatan pengantar (opsional)";
 "Intro notes can be up to 2,000 characters." = "Catatan pengantar dapat berisi hingga 2.000 karakter.";
@@ -2291,6 +2317,7 @@
 "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere." = "Izinkan penyedia Anda menambahkan dan menghapus rekan satu tim. Jika seseorang dihapus di sana, mereka akan dikeluarkan dari tim dan keluar dari semua sesi.";
 "Library" = "Pustaka";
 "Library, newsletters, watchers, starters & media" = "Pustaka, buletin, pemantau, pemula, dan media";
+"Life & Relationships" = "Kehidupan & Hubungan";
 "Light" = "Terang";
 "Light appearance" = "Tampilan terang";
 "Light spread" = "Sebaran cahaya";
@@ -2475,6 +2502,7 @@
 "Matching stories" = "Artikel yang cocok";
 "Matching stories with interests" = "Mencocokkan artikel dengan minat";
 "Matching transcripts" = "Transkrip yang cocok";
+"Math & Physics" = "Matematika & Fisika";
 "Max stories" = "Artikel maksimum";
 "Max stories: %d" = "Maks. artikel: %d";
 "Maximum of 10 Tax IDs reached. Remove one to add another." = "Batas 10 ID Pajak telah tercapai. Hapus salah satunya untuk menambahkan ID lain.";
@@ -3165,6 +3193,7 @@
 "Permission scope" = "Cakupan izin";
 "Person" = "Orang";
 "Personal" = "Pribadi";
+"Personal Essays" = "Esai Pribadi";
 "Personal [read mode]" = "Pribadi";
 "Personal blogs about restoring old houses" = "Blog pribadi tentang renovasi rumah tua";
 "Personal email" = "Email pribadi";
@@ -3173,6 +3202,7 @@
 "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders." = "Status baca pribadi. Masing-masing dari Anda memiliki status baca sendiri dan tidak ada yang dapat melihat apa yang Anda baca, kecuali pada situs %@ yang juga berada dalam folder bersama atau tanda terima baca.";
 "Personal read status. You each keep your own read status and nobody sees what you read." = "Status baca pribadi. Anda masing-masing memiliki status baca sendiri dan tidak seorang pun dapat melihat artikel yang Anda baca.";
 "Personal:" = "Pribadi:";
+"Philosophy & Ideas" = "Filsafat & Gagasan";
 "Phone" = "Telepon";
 "Phone is off for %1$@, at %2$@'s choice." = "Telepon dinonaktifkan untuk %1$@, sesuai pilihan %2$@.";
 "Photo + footer" = "Foto + footer";
@@ -3218,6 +3248,7 @@
 "Plum Berry" = "Plum Berry";
 "Podcast" = "Podcast";
 "Polaroid" = "Polaroid";
+"Politics & Law" = "Politik & Hukum";
 "Polling trigger URL" = "URL pemicu polling";
 "Pooled AI & Listen usage" = "Penggunaan AI & Listen bersama";
 "Pooled AI usage" = "Penggunaan AI bersama";
@@ -3302,6 +3333,7 @@
 "Provider removed" = "Penyedia dihapus";
 "Providers that give you a client ID and secret" = "Penyedia yang memberikan ID klien dan rahasia";
 "Provisioning (SCIM)" = "Penyediaan (SCIM)";
+"Psychology & Mind" = "Psikologi & Pikiran";
 "Public page" = "Halaman publik";
 "Public page URL" = "URL halaman publik";
 "Public read-only page" = "Halaman publik hanya-baca";
@@ -3418,6 +3450,7 @@
 "Really remove?" = "Yakin ingin menghapus?";
 "Recent deliveries" = "Pengiriman terbaru";
 "Recent handoff notes" = "Catatan serah terima terbaru";
+"Recent searches" = "Penelusuran terbaru";
 "Recent sends" = "Pengiriman terbaru";
 "Recent teammate sign-ins" = "Login terbaru rekan satu tim";
 "Recipients" = "Penerima";
@@ -3469,6 +3502,7 @@
 "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again." = "Relevansi mempelajari minat Anda dari pilihan Lebih seperti ini dan Kurang seperti ini, sementara pencocokan AI membandingkan artikel baru dengan setiap deskripsi. Perubahan yang Anda buat tetap tersimpan saat relevansi belajar lagi.";
 "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this." = "Relevansi menempatkan artikel yang kemungkinan besar Anda inginkan di bagian atas. Fitur ini belajar dari artikel yang Anda baca, simpan, bagikan, dan latih, serta dari pilihan Lebih seperti ini dan Kurang seperti ini.";
 "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train." = "Relevansi mengelompokkan daftar ini ke dalam lima kategori, dari sangat relevan hingga tidak relevan sama sekali, berdasarkan apa yang Anda baca, simpan, dan latih.";
+"Religion & Spirituality" = "Agama & Spiritualitas";
 "Reload Integrations to fetch your team's live on-duty .ics calendar link." = "Muat ulang Integrasi untuk mengambil tautan kalender .ics jadwal tugas tim Anda yang aktif.";
 "Reload Sites" = "Muat Ulang Situs";
 "Reloading..." = "Memuat ulang...";
@@ -3741,8 +3775,10 @@
 "Search YouTube channels..." = "Cari channel YouTube...";
 "Search again" = "Cari lagi";
 "Search all team stories and transcripts" = "Telusuri semua artikel dan transkrip tim";
+"Search by description" = "Cari berdasarkan deskripsi";
 "Search by email or username" = "Cari berdasarkan email atau nama pengguna";
 "Search channels" = "Cari kanal";
+"Search essays by theme, idea..." = "Cari esai berdasarkan tema, ide...";
 "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys." = "Cari semua yang telah diterima tim, Tanya AI di seluruh folder, lacak perusahaan, orang, dan topik, bagikan filter prompt AI, terjemahkan artikel satu kali untuk tim, tinjau penggunaan AI & Listen bersama, dan atur kunci AI Anda sendiri.";
 "Search feeds" = "Cari feed";
 "Search interests and sites" = "Cari minat dan situs";
@@ -3920,6 +3956,7 @@
 "Shelf" = "Rak";
 "Shift ends %@" = "Shift berakhir %@";
 "Shopping" = "Belanja";
+"Short Reads" = "Bacaan Singkat";
 "Short [grid height]" = "Pendek";
 "Short [preview length]" = "Pendek";
 "Short description shown under the page title" = "Deskripsi singkat yang ditampilkan di bawah judul halaman";
@@ -3942,6 +3979,7 @@
 "Show Sites" = "Tampilkan Situs";
 "Show Story Titles" = "Tampilkan Judul Artikel";
 "Show Team Folders in Menu Bar" = "Tampilkan Folder Tim di Bilah Menu";
+"Show Timeless Reads" = "Tampilkan Bacaan Abadi";
 "Show Train" = "Tampilkan Pelatih";
 "Show Widely Read Stories" = "Tampilkan Artikel yang Banyak Dibaca";
 "Show a catch-up card after you've been away this long." = "Tampilkan kartu rangkuman setelah Anda tidak aktif selama ini.";
@@ -3976,6 +4014,7 @@
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Menampilkan pil \"N artikel baru\" saat artikel baru tersedia di feed atau folder yang terbuka.";
 "Shows the music settings" = "Menampilkan pengaturan musik";
 "Shows this group" = "Menampilkan grup ini";
+"Shuffle" = "Acak";
 "Side thumb" = "Jempol samping";
 "Sidebar" = "Bilah sisi";
 "Sidecar" = "Sidecar";
@@ -4075,6 +4114,7 @@
 "So far" = "Sejauh ini";
 "Social" = "Sosial";
 "Social OIDC sign-in updated." = "Login OIDC sosial diperbarui.";
+"Society & Institutions" = "Masyarakat & Institusi";
 "Soft" = "Lembut";
 "Soft tiles" = "Ubin lembut";
 "Soft tint" = "Warna lembut";
@@ -4108,6 +4148,7 @@
 "Source" = "Sumber";
 "Source added" = "Sumber ditambahkan";
 "Sources" = "Sumber";
+"Space & Astronomy" = "Antariksa & Astronomi";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "Space dan Shift-Space menggulir artikel yang terlihat sebesar persentase ini. Di bagian bawah, Space membuka artikel belum dibaca berikutnya. Di bagian atas, Shift-Space membuka artikel sebelumnya.";
 "Space scroll amount" = "Jumlah guliran Space";
 "Speaker boost" = "Peningkatan volume suara";
@@ -4632,6 +4673,7 @@
 "Theme" = "Tema";
 "Theme variant for dark mode" = "Varian tema untuk mode gelap";
 "Theme variant for light mode" = "Varian tema untuk mode terang";
+"Themes & Tags" = "Tema & Tag";
 "Then from %@" = "Lalu dari %@";
 "Then from this list" = "Lalu dari daftar ini";
 "Then go to %1$@ and turn on %2$@, %3$@ and %4$@." = "Lalu buka %1$@ dan aktifkan %2$@, %3$@, dan %4$@.";
@@ -4743,6 +4785,7 @@
 "Time off — %@" = "Cuti — %@";
 "Time to first read (last 12 weeks)" = "Waktu hingga pembacaan pertama (12 minggu terakhir)";
 "Time zone" = "Zona waktu";
+"Timeless Reads" = "Bacaan Abadi";
 "Timeline" = "Linimasa";
 "Timetable" = "Jadwal";
 "Timezone" = "Zona waktu";
@@ -4782,6 +4825,7 @@
 "Tools" = "Alat";
 "Top" = "Teratas";
 "Top Level" = "Level Teratas";
+"Top Saved" = "Paling Banyak Disimpan";
 "Top banner" = "Banner atas";
 "Top color rail" = "Pita warna atas";
 "Top feeds" = "Feed teratas";
@@ -4990,6 +5034,7 @@
 "Upgrade to Premium Archive" = "Tingkatkan ke Premium Archive";
 "Upgrade to Premium Archive Extra" = "Tingkatkan ke Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Tingkatkan ke Premium Archive untuk %@ kredit per bulan.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Tingkatkan ke Premium Archive untuk penelusuran semantik dan pemeringkatan adaptif Untuk Anda.";
 "Upgrade to Premium Pro" = "Tingkatkan ke Premium Pro";
 "Upload Custom Image" = "Unggah Gambar Kustom";
 "Upright serif" = "Serif tegak";
@@ -5187,6 +5232,7 @@
 "Write an AI prompt filter of up to 500 characters and choose Focus or Hide." = "Tulis filter prompt AI hingga 500 karakter, lalu pilih Fokus atau Sembunyikan.";
 "Write-only key storage" = "Penyimpanan kunci hanya-tulis";
 "Write-only security" = "Keamanan hanya-tulis";
+"Writing & Literature" = "Penulisan & Sastra";
 "Writing style" = "Gaya penulisan";
 "X feeds" = "Feed X";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "Feed X memerlukan penagihan berdasarkan penggunaan pada semua paket. Memeriksa akun yang tidak memiliki konten baru gratis, dan balasan serta postingan ulang tidak dihitung.";

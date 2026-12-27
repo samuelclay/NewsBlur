@@ -8113,6 +8113,9 @@ msgstr "अमान्य feed_id"
 msgid "Invalid feed_id."
 msgstr "अमान्य feed_id."
 
+msgid "Invalid feedback value."
+msgstr "अमान्य फ़ीडबैक मान।"
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "फ़ोल्डर का पथ सही नहीं है। कृपया फ़ोल्डर फिर से चुनें।"
 
@@ -8501,6 +8504,9 @@ msgstr "प्रकार"
 
 msgid "Kind words from daily readers."
 msgstr "रोज़ पढ़ने वाले लोगों की सराहना भरी बातें।"
+
+msgid "Label is required."
+msgstr "लेबल आवश्यक है।"
 
 msgid "Label-based filter rules"
 msgstr "लेबल-आधारित फ़िल्टर नियम"
@@ -11998,6 +12004,9 @@ msgstr "PO"
 msgid "POST required"
 msgstr "POST आवश्यक है"
 
+msgid "POST required."
+msgstr "POST आवश्यक है।"
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "लेख में ऊपर या नीचे पन्ने-दर-पन्ने जाएँ, और अंत में अगला या पिछला अपठित लेख खोलें"
 
@@ -13011,6 +13020,9 @@ msgstr "अपना ईमेल<br>बॉक्स में डालें"
 
 msgid "Query is required"
 msgstr "क्वेरी आवश्यक है"
+
+msgid "Query or clear_all is required."
+msgstr "Query या clear_all आवश्यक है।"
 
 msgid "Questions"
 msgstr "प्रश्न"
@@ -17737,6 +17749,12 @@ msgstr "लिखने की तीन शैलियाँ"
 msgid "Tidy"
 msgstr "सुघड़"
 
+msgid "Timeless Reads"
+msgstr "सदाबहार लेख"
+
+msgid "Timeless story not found."
+msgstr "कालातीत लेख नहीं मिला।"
+
 msgid "Timetables, rotations, handoffs and escalations"
 msgstr "समय-सारिणियाँ, बारी-बदल, कार्य-हस्तांतरण और मामले आगे बढ़ाना"
 
@@ -17909,6 +17927,9 @@ msgstr "शीर्ष स्तर"
 
 msgid "Top stories"
 msgstr "पसंदीदा लेख"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "विषय नियंत्रण और कस्टम रुचियों के लिए Premium Archive आवश्यक है।"
 
 msgid "Total Paid"
 msgstr "कुल भुगतान"
@@ -22217,6 +22238,9 @@ msgstr "सेकंड"
 #, python-format
 msgid "slow (%(median)s)"
 msgstr "धीमा (%(median)s)"
+
+msgid "story_hash is required."
+msgstr "story_hash आवश्यक है।"
 
 msgid "team folder"
 msgstr "टीम फ़ोल्डर"

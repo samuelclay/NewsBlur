@@ -247,6 +247,7 @@
 "%@ said Less like this" = "%@ ने कहा: ऐसा कम";
 "%@ said More like this" = "%@ ने “इसके जैसे और” कहा";
 "%@ saved." = "%@ सहेजा गया।";
+"%@ saves" = "%@ बार सहेजा गया";
 "%@ saves and shares" = "%@ सहेजते और साझा करते हैं";
 "%@ searches" = "%@ खोजें";
 "%@ sent you a story" = "%@ ने आपको एक लेख भेजा";
@@ -396,6 +397,7 @@
 "14d" = "14 दिन";
 "15 min" = "15 मिनट";
 "15 stories" = "15 लेख";
+"15m+" = "15 मिनट से ज़्यादा";
 "180d" = "180 दिन";
 "2,000 stories" = "2,000 लेख";
 "20 stories" = "20 लेख";
@@ -415,6 +417,7 @@
 "5,000 stories" = "5,000 लेख";
 "50 / 50 zigzag" = "50 / 50 ज़िगज़ैग";
 "500 stories" = "500 लेख";
+"5–15m" = "5–15 मिनट";
 "6 months (Semi-annual)" = "6 महीने (छमाही)";
 "60 / 40 feature" = "60 / 40 सुविधा";
 "60 min" = "60 मिनट";
@@ -428,6 +431,7 @@
 "< 5/month" = "< 5/माह";
 "< 60/month" = "< 60/माह";
 "< 90/month" = "< 90/माह";
+"<5m" = "<5m";
 "<?xml version=\"1.0\"?><opml version=\"2.0\">..." = "<?xml version=\"1.0\"?><opml version=\"2.0\">...";
 "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps." = "पिछले 7 दिनों का ब्यौरा देने वाला शुक्रवार दोपहर का ईमेल: अपठित फ़ोल्डर, पहली बार पढ़ने में लगा समय, प्राथमिकता बढ़ाए गए मामले और कमियाँ।";
 "A clearer, closer sound" = "ज़्यादा साफ़ और करीब की आवाज़";
@@ -480,6 +484,7 @@
 "ACS URL" = "ACS URL";
 "ACS URL as a pattern (OneLogin)" = "पैटर्न के रूप में ACS URL (OneLogin)";
 "AI" = "AI";
+"AI & Machine Learning" = "एआई और मशीन लर्निंग";
 "AI Keys" = "AI कुंजियाँ";
 "AI answer saved to team history." = "AI का जवाब टीम के इतिहास में सहेजा गया।";
 "AI executive summary" = "AI कार्यकारी सारांश";
@@ -717,6 +722,7 @@
 "Another folder there already has this name." = "वहाँ पहले से ही इस नाम का एक और फ़ोल्डर है।";
 "Answer" = "उत्तर";
 "Answered" = "जवाब दिया गया";
+"Any" = "कोई भी";
 "Any agents, scripts, or automations using this key will stop authenticating immediately." = "इस कुंजी का इस्तेमाल करने वाले सभी एजेंट, स्क्रिप्ट या स्वचालन तुरंत प्रमाणीकरण करना बंद कर देंगे।";
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur." = "कोई भी https पता। NewsBlur हर लेख के लिए JSON पोस्ट करता है, जिस पर हस्ताक्षर किए जाते हैं ताकि आपका सर्वर जाँच सके कि वह NewsBlur से आया है।";
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here." = "कोई भी सार्वजनिक चैनल चुनें, या निजी चैनल में NewsBlur को आमंत्रित करें। Slack में वर्कस्पेस चुनें, फिर यहाँ चैनल चुनें।";
@@ -754,6 +760,7 @@
 "Approved" = "स्वीकृत";
 "Approved and added" = "स्वीकृत करके जोड़ दिया गया";
 "Approved and added %@." = "अनुमोदित करके %@ जोड़ा गया।";
+"Archive" = "Archive";
 "Archive search & saved searches" = "संग्रह खोज और सहेजी गई खोजें";
 "Archive search, Ask AI, trackers, prompts, translation & usage" = "संग्रह खोज, AI से पूछें, ट्रैकर, प्रॉम्प्ट, अनुवाद और उपयोग";
 "Arctic Cyan" = "आर्कटिक सियान";
@@ -761,6 +768,7 @@
 "Are you sure you wish to mute %@?" = "क्या आप वाकई %@ को म्यूट करना चाहते हैं?";
 "Arriving %@" = "%@ आ रहा है";
 "Arrows" = "तीर";
+"Arts, Film & Music" = "कला, फ़िल्म और संगीत";
 "As of %@" = "%@ तक";
 "Ascending" = "आरोही";
 "Ask" = "पूछें";
@@ -861,6 +869,7 @@
 "Billing period" = "बिलिंग अवधि";
 "Billing profile saved and synced to Stripe." = "बिलिंग प्रोफ़ाइल सहेज दी गई है और Stripe के साथ सिंक हो गई है।";
 "Billing profile saved." = "बिलिंग प्रोफ़ाइल सहेजी गई।";
+"Biology & Nature" = "जीवविज्ञान और प्रकृति";
 "Black" = "काला";
 "Block" = "ब्लॉक";
 "Blocked" = "अवरुद्ध";
@@ -905,6 +914,7 @@
 "Bullets" = "बुलेट";
 "Bundle folder name" = "बंडल फ़ोल्डर का नाम";
 "Bundle folders, channels, and teammates per client" = "हर क्लाइंट के लिए फ़ोल्डर, चैनल और टीम सदस्यों के बंडल बनाएँ";
+"Business & Startups" = "व्यवसाय और स्टार्टअप";
 "Buttons" = "बटन";
 "By %@" = "%@ द्वारा";
 "By assignee" = "ज़िम्मेदार व्यक्ति के अनुसार";
@@ -1058,6 +1068,7 @@
 "Cinema hero" = "सिनेमाई हीरो";
 "Cinema stack" = "सिनेमाई स्टैक";
 "Citations" = "संदर्भ";
+"Cities & Architecture" = "शहर और वास्तुकला";
 "Cities & Transit" = "शहर और परिवहन";
 "Claim" = "दावा करें";
 "Claimed" = "दावा किया गया";
@@ -1092,6 +1103,7 @@
 "Client workspace deleted." = "क्लाइंट कार्यस्थल हटा दिया गया।";
 "Client workspace saved." = "क्लाइंट कार्यक्षेत्र सहेजा गया।";
 "Client workspaces" = "क्लाइंट कार्यस्थल";
+"Climate & Energy" = "जलवायु और ऊर्जा";
 "Clock" = "घड़ी";
 "Close" = "बंद करें";
 "Close Original View" = "मूल दृश्य बंद करें";
@@ -1125,6 +1137,7 @@
 "Company & PO reference" = "कंपनी और PO संदर्भ";
 "Company, person & topic trackers" = "कंपनी, व्यक्ति और विषय ट्रैकर";
 "Compliance" = "अनुपालन";
+"Computing & Software" = "कंप्यूटिंग और सॉफ़्टवेयर";
 "Configuration" = "कॉन्फ़िगरेशन";
 "Configure" = "कॉन्फ़िगर करें";
 "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed." = "अपनी फ़ीड से सीधे लेख भेजने के लिए Team → Integrations में Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce या HubSpot कॉन्फ़िगर करें।";
@@ -1316,6 +1329,7 @@
 "Decline" = "अस्वीकार करें";
 "Decline all copies" = "सभी प्रतियाँ अस्वीकार करें";
 "Deduplicate matching alerts" = "मिलते-जुलते अलर्ट की डुप्लिकेट प्रविष्टियाँ हटाएँ";
+"Deep Dives" = "विस्तृत विश्लेषण";
 "Default" = "डिफ़ॉल्ट";
 "Default browser" = "डिफ़ॉल्ट ब्राउज़र";
 "Default folder" = "डिफ़ॉल्ट फ़ोल्डर";
@@ -1370,6 +1384,7 @@
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "आप जिन फ़ीड को चाहते हैं, उनका वर्णन करना Premium Archive की सुविधा है। वर्णन के आधार पर खोजने के लिए अपग्रेड करें।";
 "Description" = "विवरण";
 "Description (optional)" = "विवरण (वैकल्पिक)";
+"Design & Craft" = "डिज़ाइन और शिल्प";
 "Destination" = "गंतव्य";
 "Destination accepted the test item." = "गंतव्य ने परीक्षण आइटम स्वीकार कर लिया।";
 "Destination folder" = "गंतव्य फ़ोल्डर";
@@ -1459,6 +1474,7 @@
 "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want." = "हर टीम सदस्य को सूचनाएँ उनके अपने फ़ोन, ब्राउज़र और ईमेल पर मिलती हैं। वैकल्पिक नियमों में, हर सदस्य अपनी न चाही गई सूचनाएँ बंद कर सकता है।";
 "Earlier" = "पहले";
 "Earlier comments" = "पहले की टिप्पणियाँ";
+"Economics & Finance" = "अर्थशास्त्र और वित्त";
 "Edge emblem" = "Edge का प्रतीक";
 "Edge tap" = "किनारे पर टैप";
 "Edit" = "संपादित करें";
@@ -1484,6 +1500,7 @@
 "Editing folders" = "फ़ोल्डर संपादित करना";
 "Editorial" = "संपादकीय";
 "Editorial Index" = "संपादकीय अनुक्रमणिका";
+"Education & Learning" = "शिक्षा और सीखना";
 "Elevated" = "उभरा हुआ";
 "Elevated cards" = "उभरे हुए कार्ड";
 "Elevated hero" = "उभरा हुआ हीरो";
@@ -1523,6 +1540,7 @@
 "Enforced (%d ranges)" = "लागू (%d सीमाएँ)";
 "Engagement tracking" = "सहभागिता ट्रैकिंग";
 "Engineering %@" = "इंजीनियरिंग %@";
+"Engineering & Hardware" = "इंजीनियरिंग और हार्डवेयर";
 "Engineers writing about how large systems fail" = "इंजीनियर बड़े सिस्टम की विफलताओं के बारे में लिखते हुए";
 "Enrolled" = "नामांकित";
 "Enter %@." = "%@ दर्ज करें।";
@@ -1722,6 +1740,7 @@
 "Film Photo" = "फ़िल्म फ़ोटो";
 "Film photography with notes on cameras and film stocks" = "कैमरों और फ़िल्म के प्रकारों पर टिप्पणियों के साथ फ़िल्म फ़ोटोग्राफ़ी";
 "Filter" = "फ़िल्टर";
+"Filter by keyword..." = "कीवर्ड से फ़िल्टर करें...";
 "Filter icons..." = "आइकन फ़िल्टर करें...";
 "Filter list by folder" = "फ़ोल्डर के अनुसार सूची फ़िल्टर करें";
 "Filter saved" = "फ़िल्टर सहेजा गया";
@@ -1803,9 +1822,11 @@
 "Font..." = "फ़ॉन्ट...";
 "Font…" = "फ़ॉन्ट…";
 "Food" = "खाना";
+"Food & Travel" = "भोजन और यात्रा";
 "Footer" = "फ़ुटर";
 "For %2$@, at a maximum size of %1$@ people" = "%2$@ के लिए, अधिकतम %1$@ लोग";
 "For %@." = "%@ के लिए।";
+"For You" = "आपके लिए";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "ऐसी वैल्यू के लिए जो कभी नहीं बदलती, ऑब्जेक्ट ID क्लेम भी जोड़ें। फिर यहाँ “हर व्यक्ति कौन है” के अंतर्गत “एक एट्रिब्यूट” चुनें और उस क्लेम का नाम लिखें।";
 "For chosen teammates, none of whom get it now." = "चुने गए टीम साथियों में से किसी को भी यह अभी नहीं मिलता।";
 "For each teammate." = "हर टीम सदस्य के लिए।";
@@ -1858,6 +1879,7 @@
 "Full-screen" = "पूर्ण स्क्रीन";
 "Gallery mat" = "गैलरी मैट";
 "Games" = "खेल";
+"Games & Sports" = "खेल और क्रीड़ा";
 "Gap in schedule — falling back to assigned teammates" = "शेड्यूल में अंतर — नियत टीममेट्स का विकल्प इस्तेमाल किया जा रहा है";
 "Gap — falls back to assigned" = "अंतर — असाइन किए गए विकल्प पर वापस जाता है";
 "Gazette" = "गज़ट";
@@ -1939,6 +1961,7 @@
 "Header pad" = "हेडर का पैड";
 "Headlines" = "शीर्षक";
 "Health" = "स्वास्थ्य";
+"Health & Medicine" = "स्वास्थ्य और चिकित्सा";
 "Hearts" = "दिल";
 "Height" = "ऊँचाई";
 "Hero + pairs" = "मुख्य लेख + जोड़ियाँ";
@@ -1949,6 +1972,7 @@
 "Hide Reading Footer" = "पढ़ने का फ़ुटर छिपाएँ";
 "Hide Sidebar" = "साइडबार छिपाएँ";
 "Hide Story Titles" = "लेख के शीर्षक छिपाएँ";
+"Hide Tags" = "टैग छिपाएँ";
 "Hide Text" = "टेक्स्ट छिपाएँ";
 "Hide [training level]" = "छिपाएँ";
 "Hide beats any number of likes:" = "“छिपाएँ” कितनी भी पसंद पर भारी पड़ता है:";
@@ -1972,6 +1996,7 @@
 "Highlighted by %@" = "%@ द्वारा हाइलाइट किया गया";
 "Highlights" = "मुख्य अंश";
 "Highly relevant" = "अत्यधिक प्रासंगिक";
+"History & Biography" = "इतिहास और जीवनी";
 "Hold stories outside these hours and deliver them as a summary when the window opens." = "इन घंटों के बाहर आने वाले लेख रोककर रखें और समयावधि शुरू होने पर उन्हें सारांश के रूप में भेजें।";
 "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through." = "रात भर टीम अलर्ट रोकें और शांत समय समाप्त होने पर सारांश पाएँ। ज़रूरी अलर्ट फिर भी आते रहेंगे।";
 "Home" = "होम";
@@ -2087,6 +2112,7 @@
 "Integrations" = "इंटीग्रेशन";
 "Interactions" = "इंटरैक्शन";
 "Interests" = "रुचियाँ";
+"Internet & Digital Culture" = "इंटरनेट और डिजिटल संस्कृति";
 "Into %@, then removed" = "%@ में डालें, फिर हटाएँ";
 "Intro note (optional)" = "परिचय नोट (वैकल्पिक)";
 "Intro notes can be up to 2,000 characters." = "परिचय नोट अधिकतम 2,000 अक्षरों के हो सकते हैं।";
@@ -2291,6 +2317,7 @@
 "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere." = "अपने प्रदाता को टीम-साथियों को जोड़ने और हटाने दें। वहाँ से किसी को हटाने पर वह टीम से भी हट जाएगा और हर जगह से साइन आउट हो जाएगा।";
 "Library" = "लाइब्रेरी";
 "Library, newsletters, watchers, starters & media" = "लाइब्रेरी, न्यूज़लेटर, निगरानीकर्ता, शुरुआती और मीडिया";
+"Life & Relationships" = "जीवन और संबंध";
 "Light" = "हल्का";
 "Light appearance" = "हल्का रूप";
 "Light spread" = "हल्का फैलाव";
@@ -2475,6 +2502,7 @@
 "Matching stories" = "मेल खाते लेख";
 "Matching stories with interests" = "रुचियों से मेल खाते लेख";
 "Matching transcripts" = "मेल खाते मेल खाते हैं";
+"Math & Physics" = "गणित और भौतिकी";
 "Max stories" = "अधिकतम लेख";
 "Max stories: %d" = "अधिकतम लेख: %d";
 "Maximum of 10 Tax IDs reached. Remove one to add another." = "10 टैक्स आईडी की अधिकतम सीमा पूरी हो गई है। दूसरी जोड़ने के लिए एक हटाएँ।";
@@ -3165,6 +3193,7 @@
 "Permission scope" = "अनुमति का दायरा";
 "Person" = "व्यक्ति";
 "Personal" = "व्यक्तिगत";
+"Personal Essays" = "व्यक्तिगत निबंध";
 "Personal [read mode]" = "निजी";
 "Personal blogs about restoring old houses" = "पुराने घरों के नवीनीकरण के बारे में व्यक्तिगत ब्लॉग";
 "Personal email" = "व्यक्तिगत ईमेल";
@@ -3173,6 +3202,7 @@
 "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders." = "निजी पठन स्थिति। आप में से हर कोई अपनी पठन स्थिति अलग रखता है और कोई नहीं देखता कि आपने क्या पढ़ा है—सिवाय उन %@ साइटों के, जो साझा या पढ़ने की पुष्टि वाले फ़ोल्डरों में भी हैं।";
 "Personal read status. You each keep your own read status and nobody sees what you read." = "व्यक्तिगत पढ़ने की स्थिति। आप सभी अपनी-अपनी पढ़ने की स्थिति रखते हैं और कोई नहीं देख सकता कि आपने क्या पढ़ा है।";
 "Personal:" = "व्यक्तिगत:";
+"Philosophy & Ideas" = "दर्शन और विचार";
 "Phone" = "फ़ोन";
 "Phone is off for %1$@, at %2$@'s choice." = "%1$@ के लिए फ़ोन बंद है; यह %2$@ की पसंद है।";
 "Photo + footer" = "फ़ोटो + फ़ुटर";
@@ -3218,6 +3248,7 @@
 "Plum Berry" = "प्लम बेरी";
 "Podcast" = "पॉडकास्ट";
 "Polaroid" = "पोलरॉइड";
+"Politics & Law" = "राजनीति और क़ानून";
 "Polling trigger URL" = "पोलिंग ट्रिगर URL";
 "Pooled AI & Listen usage" = "साझा AI और Listen उपयोग";
 "Pooled AI usage" = "साझा AI उपयोग";
@@ -3302,6 +3333,7 @@
 "Provider removed" = "प्रदाता हटाया गया";
 "Providers that give you a client ID and secret" = "वे प्रदाता जो आपको क्लाइंट ID और सीक्रेट देते हैं";
 "Provisioning (SCIM)" = "प्रावधान (SCIM)";
+"Psychology & Mind" = "मनोविज्ञान और मन";
 "Public page" = "सार्वजनिक पृष्ठ";
 "Public page URL" = "सार्वजनिक पेज URL";
 "Public read-only page" = "सार्वजनिक, केवल-पढ़ने योग्य पृष्ठ";
@@ -3418,6 +3450,7 @@
 "Really remove?" = "क्या वाकई हटाएँ?";
 "Recent deliveries" = "हाल की डिलीवरी";
 "Recent handoff notes" = "हाल के कार्य-हस्तांतरण नोट्स";
+"Recent searches" = "हाल की खोजें";
 "Recent sends" = "हाल ही में भेजे गए";
 "Recent teammate sign-ins" = "टीम के सदस्यों के हालिया साइन-इन";
 "Recipients" = "प्राप्तकर्ता";
@@ -3469,6 +3502,7 @@
 "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again." = "प्रासंगिकता, “इसके जैसे ज़्यादा” और “इसके जैसे कम” पर आपकी प्रतिक्रियाओं से आपकी रुचियों को समझती है, और AI मिलान नए लेखों की तुलना हर विवरण से करता है। इनमें से किसी को भी बदलें, तो प्रासंगिकता के दोबारा सीखने पर भी आपका बदलाव बना रहता है।";
 "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this." = "प्रासंगिकता उन लेखों को सबसे ऊपर रखती है जिन्हें आप पढ़ना चाह सकते हैं। यह आपके पढ़ने, सहेजने, साझा करने और प्रशिक्षित करने के व्यवहार से, और “इसके जैसे और” तथा “इसके जैसे कम” से सीखती है।";
 "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train." = "प्रासंगिकता इस सूची को पाँच समूहों में क्रमबद्ध करती है—अत्यधिक प्रासंगिक से लेकर बिल्कुल भी प्रासंगिक नहीं तक—और आपके पढ़ने, सहेजने और प्रशिक्षण से सीखती है।";
+"Religion & Spirituality" = "धर्म और आध्यात्मिकता";
 "Reload Integrations to fetch your team's live on-duty .ics calendar link." = "अपनी टीम के लाइव ऑन-ड्यूटी .ics कैलेंडर लिंक को पाने के लिए इंटीग्रेशन फिर से लोड करें।";
 "Reload Sites" = "साइटें फिर से लोड करें";
 "Reloading..." = "फिर से लोड हो रहा है...";
@@ -3741,8 +3775,10 @@
 "Search YouTube channels..." = "YouTube चैनल खोजें...";
 "Search again" = "फिर से खोजें";
 "Search all team stories and transcripts" = "टीम के सभी लेख और ट्रांसक्रिप्ट खोजें";
+"Search by description" = "विवरण के आधार पर खोजें";
 "Search by email or username" = "ईमेल या उपयोगकर्ता नाम से खोजें";
 "Search channels" = "चैनल खोजें";
+"Search essays by theme, idea..." = "थीम, विचार… के आधार पर निबंध खोजें";
 "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys." = "टीम को मिली हर चीज़ खोजें, किसी फ़ोल्डर में AI से पूछें, कंपनियों, लोगों और विषयों को ट्रैक करें, AI प्रॉम्प्ट फ़िल्टर साझा करें, टीम के लिए लेखों का एक बार अनुवाद करें, साझा AI और Listen उपयोग की समीक्षा करें, और अपनी AI कुंजियाँ कॉन्फ़िगर करें।";
 "Search feeds" = "फ़ीड खोजें";
 "Search interests and sites" = "रुचियों और साइटों में खोजें";
@@ -3920,6 +3956,7 @@
 "Shelf" = "शेल्फ़";
 "Shift ends %@" = "शिफ़्ट %@ पर समाप्त होगी";
 "Shopping" = "खरीदारी";
+"Short Reads" = "छोटे लेख";
 "Short [grid height]" = "छोटा";
 "Short [preview length]" = "छोटा";
 "Short description shown under the page title" = "पृष्ठ शीर्षक के नीचे दिखाई जाने वाली संक्षिप्त जानकारी";
@@ -3942,6 +3979,7 @@
 "Show Sites" = "साइटें दिखाएँ";
 "Show Story Titles" = "लेख के शीर्षक दिखाएँ";
 "Show Team Folders in Menu Bar" = "मेन्यू बार में टीम फ़ोल्डर दिखाएँ";
+"Show Timeless Reads" = "कालातीत लेख दिखाएँ";
 "Show Train" = "ट्रेन दिखाएँ";
 "Show Widely Read Stories" = "व्यापक रूप से पढ़े गए लेख दिखाएँ";
 "Show a catch-up card after you've been away this long." = "इतनी देर अनुपस्थित रहने के बाद वापस आने पर कैच-अप कार्ड दिखाएँ।";
@@ -3976,6 +4014,7 @@
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "खुले फ़ीड या फ़ोल्डर में नए लेख आने पर “N नए लेख” पिल दिखाता है।";
 "Shows the music settings" = "संगीत सेटिंग्स दिखाता है";
 "Shows this group" = "यह समूह दिखाता है";
+"Shuffle" = "क्रम बदलें";
 "Side thumb" = "साइड थंब";
 "Sidebar" = "साइडबार";
 "Sidecar" = "साइडकार";
@@ -4075,6 +4114,7 @@
 "So far" = "अब तक";
 "Social" = "सोशल";
 "Social OIDC sign-in updated." = "सोशल OIDC साइन-इन अपडेट किया गया।";
+"Society & Institutions" = "समाज और संस्थाएँ";
 "Soft" = "नरम";
 "Soft tiles" = "नरम टाइलें";
 "Soft tint" = "हल्का रंग";
@@ -4108,6 +4148,7 @@
 "Source" = "स्रोत";
 "Source added" = "स्रोत जोड़ा गया";
 "Sources" = "स्रोत";
+"Space & Astronomy" = "अंतरिक्ष और खगोल विज्ञान";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "Space और Shift-Space से दिखाई दे रहे लेख को इस प्रतिशत तक स्क्रॉल करें। नीचे पहुँचने पर Space अगला अपठित लेख खोलता है। ऊपर पहुँचने पर Shift-Space पिछला लेख खोलता है।";
 "Space scroll amount" = "Space से स्क्रॉल करने की मात्रा";
 "Speaker boost" = "स्पीकर बूस्ट";
@@ -4632,6 +4673,7 @@
 "Theme" = "थीम";
 "Theme variant for dark mode" = "डार्क मोड के लिए थीम का रूप";
 "Theme variant for light mode" = "लाइट मोड के लिए थीम विकल्प";
+"Themes & Tags" = "थीम और टैग";
 "Then from %@" = "फिर %@ से";
 "Then from this list" = "फिर इस सूची से";
 "Then go to %1$@ and turn on %2$@, %3$@ and %4$@." = "फिर %1$@ पर जाएँ और %2$@, %3$@ और %4$@ चालू करें।";
@@ -4743,6 +4785,7 @@
 "Time off — %@" = "छुट्टी — %@";
 "Time to first read (last 12 weeks)" = "पहली बार पढ़ने तक का समय (पिछले 12 सप्ताह)";
 "Time zone" = "समय क्षेत्र";
+"Timeless Reads" = "कालजयी लेख";
 "Timeline" = "टाइमलाइन";
 "Timetable" = "समय-सारणी";
 "Timezone" = "समय क्षेत्र";
@@ -4782,6 +4825,7 @@
 "Tools" = "टूल";
 "Top" = "शीर्ष";
 "Top Level" = "शीर्ष स्तर";
+"Top Saved" = "सबसे ज़्यादा सहेजे गए";
 "Top banner" = "ऊपरी बैनर";
 "Top color rail" = "ऊपरी रंगीन पट्टी";
 "Top feeds" = "शीर्ष फ़ीड";
@@ -4990,6 +5034,7 @@
 "Upgrade to Premium Archive" = "Premium Archive में अपग्रेड करें";
 "Upgrade to Premium Archive Extra" = "Premium Archive Extra में अपग्रेड करें";
 "Upgrade to Premium Archive for %@ credits a month." = "%@ क्रेडिट प्रति माह पाने के लिए Premium Archive में अपग्रेड करें।";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "सार्थक खोज और अनुकूलनशील “आपके लिए” रैंकिंग के लिए Premium Archive में अपग्रेड करें।";
 "Upgrade to Premium Pro" = "Premium Pro में अपग्रेड करें";
 "Upload Custom Image" = "कस्टम छवि अपलोड करें";
 "Upright serif" = "सीधा सेरिफ़";
@@ -5187,6 +5232,7 @@
 "Write an AI prompt filter of up to 500 characters and choose Focus or Hide." = "अधिकतम 500 अक्षरों का AI प्रॉम्प्ट फ़िल्टर लिखें और फ़ोकस या छिपाएँ चुनें।";
 "Write-only key storage" = "केवल लिखने के लिए कुंजी संग्रहण";
 "Write-only security" = "केवल-लेखन सुरक्षा";
+"Writing & Literature" = "लेखन और साहित्य";
 "Writing style" = "लेखन शैली";
 "X feeds" = "X फ़ीड";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "किसी भी प्लान पर X फ़ीड के लिए उपयोग-आधारित बिलिंग ज़रूरी है। जिस खाते में कुछ नया नहीं है, उसे जाँचने का कोई शुल्क नहीं लगता; जवाब और रीट्वीट इसमें शामिल नहीं हैं।";

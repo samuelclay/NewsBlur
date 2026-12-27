@@ -247,6 +247,7 @@
 "%@ said Less like this" = "قال %@ «أعجبني هذا بدرجة أقل»";
 "%@ said More like this" = "قال %@ «المزيد من هذا»";
 "%@ saved." = "تم حفظ %@.";
+"%@ saves" = "تم حفظ %@";
 "%@ saves and shares" = "عمليات حفظ ومشاركة %@";
 "%@ searches" = "%@ من عمليات البحث";
 "%@ sent you a story" = "أرسل إليك %@ قصة";
@@ -396,6 +397,7 @@
 "14d" = "14 يومًا";
 "15 min" = "15 دقيقة";
 "15 stories" = "15 قصة";
+"15m+" = "15 دقيقة فأكثر";
 "180d" = "180 يومًا";
 "2,000 stories" = "2,000 قصة";
 "20 stories" = "20 قصة";
@@ -415,6 +417,7 @@
 "5,000 stories" = "5,000 قصة";
 "50 / 50 zigzag" = "50 / 50 متعرج";
 "500 stories" = "500 قصة";
+"5–15m" = "5–15 دقيقة";
 "6 months (Semi-annual)" = "6 أشهر (نصف سنوي)";
 "60 / 40 feature" = "ميزة 60 / 40";
 "60 min" = "60 دقيقة";
@@ -428,6 +431,7 @@
 "< 5/month" = "أقل من 5 شهريًا";
 "< 60/month" = "أقل من 60 شهريًا";
 "< 90/month" = "أقل من 90 شهريًا";
+"<5m" = "<5د";
 "<?xml version=\"1.0\"?><opml version=\"2.0\">..." = "<?xml version=\"1.0\"?><opml version=\"2.0\">...";
 "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps." = "رسالة بريد إلكتروني بعد ظهر الجمعة تغطي الأيام السبعة الماضية: المجلدات غير المقروءة، والوقت حتى أول قراءة، والتصعيدات، والفجوات.";
 "A clearer, closer sound" = "صوت أوضح وأقرب";
@@ -480,6 +484,7 @@
 "ACS URL" = "رابط ACS";
 "ACS URL as a pattern (OneLogin)" = "عنوان URL لـ ACS كنمط (OneLogin)";
 "AI" = "الذكاء الاصطناعي";
+"AI & Machine Learning" = "الذكاء الاصطناعي وتعلّم الآلة";
 "AI Keys" = "مفاتيح الذكاء الاصطناعي";
 "AI answer saved to team history." = "تم حفظ إجابة الذكاء الاصطناعي في سجل الفريق.";
 "AI executive summary" = "ملخص تنفيذي بالذكاء الاصطناعي";
@@ -717,6 +722,7 @@
 "Another folder there already has this name." = "يوجد مجلد آخر بهذا الاسم هناك بالفعل.";
 "Answer" = "إجابة";
 "Answered" = "تمت الإجابة";
+"Any" = "أيّ";
 "Any agents, scripts, or automations using this key will stop authenticating immediately." = "ستتوقف فورًا عن المصادقة باستخدام هذا المفتاح جميع الوكلاء والنصوص البرمجية وعمليات التشغيل الآلي.";
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur." = "أي عنوان https. ينشر NewsBlur بيانات JSON لكل قصة، موقّعة ليتحقق خادمك من أنها صادرة عن NewsBlur.";
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here." = "أي قناة عامة، أو قناة خاصة تدعو فيها NewsBlur. اختر مساحة العمل في Slack، ثم اختر القناة هنا.";
@@ -754,6 +760,7 @@
 "Approved" = "تمت الموافقة";
 "Approved and added" = "تمت الموافقة والإضافة";
 "Approved and added %@." = "تمت الموافقة على %@ وإضافته.";
+"Archive" = "الأرشيف";
 "Archive search & saved searches" = "البحث في الأرشيف وعمليات البحث المحفوظة";
 "Archive search, Ask AI, trackers, prompts, translation & usage" = "البحث في الأرشيف، «اسأل الذكاء الاصطناعي»، وأدوات التتبع، والمطالبات، والترجمة والاستخدام";
 "Arctic Cyan" = "سماوي قطبي";
@@ -761,6 +768,7 @@
 "Are you sure you wish to mute %@?" = "هل أنت متأكد من أنك تريد كتم %@؟";
 "Arriving %@" = "يصل %@";
 "Arrows" = "أسهم";
+"Arts, Film & Music" = "الفنون والسينما والموسيقى";
 "As of %@" = "اعتبارًا من %@";
 "Ascending" = "تصاعدي";
 "Ask" = "اسأل";
@@ -861,6 +869,7 @@
 "Billing period" = "فترة الفوترة";
 "Billing profile saved and synced to Stripe." = "تم حفظ ملف الفوترة ومزامنته مع Stripe.";
 "Billing profile saved." = "تم حفظ ملف الفوترة الشخصي.";
+"Biology & Nature" = "الأحياء والطبيعة";
 "Black" = "أسود";
 "Block" = "حظر";
 "Blocked" = "محظور";
@@ -905,6 +914,7 @@
 "Bullets" = "تعداد نقطي";
 "Bundle folder name" = "اسم مجلد الحزمة";
 "Bundle folders, channels, and teammates per client" = "اجمع المجلدات والقنوات وأعضاء الفريق حسب العميل";
+"Business & Startups" = "الأعمال والشركات الناشئة";
 "Buttons" = "الأزرار";
 "By %@" = "بواسطة %@";
 "By assignee" = "حسب المكلّف";
@@ -1058,6 +1068,7 @@
 "Cinema hero" = "صورة سينمائية رئيسية";
 "Cinema stack" = "تكديس سينمائي";
 "Citations" = "الاستشهادات";
+"Cities & Architecture" = "المدن والعمارة";
 "Cities & Transit" = "المدن والمواصلات";
 "Claim" = "مطالبة";
 "Claimed" = "تمت المطالبة";
@@ -1092,6 +1103,7 @@
 "Client workspace deleted." = "تم حذف مساحة عمل العميل.";
 "Client workspace saved." = "تم حفظ مساحة عمل العميل.";
 "Client workspaces" = "مساحات عمل العملاء";
+"Climate & Energy" = "المناخ والطاقة";
 "Clock" = "ساعة";
 "Close" = "إغلاق";
 "Close Original View" = "إغلاق العرض الأصلي";
@@ -1125,6 +1137,7 @@
 "Company & PO reference" = "الشركة والمرجع الخاص بأمر الشراء";
 "Company, person & topic trackers" = "متتبعات الشركات والأشخاص والموضوعات";
 "Compliance" = "الامتثال";
+"Computing & Software" = "الحوسبة والبرمجيات";
 "Configuration" = "الإعدادات";
 "Configure" = "تهيئة";
 "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed." = "أعِدّ Jira أو Linear أو Asana أو Trello أو Notion أو Google Sheets أو Salesforce أو HubSpot في الفريق ← عمليات التكامل لإرسال القصص مباشرةً من خلاصتك.";
@@ -1316,6 +1329,7 @@
 "Decline" = "رفض";
 "Decline all copies" = "رفض جميع النسخ";
 "Deduplicate matching alerts" = "إزالة التكرار من التنبيهات المتطابقة";
+"Deep Dives" = "استكشافات معمّقة";
 "Default" = "افتراضي";
 "Default browser" = "المتصفح الافتراضي";
 "Default folder" = "المجلد الافتراضي";
@@ -1370,6 +1384,7 @@
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "يُعد وصف الخلاصات التي تريدها ميزة في Premium Archive. رقِّ للبحث حسب الوصف.";
 "Description" = "الوصف";
 "Description (optional)" = "الوصف (اختياري)";
+"Design & Craft" = "التصميم والحِرف";
 "Destination" = "الوجهة";
 "Destination accepted the test item." = "قبلت الوجهة عنصر الاختبار.";
 "Destination folder" = "مجلد الوجهة";
@@ -1459,6 +1474,7 @@
 "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want." = "يتلقاها كل عضو في الفريق على هاتفه ومتصفحه وبريده الإلكتروني. ويمكن لكل عضو إيقاف القواعد الاختيارية التي لا يريدها.";
 "Earlier" = "السابق";
 "Earlier comments" = "التعليقات السابقة";
+"Economics & Finance" = "الاقتصاد والتمويل";
 "Edge emblem" = "شعار الحافة";
 "Edge tap" = "الضغط على الحافة";
 "Edit" = "تعديل";
@@ -1484,6 +1500,7 @@
 "Editing folders" = "تعديل المجلدات";
 "Editorial" = "تحريري";
 "Editorial Index" = "فهرس التحرير";
+"Education & Learning" = "التعليم والتعلّم";
 "Elevated" = "بارز";
 "Elevated cards" = "بطاقات بارزة";
 "Elevated hero" = "صورة رئيسية بارزة";
@@ -1523,6 +1540,7 @@
 "Enforced (%d ranges)" = "مُطبّق (%d نطاقًا)";
 "Engagement tracking" = "تتبّع التفاعل";
 "Engineering %@" = "الهندسة %@";
+"Engineering & Hardware" = "الهندسة والأجهزة";
 "Engineers writing about how large systems fail" = "مهندسون يكتبون عن أسباب تعطل الأنظمة الكبيرة";
 "Enrolled" = "مسجّل";
 "Enter %@." = "أدخل %@.";
@@ -1722,6 +1740,7 @@
 "Film Photo" = "صورة فيلمية";
 "Film photography with notes on cameras and film stocks" = "التصوير الفوتوغرافي بالأفلام، مع ملاحظات عن الكاميرات وأنواع الأفلام";
 "Filter" = "تصفية";
+"Filter by keyword..." = "تصفية حسب الكلمة المفتاحية...";
 "Filter icons..." = "تصفية الأيقونات...";
 "Filter list by folder" = "تصفية القائمة حسب المجلد";
 "Filter saved" = "تم حفظ عامل التصفية";
@@ -1803,9 +1822,11 @@
 "Font..." = "الخط...";
 "Font…" = "الخط…";
 "Food" = "طعام";
+"Food & Travel" = "الطعام والسفر";
 "Footer" = "التذييل";
 "For %2$@, at a maximum size of %1$@ people" = "لـ %2$@، بحد أقصى يبلغ %1$@ شخصًا";
 "For %@." = "لـ %@.";
+"For You" = "مخصص لك";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "للحصول على قيمة لا تتغير أبدًا، أضف مطالبة معرّف الكائن أيضًا. ثم اختر «سمة» ضمن «من هو كل شخص» هنا، واكتب اسم تلك المطالبة.";
 "For chosen teammates, none of whom get it now." = "للزملاء المختارين، ولا يحصل عليه أيٌّ منهم الآن.";
 "For each teammate." = "لكل زميل في الفريق.";
@@ -1858,6 +1879,7 @@
 "Full-screen" = "ملء الشاشة";
 "Gallery mat" = "إطار المعرض";
 "Games" = "ألعاب";
+"Games & Sports" = "الألعاب والرياضة";
 "Gap in schedule — falling back to assigned teammates" = "فجوة في الجدول — سيتم الرجوع إلى أعضاء الفريق المكلّفين";
 "Gap — falls back to assigned" = "الفجوة — يعود إلى المعيّن";
 "Gazette" = "الجريدة";
@@ -1939,6 +1961,7 @@
 "Header pad" = "حشو الترويسة";
 "Headlines" = "العناوين";
 "Health" = "الصحة";
+"Health & Medicine" = "الصحة والطب";
 "Hearts" = "القلوب";
 "Height" = "الارتفاع";
 "Hero + pairs" = "البطل + أزواج";
@@ -1949,6 +1972,7 @@
 "Hide Reading Footer" = "إخفاء تذييل القراءة";
 "Hide Sidebar" = "إخفاء الشريط الجانبي";
 "Hide Story Titles" = "إخفاء عناوين القصص";
+"Hide Tags" = "إخفاء الوسوم";
 "Hide Text" = "إخفاء النص";
 "Hide [training level]" = "إخفاء";
 "Hide beats any number of likes:" = "«إخفاء» يتفوّق على أي عدد من الإعجابات:";
@@ -1972,6 +1996,7 @@
 "Highlighted by %@" = "أبرزها %@";
 "Highlights" = "أبرز القصص";
 "Highly relevant" = "وثيق الصلة جدًا";
+"History & Biography" = "التاريخ والسير الذاتية";
 "Hold stories outside these hours and deliver them as a summary when the window opens." = "أجّل القصص خارج هذه الساعات وسلّمها كملخص عند بدء الفترة المحددة.";
 "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through." = "أوقف تنبيهات الفريق ليلًا واحصل على ملخص عند انتهاء ساعات الهدوء. ستظل التنبيهات التصعيدية تصلك.";
 "Home" = "الرئيسية";
@@ -2087,6 +2112,7 @@
 "Integrations" = "عمليات التكامل";
 "Interactions" = "التفاعلات";
 "Interests" = "الاهتمامات";
+"Internet & Digital Culture" = "الإنترنت والثقافة الرقمية";
 "Into %@, then removed" = "إلى %@، ثم أُزيل";
 "Intro note (optional)" = "ملاحظة ترحيبية (اختيارية)";
 "Intro notes can be up to 2,000 characters." = "يمكن أن يصل طول الملاحظات التمهيدية إلى 2,000 حرف.";
@@ -2291,6 +2317,7 @@
 "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere." = "اسمح لمزوّدك بإضافة أعضاء الفريق وإزالتهم. تؤدي إزالة شخص من هناك إلى إخراجه من الفريق وتسجيل خروجه من جميع الأماكن.";
 "Library" = "المكتبة";
 "Library, newsletters, watchers, starters & media" = "المكتبة، والنشرات البريدية، والمراقبون، وعناصر البداية والوسائط";
+"Life & Relationships" = "الحياة والعلاقات";
 "Light" = "فاتح";
 "Light appearance" = "المظهر الفاتح";
 "Light spread" = "انتشار خفيف";
@@ -2475,6 +2502,7 @@
 "Matching stories" = "القصص المطابقة";
 "Matching stories with interests" = "قصص تطابق اهتماماتك";
 "Matching transcripts" = "النصوص المطابقة";
+"Math & Physics" = "الرياضيات والفيزياء";
 "Max stories" = "الحد الأقصى للقصص";
 "Max stories: %d" = "الحد الأقصى للقصص: %d";
 "Maximum of 10 Tax IDs reached. Remove one to add another." = "تم بلوغ الحد الأقصى، وهو 10 أرقام ضريبية. أزل رقمًا لإضافة آخر.";
@@ -3165,6 +3193,7 @@
 "Permission scope" = "نطاق الأذونات";
 "Person" = "شخص";
 "Personal" = "شخصي";
+"Personal Essays" = "مقالات شخصية";
 "Personal [read mode]" = "شخصي";
 "Personal blogs about restoring old houses" = "مدونات شخصية عن ترميم المنازل القديمة";
 "Personal email" = "البريد الإلكتروني الشخصي";
@@ -3173,6 +3202,7 @@
 "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders." = "حالة القراءة الشخصية. يحتفظ كل منكما بحالة القراءة الخاصة به، ولا يرى أحد ما قرأته، باستثناء المواقع الـ %@ الموجودة أيضًا في مجلدات القصص المشتركة أو إيصالات القراءة.";
 "Personal read status. You each keep your own read status and nobody sees what you read." = "حالة قراءة شخصية. يحتفظ كل منكما بحالة القراءة الخاصة به، ولا يرى أحد ما تقرؤه.";
 "Personal:" = "شخصي:";
+"Philosophy & Ideas" = "الفلسفة والأفكار";
 "Phone" = "الهاتف";
 "Phone is off for %1$@, at %2$@'s choice." = "الهاتف متوقف عن %1$@، بناءً على اختيار %2$@.";
 "Photo + footer" = "صورة + تذييل";
@@ -3218,6 +3248,7 @@
 "Plum Berry" = "توت برقوقي";
 "Podcast" = "بودكاست";
 "Polaroid" = "بولارويد";
+"Politics & Law" = "السياسة والقانون";
 "Polling trigger URL" = "عنوان URL لمشغّل الاستقصاء";
 "Pooled AI & Listen usage" = "استخدام الذكاء الاصطناعي والاستماع المشترك";
 "Pooled AI usage" = "استخدام الذكاء الاصطناعي المشترك";
@@ -3302,6 +3333,7 @@
 "Provider removed" = "تمت إزالة المزوّد";
 "Providers that give you a client ID and secret" = "موفرو الخدمة الذين يمنحونك معرّف عميل وسرًا";
 "Provisioning (SCIM)" = "توفير الحسابات (SCIM)";
+"Psychology & Mind" = "علم النفس والعقل";
 "Public page" = "صفحة عامة";
 "Public page URL" = "عنوان URL للصفحة العامة";
 "Public read-only page" = "صفحة عامة للقراءة فقط";
@@ -3418,6 +3450,7 @@
 "Really remove?" = "هل تريد الإزالة فعلًا؟";
 "Recent deliveries" = "عمليات التسليم الأخيرة";
 "Recent handoff notes" = "ملاحظات التسليم الأخيرة";
+"Recent searches" = "عمليات البحث الأخيرة";
 "Recent sends" = "عمليات الإرسال الأخيرة";
 "Recent teammate sign-ins" = "عمليات تسجيل دخول أعضاء الفريق مؤخرًا";
 "Recipients" = "المستلمون";
@@ -3469,6 +3502,7 @@
 "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again." = "يتعلم «الصلة» اهتماماتك من ضغطاتك على «يعجبني المزيد من هذا» و«لا يعجبني المزيد من هذا»، وتطابق ميزة الذكاء الاصطناعي القصص الجديدة مع كل وصف. عدّل أيًا منها، وسيظل تعديلك محفوظًا عندما يتعلم «الصلة» مجددًا.";
 "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this." = "تضع الملاءمة القصص التي يُرجح أن تهمك في الأعلى. وتتعلم مما تقرأه وتحفظه وتشاركه وتدرّبها عليه، ومن خيارات «المزيد من هذا» و«أقل من هذا».";
 "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train." = "يرتّب «مدى الصلة» هذه القائمة في خمس مجموعات، من شديدة الصلة إلى غير ذات صلة إطلاقًا، ويتعلم مما تقرؤه وتحفظه وتدرّبه.";
+"Religion & Spirituality" = "الدين والروحانيات";
 "Reload Integrations to fetch your team's live on-duty .ics calendar link." = "أعد تحميل «التكاملات» لجلب رابط تقويم .ics المباشر لمناوبة فريقك.";
 "Reload Sites" = "إعادة تحميل المواقع";
 "Reloading..." = "جارٍ إعادة التحميل...";
@@ -3741,8 +3775,10 @@
 "Search YouTube channels..." = "ابحث عن قنوات YouTube...";
 "Search again" = "البحث مجددًا";
 "Search all team stories and transcripts" = "ابحث في قصص الفريق والنصوص المفرّغة كلها";
+"Search by description" = "البحث حسب الوصف";
 "Search by email or username" = "ابحث بالبريد الإلكتروني أو اسم المستخدم";
 "Search channels" = "البحث في القنوات";
+"Search essays by theme, idea..." = "ابحث عن المقالات حسب الموضوع أو الفكرة...";
 "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys." = "ابحث في كل ما تلقاه الفريق، واسأل الذكاء الاصطناعي عبر مجلد، وتتبّع الشركات والأشخاص والموضوعات، وشارك فلاتر مطالبات الذكاء الاصطناعي، وترجم القصص مرة واحدة للفريق، وراجع الاستخدام المشترك للذكاء الاصطناعي والاستماع، واضبط مفاتيح الذكاء الاصطناعي الخاصة بك.";
 "Search feeds" = "البحث في الخلاصات";
 "Search interests and sites" = "البحث في الاهتمامات والمواقع";
@@ -3920,6 +3956,7 @@
 "Shelf" = "رف";
 "Shift ends %@" = "تنتهي المناوبة %@";
 "Shopping" = "التسوق";
+"Short Reads" = "قراءات قصيرة";
 "Short [grid height]" = "قصير";
 "Short [preview length]" = "قصير";
 "Short description shown under the page title" = "وصف قصير يظهر أسفل عنوان الصفحة";
@@ -3942,6 +3979,7 @@
 "Show Sites" = "إظهار المواقع";
 "Show Story Titles" = "إظهار عناوين القصص";
 "Show Team Folders in Menu Bar" = "إظهار مجلدات الفريق في شريط القوائم";
+"Show Timeless Reads" = "إظهار القراءات الخالدة";
 "Show Train" = "إظهار التدريب";
 "Show Widely Read Stories" = "عرض القصص الأكثر قراءة";
 "Show a catch-up card after you've been away this long." = "إظهار بطاقة متابعة القراءة بعد غيابك لهذه المدة.";
@@ -3976,6 +4014,7 @@
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "يعرض شارة «N قصة جديدة» عند وصول القصص إلى الخلاصة أو المجلد المفتوح.";
 "Shows the music settings" = "إظهار إعدادات الموسيقى";
 "Shows this group" = "يعرض هذه المجموعة";
+"Shuffle" = "خلط";
 "Side thumb" = "الإبهام الجانبي";
 "Sidebar" = "الشريط الجانبي";
 "Sidecar" = "لوحة جانبية";
@@ -4075,6 +4114,7 @@
 "So far" = "حتى الآن";
 "Social" = "اجتماعي";
 "Social OIDC sign-in updated." = "تم تحديث تسجيل الدخول الاجتماعي عبر OIDC.";
+"Society & Institutions" = "المجتمع والمؤسسات";
 "Soft" = "ناعم";
 "Soft tiles" = "بلاطات ناعمة";
 "Soft tint" = "لون خفيف";
@@ -4108,6 +4148,7 @@
 "Source" = "المصدر";
 "Source added" = "تمت إضافة المصدر";
 "Sources" = "المصادر";
+"Space & Astronomy" = "الفضاء وعلم الفلك";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "يمرّر مفتاح المسافة ومفتاح المسافة مع Shift هذه النسبة من القصة الظاهرة. عند الأسفل، يفتح مفتاح المسافة القصة التالية غير المقروءة. عند الأعلى، يفتح مفتاح المسافة مع Shift القصة السابقة.";
 "Space scroll amount" = "مقدار التمرير بمفتاح المسافة";
 "Speaker boost" = "تعزيز صوت المتحدث";
@@ -4632,6 +4673,7 @@
 "Theme" = "السمة";
 "Theme variant for dark mode" = "تنويعة السمة للوضع الداكن";
 "Theme variant for light mode" = "تنويعة السمة للوضع الفاتح";
+"Themes & Tags" = "الموضوعات والوسوم";
 "Then from %@" = "ثم من %@";
 "Then from this list" = "ثم من هذه القائمة";
 "Then go to %1$@ and turn on %2$@, %3$@ and %4$@." = "انتقل بعد ذلك إلى %1$@ وفعّل %2$@ و%3$@ و%4$@.";
@@ -4743,6 +4785,7 @@
 "Time off — %@" = "إجازة — %@";
 "Time to first read (last 12 weeks)" = "الوقت حتى أول قراءة (آخر 12 أسبوعًا)";
 "Time zone" = "المنطقة الزمنية";
+"Timeless Reads" = "قراءات خالدة";
 "Timeline" = "الخط الزمني";
 "Timetable" = "الجدول الزمني";
 "Timezone" = "المنطقة الزمنية";
@@ -4782,6 +4825,7 @@
 "Tools" = "الأدوات";
 "Top" = "الأعلى";
 "Top Level" = "المستوى الأعلى";
+"Top Saved" = "الأكثر حفظًا";
 "Top banner" = "الشريط العلوي";
 "Top color rail" = "شريط اللون العلوي";
 "Top feeds" = "الخلاصات الأبرز";
@@ -4990,6 +5034,7 @@
 "Upgrade to Premium Archive" = "الترقية إلى Premium Archive";
 "Upgrade to Premium Archive Extra" = "الترقية إلى Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "رقِّ إلى Premium Archive مقابل %@ رصيد شهريًا.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "قم بالترقية إلى Premium Archive للبحث الدلالي وترتيب تكيفي لقسم «من أجلك».";
 "Upgrade to Premium Pro" = "الترقية إلى Premium Pro";
 "Upload Custom Image" = "رفع صورة مخصصة";
 "Upright serif" = "خط Serif قائم";
@@ -5187,6 +5232,7 @@
 "Write an AI prompt filter of up to 500 characters and choose Focus or Hide." = "اكتب مرشحًا بتوجيه للذكاء الاصطناعي لا يتجاوز 500 حرف، ثم اختر «التركيز» أو «الإخفاء».";
 "Write-only key storage" = "تخزين مفاتيح للكتابة فقط";
 "Write-only security" = "أمان يتيح الكتابة فقط";
+"Writing & Literature" = "الكتابة والأدب";
 "Writing style" = "أسلوب الكتابة";
 "X feeds" = "خلاصات X";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "تتطلب خلاصات X تفعيل الفوترة حسب الاستخدام في جميع الخطط. التحقق من حساب لا يحتوي على أي جديد مجاني، ولا تُحتسب الردود وإعادات النشر.";

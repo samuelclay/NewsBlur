@@ -8,6 +8,7 @@ NEWSBLUR.BRIEFING_SECTION_DEFINITIONS = [
     {key: "widely_read", name: gettext("Widely Read on NewsBlur"), subtitle: gettext("What the NewsBlur community is reading")},
     {key: "long_reads", name: gettext("Long Reads on NewsBlur"), subtitle: gettext("Deep reads the community gave real time to")},
     {key: "good_reads", name: gettext("Good Reads on NewsBlur"), subtitle: gettext("Stories readers finished, saved, and shared")},
+    {key: "timeless_reads", name: gettext("Timeless Reads on NewsBlur"), subtitle: gettext("Evergreen essays and enduring long-form writing")},
     {key: "global_shared", name: gettext("Global Shared Stories"), subtitle: gettext("Hand-picked shares from across NewsBlur")}
 ];
 
@@ -360,9 +361,11 @@ NEWSBLUR.BriefingPreferencesPopover = NEWSBLUR.ReaderPopover.extend({
 
         var items = [];
         _.each(section_order, _.bind(function (key) {
+            if (key === 'timeless_reads' && !NEWSBLUR.Globals.is_staff) return;
             var def = def_by_key[key];
             if (!def) return;
-            var is_enabled = sections.hasOwnProperty(key) ? sections[key] : true;
+            var default_enabled = key !== 'timeless_reads';
+            var is_enabled = sections.hasOwnProperty(key) ? sections[key] : default_enabled;
             items.push(this.make_section_item(def, is_enabled));
         }, this));
 
@@ -660,9 +663,11 @@ NEWSBLUR.BriefingPreferencesPopover = NEWSBLUR.ReaderPopover.extend({
                 _.each(NEWSBLUR.BRIEFING_SECTION_DEFINITIONS, function (def) { def_by_key[def.key] = def; });
                 $container.empty();
                 _.each(section_keys, function (key) {
+                    if (key === 'timeless_reads' && !NEWSBLUR.Globals.is_staff) return;
                     var def = def_by_key[key];
                     if (!def) return;
-                    var is_enabled = sections.hasOwnProperty(key) ? sections[key] : true;
+                    var default_enabled = key !== 'timeless_reads';
+                    var is_enabled = sections.hasOwnProperty(key) ? sections[key] : default_enabled;
                     $container.append(self.make_section_item(def, is_enabled));
                 });
 

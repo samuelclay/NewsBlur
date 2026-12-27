@@ -2002,6 +2002,12 @@ msgstr[0] "%(count)s verzoek"
 msgstr[1] "%(count)s verzoeken"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s keer opgeslagen"
+msgstr[1] "%(count)s keer opgeslagen"
+
+#, python-format
 msgid "%(count)s save or share"
 msgid_plural "%(count)s saves and shares"
 msgstr[0] "%(count)s keer opgeslagen of gedeeld"
@@ -3889,6 +3895,9 @@ msgstr "14 dagen"
 msgid "15 min"
 msgstr "15 min"
 
+msgid "15m+"
+msgstr "15 min+"
+
 msgid "16:10 floating"
 msgstr "16:10 zwevend"
 
@@ -3955,6 +3964,9 @@ msgstr "50/50 zigzag"
 msgid "5× faster feed updates"
 msgstr "5× snellere feedupdates"
 
+msgid "5–15m"
+msgstr "5–15 min"
+
 msgid "6-digit authenticator code"
 msgstr "6-cijferige verificatiecode"
 
@@ -3991,6 +4003,9 @@ msgstr "< 1 m"
 
 msgid "< 30 stories/month"
 msgstr "< 30 artikelen/maand"
+
+msgid "<5m"
+msgstr "<5 min"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -4285,6 +4300,9 @@ msgstr "ACS-URL als patroon (OneLogin)"
 
 msgid "AI"
 msgstr "AI"
+
+msgid "AI & Machine Learning"
+msgstr "AI en machinelearning"
 
 msgid "AI Model"
 msgstr "AI-model"
@@ -4581,6 +4599,9 @@ msgstr "Een kanaal toevoegen"
 
 msgid "Add a classifier"
 msgstr "Een classifier toevoegen"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "Een aangepast thema toevoegen (bijv. stedenbouw, handwerk)…"
 
 msgid "Add a domain"
 msgstr "Domein toevoegen"
@@ -5228,6 +5249,9 @@ msgstr ""
 "Elk https-adres. NewsBlur verstuurt JSON voor elk artikel, met een handtekening zodat je server kan "
 "controleren of het van NewsBlur komt."
 
+msgid "Any length"
+msgstr "Elke lengte"
+
 msgid ""
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the "
 "channel here."
@@ -5430,6 +5454,9 @@ msgstr "Scrollafstand met pijltjestoetsen in pixels"
 
 msgid "Arrows"
 msgstr "Pijlen"
+
+msgid "Arts, Film & Music"
+msgstr "Kunst, film en muziek"
 
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "Gebruik ter herinnering de intelligentieschuifregelaar om een filter te kiezen:"
@@ -5905,6 +5932,9 @@ msgstr "Esc koppelen"
 msgid "Bio"
 msgstr "Biografie"
 
+msgid "Biology & Nature"
+msgstr "Biologie en natuur"
+
 msgid "Black ink badge"
 msgstr "Badge met zwarte inkt"
 
@@ -5980,6 +6010,9 @@ msgstr "Boekrecensies van nieuwe sciencefiction en fantasy"
 
 msgid "Bookmarklet"
 msgstr "Bookmarklet"
+
+msgid "Boosted — click to mute this topic"
+msgstr "Boost gegeven — klik om dit onderwerp te dempen"
 
 msgid "Borderless"
 msgstr "Randloos"
@@ -6133,6 +6166,9 @@ msgid "Bundle teammates into groups to share folders at once or preselect them w
 msgstr ""
 "Bundel teamgenoten in groepen om mappen in één keer te delen of selecteer ze alvast wanneer je nieuwe "
 "teamgenoten uitnodigt."
+
+msgid "Business & Startups"
+msgstr "Bedrijfsleven en startups"
 
 msgid "Business hours"
 msgstr "Kantooruren"
@@ -6740,6 +6776,9 @@ msgstr "Geselecteerd. Kies het opnieuw om de selectie op te heffen"
 msgid "Cited team stories"
 msgstr "Geciteerde teamartikelen"
 
+msgid "Cities & Architecture"
+msgstr "Steden en architectuur"
+
 msgid "Claim"
 msgstr "Claimen"
 
@@ -6887,6 +6926,12 @@ msgstr "Klik op het vergrootglas boven je artikelen of druk op / om te zoeken in
 msgid "Click to block"
 msgstr "Klik om te blokkeren"
 
+msgid "Click to boost this topic"
+msgstr "Klik om dit onderwerp een boost te geven"
+
+msgid "Click to filter by this topic"
+msgstr ""
+
 msgid "Click to rebind shortcut"
 msgstr "Klik om de sneltoets opnieuw toe te wijzen"
 
@@ -6911,6 +6956,9 @@ msgstr "Clientgeheimen kunnen nog niet worden opgeslagen. Probeer het later opni
 
 msgid "Client workspaces"
 msgstr "Clientwerkruimten"
+
+msgid "Climate & Energy"
+msgstr "Klimaat en energie"
 
 msgid "Clock"
 msgstr "Klok"
@@ -7076,6 +7124,9 @@ msgstr "Volledig eigenaarschap over je gegevens"
 
 msgid "Compliance & audit suite is part of Premium Team Enterprise"
 msgstr "De compliance- en auditsuite is onderdeel van Premium Team Enterprise"
+
+msgid "Computing & Software"
+msgstr "Computers en software"
 
 msgid "Concentric card"
 msgstr "Concentrische kaart"
@@ -7818,6 +7869,9 @@ msgstr "Alle kopieën weigeren"
 msgid "Decrease focus level"
 msgstr "Focusniveau verlagen"
 
+msgid "Deep Dives"
+msgstr "Diepgravende artikelen"
+
 msgid "Deep reads the community gave real time to"
 msgstr "Lange artikelen waaraan de community echt tijd heeft besteed"
 
@@ -7996,6 +8050,9 @@ msgstr "Beschrijving"
 
 msgid "Description (optional)"
 msgstr "Beschrijving (optioneel)"
+
+msgid "Design & Craft"
+msgstr "Design en ambacht"
 
 msgid "Destination folder for Google Alerts"
 msgstr "Doelmap voor Google Alerts"
@@ -8454,6 +8511,9 @@ msgstr ""
 "Verdien gratis abonnementstijd voor iedereen die zich aanmeldt en een abonnement neemt. De tegoedduur is "
 "afhankelijk van het gekozen abonnement — zonder limiet."
 
+msgid "Economics & Finance"
+msgstr "Economie en financiën"
+
 msgid "Edge emblem"
 msgstr "Randembleem"
 
@@ -8518,6 +8578,9 @@ msgstr "Redactionele artikelen openen op een eigen scherm"
 
 msgid "Education"
 msgstr "Onderwijs"
+
+msgid "Education & Learning"
+msgstr "Onderwijs en leren"
 
 msgid "Email"
 msgstr "E-mail"
@@ -8697,6 +8760,9 @@ msgid "Enforced (%(count)s range)"
 msgid_plural "Enforced (%(count)s ranges)"
 msgstr[0] "Afgedwongen (%(count)s bereik)"
 msgstr[1] "Afgedwongen (%(count)s bereiken)"
+
+msgid "Engineering & Hardware"
+msgstr "Techniek en hardware"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "Ingenieurs schrijven over hoe grote systemen falen"
@@ -8926,6 +8992,12 @@ msgstr "Nog geekier"
 
 msgid "Evening"
 msgstr "Avond"
+
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "Groene essays en blijvende lange teksten"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr "Tijdloze essays in deze collectie, gerangschikt op blijvend vakmanschap en jouw leesgedrag."
 
 msgid "Every"
 msgstr "Elke"
@@ -9573,6 +9645,9 @@ msgstr "Filteren op categorie"
 msgid "Filter by date range"
 msgstr "Filteren op datumbereik"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "Filteren op trefwoord (Archief geeft toegang tot semantisch zoeken)…"
+
 msgid "Filter by site or classifier..."
 msgstr "Filteren op site of classifier..."
 
@@ -9620,6 +9695,9 @@ msgstr "Transcripten filteren op map"
 
 msgid "Filter transcripts by media type"
 msgstr "Transcripties filteren op mediatype"
+
+msgid "Filtered — click to clear"
+msgstr ""
 
 msgid "Filtering for"
 msgstr "Filteren op"
@@ -9911,6 +9989,9 @@ msgstr "Lettertype"
 msgid "Food"
 msgstr "Eten"
 
+msgid "Food & Travel"
+msgstr "Eten en reizen"
+
 #, python-format
 msgid "For %(names)s."
 msgstr "Voor %(names)s."
@@ -9932,6 +10013,9 @@ msgstr "Voor Mac"
 
 msgid "For Safari on Mac"
 msgstr "Voor Safari op Mac"
+
+msgid "For You"
+msgstr "Voor jou"
 
 msgid ""
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose"
@@ -10232,6 +10316,9 @@ msgstr "Galerijpapier"
 
 msgid "Games"
 msgstr "Games"
+
+msgid "Games & Sports"
+msgstr "Games en sport"
 
 msgid "Gaming"
 msgstr "Gamen"
@@ -10638,6 +10725,9 @@ msgstr "Koppen"
 msgid "Health"
 msgstr "Gezondheid"
 
+msgid "Health & Medicine"
+msgstr "Gezondheid en geneeskunde"
+
 msgid "Healthy"
 msgstr "Gezond"
 
@@ -10785,6 +10875,9 @@ msgstr "Zeer relevant"
 
 msgid "History"
 msgstr "Geschiedenis"
+
+msgid "History & Biography"
+msgstr "Geschiedenis en biografie"
 
 msgid ""
 "Hold non-critical team alerts during these hours and send a summary when they end. Unread escalations still"
@@ -11306,6 +11399,9 @@ msgstr "Interesses"
 
 msgid "Internal Integration Token"
 msgstr "Intern integratietoken"
+
+msgid "Internet & Digital Culture"
+msgstr "Internet en digitale cultuur"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -12115,6 +12211,9 @@ msgstr "Aan de slag "
 msgid "Let's get some sites to read."
 msgstr "Laten we een paar sites toevoegen om te lezen."
 
+msgid "Life & Relationships"
+msgstr "Leven en relaties"
+
 msgid "Light"
 msgstr "Licht"
 
@@ -12868,6 +12967,9 @@ msgstr "Overeenkomende artikelen verschijnen in Focus"
 msgid "Matching stories with interests"
 msgstr "Artikelen vinden die aansluiten bij interesses"
 
+msgid "Math & Physics"
+msgstr "Wiskunde en natuurkunde"
+
 msgid "Max stories"
 msgstr "Maximaal aantal artikelen"
 
@@ -13311,6 +13413,9 @@ msgstr "Gedempt · dempen wordt opgeheven over %(time)s"
 
 msgid "Muted · unmuting soon"
 msgstr "Gedempt · wordt binnenkort weer ingeschakeld"
+
+msgid "Muted — click to clear"
+msgstr "Gedempt — klik om dempen op te heffen"
 
 msgid "Mutes"
 msgstr "Gedempte items"
@@ -16057,6 +16162,9 @@ msgstr "Persoonlijk"
 msgid "Personal Access Token"
 msgstr "Persoonlijk toegangstoken"
 
+msgid "Personal Essays"
+msgstr "Persoonlijke essays"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "Persoonlijke blogs over het restaureren van oude huizen"
 
@@ -16091,6 +16199,9 @@ msgstr "Persoonlijke leesstatus. Jullie houden elk je eigen leesstatus bij en ni
 
 msgid "Personal:"
 msgstr "Persoonlijk:"
+
+msgid "Philosophy & Ideas"
+msgstr "Filosofie en ideeën"
 
 msgid "Phone"
 msgstr "Telefoon"
@@ -16278,6 +16389,9 @@ msgstr "Verwijs het naar een zelfgehoste instantie met --server of de omgevingsv
 
 msgid "Polaroid"
 msgstr "Polaroid"
+
+msgid "Politics & Law"
+msgstr "Politiek en recht"
 
 msgid "Polling trigger URL (authenticate with a Team API key)"
 msgstr "URL voor pollingtrigger (verifieer met een Team API-sleutel)"
@@ -16729,6 +16843,9 @@ msgstr "Providers die je een client-ID en geheim geven"
 
 msgid "Provisioning (SCIM)"
 msgstr "Provisioning (SCIM)"
+
+msgid "Psychology & Mind"
+msgstr "Psychologie en geest"
 
 msgid "Public blurblog sharing"
 msgstr "Openbaar blurblog delen"
@@ -17200,6 +17317,9 @@ msgstr "Opgeslagen artikel wordt gelezen..."
 msgid "Reading the list..."
 msgstr "Lijst laden..."
 
+msgid "Reading time"
+msgstr "Leestijd"
+
 msgid "Reading view"
 msgstr "Leesweergave"
 
@@ -17299,6 +17419,9 @@ msgstr "Recente briefings"
 
 msgid "Recent interactions"
 msgstr "Recente interacties"
+
+msgid "Recent searches"
+msgstr "Recente zoekopdrachten"
 
 msgid "Recent sends"
 msgstr "Recente verzendingen"
@@ -17518,6 +17641,9 @@ msgstr ""
 "Relevantie verdeelt deze lijst in vijf groepen, van zeer relevant tot helemaal niet relevant, en leert van "
 "wat je leest, opslaat en gebruikt om te trainen."
 
+msgid "Religion & Spirituality"
+msgstr "Religie en spiritualiteit"
+
 msgid "Reload NewsBlur"
 msgstr "NewsBlur opnieuw laden"
 
@@ -17605,6 +17731,9 @@ msgstr "Verwijderen uit Hierna afspelen"
 
 msgid "Remove from history"
 msgstr "Uit geschiedenis verwijderen"
+
+msgid "Remove from recent searches"
+msgstr "Uit recente zoekopdrachten verwijderen"
 
 msgid "Remove hook"
 msgstr "Hook verwijderen"
@@ -18678,6 +18807,9 @@ msgstr "Zoeken en dialoogvensters"
 msgid "Search All Site Stories"
 msgstr "Artikelen van alle sites doorzoeken"
 
+msgid "Search Timeless Reads"
+msgstr "Tijdloze artikelen doorzoeken"
+
 msgid "Search YouTube channels..."
 msgstr "YouTube-kanalen zoeken..."
 
@@ -18693,11 +18825,17 @@ msgstr "Opnieuw zoeken"
 msgid "Search archives..."
 msgstr "Archieven doorzoeken..."
 
+msgid "Search by description"
+msgstr "Zoeken op beschrijving"
+
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "Zoek op naam of trefwoord, of plak een URL..."
 
 msgid "Search channels"
 msgstr "Kanalen doorzoeken"
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "Zoek essays op thema, idee of vraag…"
 
 msgid "Search every story and transcript your team has received..."
 msgstr "Doorzoek alle artikelen en transcripties die je team heeft ontvangen..."
@@ -19496,6 +19634,9 @@ msgstr "Winkelen"
 msgid "Short"
 msgstr "Laag"
 
+msgid "Short Reads"
+msgstr "Korte artikelen"
+
 msgid "Short context shown at the top of each email"
 msgstr "Korte context bovenaan elke e-mail"
 
@@ -19623,6 +19764,16 @@ msgstr "Tooltips weergeven"
 msgid "Show unread counts in the window title"
 msgstr "Ongelezen aantallen in de venstertitel weergeven"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr ""
+"Je ziet essays die het meest zijn opgeslagen. Upgrade naar Premium Archive voor een adaptieve rangschikking"
+" van Voor jou en aangepaste themasturing."
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr ""
+"Je ziet overeenkomsten op basis van zoekwoorden. Upgrade naar Premium Archive voor semantisch zoeken en een"
+" adaptieve rangschikking van Voor jou."
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "Artikelen van <b>%(start_date)s</b> tot <b>%(end_date)s</b>"
@@ -19657,6 +19808,9 @@ msgstr ""
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "Toont een werkbalkknop met het aantal ongelezen items"
+
+msgid "Shuffle"
+msgstr "Willekeurig afspelen"
 
 msgid "Side thumb"
 msgstr "Miniatuur aan de zijkant"
@@ -20126,6 +20280,9 @@ msgstr "Sociale connecties"
 msgid "Social features"
 msgstr "Sociale functies"
 
+msgid "Society & Institutions"
+msgstr "Samenleving en instellingen"
+
 msgid "Soft"
 msgstr "Zacht"
 
@@ -20288,6 +20445,9 @@ msgstr ""
 "wordt nooit in rekening gebracht. Het wordt voor de rest van de maand gepauzeerd zodra %(percent)s credits "
 "zijn gebruikt."
 
+msgid "Sort essays"
+msgstr "Essays sorteren"
+
 msgid "Sort team folders by relevance, one order taught by the whole team"
 msgstr "Sorteer teammappen op relevantie, met één volgorde die het hele team heeft aangeleerd"
 
@@ -20315,6 +20475,9 @@ msgstr "Bronnen"
 
 msgid "South Africa VAT"
 msgstr "Zuid-Afrikaanse btw"
+
+msgid "Space & Astronomy"
+msgstr "Ruimte en astronomie"
 
 msgid "Space bar"
 msgstr "Spatiebalk"
@@ -21774,6 +21937,9 @@ msgstr "Laat het team weten dat jij deze hebt"
 msgid "Temporarily turn off feeds"
 msgstr "Feeds tijdelijk uitschakelen"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr "Tienduizenden blijvende essays en blogs, getagd op thema en afgestemd op wat je aandacht vasthoudt."
+
 msgid "Terminal"
 msgstr "Terminal"
 
@@ -22709,8 +22875,14 @@ msgstr "Thema: licht"
 msgid "Theme: Sepia"
 msgstr "Thema: sepia"
 
+msgid "Themes"
+msgstr "Thema’s"
+
 msgid "Themes & Customization"
 msgstr "Thema's en aanpassingen"
+
+msgid "Themes & Tags"
+msgstr "Thema’s en tags"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -23246,6 +23418,12 @@ msgstr "Tijdsperiode"
 msgid "Time: %(value_1)s"
 msgstr "Tijd: %(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "Tijdloze artikelen"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "Tijdloze leestips op NewsBlur"
+
 msgid "Timeline"
 msgstr "Tijdlijn"
 
@@ -23448,6 +23626,9 @@ msgstr "Belangrijkste domeinen"
 msgid "Top Level"
 msgstr "Hoofdniveau"
 
+msgid "Top Saved"
+msgstr "Meest opgeslagen"
+
 msgid "Top banner"
 msgstr "Bovenbanner"
 
@@ -23517,6 +23698,9 @@ msgid "Train NewsBlur to show you what you want and hide what you don't. You're 
 msgstr ""
 "Train NewsBlur om te tonen wat je wilt zien en te verbergen wat je niet wilt zien. Jij hebt de controle, "
 "niet een algoritme."
+
+msgid "Train Timeless Reads"
+msgstr "Tijdloze artikelen trainen"
 
 msgid "Train a folder once for everybody"
 msgstr "Train een map één keer voor iedereen"
@@ -24297,6 +24481,9 @@ msgstr "Upgraden"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "Upgrade naar %(value_1)s"
+
+msgid "Upgrade to Archive"
+msgstr "Upgraden naar Archive"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "Upgrade naar Archive of Pro"
@@ -25209,6 +25396,9 @@ msgstr "Schrijf een korte notitie voordat je iets plaatst."
 
 msgid "Write an AI prompt describing stories to focus or hide."
 msgstr "Schrijf een AI-prompt die beschrijft welke artikelen je wilt uitlichten of verbergen."
+
+msgid "Writing & Literature"
+msgstr "Schrijven en literatuur"
 
 msgid "Writing style"
 msgstr "Schrijfstijl"

@@ -7361,6 +7361,9 @@ msgstr "feed_id 无效"
 msgid "Invalid feed_id."
 msgstr "feed_id 无效。"
 
+msgid "Invalid feedback value."
+msgstr "反馈值无效。"
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "文件夹路径无效。请重新选择文件夹。"
 
@@ -7724,6 +7727,9 @@ msgstr "友善"
 
 msgid "Kind words from daily readers."
 msgstr "来自每日读者的暖心评价。"
+
+msgid "Label is required."
+msgstr "标签为必填项。"
 
 msgid "Label-based filter rules"
 msgstr "基于标签的筛选规则"
@@ -10816,6 +10822,9 @@ msgstr "采购订单"
 msgid "POST required"
 msgstr "需要 POST 请求"
 
+msgid "POST required."
+msgstr "需要使用 POST 请求。"
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "在文章中向下或向上翻页，读完后转到下一篇或上一篇未读文章"
 
@@ -11725,6 +11734,9 @@ msgstr "将你的电子邮件<br>填入框中"
 
 msgid "Query is required"
 msgstr "必须填写查询内容"
+
+msgid "Query or clear_all is required."
+msgstr "必须提供 Query 或 clear_all。"
 
 msgid "Questions"
 msgstr "问题"
@@ -15925,6 +15937,12 @@ msgstr "三种写作风格"
 msgid "Tidy"
 msgstr "整洁"
 
+msgid "Timeless Reads"
+msgstr "历久弥新的文章"
+
+msgid "Timeless story not found."
+msgstr "未找到常青文章。"
+
 msgid "Timetables, rotations, handoffs and escalations"
 msgstr "排班表、轮班、交接和升级处理"
 
@@ -16083,6 +16101,9 @@ msgstr "顶层"
 
 msgid "Top stories"
 msgstr "热门文章"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "主题引导和自定义兴趣需要高级归档版。"
 
 msgid "Total Paid"
 msgstr "已支付总额"
@@ -19853,6 +19874,9 @@ msgstr "秒"
 #, python-format
 msgid "slow (%(median)s)"
 msgstr "较慢（%(median)s）"
+
+msgid "story_hash is required."
+msgstr "story_hash 为必填项。"
 
 msgid "team folder"
 msgstr "团队文件夹"

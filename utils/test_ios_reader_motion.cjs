@@ -48,11 +48,13 @@ function article(reduced = false, observe = false) {
 
 test('native article cascades each action, social section, comment and cluster independently', () => {
     const h = article();
+    const timelessBar = h.add('#NB-timeless-story-bar');
+    timelessBar.id = 'NB-timeless-story-bar';
     const actions = Array.from({ length: 5 }, () => h.add('.NB-share-button'));
     const sections = ['.NB-story-shares', '.NB-story-comment', '.NB-story-cluster-detail-header',
         '.NB-story-cluster-detail-item'].map(h.add);
     h.context.newsblurAnimateStoryEntrance();
-    for (const node of [...actions, ...sections]) {
+    for (const node of [timelessBar, ...actions, ...sections]) {
         assert.ok(h.animations.some(animation => animation.node === node), node.selector);
     }
     const actionAnimations = h.animations.filter(animation => actions.includes(animation.node));

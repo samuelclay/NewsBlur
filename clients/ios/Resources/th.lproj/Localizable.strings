@@ -247,6 +247,7 @@
 "%@ said Less like this" = "%@ ระบุว่า «ชอบน้อยลง»";
 "%@ said More like this" = "%@ ระบุว่าอยากได้แบบนี้มากขึ้น";
 "%@ saved." = "บันทึก %@ แล้ว";
+"%@ saves" = "บันทึก %@ ครั้ง";
 "%@ saves and shares" = "การบันทึกและการแชร์ของ %@";
 "%@ searches" = "การค้นหา %@ ครั้ง";
 "%@ sent you a story" = "%@ ส่งบทความถึงคุณ";
@@ -396,6 +397,7 @@
 "14d" = "14 วัน";
 "15 min" = "15 นาที";
 "15 stories" = "15 เรื่อง";
+"15m+" = "15 นาทีขึ้นไป";
 "180d" = "180 วัน";
 "2,000 stories" = "2,000 เรื่อง";
 "20 stories" = "20 เรื่อง";
@@ -415,6 +417,7 @@
 "5,000 stories" = "5,000 เรื่อง";
 "50 / 50 zigzag" = "ซิกแซก 50 / 50";
 "500 stories" = "500 เรื่อง";
+"5–15m" = "5–15 นาที";
 "6 months (Semi-annual)" = "6 เดือน (ทุกครึ่งปี)";
 "60 / 40 feature" = "ฟีเจอร์ 60 / 40";
 "60 min" = "60 นาที";
@@ -428,6 +431,7 @@
 "< 5/month" = "< 5/เดือน";
 "< 60/month" = "< 60/เดือน";
 "< 90/month" = "< 90/เดือน";
+"<5m" = "<5 นาที";
 "<?xml version=\"1.0\"?><opml version=\"2.0\">..." = "<?xml version=\"1.0\"?><opml version=\"2.0\">...";
 "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps." = "อีเมลช่วงบ่ายวันศุกร์ สรุปข้อมูลย้อนหลัง 7 วัน ได้แก่ โฟลเดอร์ที่ยังไม่อ่าน เวลาจนกว่าจะอ่านครั้งแรก การแจ้งเตือนที่ยกระดับ และช่วงเวลาที่ขาดหาย";
 "A clearer, closer sound" = "เสียงชัดใสและใกล้ชิดยิ่งขึ้น";
@@ -480,6 +484,7 @@
 "ACS URL" = "URL ACS";
 "ACS URL as a pattern (OneLogin)" = "URL ของ ACS ในรูปแบบแพตเทิร์น (OneLogin)";
 "AI" = "AI";
+"AI & Machine Learning" = "AI และแมชชีนเลิร์นนิง";
 "AI Keys" = "คีย์ AI";
 "AI answer saved to team history." = "บันทึกคำตอบ AI ลงในประวัติทีมแล้ว";
 "AI executive summary" = "สรุปสำหรับผู้บริหารด้วย AI";
@@ -717,6 +722,7 @@
 "Another folder there already has this name." = "มีโฟลเดอร์อื่นชื่อนี้อยู่แล้ว";
 "Answer" = "คำตอบ";
 "Answered" = "ตอบแล้ว";
+"Any" = "ใดก็ได้";
 "Any agents, scripts, or automations using this key will stop authenticating immediately." = "เอเจนต์ สคริปต์ หรือระบบอัตโนมัติใดๆ ที่ใช้คีย์นี้จะหยุดยืนยันตัวตนทันที";
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur." = "ที่อยู่ https ใดก็ได้ NewsBlur ส่ง JSON สำหรับแต่ละบทความ โดยลงลายเซ็นเพื่อให้เซิร์ฟเวอร์ตรวจสอบได้ว่ามาจาก NewsBlur";
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here." = "ใช้ช่องสาธารณะใดก็ได้ หรือช่องส่วนตัวที่เชิญ NewsBlur เข้าร่วมได้ เลือกเวิร์กสเปซใน Slack แล้วเลือกช่องที่นี่";
@@ -754,6 +760,7 @@
 "Approved" = "อนุมัติแล้ว";
 "Approved and added" = "อนุมัติและเพิ่มแล้ว";
 "Approved and added %@." = "อนุมัติและเพิ่ม %@ แล้ว";
+"Archive" = "Archive";
 "Archive search & saved searches" = "ค้นหาในคลังและการค้นหาที่บันทึกไว้";
 "Archive search, Ask AI, trackers, prompts, translation & usage" = "ค้นหาในคลัง ถาม AI เครื่องมือติดตาม พรอมต์ การแปล และการใช้งาน";
 "Arctic Cyan" = "สีฟ้าไซแอนอาร์กติก";
@@ -761,6 +768,7 @@
 "Are you sure you wish to mute %@?" = "คุณแน่ใจหรือไม่ว่าต้องการปิดเสียง %@?";
 "Arriving %@" = "กำลังโหลด %@";
 "Arrows" = "ลูกศร";
+"Arts, Film & Music" = "ศิลปะ ภาพยนตร์และดนตรี";
 "As of %@" = "ณ วันที่ %@";
 "Ascending" = "จากน้อยไปมาก";
 "Ask" = "ถาม";
@@ -861,6 +869,7 @@
 "Billing period" = "รอบการเรียกเก็บเงิน";
 "Billing profile saved and synced to Stripe." = "บันทึกโปรไฟล์การเรียกเก็บเงินและซิงค์กับ Stripe แล้ว";
 "Billing profile saved." = "บันทึกโปรไฟล์การเรียกเก็บเงินแล้ว";
+"Biology & Nature" = "ชีววิทยาและธรรมชาติ";
 "Black" = "สีดำ";
 "Block" = "บล็อก";
 "Blocked" = "ถูกบล็อก";
@@ -905,6 +914,7 @@
 "Bullets" = "หัวข้อย่อย";
 "Bundle folder name" = "ชื่อโฟลเดอร์ชุด";
 "Bundle folders, channels, and teammates per client" = "จัดชุดโฟลเดอร์ ช่องทาง และเพื่อนร่วมทีมแยกตามลูกค้า";
+"Business & Startups" = "ธุรกิจและสตาร์ทอัพ";
 "Buttons" = "ปุ่ม";
 "By %@" = "โดย %@";
 "By assignee" = "ตามผู้รับมอบหมาย";
@@ -1058,6 +1068,7 @@
 "Cinema hero" = "ภาพหลักสไตล์ภาพยนตร์";
 "Cinema stack" = "สแต็กภาพยนตร์";
 "Citations" = "การอ้างอิง";
+"Cities & Architecture" = "เมืองและสถาปัตยกรรม";
 "Cities & Transit" = "เมืองและระบบขนส่ง";
 "Claim" = "อ้างสิทธิ์";
 "Claimed" = "รับสิทธิ์แล้ว";
@@ -1092,6 +1103,7 @@
 "Client workspace deleted." = "ลบเวิร์กสเปซของไคลเอ็นต์แล้ว";
 "Client workspace saved." = "บันทึกพื้นที่ทำงานของลูกค้าแล้ว";
 "Client workspaces" = "พื้นที่ทำงานของลูกค้า";
+"Climate & Energy" = "ภูมิอากาศและพลังงาน";
 "Clock" = "นาฬิกา";
 "Close" = "ปิด";
 "Close Original View" = "ปิดมุมมองต้นฉบับ";
@@ -1125,6 +1137,7 @@
 "Company & PO reference" = "บริษัทและข้อมูลอ้างอิงใบสั่งซื้อ";
 "Company, person & topic trackers" = "ตัวติดตามบริษัท บุคคล และหัวข้อ";
 "Compliance" = "การปฏิบัติตามข้อกำหนด";
+"Computing & Software" = "คอมพิวเตอร์และซอฟต์แวร์";
 "Configuration" = "การกำหนดค่า";
 "Configure" = "กำหนดค่า";
 "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed." = "ตั้งค่า Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce หรือ HubSpot ในทีม → การผสานการทำงาน เพื่อส่งบทความจากฟีดของคุณไปยังบริการเหล่านี้โดยตรง";
@@ -1316,6 +1329,7 @@
 "Decline" = "ปฏิเสธ";
 "Decline all copies" = "ปฏิเสธสำเนาทั้งหมด";
 "Deduplicate matching alerts" = "ตัดการแจ้งเตือนที่ตรงกันออก";
+"Deep Dives" = "เจาะลึก";
 "Default" = "ค่าเริ่มต้น";
 "Default browser" = "เบราว์เซอร์เริ่มต้น";
 "Default folder" = "โฟลเดอร์เริ่มต้น";
@@ -1370,6 +1384,7 @@
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "การระบุฟีดที่ต้องการเป็นฟีเจอร์ของ Premium Archive อัปเกรดเพื่อค้นหาด้วยคำอธิบาย";
 "Description" = "คำอธิบาย";
 "Description (optional)" = "คำอธิบาย (ไม่บังคับ)";
+"Design & Craft" = "การออกแบบและงานฝีมือ";
 "Destination" = "ปลายทาง";
 "Destination accepted the test item." = "ปลายทางยอมรับรายการทดสอบแล้ว";
 "Destination folder" = "โฟลเดอร์ปลายทาง";
@@ -1459,6 +1474,7 @@
 "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want." = "สมาชิกในทีมแต่ละคนจะได้รับการแจ้งเตือนบนโทรศัพท์ เบราว์เซอร์ และอีเมลของตนเอง สำหรับกฎที่ไม่บังคับ สมาชิกแต่ละคนปิดกฎที่ไม่ต้องการได้";
 "Earlier" = "ก่อนหน้านี้";
 "Earlier comments" = "ความคิดเห็นก่อนหน้า";
+"Economics & Finance" = "เศรษฐศาสตร์และการเงิน";
 "Edge emblem" = "ตราสัญลักษณ์ Edge";
 "Edge tap" = "แตะขอบ";
 "Edit" = "แก้ไข";
@@ -1484,6 +1500,7 @@
 "Editing folders" = "กำลังแก้ไขโฟลเดอร์";
 "Editorial" = "บทบรรณาธิการ";
 "Editorial Index" = "ดัชนีบทความแบบบทบรรณาธิการ";
+"Education & Learning" = "การศึกษาและการเรียนรู้";
 "Elevated" = "ยกขึ้น";
 "Elevated cards" = "การ์ดที่ยกขึ้น";
 "Elevated hero" = "ภาพหลักแบบยกสูง";
@@ -1523,6 +1540,7 @@
 "Enforced (%d ranges)" = "บังคับใช้ (%d ช่วง)";
 "Engagement tracking" = "การติดตามการมีส่วนร่วม";
 "Engineering %@" = "วิศวกรรม %@";
+"Engineering & Hardware" = "วิศวกรรมและฮาร์ดแวร์";
 "Engineers writing about how large systems fail" = "วิศวกรเขียนถึงสาเหตุที่ระบบขนาดใหญ่ล้มเหลว";
 "Enrolled" = "ลงทะเบียนแล้ว";
 "Enter %@." = "ป้อน %@";
@@ -1722,6 +1740,7 @@
 "Film Photo" = "ภาพถ่ายฟิล์ม";
 "Film photography with notes on cameras and film stocks" = "การถ่ายภาพด้วยฟิล์ม พร้อมบันทึกเกี่ยวกับกล้องและฟิล์มแต่ละชนิด";
 "Filter" = "ตัวกรอง";
+"Filter by keyword..." = "กรองตามคำสำคัญ...";
 "Filter icons..." = "กรองไอคอน...";
 "Filter list by folder" = "กรองรายการตามโฟลเดอร์";
 "Filter saved" = "บันทึกตัวกรองแล้ว";
@@ -1803,9 +1822,11 @@
 "Font..." = "แบบอักษร...";
 "Font…" = "แบบอักษร…";
 "Food" = "อาหาร";
+"Food & Travel" = "อาหารและการท่องเที่ยว";
 "Footer" = "ส่วนท้าย";
 "For %2$@, at a maximum size of %1$@ people" = "สำหรับ %2$@ โดยมีจำนวนคนได้สูงสุด %1$@ คน";
 "For %@." = "สำหรับ %@";
+"For You" = "สำหรับคุณ";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "สำหรับค่าที่ไม่มีการเปลี่ยนแปลง ให้เพิ่มการอ้างสิทธิ์ ID ของออบเจ็กต์ด้วย จากนั้นเลือก \"แอตทริบิวต์\" ในส่วน \"แต่ละคนคือใคร\" ที่นี่ แล้วพิมพ์ชื่อการอ้างสิทธิ์นั้น";
 "For chosen teammates, none of whom get it now." = "สำหรับเพื่อนร่วมทีมที่เลือกไว้ ซึ่งตอนนี้ไม่มีใครได้รับสิ่งนี้";
 "For each teammate." = "สำหรับเพื่อนร่วมทีมแต่ละคน";
@@ -1858,6 +1879,7 @@
 "Full-screen" = "เต็มหน้าจอ";
 "Gallery mat" = "แผ่นรองภาพในแกลเลอรี";
 "Games" = "เกม";
+"Games & Sports" = "เกมและกีฬา";
 "Gap in schedule — falling back to assigned teammates" = "ช่วงว่างในตารางเวร — ใช้สมาชิกในทีมที่ได้รับมอบหมายแทน";
 "Gap — falls back to assigned" = "เว้นว่าง — ใช้ค่าที่กำหนดไว้แทน";
 "Gazette" = "หนังสือพิมพ์";
@@ -1939,6 +1961,7 @@
 "Header pad" = "ระยะขอบส่วนหัว";
 "Headlines" = "พาดหัวข่าว";
 "Health" = "สุขภาพ";
+"Health & Medicine" = "สุขภาพและการแพทย์";
 "Hearts" = "หัวใจ";
 "Height" = "ความสูง";
 "Hero + pairs" = "ภาพเด่น + ภาพคู่";
@@ -1949,6 +1972,7 @@
 "Hide Reading Footer" = "ซ่อนแถบการอ่าน";
 "Hide Sidebar" = "ซ่อนแถบด้านข้าง";
 "Hide Story Titles" = "ซ่อนชื่อเรื่อง";
+"Hide Tags" = "ซ่อนแท็ก";
 "Hide Text" = "ซ่อนข้อความ";
 "Hide [training level]" = "ซ่อน";
 "Hide beats any number of likes:" = "“ซ่อน” มีน้ำหนักมากกว่าการกดชอบจำนวนเท่าใดก็ได้:";
@@ -1972,6 +1996,7 @@
 "Highlighted by %@" = "ไฮไลต์โดย %@";
 "Highlights" = "ไฮไลต์";
 "Highly relevant" = "เกี่ยวข้องอย่างยิ่ง";
+"History & Biography" = "ประวัติศาสตร์และชีวประวัติ";
 "Hold stories outside these hours and deliver them as a summary when the window opens." = "พักบทความไว้นอกช่วงเวลาเหล่านี้ แล้วส่งเป็นสรุปเมื่อช่วงเวลาเริ่มต้น";
 "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through." = "พักการแจ้งเตือนของทีมข้ามคืน แล้วรับสรุปเมื่อสิ้นสุดช่วงเวลางดแจ้งเตือน การแจ้งเตือนเร่งด่วนยังคงส่งถึง";
 "Home" = "หน้าแรก";
@@ -2087,6 +2112,7 @@
 "Integrations" = "การเชื่อมต่อ";
 "Interactions" = "การโต้ตอบ";
 "Interests" = "ความสนใจ";
+"Internet & Digital Culture" = "อินเทอร์เน็ตและวัฒนธรรมดิจิทัล";
 "Into %@, then removed" = "ไปยัง %@ แล้วนำออก";
 "Intro note (optional)" = "ข้อความแนะนำ (ไม่บังคับ)";
 "Intro notes can be up to 2,000 characters." = "บันทึกแนะนำมีความยาวได้ไม่เกิน 2,000 อักขระ";
@@ -2291,6 +2317,7 @@
 "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere." = "อนุญาตให้ผู้ให้บริการเพิ่มและนำเพื่อนร่วมทีมออก การนำใครออกจากที่นั่นจะนำบุคคลนั้นออกจากทีมและลงชื่อออกจากทุกที่";
 "Library" = "คลัง";
 "Library, newsletters, watchers, starters & media" = "คลัง จดหมายข่าว ผู้ติดตาม ฟีดเริ่มต้น และสื่อ";
+"Life & Relationships" = "ชีวิตและความสัมพันธ์";
 "Light" = "สว่าง";
 "Light appearance" = "รูปลักษณ์สว่าง";
 "Light spread" = "กระจายแสง";
@@ -2475,6 +2502,7 @@
 "Matching stories" = "บทความที่ตรงกัน";
 "Matching stories with interests" = "บทความที่ตรงกับความสนใจ";
 "Matching transcripts" = "บทถอดเสียงที่ตรงกัน";
+"Math & Physics" = "คณิตศาสตร์และฟิสิกส์";
 "Max stories" = "จำนวนบทความสูงสุด";
 "Max stories: %d" = "จำนวนบทความสูงสุด: %d";
 "Maximum of 10 Tax IDs reached. Remove one to add another." = "เพิ่มหมายเลขประจำตัวผู้เสียภาษีครบ 10 หมายเลขแล้ว ลบหมายเลขหนึ่งรายการเพื่อเพิ่มหมายเลขใหม่";
@@ -3165,6 +3193,7 @@
 "Permission scope" = "ขอบเขตสิทธิ์";
 "Person" = "บุคคล";
 "Personal" = "ส่วนตัว";
+"Personal Essays" = "บทความส่วนตัว";
 "Personal [read mode]" = "ส่วนตัว";
 "Personal blogs about restoring old houses" = "บล็อกส่วนตัวเกี่ยวกับการบูรณะบ้านเก่า";
 "Personal email" = "อีเมลส่วนตัว";
@@ -3173,6 +3202,7 @@
 "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders." = "สถานะการอ่านส่วนตัว แต่ละคนจะมีสถานะการอ่านของตัวเอง และไม่มีใครเห็นว่าคุณอ่านอะไร ยกเว้นในเว็บไซต์ %@ แห่งที่อยู่ในโฟลเดอร์ที่แชร์หรือโฟลเดอร์ใบตอบรับการอ่านด้วย";
 "Personal read status. You each keep your own read status and nobody sees what you read." = "สถานะการอ่านส่วนตัว แต่ละคนจะเก็บสถานะการอ่านของตนเอง และไม่มีใครเห็นว่าคุณอ่านอะไร";
 "Personal:" = "ส่วนตัว:";
+"Philosophy & Ideas" = "ปรัชญาและแนวคิด";
 "Phone" = "โทรศัพท์";
 "Phone is off for %1$@, at %2$@'s choice." = "ปิดโทรศัพท์สำหรับ %1$@ ตามการเลือกของ %2$@";
 "Photo + footer" = "ภาพถ่าย + ส่วนท้าย";
@@ -3218,6 +3248,7 @@
 "Plum Berry" = "พลัมเบอร์รี";
 "Podcast" = "พอดแคสต์";
 "Polaroid" = "โพลารอยด์";
+"Politics & Law" = "การเมืองและกฎหมาย";
 "Polling trigger URL" = "URL ทริกเกอร์แบบตรวจสอบเป็นระยะ";
 "Pooled AI & Listen usage" = "การใช้งาน AI และ Listen แบบแบ่งปัน";
 "Pooled AI usage" = "การใช้งาน AI แบบรวม";
@@ -3302,6 +3333,7 @@
 "Provider removed" = "นำผู้ให้บริการออกแล้ว";
 "Providers that give you a client ID and secret" = "ผู้ให้บริการที่มอบรหัสไคลเอ็นต์และรหัสลับให้คุณ";
 "Provisioning (SCIM)" = "การจัดเตรียมบัญชี (SCIM)";
+"Psychology & Mind" = "จิตวิทยาและจิตใจ";
 "Public page" = "หน้าสาธารณะ";
 "Public page URL" = "URL หน้าสาธารณะ";
 "Public read-only page" = "หน้าเว็บสาธารณะแบบอ่านอย่างเดียว";
@@ -3418,6 +3450,7 @@
 "Really remove?" = "ต้องการนำออกใช่ไหม";
 "Recent deliveries" = "การส่งล่าสุด";
 "Recent handoff notes" = "บันทึกการส่งต่องานล่าสุด";
+"Recent searches" = "การค้นหาล่าสุด";
 "Recent sends" = "การส่งล่าสุด";
 "Recent teammate sign-ins" = "การลงชื่อเข้าใช้ล่าสุดของเพื่อนร่วมทีม";
 "Recipients" = "ผู้รับ";
@@ -3469,6 +3502,7 @@
 "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again." = "ความเกี่ยวข้องเรียนรู้ความสนใจของคุณจากการกด «ชอบมากขึ้นแบบนี้» และ «ชอบน้อยลงแบบนี้» ส่วนการจับคู่ด้วย AI จะตรวจสอบบทความใหม่กับคำอธิบายแต่ละรายการ หากเปลี่ยนรายการใด การเปลี่ยนแปลงนั้นจะยังคงอยู่เมื่อระบบเรียนรู้ความเกี่ยวข้องอีกครั้ง";
 "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this." = "ความเกี่ยวข้องช่วยจัดบทความที่คุณน่าจะต้องการไว้ด้านบน ระบบเรียนรู้จากสิ่งที่คุณอ่าน บันทึก แชร์ และฝึก รวมถึงการเลือกดูเพิ่มเติมแบบนี้และดูน้อยลงแบบนี้";
 "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train." = "ความเกี่ยวข้องจะจัดเรียงรายการนี้เป็น 5 กลุ่ม ตั้งแต่เกี่ยวข้องมากไปจนถึงไม่เกี่ยวข้องเลย โดยเรียนรู้จากสิ่งที่คุณอ่าน บันทึก และฝึก";
+"Religion & Spirituality" = "ศาสนาและจิตวิญญาณ";
 "Reload Integrations to fetch your team's live on-duty .ics calendar link." = "โหลดการผสานการทำงานอีกครั้งเพื่อดึงลิงก์ปฏิทิน .ics เวรปัจจุบันของทีม";
 "Reload Sites" = "โหลดเว็บไซต์อีกครั้ง";
 "Reloading..." = "กำลังโหลดใหม่...";
@@ -3741,8 +3775,10 @@
 "Search YouTube channels..." = "ค้นหาช่อง YouTube...";
 "Search again" = "ค้นหาอีกครั้ง";
 "Search all team stories and transcripts" = "ค้นหาบทความและบทถอดเสียงทั้งหมดของทีม";
+"Search by description" = "ค้นหาตามคำอธิบาย";
 "Search by email or username" = "ค้นหาด้วยอีเมลหรือชื่อผู้ใช้";
 "Search channels" = "ค้นหาช่องทาง";
+"Search essays by theme, idea..." = "ค้นหาเรียงความตามธีม แนวคิด...";
 "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys." = "ค้นหาทุกอย่างที่ทีมได้รับ ถาม AI ในโฟลเดอร์ ติดตามบริษัท ผู้คน และหัวข้อต่างๆ แชร์ตัวกรองพรอมป์ต์ AI แปลบทความครั้งเดียวให้ทั้งทีม ตรวจสอบการใช้งาน AI และฟังแบบรวม และกำหนดคีย์ AI ของคุณเอง";
 "Search feeds" = "ค้นหาฟีด";
 "Search interests and sites" = "ค้นหาความสนใจและเว็บไซต์";
@@ -3920,6 +3956,7 @@
 "Shelf" = "ชั้นวาง";
 "Shift ends %@" = "กะสิ้นสุด %@";
 "Shopping" = "ช้อปปิ้ง";
+"Short Reads" = "บทอ่านสั้น";
 "Short [grid height]" = "สั้น";
 "Short [preview length]" = "สั้น";
 "Short description shown under the page title" = "คำอธิบายสั้นๆ ที่แสดงใต้ชื่อหน้า";
@@ -3942,6 +3979,7 @@
 "Show Sites" = "แสดงเว็บไซต์";
 "Show Story Titles" = "แสดงชื่อเรื่อง";
 "Show Team Folders in Menu Bar" = "แสดงโฟลเดอร์ทีมในแถบเมนู";
+"Show Timeless Reads" = "แสดงบทอ่านอมตะ";
 "Show Train" = "แสดงเครื่องมือฝึก";
 "Show Widely Read Stories" = "แสดงบทความที่มีผู้อ่านมาก";
 "Show a catch-up card after you've been away this long." = "แสดงการ์ดติดตามบทความที่พลาดไปหลังจากไม่ได้เข้ามานานเท่านี้";
@@ -3976,6 +4014,7 @@
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "แสดงป้าย “บทความใหม่ N รายการ” เมื่อมีบทความเข้ามาในฟีดหรือโฟลเดอร์ที่เปิดอยู่";
 "Shows the music settings" = "แสดงการตั้งค่าเพลง";
 "Shows this group" = "แสดงกลุ่มนี้";
+"Shuffle" = "สุ่ม";
 "Side thumb" = "ภาพขนาดย่อด้านข้าง";
 "Sidebar" = "แถบด้านข้าง";
 "Sidecar" = "แถบด้านข้าง";
@@ -4075,6 +4114,7 @@
 "So far" = "จนถึงตอนนี้";
 "Social" = "โซเชียล";
 "Social OIDC sign-in updated." = "อัปเดตการลงชื่อเข้าใช้ผ่าน Social OIDC แล้ว";
+"Society & Institutions" = "สังคมและสถาบัน";
 "Soft" = "นุ่มนวล";
 "Soft tiles" = "ไทล์นุ่ม";
 "Soft tint" = "โทนอ่อน";
@@ -4108,6 +4148,7 @@
 "Source" = "แหล่งที่มา";
 "Source added" = "เพิ่มแหล่งข้อมูลแล้ว";
 "Sources" = "แหล่งที่มา";
+"Space & Astronomy" = "อวกาศและดาราศาสตร์";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "Space และ Shift-Space เลื่อนบทความที่แสดงตามเปอร์เซ็นต์นี้ เมื่อเลื่อนถึงด้านล่าง Space จะเปิดบทความถัดไปที่ยังไม่อ่าน เมื่อเลื่อนถึงด้านบน Shift-Space จะเปิดบทความก่อนหน้า";
 "Space scroll amount" = "ระยะเลื่อนด้วย Space";
 "Speaker boost" = "เพิ่มความดังเสียงพูด";
@@ -4632,6 +4673,7 @@
 "Theme" = "ธีม";
 "Theme variant for dark mode" = "รูปแบบธีมสำหรับโหมดมืด";
 "Theme variant for light mode" = "รูปแบบธีมสำหรับโหมดสว่าง";
+"Themes & Tags" = "ธีมและแท็ก";
 "Then from %@" = "จากนั้นจาก %@";
 "Then from this list" = "จากนั้นจากรายการนี้";
 "Then go to %1$@ and turn on %2$@, %3$@ and %4$@." = "จากนั้นไปที่ %1$@ แล้วเปิดใช้ %2$@, %3$@ และ %4$@";
@@ -4743,6 +4785,7 @@
 "Time off — %@" = "วันหยุด — %@";
 "Time to first read (last 12 weeks)" = "เวลาจนถึงการอ่านครั้งแรก (12 สัปดาห์ล่าสุด)";
 "Time zone" = "เขตเวลา";
+"Timeless Reads" = "บทอ่านอมตะ";
 "Timeline" = "ไทม์ไลน์";
 "Timetable" = "ตารางเวลา";
 "Timezone" = "เขตเวลา";
@@ -4782,6 +4825,7 @@
 "Tools" = "เครื่องมือ";
 "Top" = "ด้านบน";
 "Top Level" = "ระดับบนสุด";
+"Top Saved" = "ยอดบันทึกสูงสุด";
 "Top banner" = "แบนเนอร์ด้านบน";
 "Top color rail" = "แถบสีด้านบน";
 "Top feeds" = "ฟีดยอดนิยม";
@@ -4990,6 +5034,7 @@
 "Upgrade to Premium Archive" = "อัปเกรดเป็น Premium Archive";
 "Upgrade to Premium Archive Extra" = "อัปเกรดเป็น Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "อัปเกรดเป็น Premium Archive เพื่อรับ %@ เครดิตต่อเดือน";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "อัปเกรดเป็น Premium Archive เพื่อใช้การค้นหาเชิงความหมายและการจัดอันดับ For You แบบปรับตามการใช้งาน";
 "Upgrade to Premium Pro" = "อัปเกรดเป็น Premium Pro";
 "Upload Custom Image" = "อัปโหลดรูปภาพที่กำหนดเอง";
 "Upright serif" = "ตัวอักษรมีเชิงแบบตั้งตรง";
@@ -5187,6 +5232,7 @@
 "Write an AI prompt filter of up to 500 characters and choose Focus or Hide." = "เขียนตัวกรองพรอมป์ต์ AI ความยาวไม่เกิน 500 อักขระ แล้วเลือก «โฟกัส» หรือ «ซ่อน»";
 "Write-only key storage" = "พื้นที่จัดเก็บคีย์สำหรับเขียนเท่านั้น";
 "Write-only security" = "ความปลอดภัยแบบเขียนอย่างเดียว";
+"Writing & Literature" = "การเขียนและวรรณกรรม";
 "Writing style" = "สไตล์การเขียน";
 "X feeds" = "ฟีด X";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "ฟีด X ต้องเปิดการเรียกเก็บเงินตามการใช้งานในทุกแพ็กเกจ การตรวจสอบบัญชีที่ไม่มีรายการใหม่ไม่มีค่าใช้จ่าย และไม่นับการตอบกลับกับการรีโพสต์";

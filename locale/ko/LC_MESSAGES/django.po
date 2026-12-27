@@ -7542,6 +7542,9 @@ msgstr "잘못된 feed_id"
 msgid "Invalid feed_id."
 msgstr "잘못된 feed_id입니다."
 
+msgid "Invalid feedback value."
+msgstr "잘못된 피드백 값입니다."
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "폴더 경로가 잘못되었습니다. 폴더를 다시 선택하세요."
 
@@ -7909,6 +7912,9 @@ msgstr "종류"
 
 msgid "Kind words from daily readers."
 msgstr "매일 읽는 분들이 전하는 따뜻한 이야기입니다."
+
+msgid "Label is required."
+msgstr "라벨을 입력해야 합니다."
 
 msgid "Label-based filter rules"
 msgstr "레이블 기반 필터 규칙"
@@ -11125,6 +11131,9 @@ msgstr "우편번호"
 msgid "POST required"
 msgstr "POST 요청이 필요합니다"
 
+msgid "POST required."
+msgstr "POST 요청이 필요합니다."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "스토리에서 페이지를 위아래로 이동하고, 끝에 도달하면 다음 또는 이전의 읽지 않은 스토리로 이동하세요"
 
@@ -12057,6 +12066,9 @@ msgstr "상자에 이메일을<br>입력하세요"
 
 msgid "Query is required"
 msgstr "쿼리를 입력해야 합니다"
+
+msgid "Query or clear_all is required."
+msgstr "query 또는 clear_all이 필요합니다."
 
 msgid "Questions"
 msgstr "질문"
@@ -16366,6 +16378,12 @@ msgstr "세 가지 글쓰기 스타일"
 msgid "Tidy"
 msgstr "정돈"
 
+msgid "Timeless Reads"
+msgstr "변치 않는 명작"
+
+msgid "Timeless story not found."
+msgstr "오래 읽을 스토리를 찾을 수 없습니다."
+
 msgid "Timetables, rotations, handoffs and escalations"
 msgstr "일정표, 교대 근무, 인수인계 및 에스컬레이션"
 
@@ -16528,6 +16546,9 @@ msgstr "최상위"
 
 msgid "Top stories"
 msgstr "인기 스토리"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "주제 조정 및 맞춤 관심사를 이용하려면 프리미엄 아카이브가 필요합니다."
 
 msgid "Total Paid"
 msgstr "총 결제액"
@@ -20446,6 +20467,9 @@ msgstr "초"
 #, python-format
 msgid "slow (%(median)s)"
 msgstr "느림 (%(median)s)"
+
+msgid "story_hash is required."
+msgstr "story_hash가 필요합니다."
 
 msgid "team folder"
 msgstr "팀 폴더"

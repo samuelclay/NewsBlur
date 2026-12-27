@@ -8248,6 +8248,9 @@ msgstr "feed_id no válido"
 msgid "Invalid feed_id."
 msgstr "feed_id no válido."
 
+msgid "Invalid feedback value."
+msgstr "El valor de los comentarios no es válido."
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "La ruta de la carpeta no es válida. Vuelve a elegir la carpeta."
 
@@ -8637,6 +8640,9 @@ msgstr "Tipo"
 
 msgid "Kind words from daily readers."
 msgstr "Palabras amables de quienes leen a diario."
+
+msgid "Label is required."
+msgstr "La etiqueta es obligatoria."
 
 msgid "Label-based filter rules"
 msgstr "Reglas de filtrado basadas en etiquetas"
@@ -12206,6 +12212,9 @@ msgstr "Código postal"
 msgid "POST required"
 msgstr "Se requiere POST"
 
+msgid "POST required."
+msgstr "Se requiere POST."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr ""
 "Desplázate hacia arriba o abajo por un artículo y, al llegar al final, pasa al siguiente artículo sin leer "
@@ -13235,6 +13244,9 @@ msgstr "Pon tu correo electrónico<br>en el cuadro"
 
 msgid "Query is required"
 msgstr "La consulta es obligatoria"
+
+msgid "Query or clear_all is required."
+msgstr "Se requiere query o clear_all."
 
 msgid "Questions"
 msgstr "Preguntas"
@@ -18050,6 +18062,12 @@ msgstr "Tres estilos de escritura"
 msgid "Tidy"
 msgstr "Ordenado"
 
+msgid "Timeless Reads"
+msgstr "Lecturas atemporales"
+
+msgid "Timeless story not found."
+msgstr "No se encontró el artículo atemporal."
+
 msgid "Timetables, rotations, handoffs and escalations"
 msgstr "Horarios, rotaciones, relevos y escalaciones"
 
@@ -18228,6 +18246,9 @@ msgstr "Nivel superior"
 
 msgid "Top stories"
 msgstr "Artículos destacados"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "La orientación por temas y los intereses personalizados requieren el plan Premium Archive."
 
 msgid "Total Paid"
 msgstr "Total pagado"
@@ -22622,6 +22643,9 @@ msgstr "s"
 #, python-format
 msgid "slow (%(median)s)"
 msgstr "lento (%(median)s)"
+
+msgid "story_hash is required."
+msgstr "Se requiere story_hash."
 
 msgid "team folder"
 msgstr "carpeta del equipo"

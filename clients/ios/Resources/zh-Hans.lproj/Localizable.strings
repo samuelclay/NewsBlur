@@ -247,6 +247,7 @@
 "%@ said Less like this" = "%@ 表示减少此类内容";
 "%@ said More like this" = "%@ 表示想看更多这类文章";
 "%@ saved." = "已保存 %@。";
+"%@ saves" = "%@ 次保存";
 "%@ saves and shares" = "%@ 次保存和分享";
 "%@ searches" = "%@ 个搜索";
 "%@ sent you a story" = "%@ 给你发送了一篇文章";
@@ -396,6 +397,7 @@
 "14d" = "14 天";
 "15 min" = "15 分钟";
 "15 stories" = "15 篇文章";
+"15m+" = "15 分钟以上";
 "180d" = "180 天";
 "2,000 stories" = "2,000 篇文章";
 "20 stories" = "20 篇文章";
@@ -415,6 +417,7 @@
 "5,000 stories" = "5,000 篇文章";
 "50 / 50 zigzag" = "50 / 50 锯齿";
 "500 stories" = "500 篇文章";
+"5–15m" = "5–15 分钟";
 "6 months (Semi-annual)" = "6 个月（半年）";
 "60 / 40 feature" = "60 / 40 功能";
 "60 min" = "60 分钟";
@@ -428,6 +431,7 @@
 "< 5/month" = "每月少于 5 篇";
 "< 60/month" = "每月少于 60 篇";
 "< 90/month" = "每月少于 90 篇";
+"<5m" = "<5 分钟";
 "<?xml version=\"1.0\"?><opml version=\"2.0\">..." = "<?xml version=\"1.0\"?><opml version=\"2.0\">...";
 "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps." = "每周五下午发送一封电子邮件，汇总过去 7 天的情况：未读文件夹、首次阅读所需时间、升级处理事项和遗漏情况。";
 "A clearer, closer sound" = "声音更清晰、更贴近";
@@ -480,6 +484,7 @@
 "ACS URL" = "ACS URL";
 "ACS URL as a pattern (OneLogin)" = "作为模式的 ACS URL（OneLogin）";
 "AI" = "AI";
+"AI & Machine Learning" = "人工智能与机器学习";
 "AI Keys" = "AI 密钥";
 "AI answer saved to team history." = "AI 答案已保存到团队历史记录。";
 "AI executive summary" = "AI 高管摘要";
@@ -717,6 +722,7 @@
 "Another folder there already has this name." = "那里已有另一个同名文件夹。";
 "Answer" = "回答";
 "Answered" = "已回答";
+"Any" = "不限";
 "Any agents, scripts, or automations using this key will stop authenticating immediately." = "任何使用此密钥的代理、脚本或自动化程序都将立即停止身份验证。";
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur." = "任意 https 地址。NewsBlur 会为每篇文章发送 JSON，并进行签名，以便你的服务器验证其来源是 NewsBlur。";
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here." = "任何公开频道，或你邀请 NewsBlur 加入的私人频道。你可以在 Slack 中选择工作区，然后在这里选择频道。";
@@ -754,6 +760,7 @@
 "Approved" = "已批准";
 "Approved and added" = "已批准并添加";
 "Approved and added %@." = "已批准并添加 %@。";
+"Archive" = "归档版";
 "Archive search & saved searches" = "存档搜索与已保存的搜索";
 "Archive search, Ask AI, trackers, prompts, translation & usage" = "归档搜索、询问 AI、追踪器、提示词、翻译和用量";
 "Arctic Cyan" = "北极青";
@@ -761,6 +768,7 @@
 "Are you sure you wish to mute %@?" = "确定要屏蔽 %@ 吗？";
 "Arriving %@" = "即将到达：%@";
 "Arrows" = "箭头";
+"Arts, Film & Music" = "艺术、电影与音乐";
 "As of %@" = "截至 %@";
 "Ascending" = "升序";
 "Ask" = "询问";
@@ -861,6 +869,7 @@
 "Billing period" = "计费周期";
 "Billing profile saved and synced to Stripe." = "账单资料已保存并同步到 Stripe。";
 "Billing profile saved." = "账单资料已保存。";
+"Biology & Nature" = "生物与自然";
 "Black" = "黑色";
 "Block" = "块状";
 "Blocked" = "已屏蔽";
@@ -905,6 +914,7 @@
 "Bullets" = "要点";
 "Bundle folder name" = "合集文件夹名称";
 "Bundle folders, channels, and teammates per client" = "按客户打包文件夹、频道和队友";
+"Business & Startups" = "商业与初创公司";
 "Buttons" = "按钮";
 "By %@" = "作者：%@";
 "By assignee" = "按负责人";
@@ -1058,6 +1068,7 @@
 "Cinema hero" = "电影风格主视觉";
 "Cinema stack" = "电影堆栈";
 "Citations" = "引用";
+"Cities & Architecture" = "城市与建筑";
 "Cities & Transit" = "城市与交通";
 "Claim" = "认领";
 "Claimed" = "已认领";
@@ -1092,6 +1103,7 @@
 "Client workspace deleted." = "客户端工作区已删除。";
 "Client workspace saved." = "客户端工作区已保存。";
 "Client workspaces" = "客户工作区";
+"Climate & Energy" = "气候与能源";
 "Clock" = "时钟";
 "Close" = "关闭";
 "Close Original View" = "关闭原始视图";
@@ -1125,6 +1137,7 @@
 "Company & PO reference" = "公司和采购订单参考";
 "Company, person & topic trackers" = "公司、人物和主题追踪器";
 "Compliance" = "合规";
+"Computing & Software" = "计算机与软件";
 "Configuration" = "配置";
 "Configure" = "配置";
 "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed." = "前往“团队”→“集成”，配置 Jira、Linear、Asana、Trello、Notion、Google Sheets、Salesforce 或 HubSpot，即可直接从订阅源推送文章。";
@@ -1316,6 +1329,7 @@
 "Decline" = "拒绝";
 "Decline all copies" = "拒绝所有副本";
 "Deduplicate matching alerts" = "去重匹配的提醒";
+"Deep Dives" = "深度文章";
 "Default" = "默认";
 "Default browser" = "默认浏览器";
 "Default folder" = "默认文件夹";
@@ -1370,6 +1384,7 @@
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "描述你想要的订阅源是高级归档版的一项功能。升级后即可按描述搜索。";
 "Description" = "描述";
 "Description (optional)" = "描述（可选）";
+"Design & Craft" = "设计与手工艺";
 "Destination" = "目标位置";
 "Destination accepted the test item." = "目标位置已接收测试项目。";
 "Destination folder" = "目标文件夹";
@@ -1459,6 +1474,7 @@
 "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want." = "每位队友都会在自己的手机、浏览器和电子邮件中收到通知。对于可选规则，每位队友都可以关闭不需要的通知。";
 "Earlier" = "更早";
 "Earlier comments" = "较早的评论";
+"Economics & Finance" = "经济与金融";
 "Edge emblem" = "Edge 标志";
 "Edge tap" = "边缘轻点";
 "Edit" = "编辑";
@@ -1484,6 +1500,7 @@
 "Editing folders" = "编辑文件夹";
 "Editorial" = "叙述";
 "Editorial Index" = "编辑精选索引";
+"Education & Learning" = "教育与学习";
 "Elevated" = "凸起";
 "Elevated cards" = "凸起卡片";
 "Elevated hero" = "凸起主图";
@@ -1523,6 +1540,7 @@
 "Enforced (%d ranges)" = "已强制执行（%d 个范围）";
 "Engagement tracking" = "互动跟踪";
 "Engineering %@" = "工程部 %@";
+"Engineering & Hardware" = "工程与硬件";
 "Engineers writing about how large systems fail" = "工程师撰写大型系统故障分析";
 "Enrolled" = "已加入";
 "Enter %@." = "输入 %@。";
@@ -1722,6 +1740,7 @@
 "Film Photo" = "胶片照片";
 "Film photography with notes on cameras and film stocks" = "胶片摄影，以及相机和胶卷的使用心得";
 "Filter" = "筛选";
+"Filter by keyword..." = "按关键词筛选...";
 "Filter icons..." = "筛选图标…";
 "Filter list by folder" = "按文件夹筛选列表";
 "Filter saved" = "筛选器已保存";
@@ -1803,9 +1822,11 @@
 "Font..." = "字体…";
 "Font…" = "字体…";
 "Food" = "美食";
+"Food & Travel" = "美食与旅行";
 "Footer" = "页脚";
 "For %2$@, at a maximum size of %1$@ people" = "适用于 %2$@，人数上限为 %1$@ 人";
 "For %@." = "关于 %@。";
+"For You" = "为你推荐";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "如果某个值永远不会变化，也请添加对象 ID 声明。然后在此处的“每个人对应什么”下，选择“某个属性”，并输入该声明的名称。";
 "For chosen teammates, none of whom get it now." = "针对选定的队友，目前没有人会收到它。";
 "For each teammate." = "每位队友";
@@ -1858,6 +1879,7 @@
 "Full-screen" = "全屏";
 "Gallery mat" = "画廊衬垫";
 "Games" = "游戏";
+"Games & Sports" = "游戏与体育";
 "Gap in schedule — falling back to assigned teammates" = "日程有空档 — 改由已分配的团队成员接手";
 "Gap — falls back to assigned" = "间隔 — 回退为已分配";
 "Gazette" = "公报";
@@ -1939,6 +1961,7 @@
 "Header pad" = "标题内边距";
 "Headlines" = "标题";
 "Health" = "健康状态";
+"Health & Medicine" = "健康与医学";
 "Hearts" = "爱心";
 "Height" = "高度";
 "Hero + pairs" = "主图 + 成对布局";
@@ -1949,6 +1972,7 @@
 "Hide Reading Footer" = "隐藏阅读页脚";
 "Hide Sidebar" = "隐藏侧边栏";
 "Hide Story Titles" = "隐藏文章标题";
+"Hide Tags" = "隐藏标签";
 "Hide Text" = "隐藏文本";
 "Hide [training level]" = "隐藏";
 "Hide beats any number of likes:" = "“隐藏”胜过任意数量的“喜欢”：";
@@ -1972,6 +1996,7 @@
 "Highlighted by %@" = "由 %@ 突出显示";
 "Highlights" = "重点内容";
 "Highly relevant" = "高度相关";
+"History & Biography" = "历史与传记";
 "Hold stories outside these hours and deliver them as a summary when the window opens." = "在这些时段之外暂存文章，并在时间窗口开启时以摘要形式发送。";
 "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through." = "夜间暂停团队通知，并在静默时段结束时发送摘要。升级提醒仍会送达。";
 "Home" = "主页";
@@ -2087,6 +2112,7 @@
 "Integrations" = "集成";
 "Interactions" = "互动";
 "Interests" = "兴趣";
+"Internet & Digital Culture" = "互联网与数字文化";
 "Into %@, then removed" = "移入 %@，然后移除";
 "Intro note (optional)" = "开场说明（可选）";
 "Intro notes can be up to 2,000 characters." = "简介备注最多可包含 2,000 个字符。";
@@ -2291,6 +2317,7 @@
 "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere." = "允许你的服务提供商添加和移除队友。在服务提供商处移除某人后，该成员会被移出团队，并在所有地方退出登录。";
 "Library" = "资料库";
 "Library, newsletters, watchers, starters & media" = "资料库、邮件简报、关注者、入门内容和媒体";
+"Life & Relationships" = "生活与人际关系";
 "Light" = "浅色";
 "Light appearance" = "浅色外观";
 "Light spread" = "浅色扩散";
@@ -2475,6 +2502,7 @@
 "Matching stories" = "匹配的文章";
 "Matching stories with interests" = "符合兴趣的文章";
 "Matching transcripts" = "匹配的转录文本";
+"Math & Physics" = "数学与物理";
 "Max stories" = "文章上限";
 "Max stories: %d" = "文章上限：%d";
 "Maximum of 10 Tax IDs reached. Remove one to add another." = "已达到 10 个税务 ID 的上限。请移除一个以添加其他 ID。";
@@ -3165,6 +3193,7 @@
 "Permission scope" = "权限范围";
 "Person" = "人员";
 "Personal" = "个人";
+"Personal Essays" = "个人随笔";
 "Personal [read mode]" = "个人";
 "Personal blogs about restoring old houses" = "记录老房子修复过程的个人博客";
 "Personal email" = "个人电子邮件";
@@ -3173,6 +3202,7 @@
 "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders." = "个人已读状态。你们各自保留自己的已读状态，其他人看不到你读过什么；但在也位于共享或已读回执文件夹中的 %@ 个网站上除外。";
 "Personal read status. You each keep your own read status and nobody sees what you read." = "个人阅读状态。你们各自保留自己的阅读状态，其他人看不到你读了什么。";
 "Personal:" = "个人：";
+"Philosophy & Ideas" = "哲学与思想";
 "Phone" = "电话";
 "Phone is off for %1$@, at %2$@'s choice." = "根据 %2$@ 的选择，%1$@ 的手机功能已关闭。";
 "Photo + footer" = "照片 + 页脚";
@@ -3218,6 +3248,7 @@
 "Plum Berry" = "李子莓果";
 "Podcast" = "播客";
 "Polaroid" = "拍立得";
+"Politics & Law" = "政治与法律";
 "Polling trigger URL" = "轮询触发 URL";
 "Pooled AI & Listen usage" = "共享的 AI 和 Listen 用量";
 "Pooled AI usage" = "共享 AI 用量";
@@ -3302,6 +3333,7 @@
 "Provider removed" = "已移除提供方";
 "Providers that give you a client ID and secret" = "提供客户端 ID 和密钥的服务提供商";
 "Provisioning (SCIM)" = "预配（SCIM）";
+"Psychology & Mind" = "心理与心智";
 "Public page" = "公开页面";
 "Public page URL" = "公开页面 URL";
 "Public read-only page" = "公开只读页面";
@@ -3418,6 +3450,7 @@
 "Really remove?" = "确定要移除吗？";
 "Recent deliveries" = "近期投递";
 "Recent handoff notes" = "最近的交接备注";
+"Recent searches" = "最近搜索";
 "Recent sends" = "最近发送";
 "Recent teammate sign-ins" = "团队成员最近的登录记录";
 "Recipients" = "收件人";
@@ -3469,6 +3502,7 @@
 "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again." = "相关性功能会根据你对“更多类似内容”和“更少类似内容”的选择来了解你的兴趣；AI 匹配会根据每条描述检查新文章。无论你如何修改，这些更改都会在相关性功能再次学习时保留。";
 "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this." = "相关性排序会将你最可能感兴趣的文章放在最上方。它会根据你阅读、保存、分享和训练的情况，以及你选择“查看更多类似文章”和“减少此类文章”来学习。";
 "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train." = "Relevance 会根据你阅读、保存和训练的内容，将此列表分为五组，从高度相关到完全不相关。";
+"Religion & Spirituality" = "宗教与灵性";
 "Reload Integrations to fetch your team's live on-duty .ics calendar link." = "重新加载集成，以获取团队实时值班 .ics 日历链接。";
 "Reload Sites" = "重新加载网站";
 "Reloading..." = "正在重新加载…";
@@ -3741,8 +3775,10 @@
 "Search YouTube channels..." = "搜索 YouTube 频道…";
 "Search again" = "再次搜索";
 "Search all team stories and transcripts" = "搜索团队的所有文章和文字记录";
+"Search by description" = "按描述搜索";
 "Search by email or username" = "按电子邮件或用户名搜索";
 "Search channels" = "搜索频道";
+"Search essays by theme, idea..." = "按主题、观点搜索文章…";
 "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys." = "搜索团队收到的所有内容，在文件夹中询问 AI，跟踪公司、人物和主题，分享 AI 提示词筛选器，为团队翻译文章一次，查看共享的 AI 和朗读用量，并配置你自己的 AI 密钥。";
 "Search feeds" = "搜索订阅源";
 "Search interests and sites" = "搜索兴趣和网站";
@@ -3920,6 +3956,7 @@
 "Shelf" = "书架";
 "Shift ends %@" = "轮班于 %@ 结束";
 "Shopping" = "购物";
+"Short Reads" = "短篇阅读";
 "Short [grid height]" = "矮";
 "Short [preview length]" = "短";
 "Short description shown under the page title" = "显示在页面标题下方的简短说明";
@@ -3942,6 +3979,7 @@
 "Show Sites" = "显示网站";
 "Show Story Titles" = "显示文章标题";
 "Show Team Folders in Menu Bar" = "在菜单栏中显示团队文件夹";
+"Show Timeless Reads" = "显示历久弥新的阅读";
 "Show Train" = "显示训练";
 "Show Widely Read Stories" = "显示广受阅读的文章";
 "Show a catch-up card after you've been away this long." = "离开这么久后，显示一张追赶进度卡片。";
@@ -3976,6 +4014,7 @@
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "打开的订阅源或文件夹中有新文章时，显示“有 N 篇新文章”提示条。";
 "Shows the music settings" = "显示音乐设置";
 "Shows this group" = "显示此群组";
+"Shuffle" = "随机播放";
 "Side thumb" = "侧边缩略图";
 "Sidebar" = "侧边栏";
 "Sidecar" = "侧栏";
@@ -4075,6 +4114,7 @@
 "So far" = "截至目前";
 "Social" = "社交";
 "Social OIDC sign-in updated." = "社交 OIDC 登录方式已更新。";
+"Society & Institutions" = "社会与机构";
 "Soft" = "柔和";
 "Soft tiles" = "柔和瓷砖";
 "Soft tint" = "柔和色调";
@@ -4108,6 +4148,7 @@
 "Source" = "来源";
 "Source added" = "来源已添加";
 "Sources" = "来源";
+"Space & Astronomy" = "太空与天文学";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "空格键和 Shift-Space 按可见文章的此百分比滚动。滚动到底部时，按空格键打开下一篇未读文章。滚动到顶部时，按 Shift-Space 打开上一篇文章。";
 "Space scroll amount" = "空格键滚动幅度";
 "Speaker boost" = "扬声器增强";
@@ -4632,6 +4673,7 @@
 "Theme" = "主题";
 "Theme variant for dark mode" = "深色模式主题变体";
 "Theme variant for light mode" = "浅色模式的主题变体";
+"Themes & Tags" = "主题与标签";
 "Then from %@" = "然后从 %@ 开始";
 "Then from this list" = "然后从此列表";
 "Then go to %1$@ and turn on %2$@, %3$@ and %4$@." = "然后前往 %1$@，开启 %2$@、%3$@ 和 %4$@。";
@@ -4743,6 +4785,7 @@
 "Time off — %@" = "休假 — %@";
 "Time to first read (last 12 weeks)" = "首次阅读所需时间（过去 12 周）";
 "Time zone" = "时区";
+"Timeless Reads" = "历久弥新的阅读";
 "Timeline" = "时间线";
 "Timetable" = "时间表";
 "Timezone" = "时区";
@@ -4782,6 +4825,7 @@
 "Tools" = "工具";
 "Top" = "顶部";
 "Top Level" = "顶层";
+"Top Saved" = "最常保存";
 "Top banner" = "顶部横幅";
 "Top color rail" = "顶部色条";
 "Top feeds" = "热门订阅源";
@@ -4990,6 +5034,7 @@
 "Upgrade to Premium Archive" = "升级到高级归档版";
 "Upgrade to Premium Archive Extra" = "升级到高级归档版额外订阅";
 "Upgrade to Premium Archive for %@ credits a month." = "升级到高级归档版，每月可获得 %@ 个积分。";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "升级到高级归档版，即可使用语义搜索和自适应的「为你推荐」排序。";
 "Upgrade to Premium Pro" = "升级到高级专业版";
 "Upload Custom Image" = "上传自定义图片";
 "Upright serif" = "正体衬线体";
@@ -5187,6 +5232,7 @@
 "Write an AI prompt filter of up to 500 characters and choose Focus or Hide." = "编写最多 500 个字符的 AI 提示词筛选器，并选择“聚焦”或“隐藏”。";
 "Write-only key storage" = "仅写密钥存储";
 "Write-only security" = "仅写入安全机制";
+"Writing & Literature" = "写作与文学";
 "Writing style" = "写作风格";
 "X feeds" = "X 订阅源";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "任何套餐使用 X 订阅源都需要启用按用量计费。检查没有新动态的账户不收费，回复和转发也不计入。";

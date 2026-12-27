@@ -1830,6 +1830,11 @@ msgid_plural "%(count)s requests"
 msgstr[0] "%(count)s건의 요청"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s회 저장"
+
+#, python-format
 msgid "%(count)s save or share"
 msgid_plural "%(count)s saves and shares"
 msgstr[0] "%(count)s회 저장 또는 공유"
@@ -3551,6 +3556,9 @@ msgstr "14일"
 msgid "15 min"
 msgstr "15분"
 
+msgid "15m+"
+msgstr "15분 이상"
+
 msgid "16:10 floating"
 msgstr "16:10 플로팅"
 
@@ -3617,6 +3625,9 @@ msgstr "50/50 지그재그"
 msgid "5× faster feed updates"
 msgstr "피드 업데이트 5배 빠르게"
 
+msgid "5–15m"
+msgstr "5~15분"
+
 msgid "6-digit authenticator code"
 msgstr "6자리 인증 코드"
 
@@ -3652,6 +3663,9 @@ msgstr "1분 미만"
 
 msgid "< 30 stories/month"
 msgstr "월 30개 미만"
+
+msgid "<5m"
+msgstr "5분 미만"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -3908,6 +3922,9 @@ msgstr "ACS URL 패턴(OneLogin)"
 
 msgid "AI"
 msgstr "AI"
+
+msgid "AI & Machine Learning"
+msgstr "AI 및 머신러닝"
 
 msgid "AI Model"
 msgstr "AI 모델"
@@ -4177,6 +4194,9 @@ msgstr "채널 추가"
 
 msgid "Add a classifier"
 msgstr "분류기 추가"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "사용자 지정 테마 추가 (예: 도시 계획, 공예)…"
 
 msgid "Add a domain"
 msgstr "도메인 추가"
@@ -4780,6 +4800,9 @@ msgid ""
 "NewsBlur."
 msgstr "모든 https 주소. NewsBlur는 각 스토리의 JSON을 게시하며, 서버에서 NewsBlur에서 온 것인지 확인할 수 있도록 서명합니다."
 
+msgid "Any length"
+msgstr "길이 제한 없음"
+
 msgid ""
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the "
 "channel here."
@@ -4969,6 +4992,9 @@ msgstr "화살표 키로 스크롤하는 거리(픽셀)"
 
 msgid "Arrows"
 msgstr "화살표"
+
+msgid "Arts, Film & Music"
+msgstr "예술, 영화 및 음악"
 
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "필터를 선택하려면 인텔리전스 슬라이더를 사용하세요."
@@ -5430,6 +5456,9 @@ msgstr "Esc 키 지정"
 msgid "Bio"
 msgstr "소개"
 
+msgid "Biology & Nature"
+msgstr "생물학 및 자연"
+
 msgid "Black ink badge"
 msgstr "검은 잉크 배지"
 
@@ -5505,6 +5534,9 @@ msgstr "새로운 SF와 판타지 도서 리뷰"
 
 msgid "Bookmarklet"
 msgstr "북마클릿"
+
+msgid "Boosted — click to mute this topic"
+msgstr "우선순위가 높아졌습니다. 클릭하여 이 주제를 음소거하세요"
 
 msgid "Borderless"
 msgstr "테두리 없음"
@@ -5652,6 +5684,9 @@ msgstr "글머리 기호"
 
 msgid "Bundle teammates into groups to share folders at once or preselect them when inviting new teammates."
 msgstr "팀원을 그룹으로 묶어 폴더를 한 번에 공유하거나 새 팀원을 초대할 때 미리 선택하세요."
+
+msgid "Business & Startups"
+msgstr "비즈니스 및 스타트업"
 
 msgid "Business hours"
 msgstr "영업시간"
@@ -6250,6 +6285,9 @@ msgstr "선택됨. 다시 선택하면 해제됩니다."
 msgid "Cited team stories"
 msgstr "팀에서 인용한 스토리"
 
+msgid "Cities & Architecture"
+msgstr "도시 및 건축"
+
 msgid "Claim"
 msgstr "요청"
 
@@ -6389,6 +6427,12 @@ msgstr "스토리 위의 돋보기 아이콘을 클릭하거나 /를 눌러 제�
 msgid "Click to block"
 msgstr "클릭하여 차단"
 
+msgid "Click to boost this topic"
+msgstr "클릭하여 이 주제의 우선순위를 높이세요"
+
+msgid "Click to filter by this topic"
+msgstr ""
+
 msgid "Click to rebind shortcut"
 msgstr "클릭하여 단축키 재지정"
 
@@ -6413,6 +6457,9 @@ msgstr "클라이언트 비밀을 아직 저장할 수 없습니다. 나중에 �
 
 msgid "Client workspaces"
 msgstr "클라이언트 작업 공간"
+
+msgid "Climate & Energy"
+msgstr "기후 및 에너지"
 
 msgid "Clock"
 msgstr "시계"
@@ -6576,6 +6623,9 @@ msgstr "완전한 데이터 소유권"
 
 msgid "Compliance & audit suite is part of Premium Team Enterprise"
 msgstr "규정 준수 및 감사 제품군은 프리미엄 팀 엔터프라이즈에 포함됩니다"
+
+msgid "Computing & Software"
+msgstr "컴퓨팅 및 소프트웨어"
 
 msgid "Concentric card"
 msgstr "동심원 카드"
@@ -7294,6 +7344,9 @@ msgstr "모든 복사 거부"
 msgid "Decrease focus level"
 msgstr "집중 수준 낮추기"
 
+msgid "Deep Dives"
+msgstr "심층 분석"
+
 msgid "Deep reads the community gave real time to"
 msgstr "커뮤니티가 시간을 들여 읽은 심층 기사"
 
@@ -7471,6 +7524,9 @@ msgstr "설명"
 
 msgid "Description (optional)"
 msgstr "설명 (선택 사항)"
+
+msgid "Design & Craft"
+msgstr "디자인 및 공예"
 
 msgid "Destination folder for Google Alerts"
 msgstr "Google 알림의 대상 폴더"
@@ -7910,6 +7966,9 @@ msgid ""
 "what they pick — no cap."
 msgstr "가입하고 구독하는 사람마다 구독 기간을 무료로 추가로 받으세요. 추가 기간은 선택한 구독에 따라 달라지며 한도는 없습니다."
 
+msgid "Economics & Finance"
+msgstr "경제 및 금융"
+
 msgid "Edge emblem"
 msgstr "가장자리 엠블럼"
 
@@ -7974,6 +8033,9 @@ msgstr "편집 스토리는 별도 화면에서 열립니다"
 
 msgid "Education"
 msgstr "교육"
+
+msgid "Education & Learning"
+msgstr "교육 및 학습"
 
 msgid "Email"
 msgstr "이메일"
@@ -8147,6 +8209,9 @@ msgstr "종료일 (복귀할 때까지 비워 두세요)"
 msgid "Enforced (%(count)s range)"
 msgid_plural "Enforced (%(count)s ranges)"
 msgstr[0] "적용됨 (%(count)s개 범위)"
+
+msgid "Engineering & Hardware"
+msgstr "엔지니어링 및 하드웨어"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "대규모 시스템이 어떻게 실패하는지 다루는 엔지니어들의 글"
@@ -8372,6 +8437,12 @@ msgstr "더 전문적인 설정"
 
 msgid "Evening"
 msgstr "저녁"
+
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "오래도록 읽히는 에세이와 깊이 있는 장문 글"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr "이 컬렉션의 오래도록 읽힐 만한 에세이를 글의 완성도와 사용자의 읽기 기록을 바탕으로 순위를 매겼습니다."
 
 msgid "Every"
 msgstr "업데이트 간격"
@@ -8999,6 +9070,9 @@ msgstr "카테고리별 필터"
 msgid "Filter by date range"
 msgstr "날짜 범위로 필터링"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "키워드로 필터링 (아카이브를 이용하면 시맨틱 검색 가능)…"
+
 msgid "Filter by site or classifier..."
 msgstr "사이트 또는 분류기로 필터링..."
 
@@ -9046,6 +9120,9 @@ msgstr "폴더별 대화록 필터링"
 
 msgid "Filter transcripts by media type"
 msgstr "미디어 유형별로 트랜스크립트 필터링"
+
+msgid "Filtered — click to clear"
+msgstr ""
 
 msgid "Filtering for"
 msgstr "필터링 기준"
@@ -9331,6 +9408,9 @@ msgstr "글꼴"
 msgid "Food"
 msgstr "음식"
 
+msgid "Food & Travel"
+msgstr "음식 및 여행"
+
 #, python-format
 msgid "For %(names)s."
 msgstr "%(names)s용입니다."
@@ -9351,6 +9431,9 @@ msgstr "Mac용"
 
 msgid "For Safari on Mac"
 msgstr "Mac용 Safari"
+
+msgid "For You"
+msgstr "For You"
 
 msgid ""
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose"
@@ -9640,6 +9723,9 @@ msgstr "갤러리 용지"
 
 msgid "Games"
 msgstr "게임"
+
+msgid "Games & Sports"
+msgstr "게임 및 스포츠"
 
 msgid "Gaming"
 msgstr "게임"
@@ -10035,6 +10121,9 @@ msgstr "헤드라인"
 msgid "Health"
 msgstr "건강"
 
+msgid "Health & Medicine"
+msgstr "건강 및 의학"
+
 msgid "Healthy"
 msgstr "정상"
 
@@ -10175,6 +10264,9 @@ msgstr "관련성 높음"
 
 msgid "History"
 msgstr "기록"
+
+msgid "History & Biography"
+msgstr "역사 및 전기"
 
 msgid ""
 "Hold non-critical team alerts during these hours and send a summary when they end. Unread escalations still"
@@ -10675,6 +10767,9 @@ msgstr "관심사"
 
 msgid "Internal Integration Token"
 msgstr "내부 통합 토큰"
+
+msgid "Internet & Digital Culture"
+msgstr "인터넷 및 디지털 문화"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -11442,6 +11537,9 @@ msgstr "시작해 볼까요 "
 msgid "Let's get some sites to read."
 msgstr "읽을 사이트를 추가해 보세요."
 
+msgid "Life & Relationships"
+msgstr "생활 및 인간관계"
+
 msgid "Light"
 msgstr "밝게"
 
@@ -12148,6 +12246,9 @@ msgstr "일치하는 스토리는 집중에 표시됩니다"
 msgid "Matching stories with interests"
 msgstr "관심사와 일치하는 스토리"
 
+msgid "Math & Physics"
+msgstr "수학 및 물리학"
+
 msgid "Max stories"
 msgstr "최대 스토리 수"
 
@@ -12572,6 +12673,9 @@ msgstr "음소거됨 · %(time)s에 음소거 해제"
 
 msgid "Muted · unmuting soon"
 msgstr "음소거됨 · 곧 음소거 해제"
+
+msgid "Muted — click to clear"
+msgstr "음소거됨 — 클릭하여 해제"
 
 msgid "Mutes"
 msgstr "음소거"
@@ -15143,6 +15247,9 @@ msgstr "개인"
 msgid "Personal Access Token"
 msgstr "개인 액세스 토큰"
 
+msgid "Personal Essays"
+msgstr "개인 에세이"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "오래된 집을 수리하는 개인 블로그"
 
@@ -15172,6 +15279,9 @@ msgstr "개인별 읽음 상태입니다. 각자 자신의 읽음 상태를 유�
 
 msgid "Personal:"
 msgstr "개인:"
+
+msgid "Philosophy & Ideas"
+msgstr "철학 및 사상"
 
 msgid "Phone"
 msgstr "휴대폰"
@@ -15354,6 +15464,9 @@ msgstr "--server 또는 NEWSBLUR_SERVER 환경 변수를 사용해 자체 호스
 
 msgid "Polaroid"
 msgstr "폴라로이드"
+
+msgid "Politics & Law"
+msgstr "정치 및 법률"
 
 msgid "Polling trigger URL (authenticate with a Team API key)"
 msgstr "폴링 트리거 URL (팀 API 키로 인증)"
@@ -15789,6 +15902,9 @@ msgstr "클라이언트 ID와 비밀번호를 제공하는 서비스"
 
 msgid "Provisioning (SCIM)"
 msgstr "프로비저닝(SCIM)"
+
+msgid "Psychology & Mind"
+msgstr "심리 및 정신"
 
 msgid "Public blurblog sharing"
 msgstr "Blurblog 공개 공유"
@@ -16226,6 +16342,9 @@ msgstr "저장된 스토리 읽는 중..."
 msgid "Reading the list..."
 msgstr "목록을 불러오는 중..."
 
+msgid "Reading time"
+msgstr "읽는 시간"
+
 msgid "Reading view"
 msgstr "읽기 화면"
 
@@ -16312,6 +16431,9 @@ msgstr "최근 브리핑"
 
 msgid "Recent interactions"
 msgstr "최근 상호작용"
+
+msgid "Recent searches"
+msgstr "최근 검색"
 
 msgid "Recent sends"
 msgstr "최근 전송"
@@ -16521,6 +16643,9 @@ msgid ""
 "read, save and train."
 msgstr "관련도는 읽기, 저장, 학습시키기 활동을 바탕으로 학습하여 이 목록을 관련성이 높은 순서부터 전혀 관련 없는 순서까지 5개 그룹으로 나눕니다."
 
+msgid "Religion & Spirituality"
+msgstr "종교 및 영성"
+
 msgid "Reload NewsBlur"
 msgstr "NewsBlur 새로고침"
 
@@ -16604,6 +16729,9 @@ msgstr "다음 재생 목록에서 삭제"
 
 msgid "Remove from history"
 msgstr "기록에서 삭제"
+
+msgid "Remove from recent searches"
+msgstr "최근 검색에서 삭제"
 
 msgid "Remove hook"
 msgstr "연동 삭제"
@@ -17648,6 +17776,9 @@ msgstr "검색 및 대화상자"
 msgid "Search All Site Stories"
 msgstr "모든 사이트 스토리 검색"
 
+msgid "Search Timeless Reads"
+msgstr "오래도록 읽히는 글 검색"
+
 msgid "Search YouTube channels..."
 msgstr "YouTube 채널 검색..."
 
@@ -17663,11 +17794,17 @@ msgstr "다시 검색"
 msgid "Search archives..."
 msgstr "보관된 항목 검색..."
 
+msgid "Search by description"
+msgstr "설명으로 검색"
+
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "이름이나 키워드로 검색하거나 URL을 붙여넣으세요..."
 
 msgid "Search channels"
 msgstr "채널 검색"
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "테마, 아이디어 또는 질문으로 에세이 검색…"
 
 msgid "Search every story and transcript your team has received..."
 msgstr "팀이 받은 모든 스토리와 녹취록을 검색하세요..."
@@ -18434,6 +18571,9 @@ msgstr "쇼핑"
 msgid "Short"
 msgstr "짧게"
 
+msgid "Short Reads"
+msgstr "짧은 글"
+
 msgid "Short context shown at the top of each email"
 msgstr "각 이메일 상단에 표시되는 간단한 맥락 설명"
 
@@ -18559,6 +18699,12 @@ msgstr "툴팁 표시"
 msgid "Show unread counts in the window title"
 msgstr "창 제목에 읽지 않은 항목 수 표시"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr "저장 수 상위 에세이를 표시하고 있습니다. 적응형 ‘추천’ 순위와 맞춤 테마 조정을 이용하려면 프리미엄 아카이브로 업그레이드하세요."
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr "키워드 일치 항목을 표시하고 있습니다. 시맨틱 검색과 적응형 ‘추천’ 순위를 이용하려면 프리미엄 아카이브로 업그레이드하세요."
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "<b>%(start_date)s</b>부터 <b>%(end_date)s</b>까지의 스토리 표시"
@@ -18589,6 +18735,9 @@ msgstr "이메일 요약 상단, 공개 폴더 페이지 및 인트라넷 위젯
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "읽지 않은 항목 수를 표시하는 툴바 버튼"
+
+msgid "Shuffle"
+msgstr "셔플"
 
 msgid "Side thumb"
 msgstr "측면 썸네일"
@@ -19022,6 +19171,9 @@ msgstr "소셜 연결"
 msgid "Social features"
 msgstr "소셜 기능"
 
+msgid "Society & Institutions"
+msgstr "사회 및 제도"
+
 msgid "Soft"
 msgstr "부드럽게"
 
@@ -19171,6 +19323,9 @@ msgid ""
 "month once %(percent)s of them are used."
 msgstr "관련성순 정렬에는 팀 요금제에 포함된 크레딧만 사용되며 요금이 청구되지 않습니다. 크레딧 중 %(percent)s개를 사용하면 해당 월의 기능이 일시 중지됩니다."
 
+msgid "Sort essays"
+msgstr "에세이 정렬"
+
 msgid "Sort team folders by relevance, one order taught by the whole team"
 msgstr "팀 전체가 학습한 하나의 순서에 따라 관련성순으로 팀 폴더 정렬"
 
@@ -19198,6 +19353,9 @@ msgstr "소스"
 
 msgid "South Africa VAT"
 msgstr "남아프리카공화국 VAT"
+
+msgid "Space & Astronomy"
+msgstr "우주 및 천문학"
 
 msgid "Space bar"
 msgstr "스페이스바"
@@ -20580,6 +20738,9 @@ msgstr "팀원에게 이 사이트를 보유하고 있다고 알리기"
 msgid "Temporarily turn off feeds"
 msgstr "피드 일시 중지"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr "수만 편의 오래도록 읽히는 에세이와 블로그를 테마별로 태그하고, 관심을 끄는 콘텐츠에 맞춰 제공합니다."
+
 msgid "Terminal"
 msgstr "터미널"
 
@@ -21437,8 +21598,14 @@ msgstr "테마: 밝게"
 msgid "Theme: Sepia"
 msgstr "테마: 세피아"
 
+msgid "Themes"
+msgstr "테마"
+
 msgid "Themes & Customization"
 msgstr "테마 및 사용자 지정"
+
+msgid "Themes & Tags"
+msgstr "테마 및 태그"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -21910,6 +22077,12 @@ msgstr "기간"
 msgid "Time: %(value_1)s"
 msgstr "시간: %(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "시대를 초월한 읽을거리"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "NewsBlur의 오래 읽을 스토리"
+
 msgid "Timeline"
 msgstr "타임라인"
 
@@ -22105,6 +22278,9 @@ msgstr "주요 도메인"
 msgid "Top Level"
 msgstr "최상위"
 
+msgid "Top Saved"
+msgstr "저장 수 상위"
+
 msgid "Top banner"
 msgstr "상단 배너"
 
@@ -22171,6 +22347,9 @@ msgstr "학습 &amp; 필터"
 
 msgid "Train NewsBlur to show you what you want and hide what you don't. You're in control, not an algorithm."
 msgstr "원하는 내용은 표시하고 원하지 않는 내용은 숨기도록 NewsBlur를 학습시키세요. 알고리즘이 아니라 직접 제어할 수 있습니다."
+
+msgid "Train Timeless Reads"
+msgstr "시대를 초월한 읽을거리 학습시키기"
 
 msgid "Train a folder once for everybody"
 msgstr "모두를 위해 폴더를 한 번 학습시키기"
@@ -22902,6 +23081,9 @@ msgstr "업그레이드"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "%(value_1)s(으)로 업그레이드"
+
+msgid "Upgrade to Archive"
+msgstr "아카이브로 업그레이드"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "아카이브 또는 프로로 업그레이드"
@@ -23776,6 +23958,9 @@ msgstr "게시하기 전에 짧은 메모를 작성하세요."
 
 msgid "Write an AI prompt describing stories to focus or hide."
 msgstr "집중하거나 숨길 스토리를 설명하는 AI 프롬프트를 작성하세요."
+
+msgid "Writing & Literature"
+msgstr "글쓰기 및 문학"
 
 msgid "Writing style"
 msgstr "글쓰기 스타일"

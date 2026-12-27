@@ -247,6 +247,7 @@
 "%@ said Less like this" = "%@ сказав(-ла): «Менше такого»";
 "%@ said More like this" = "%@ сказав(-ла): «Більше схоже на це»";
 "%@ saved." = "Збережено %@.";
+"%@ saves" = "%@ збережень";
 "%@ saves and shares" = "%@ збережень і поширень";
 "%@ searches" = "%@ пошук";
 "%@ sent you a story" = "%@ надіслав(-ла) вам статтю";
@@ -396,6 +397,7 @@
 "14d" = "14 дн.";
 "15 min" = "15 хв";
 "15 stories" = "15 статей";
+"15m+" = "15 хв і більше";
 "180d" = "180 дн.";
 "2,000 stories" = "2 000 статей";
 "20 stories" = "20 статей";
@@ -415,6 +417,7 @@
 "5,000 stories" = "5 000 статей";
 "50 / 50 zigzag" = "Зигзаг 50/50";
 "500 stories" = "500 статей";
+"5–15m" = "5–15 хв";
 "6 months (Semi-annual)" = "6 місяців (раз на пів року)";
 "60 / 40 feature" = "Функція 60 / 40";
 "60 min" = "60 хв";
@@ -428,6 +431,7 @@
 "< 5/month" = "< 5/місяць";
 "< 60/month" = "< 60/місяць";
 "< 90/month" = "< 90/місяць";
+"<5m" = "<5 хв";
 "<?xml version=\"1.0\"?><opml version=\"2.0\">..." = "<?xml version=\"1.0\"?><opml version=\"2.0\">...";
 "A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps." = "Щоп’ятниці після обіду надсилається лист із підсумком за останні 7 днів: непрочитані папки, час до першого прочитання, ескалації та прогалини.";
 "A clearer, closer sound" = "Чіткіший і об’ємніший звук";
@@ -480,6 +484,7 @@
 "ACS URL" = "URL ACS";
 "ACS URL as a pattern (OneLogin)" = "URL ACS як шаблон (OneLogin)";
 "AI" = "ШІ";
+"AI & Machine Learning" = "ШІ та машинне навчання";
 "AI Keys" = "Ключі ШІ";
 "AI answer saved to team history." = "Відповідь ШІ збережено в історії команди.";
 "AI executive summary" = "Підсумок для керівництва від ШІ";
@@ -717,6 +722,7 @@
 "Another folder there already has this name." = "Там уже є інша папка з такою назвою.";
 "Answer" = "Відповідь";
 "Answered" = "Отримали відповідь";
+"Any" = "Будь-який";
 "Any agents, scripts, or automations using this key will stop authenticating immediately." = "Усі агенти, скрипти чи автоматизації, які використовують цей ключ, одразу втратять можливість автентифікації.";
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur." = "Будь-яка адреса https. NewsBlur надсилає JSON для кожної статті з підписом, щоб ваш сервер міг перевірити, що вона надійшла від NewsBlur.";
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here." = "Будь-який публічний канал або приватний канал, до якого ви запросите NewsBlur. Виберіть робочий простір у Slack, а канал — тут.";
@@ -754,6 +760,7 @@
 "Approved" = "Схвалено";
 "Approved and added" = "Схвалено й додано";
 "Approved and added %@." = "Схвалено й додано %@.";
+"Archive" = "Архів";
 "Archive search & saved searches" = "Пошук в архіві та збережені пошукові запити";
 "Archive search, Ask AI, trackers, prompts, translation & usage" = "Пошук в архіві, Запитати ШІ, трекери, запити, переклад і використання";
 "Arctic Cyan" = "Арктичний блакитний";
@@ -761,6 +768,7 @@
 "Are you sure you wish to mute %@?" = "Ви справді хочете вимкнути %@?";
 "Arriving %@" = "Надходить %@";
 "Arrows" = "Стрілки";
+"Arts, Film & Music" = "Мистецтво, кіно та музика";
 "As of %@" = "Станом на %@";
 "Ascending" = "За зростанням";
 "Ask" = "Запитати";
@@ -861,6 +869,7 @@
 "Billing period" = "Період оплати";
 "Billing profile saved and synced to Stripe." = "Платіжний профіль збережено й синхронізовано зі Stripe.";
 "Billing profile saved." = "Платіжний профіль збережено.";
+"Biology & Nature" = "Біологія та природа";
 "Black" = "Чорна";
 "Block" = "Блок";
 "Blocked" = "Заблоковано";
@@ -905,6 +914,7 @@
 "Bullets" = "Маркери";
 "Bundle folder name" = "Назва папки добірки";
 "Bundle folders, channels, and teammates per client" = "Об’єднувати папки, канали та учасників команди для кожного клієнта";
+"Business & Startups" = "Бізнес і стартапи";
 "Buttons" = "Кнопки";
 "By %@" = "Від %@";
 "By assignee" = "За відповідальним";
@@ -1058,6 +1068,7 @@
 "Cinema hero" = "Головний банер у кінематографічному стилі";
 "Cinema stack" = "Кінематографічна стопка";
 "Citations" = "Посилання на джерела";
+"Cities & Architecture" = "Міста й архітектура";
 "Cities & Transit" = "Міста й транспорт";
 "Claim" = "Заявити право";
 "Claimed" = "Отримано";
@@ -1092,6 +1103,7 @@
 "Client workspace deleted." = "Робочий простір клієнта видалено.";
 "Client workspace saved." = "Робочий простір клієнта збережено.";
 "Client workspaces" = "Робочі простори клієнтів";
+"Climate & Energy" = "Клімат і енергетика";
 "Clock" = "Годинник";
 "Close" = "Закрити";
 "Close Original View" = "Закрити оригінальний вигляд";
@@ -1125,6 +1137,7 @@
 "Company & PO reference" = "Компанія та номер замовлення";
 "Company, person & topic trackers" = "Відстеження компаній, людей і тем";
 "Compliance" = "Відповідність вимогам";
+"Computing & Software" = "Комп’ютери та програмне забезпечення";
 "Configuration" = "Конфігурація";
 "Configure" = "Налаштувати";
 "Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team → Integrations to push stories directly from your feed." = "Налаштуйте Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce або HubSpot у розділі «Команда» → «Інтеграції», щоб надсилати статті безпосередньо зі своєї стрічки.";
@@ -1316,6 +1329,7 @@
 "Decline" = "Відхилити";
 "Decline all copies" = "Відхилити всі копії";
 "Deduplicate matching alerts" = "Усувати дублікати однакових сповіщень";
+"Deep Dives" = "Ґрунтовні дослідження";
 "Default" = "За замовчуванням";
 "Default browser" = "Браузер за замовчуванням";
 "Default folder" = "Папка за замовчуванням";
@@ -1370,6 +1384,7 @@
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Опис стрічок, які вас цікавлять, — це функція Premium Archive. Перейдіть на Premium Archive, щоб шукати за описом.";
 "Description" = "Опис";
 "Description (optional)" = "Опис (необов’язково)";
+"Design & Craft" = "Дизайн і ремесла";
 "Destination" = "Призначення";
 "Destination accepted the test item." = "Призначення прийняло тестовий елемент.";
 "Destination folder" = "Папка призначення";
@@ -1459,6 +1474,7 @@
 "Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don't want." = "Кожен учасник команди отримує їх на власний телефон, у браузер і на електронну пошту. Для необов’язкових правил кожен учасник може вимкнути ті, які йому не потрібні.";
 "Earlier" = "Раніше";
 "Earlier comments" = "Попередні коментарі";
+"Economics & Finance" = "Економіка й фінанси";
 "Edge emblem" = "Емблема Edge";
 "Edge tap" = "Дотик до краю";
 "Edit" = "Редагувати";
@@ -1484,6 +1500,7 @@
 "Editing folders" = "Редагування папок";
 "Editorial" = "Редакційний";
 "Editorial Index" = "Редакційний покажчик";
+"Education & Learning" = "Освіта та навчання";
 "Elevated" = "Рельєфний";
 "Elevated cards" = "Підняті картки";
 "Elevated hero" = "Піднятий головний елемент";
@@ -1523,6 +1540,7 @@
 "Enforced (%d ranges)" = "Примусово ввімкнено (діапазонів: %d)";
 "Engagement tracking" = "Відстеження залученості";
 "Engineering %@" = "Інженерія %@";
+"Engineering & Hardware" = "Інженерія та апаратне забезпечення";
 "Engineers writing about how large systems fail" = "Інженери пишуть про те, як виходять з ладу великі системи";
 "Enrolled" = "Зареєстровано";
 "Enter %@." = "Введіть %@.";
@@ -1722,6 +1740,7 @@
 "Film Photo" = "Плівкова фотографія";
 "Film photography with notes on cameras and film stocks" = "Плівкова фотографія з нотатками про камери та фотоплівку";
 "Filter" = "Фільтр";
+"Filter by keyword..." = "Фільтрувати за ключовим словом...";
 "Filter icons..." = "Фільтрувати значки...";
 "Filter list by folder" = "Фільтрувати список за папкою";
 "Filter saved" = "Фільтр збережено";
@@ -1803,9 +1822,11 @@
 "Font..." = "Шрифт...";
 "Font…" = "Шрифт…";
 "Food" = "Їжа";
+"Food & Travel" = "Їжа та подорожі";
 "Footer" = "Нижній колонтитул";
 "For %2$@, at a maximum size of %1$@ people" = "Для %2$@, максимум %1$@ осіб";
 "For %@." = "Для %@.";
+"For You" = "Для вас";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "Для значення, яке ніколи не змінюється, додайте також твердження з ідентифікатором об’єкта. Потім у розділі «Хто ця людина» виберіть «Атрибут» і введіть назву цього твердження.";
 "For chosen teammates, none of whom get it now." = "Для вибраних колег по команді, які зараз цього не отримують.";
 "For each teammate." = "Для кожного учасника команди.";
@@ -1858,6 +1879,7 @@
 "Full-screen" = "На весь екран";
 "Gallery mat" = "Рамка галереї";
 "Games" = "Ігри";
+"Games & Sports" = "Ігри та спорт";
 "Gap in schedule — falling back to assigned teammates" = "Пауза в розкладі — призначаються колеги";
 "Gap — falls back to assigned" = "Проміжок — використовується призначене значення";
 "Gazette" = "Газета";
@@ -1939,6 +1961,7 @@
 "Header pad" = "Відступ заголовка";
 "Headlines" = "Заголовки";
 "Health" = "Стан здоров’я";
+"Health & Medicine" = "Здоров’я й медицина";
 "Hearts" = "Вподобання";
 "Height" = "Висота";
 "Hero + pairs" = "Герой + пари";
@@ -1949,6 +1972,7 @@
 "Hide Reading Footer" = "Приховати нижній колонтитул читання";
 "Hide Sidebar" = "Сховати бічну панель";
 "Hide Story Titles" = "Приховати заголовки статей";
+"Hide Tags" = "Приховати теги";
 "Hide Text" = "Приховати текст";
 "Hide [training level]" = "Приховати";
 "Hide beats any number of likes:" = "«Приховати» переважає будь-яку кількість оцінок «Подобається»:";
@@ -1972,6 +1996,7 @@
 "Highlighted by %@" = "Виділив(-ла): %@";
 "Highlights" = "Виділення";
 "Highly relevant" = "Дуже релевантне";
+"History & Biography" = "Історія та біографії";
 "Hold stories outside these hours and deliver them as a summary when the window opens." = "Статті, що з’являються поза цими годинами, буде відкладено й доставлено зведенням, коли настане цей проміжок.";
 "Hold team alerts overnight and get a summary when quiet hours end. Escalations still come through." = "Призупиняйте сповіщення команди на ніч і отримуйте зведення після завершення тихих годин. Ескалації надходитимуть і надалі.";
 "Home" = "Головна";
@@ -2087,6 +2112,7 @@
 "Integrations" = "Інтеграції";
 "Interactions" = "Взаємодії";
 "Interests" = "Інтереси";
+"Internet & Digital Culture" = "Інтернет і цифрова культура";
 "Into %@, then removed" = "До %@, а потім видалити";
 "Intro note (optional)" = "Вступна примітка (необов’язково)";
 "Intro notes can be up to 2,000 characters." = "Нотатки до вступу можуть містити до 2 000 символів.";
@@ -2291,6 +2317,7 @@
 "Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere." = "Дозвольте своєму постачальнику додавати й видаляти учасників команди. Видалення учасника там вилучить його з команди й завершить його сеанси на всіх пристроях.";
 "Library" = "Бібліотека";
 "Library, newsletters, watchers, starters & media" = "Бібліотека, розсилки, спостерігачі, початкові налаштування й медіа";
+"Life & Relationships" = "Життя та стосунки";
 "Light" = "Світла";
 "Light appearance" = "Світле оформлення";
 "Light spread" = "Легкий розкид";
@@ -2475,6 +2502,7 @@
 "Matching stories" = "Статті, що відповідають умовам";
 "Matching stories with interests" = "Статті, що відповідають інтересам";
 "Matching transcripts" = "Відповідні транскрипти";
+"Math & Physics" = "Математика та фізика";
 "Max stories" = "Максимум статей";
 "Max stories: %d" = "Максимум статей: %d";
 "Maximum of 10 Tax IDs reached. Remove one to add another." = "Досягнуто максимуму в 10 податкових номерів. Видаліть один, щоб додати інший.";
@@ -3165,6 +3193,7 @@
 "Permission scope" = "Область дозволів";
 "Person" = "Особа";
 "Personal" = "Особисті";
+"Personal Essays" = "Особисті есе";
 "Personal [read mode]" = "Особисте";
 "Personal blogs about restoring old houses" = "Особисті блоги про відновлення старих будинків";
 "Personal email" = "Особиста електронна пошта";
@@ -3173,6 +3202,7 @@
 "Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders." = "Особистий статус прочитання. Кожен із вас має власний статус прочитання, і ніхто не бачить, що ви прочитали, за винятком сайтів %@, які також є в папках спільного доступу або підтверджень прочитання.";
 "Personal read status. You each keep your own read status and nobody sees what you read." = "Особистий статус прочитання. Кожен із вас має власний статус прочитання, і ніхто не бачить, що ви читаєте.";
 "Personal:" = "Особисте:";
+"Philosophy & Ideas" = "Філософія та ідеї";
 "Phone" = "Телефон";
 "Phone is off for %1$@, at %2$@'s choice." = "Телефон вимкнено для %1$@ за вибором %2$@.";
 "Photo + footer" = "Фото + нижній колонтитул";
@@ -3218,6 +3248,7 @@
 "Plum Berry" = "Сливово-ягідний";
 "Podcast" = "Подкаст";
 "Polaroid" = "Полароїд";
+"Politics & Law" = "Політика та право";
 "Polling trigger URL" = "URL-адреса тригера опитування";
 "Pooled AI & Listen usage" = "Спільне використання ШІ та прослуховування";
 "Pooled AI usage" = "Спільне використання ШІ";
@@ -3302,6 +3333,7 @@
 "Provider removed" = "Постачальника видалено";
 "Providers that give you a client ID and secret" = "Провайдери, які надають ідентифікатор і секретний ключ клієнта";
 "Provisioning (SCIM)" = "Підготовка облікових записів (SCIM)";
+"Psychology & Mind" = "Психологія та свідомість";
 "Public page" = "Публічна сторінка";
 "Public page URL" = "URL загальнодоступної сторінки";
 "Public read-only page" = "Публічна сторінка лише для читання";
@@ -3418,6 +3450,7 @@
 "Really remove?" = "Справді видалити?";
 "Recent deliveries" = "Останні доставки";
 "Recent handoff notes" = "Нещодавні нотатки для передачі справ";
+"Recent searches" = "Нещодавні пошукові запити";
 "Recent sends" = "Нещодавні розсилки";
 "Recent teammate sign-ins" = "Нещодавні входи колег";
 "Recipients" = "Одержувачі";
@@ -3469,6 +3502,7 @@
 "Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again." = "Релевантність вивчає ваші інтереси за натисканнями «Більше схожого» та «Менше схожого», а зіставлення за допомогою ШІ порівнює нові статті з кожним описом. Змінюйте будь-який із них — ці зміни збережуться, коли релевантність навчатиметься знову.";
 "Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this." = "Релевантність розміщує вгорі статті, які вам найімовірніше будуть цікаві. Вона навчається на основі того, що ви читаєте, зберігаєте, поширюєте й використовуєте для навчання інтелектуальних фільтрів, а також ваших виборів «Більше схожих» і «Менше схожих».";
 "Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train." = "Сортування за релевантністю розподіляє цей список на п’ять груп — від дуже релевантних до зовсім нерелевантних — і навчається на тому, що ви читаєте, зберігаєте та використовуєте для навчання фільтрів.";
+"Religion & Spirituality" = "Релігія та духовність";
 "Reload Integrations to fetch your team's live on-duty .ics calendar link." = "Перезавантажте інтеграції, щоб отримати актуальне посилання на календар чергувань команди у форматі .ics.";
 "Reload Sites" = "Перезавантажити сайти";
 "Reloading..." = "Перезавантаження...";
@@ -3741,8 +3775,10 @@
 "Search YouTube channels..." = "Пошук каналів YouTube...";
 "Search again" = "Шукати знову";
 "Search all team stories and transcripts" = "Шукати в усіх статтях і стенограмах команди";
+"Search by description" = "Шукати за описом";
 "Search by email or username" = "Шукати за адресою електронної пошти або ім’ям користувача";
 "Search channels" = "Шукати канали";
+"Search essays by theme, idea..." = "Шукайте есе за темою, ідеєю...";
 "Search everything the team has received, ask AI across a folder, track companies, people and topics, share AI prompt filters, translate stories once for the team, review pooled AI & Listen usage, and configure your own AI keys." = "Шукайте серед усього, що отримала команда, запитуйте ШІ про статті в папці, стежте за компаніями, людьми й темами, діліться фільтрами запитів до ШІ, перекладайте статті один раз для всієї команди, переглядайте спільне використання ШІ та Listen і налаштовуйте власні ключі ШІ.";
 "Search feeds" = "Пошук стрічок";
 "Search interests and sites" = "Пошук за інтересами та сайтами";
@@ -3920,6 +3956,7 @@
 "Shelf" = "Полиця";
 "Shift ends %@" = "Зміна закінчується %@";
 "Shopping" = "Покупки";
+"Short Reads" = "Короткі статті";
 "Short [grid height]" = "Низький";
 "Short [preview length]" = "Короткий";
 "Short description shown under the page title" = "Короткий опис під заголовком сторінки";
@@ -3942,6 +3979,7 @@
 "Show Sites" = "Показати сайти";
 "Show Story Titles" = "Показувати заголовки статей";
 "Show Team Folders in Menu Bar" = "Показувати командні папки в рядку меню";
+"Show Timeless Reads" = "Показувати позачасові статті";
 "Show Train" = "Показати «Навчити»";
 "Show Widely Read Stories" = "Показувати популярні статті";
 "Show a catch-up card after you've been away this long." = "Показувати картку для надолуження прочитаного, якщо ви були відсутні так довго.";
@@ -3976,6 +4014,7 @@
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Показує бульбашку «N нових статей», коли у відкритій стрічці або папці з’являються нові статті.";
 "Shows the music settings" = "Показує налаштування музики";
 "Shows this group" = "Показує цю групу";
+"Shuffle" = "Перемішати";
 "Side thumb" = "Бічний елемент керування";
 "Sidebar" = "Бічна панель";
 "Sidecar" = "Сайдкар";
@@ -4075,6 +4114,7 @@
 "So far" = "Поки що";
 "Social" = "Соціальні функції";
 "Social OIDC sign-in updated." = "Вхід через соціальний OIDC оновлено.";
+"Society & Institutions" = "Суспільство та інституції";
 "Soft" = "М’який";
 "Soft tiles" = "М’які плитки";
 "Soft tint" = "М’який відтінок";
@@ -4108,6 +4148,7 @@
 "Source" = "Джерело";
 "Source added" = "Сайт додано";
 "Sources" = "Джерела";
+"Space & Astronomy" = "Космос і астрономія";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "Пробіл і Shift+Пробіл прокручують видиму статтю на цей відсоток. Унизу пробіл відкриває наступну непрочитану статтю. Угорі Shift+Пробіл відкриває попередню статтю.";
 "Space scroll amount" = "Величина прокручування пробілом";
 "Speaker boost" = "Підсилення голосу";
@@ -4632,6 +4673,7 @@
 "Theme" = "Тема";
 "Theme variant for dark mode" = "Варіант теми для темного режиму";
 "Theme variant for light mode" = "Варіант теми для світлого режиму";
+"Themes & Tags" = "Теми й теги";
 "Then from %@" = "Потім із %@";
 "Then from this list" = "Потім із цього списку";
 "Then go to %1$@ and turn on %2$@, %3$@ and %4$@." = "Потім перейдіть до %1$@ і ввімкніть %2$@, %3$@ та %4$@.";
@@ -4743,6 +4785,7 @@
 "Time off — %@" = "Відсутність — %@";
 "Time to first read (last 12 weeks)" = "Час до першого прочитання (останні 12 тижнів)";
 "Time zone" = "Часовий пояс";
+"Timeless Reads" = "Позачасові статті";
 "Timeline" = "Часова шкала";
 "Timetable" = "Розклад";
 "Timezone" = "Часовий пояс";
@@ -4782,6 +4825,7 @@
 "Tools" = "Інструменти";
 "Top" = "Угорі";
 "Top Level" = "Верхній рівень";
+"Top Saved" = "Найчастіше збережені";
 "Top banner" = "Верхній банер";
 "Top color rail" = "Верхня кольорова смуга";
 "Top feeds" = "Популярні стрічки";
@@ -4990,6 +5034,7 @@
 "Upgrade to Premium Archive" = "Перейдіть на Premium Archive";
 "Upgrade to Premium Archive Extra" = "Перейдіть на Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Перейдіть на Premium Archive за %@ кредитів на місяць.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Перейдіть на Premium Archive, щоб використовувати семантичний пошук і адаптивне ранжування «Для вас».";
 "Upgrade to Premium Pro" = "Перейти на Premium Pro";
 "Upload Custom Image" = "Завантажити власне зображення";
 "Upright serif" = "Прямий шрифт із зарубками";
@@ -5187,6 +5232,7 @@
 "Write an AI prompt filter of up to 500 characters and choose Focus or Hide." = "Створіть фільтр із запитом для ШІ довжиною до 500 символів і виберіть «Фокус» або «Приховати».";
 "Write-only key storage" = "Сховище ключів лише для запису";
 "Write-only security" = "Безпека лише для запису";
+"Writing & Literature" = "Письменство та література";
 "Writing style" = "Стиль письма";
 "X feeds" = "Стрічки X";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "Для стрічок X потрібна оплата за використання на будь-якому плані. Перевірка облікового запису, де немає нових дописів, безкоштовна; відповіді та ретвіти не враховуються.";

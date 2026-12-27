@@ -1846,6 +1846,11 @@ msgid_plural "%(count)s requests"
 msgstr[0] "คำขอ %(count)s รายการ"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s ครั้งที่บันทึก"
+
+#, python-format
 msgid "%(count)s save or share"
 msgid_plural "%(count)s saves and shares"
 msgstr[0] "บันทึกหรือแชร์ %(count)s ครั้ง"
@@ -3588,6 +3593,9 @@ msgstr "14 วัน"
 msgid "15 min"
 msgstr "15 นาที"
 
+msgid "15m+"
+msgstr "15 นาทีขึ้นไป"
+
 msgid "16:10 floating"
 msgstr "ลอยที่ 16:10"
 
@@ -3654,6 +3662,9 @@ msgstr "ซิกแซก 50/50"
 msgid "5× faster feed updates"
 msgstr "อัปเดตฟีดเร็วขึ้น 5 เท่า"
 
+msgid "5–15m"
+msgstr "5–15 นาที"
+
 msgid "6-digit authenticator code"
 msgstr "รหัสยืนยันตัวตน 6 หลัก"
 
@@ -3689,6 +3700,9 @@ msgstr "< 1 นาที"
 
 msgid "< 30 stories/month"
 msgstr "น้อยกว่า 30 เรื่อง/เดือน"
+
+msgid "<5m"
+msgstr "น้อยกว่า 5 นาที"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -3958,6 +3972,9 @@ msgstr "รูปแบบ ACS URL (OneLogin)"
 
 msgid "AI"
 msgstr "AI"
+
+msgid "AI & Machine Learning"
+msgstr "AI และแมชชีนเลิร์นนิง"
 
 msgid "AI Model"
 msgstr "โมเดล AI"
@@ -4233,6 +4250,9 @@ msgstr "เพิ่มช่องทาง"
 
 msgid "Add a classifier"
 msgstr "เพิ่มตัวจำแนก"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "เพิ่มธีมที่กำหนดเอง (เช่น ผังเมือง งานฝีมือ)…"
 
 msgid "Add a domain"
 msgstr "เพิ่มโดเมน"
@@ -4854,6 +4874,9 @@ msgstr ""
 "ที่อยู่ https ใดก็ได้ NewsBlur จะส่ง JSON สำหรับแต่ละบทความ "
 "โดยลงลายเซ็นเพื่อให้เซิร์ฟเวอร์ของคุณตรวจสอบได้ว่าข้อมูลมาจาก NewsBlur"
 
+msgid "Any length"
+msgstr "ความยาวเท่าใดก็ได้"
+
 msgid ""
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the "
 "channel here."
@@ -5049,6 +5072,9 @@ msgstr "ระยะเลื่อนด้วยปุ่มลูกศรเ
 
 msgid "Arrows"
 msgstr "ลูกศร"
+
+msgid "Arts, Film & Music"
+msgstr "ศิลปะ ภาพยนตร์ และดนตรี"
 
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "โปรดใช้แถบเลื่อนระดับการคัดกรองเพื่อเลือกตัวกรอง:"
@@ -5516,6 +5542,9 @@ msgstr "กำหนดปุ่ม Esc"
 msgid "Bio"
 msgstr "ประวัติส่วนตัว"
 
+msgid "Biology & Nature"
+msgstr "ชีววิทยาและธรรมชาติ"
+
 msgid "Black ink badge"
 msgstr "ป้ายหมึกดำ"
 
@@ -5591,6 +5620,9 @@ msgstr "รีวิวหนังสือนิยายวิทยาศา
 
 msgid "Bookmarklet"
 msgstr "บุ๊กมาร์กเล็ต"
+
+msgid "Boosted — click to mute this topic"
+msgstr "เพิ่มความสำคัญแล้ว — คลิกเพื่อปิดเสียงหัวข้อนี้"
 
 msgid "Borderless"
 msgstr "ไม่มีเส้นขอบ"
@@ -5742,6 +5774,9 @@ msgstr "หัวข้อย่อย"
 
 msgid "Bundle teammates into groups to share folders at once or preselect them when inviting new teammates."
 msgstr "จัดเพื่อนร่วมทีมเป็นกลุ่มเพื่อแชร์โฟลเดอร์พร้อมกัน หรือเลือกกลุ่มไว้ล่วงหน้าเมื่อเชิญเพื่อนร่วมทีมใหม่"
+
+msgid "Business & Startups"
+msgstr "ธุรกิจและสตาร์ตอัป"
 
 msgid "Business hours"
 msgstr "เวลาทำการ"
@@ -6346,6 +6381,9 @@ msgstr "เลือกแล้ว เลือกอีกครั้งเ�
 msgid "Cited team stories"
 msgstr "บทความที่ทีมอ้างถึง"
 
+msgid "Cities & Architecture"
+msgstr "เมืองและสถาปัตยกรรม"
+
 msgid "Claim"
 msgstr "รับสิทธิ์"
 
@@ -6489,6 +6527,12 @@ msgstr "คลิกแว่นขยายเหนือบทความ �
 msgid "Click to block"
 msgstr "คลิกเพื่อบล็อก"
 
+msgid "Click to boost this topic"
+msgstr "คลิกเพื่อเพิ่มความสำคัญให้หัวข้อนี้"
+
+msgid "Click to filter by this topic"
+msgstr ""
+
 msgid "Click to rebind shortcut"
 msgstr "คลิกเพื่อกำหนดปุ่มลัดใหม่"
 
@@ -6513,6 +6557,9 @@ msgstr "ยังบันทึกข้อมูลลับของไคล
 
 msgid "Client workspaces"
 msgstr "พื้นที่ทำงานของลูกค้า"
+
+msgid "Climate & Energy"
+msgstr "ภูมิอากาศและพลังงาน"
 
 msgid "Clock"
 msgstr "นาฬิกา"
@@ -6676,6 +6723,9 @@ msgstr "เป็นเจ้าของข้อมูลได้อย่า
 
 msgid "Compliance & audit suite is part of Premium Team Enterprise"
 msgstr "ชุดเครื่องมือด้านการปฏิบัติตามข้อกำหนดและการตรวจสอบเป็นส่วนหนึ่งของ Premium Team Enterprise"
+
+msgid "Computing & Software"
+msgstr "คอมพิวเตอร์และซอฟต์แวร์"
 
 msgid "Concentric card"
 msgstr "การ์ดวงกลมซ้อนกัน"
@@ -7410,6 +7460,9 @@ msgstr "ปฏิเสธสำเนาทั้งหมด"
 msgid "Decrease focus level"
 msgstr "ลดระดับโฟกัส"
 
+msgid "Deep Dives"
+msgstr "เจาะลึก"
+
 msgid "Deep reads the community gave real time to"
 msgstr "บทความเจาะลึกที่ชุมชนใช้เวลาอ่านจริง"
 
@@ -7587,6 +7640,9 @@ msgstr "คำอธิบาย"
 
 msgid "Description (optional)"
 msgstr "คำอธิบาย (ไม่บังคับ)"
+
+msgid "Design & Craft"
+msgstr "การออกแบบและงานฝีมือ"
 
 msgid "Destination folder for Google Alerts"
 msgstr "โฟลเดอร์ปลายทางสำหรับ Google Alerts"
@@ -8041,6 +8097,9 @@ msgid ""
 "what they pick — no cap."
 msgstr "รับเวลาสมาชิกฟรีสำหรับทุกคนที่สมัครและเป็นสมาชิก เครดิตจะเพิ่มตามแพ็กเกจที่พวกเขาเลือก โดยไม่มีขีดจำกัด"
 
+msgid "Economics & Finance"
+msgstr "เศรษฐศาสตร์และการเงิน"
+
 msgid "Edge emblem"
 msgstr "ตราสัญลักษณ์ขอบ"
 
@@ -8105,6 +8164,9 @@ msgstr "บทความแบบบทบรรณาธิการเปิ
 
 msgid "Education"
 msgstr "การศึกษา"
+
+msgid "Education & Learning"
+msgstr "การศึกษาและการเรียนรู้"
 
 msgid "Email"
 msgstr "อีเมล"
@@ -8280,6 +8342,9 @@ msgstr "สิ้นสุด (เว้นว่างไว้จนกว่�
 msgid "Enforced (%(count)s range)"
 msgid_plural "Enforced (%(count)s ranges)"
 msgstr[0] "บังคับใช้ (ช่วง %(count)s ช่วง)"
+
+msgid "Engineering & Hardware"
+msgstr "วิศวกรรมและฮาร์ดแวร์"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "วิศวกรเขียนเกี่ยวกับความล้มเหลวของระบบขนาดใหญ่"
@@ -8505,6 +8570,12 @@ msgstr "สายกี๊กยิ่งกว่า"
 
 msgid "Evening"
 msgstr "ช่วงเย็น"
+
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "เรียงความอมตะและงานเขียนขนาดยาวที่ทรงคุณค่า"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr "บทความอมตะในคอลเลกชันนี้ จัดอันดับตามฝีมือการเขียนที่ยังคงคุณค่าและสัญญาณการอ่านของคุณ"
 
 msgid "Every"
 msgstr "ทุก"
@@ -9146,6 +9217,9 @@ msgstr "กรองตามหมวดหมู่"
 msgid "Filter by date range"
 msgstr "กรองตามช่วงวันที่"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "กรองด้วยคำสำคัญ (Archive ปลดล็อกการค้นหาเชิงความหมาย)…"
+
 msgid "Filter by site or classifier..."
 msgstr "กรองตามเว็บไซต์หรือตัวจัดประเภท..."
 
@@ -9193,6 +9267,9 @@ msgstr "กรองบทถอดเสียงตามโฟลเดอร
 
 msgid "Filter transcripts by media type"
 msgstr "กรองบทถอดเสียงตามประเภทสื่อ"
+
+msgid "Filtered — click to clear"
+msgstr ""
 
 msgid "Filtering for"
 msgstr "กำลังกรอง"
@@ -9482,6 +9559,9 @@ msgstr "แบบอักษร"
 msgid "Food"
 msgstr "อาหาร"
 
+msgid "Food & Travel"
+msgstr "อาหารและการท่องเที่ยว"
+
 #, python-format
 msgid "For %(names)s."
 msgstr "สำหรับ %(names)s"
@@ -9502,6 +9582,9 @@ msgstr "สำหรับ Mac"
 
 msgid "For Safari on Mac"
 msgstr "สำหรับ Safari บน Mac"
+
+msgid "For You"
+msgstr "สำหรับคุณ"
 
 msgid ""
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose"
@@ -9797,6 +9880,9 @@ msgstr "กระดาษแกลเลอรี"
 
 msgid "Games"
 msgstr "เกม"
+
+msgid "Games & Sports"
+msgstr "เกมและกีฬา"
 
 msgid "Gaming"
 msgstr "เกม"
@@ -10198,6 +10284,9 @@ msgstr "พาดหัวข่าว"
 msgid "Health"
 msgstr "สุขภาพ"
 
+msgid "Health & Medicine"
+msgstr "สุขภาพและการแพทย์"
+
 msgid "Healthy"
 msgstr "ปกติ"
 
@@ -10340,6 +10429,9 @@ msgstr "เกี่ยวข้องอย่างยิ่ง"
 
 msgid "History"
 msgstr "ประวัติ"
+
+msgid "History & Biography"
+msgstr "ประวัติศาสตร์และชีวประวัติ"
 
 msgid ""
 "Hold non-critical team alerts during these hours and send a summary when they end. Unread escalations still"
@@ -10850,6 +10942,9 @@ msgstr "ความสนใจ"
 
 msgid "Internal Integration Token"
 msgstr "โทเค็นการเชื่อมต่อภายใน"
+
+msgid "Internet & Digital Culture"
+msgstr "อินเทอร์เน็ตและวัฒนธรรมดิจิทัล"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -11637,6 +11732,9 @@ msgstr "เริ่มกันเลย "
 msgid "Let's get some sites to read."
 msgstr "มาเริ่มหาเว็บไซต์ไว้อ่านกัน"
 
+msgid "Life & Relationships"
+msgstr "ชีวิตและความสัมพันธ์"
+
 msgid "Light"
 msgstr "สว่าง"
 
@@ -12362,6 +12460,9 @@ msgstr "บทความที่ตรงกันจะแสดงในโ
 msgid "Matching stories with interests"
 msgstr "บทความที่ตรงกับความสนใจ"
 
+msgid "Math & Physics"
+msgstr "คณิตศาสตร์และฟิสิกส์"
+
 msgid "Max stories"
 msgstr "จำนวนบทความสูงสุด"
 
@@ -12788,6 +12889,9 @@ msgstr "ปิดเสียงแล้ว · จะเปิดเสีย�
 
 msgid "Muted · unmuting soon"
 msgstr "ปิดเสียงแล้ว · กำลังจะเปิดเสียงอีกครั้ง"
+
+msgid "Muted — click to clear"
+msgstr "ปิดเสียง — คลิกเพื่อล้าง"
 
 msgid "Mutes"
 msgstr "รายการปิดเสียง"
@@ -15438,6 +15542,9 @@ msgstr "ส่วนตัว"
 msgid "Personal Access Token"
 msgstr "โทเค็นการเข้าถึงส่วนบุคคล"
 
+msgid "Personal Essays"
+msgstr "บทความเรียงส่วนตัว"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "บล็อกส่วนตัวเกี่ยวกับการบูรณะบ้านเก่า"
 
@@ -15469,6 +15576,9 @@ msgstr "สถานะการอ่านส่วนบุคคล แต�
 
 msgid "Personal:"
 msgstr "ส่วนตัว:"
+
+msgid "Philosophy & Ideas"
+msgstr "ปรัชญาและแนวคิด"
 
 msgid "Phone"
 msgstr "โทรศัพท์"
@@ -15651,6 +15761,9 @@ msgstr "ชี้ไปยังอินสแตนซ์ที่โฮสต
 
 msgid "Polaroid"
 msgstr "โพลารอยด์"
+
+msgid "Politics & Law"
+msgstr "การเมืองและกฎหมาย"
 
 msgid "Polling trigger URL (authenticate with a Team API key)"
 msgstr "URL ทริกเกอร์การตรวจสอบ (ยืนยันตัวตนด้วยคีย์ API ของทีม)"
@@ -16094,6 +16207,9 @@ msgstr "ผู้ให้บริการที่ให้ client ID แล�
 
 msgid "Provisioning (SCIM)"
 msgstr "การจัดเตรียม (SCIM)"
+
+msgid "Psychology & Mind"
+msgstr "จิตวิทยาและจิตใจ"
 
 msgid "Public blurblog sharing"
 msgstr "แชร์ blurblog แบบสาธารณะ"
@@ -16544,6 +16660,9 @@ msgstr "กำลังอ่านบทความที่บันทึก
 msgid "Reading the list..."
 msgstr "กำลังอ่านรายการ..."
 
+msgid "Reading time"
+msgstr "เวลาอ่าน"
+
 msgid "Reading view"
 msgstr "มุมมองการอ่าน"
 
@@ -16640,6 +16759,9 @@ msgstr "สรุปข่าวล่าสุด"
 
 msgid "Recent interactions"
 msgstr "การโต้ตอบล่าสุด"
+
+msgid "Recent searches"
+msgstr "การค้นหาล่าสุด"
 
 msgid "Recent sends"
 msgstr "การส่งล่าสุด"
@@ -16856,6 +16978,9 @@ msgstr ""
 "การจัดเรียงตามความเกี่ยวข้องแบ่งรายการนี้เป็น 5 กลุ่ม ตั้งแต่เกี่ยวข้องมากไปจนถึงไม่เกี่ยวข้องเลย "
 "โดยเรียนรู้จากสิ่งที่คุณอ่าน บันทึก และฝึก"
 
+msgid "Religion & Spirituality"
+msgstr "ศาสนาและจิตวิญญาณ"
+
 msgid "Reload NewsBlur"
 msgstr "โหลด NewsBlur ใหม่"
 
@@ -16943,6 +17068,9 @@ msgstr "นำออกจากคิวถัดไป"
 
 msgid "Remove from history"
 msgstr "นำออกจากประวัติ"
+
+msgid "Remove from recent searches"
+msgstr "นำออกจากการค้นหาล่าสุด"
 
 msgid "Remove hook"
 msgstr "นำฮุกออก"
@@ -18000,6 +18128,9 @@ msgstr "การค้นหาและกล่องโต้ตอบ"
 msgid "Search All Site Stories"
 msgstr "ค้นหาในบทความจากทุกเว็บไซต์"
 
+msgid "Search Timeless Reads"
+msgstr "ค้นหาบทอ่านอมตะ"
+
 msgid "Search YouTube channels..."
 msgstr "ค้นหาช่อง YouTube..."
 
@@ -18015,11 +18146,17 @@ msgstr "ค้นหาอีกครั้ง"
 msgid "Search archives..."
 msgstr "ค้นหาในคลัง…"
 
+msgid "Search by description"
+msgstr "ค้นหาตามคำอธิบาย"
+
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "ค้นหาด้วยชื่อ คำสำคัญ หรือวาง URL..."
 
 msgid "Search channels"
 msgstr "ค้นหาช่องทาง"
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "ค้นหาบทความเรียงตามธีม แนวคิด หรือคำถาม…"
 
 msgid "Search every story and transcript your team has received..."
 msgstr "ค้นหาบทความและบทถอดเสียงทั้งหมดที่ทีมได้รับ..."
@@ -18798,6 +18935,9 @@ msgstr "ช้อปปิ้ง"
 msgid "Short"
 msgstr "สั้น"
 
+msgid "Short Reads"
+msgstr "บทความอ่านสั้น"
+
 msgid "Short context shown at the top of each email"
 msgstr "บริบทสั้นๆ ที่แสดงด้านบนของอีเมลแต่ละฉบับ"
 
@@ -18923,6 +19063,16 @@ msgstr "แสดงคำแนะนำเครื่องมือ"
 msgid "Show unread counts in the window title"
 msgstr "แสดงจำนวนที่ยังไม่ได้อ่านในชื่อหน้าต่าง"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr ""
+"กำลังแสดงบทความที่บันทึกมากที่สุด อัปเกรดเป็น Premium Archive เพื่อใช้การจัดอันดับ For You "
+"แบบปรับตามการใช้งานและการปรับแต่งธีม"
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr ""
+"กำลังแสดงผลการจับคู่คำสำคัญ อัปเกรดเป็น Premium Archive เพื่อใช้การค้นหาเชิงความหมายและการจัดอันดับ For You"
+" แบบปรับตามการใช้งาน"
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "กำลังแสดงบทความระหว่าง <b>%(start_date)s</b> ถึง <b>%(end_date)s</b>"
@@ -18955,6 +19105,9 @@ msgstr ""
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "แสดงปุ่มแถบเครื่องมือพร้อมจำนวนรายการที่ยังไม่ได้อ่าน"
+
+msgid "Shuffle"
+msgstr "สุ่ม"
 
 msgid "Side thumb"
 msgstr "ภาพด้านข้าง"
@@ -19396,6 +19549,9 @@ msgstr "การเชื่อมต่อทางสังคม"
 msgid "Social features"
 msgstr "ฟีเจอร์โซเชียล"
 
+msgid "Society & Institutions"
+msgstr "สังคมและสถาบัน"
+
 msgid "Soft"
 msgstr "นุ่มนวล"
 
@@ -19553,6 +19709,9 @@ msgstr ""
 "การจัดเรียงตามความเกี่ยวข้องใช้เฉพาะเครดิตที่รวมอยู่ในแพ็กเกจของทีมและไม่มีค่าใช้จ่ายเพิ่มเติม "
 "ระบบจะหยุดพักในเดือนนั้นเมื่อใช้เครดิตไปแล้ว %(percent)s"
 
+msgid "Sort essays"
+msgstr "เรียงความ"
+
 msgid "Sort team folders by relevance, one order taught by the whole team"
 msgstr "เรียงโฟลเดอร์ของทีมตามความเกี่ยวข้อง โดยใช้ลำดับที่ทั้งทีมร่วมกันฝึกระบบ"
 
@@ -19580,6 +19739,9 @@ msgstr "แหล่งที่มา"
 
 msgid "South Africa VAT"
 msgstr "ภาษีมูลค่าเพิ่มของแอฟริกาใต้"
+
+msgid "Space & Astronomy"
+msgstr "อวกาศและดาราศาสตร์"
 
 msgid "Space bar"
 msgstr "แป้นเว้นวรรค"
@@ -20984,6 +21146,9 @@ msgstr "แจ้งทีมว่าคุณมีรายการนี้
 msgid "Temporarily turn off feeds"
 msgstr "ปิดฟีดชั่วคราว"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr "บทความเรียงและบล็อกเหนือกาลเวลาหลายหมื่นรายการ ติดแท็กตามธีมและปรับให้ตรงกับสิ่งที่ดึงดูดความสนใจของคุณ"
+
 msgid "Terminal"
 msgstr "เทอร์มินัล"
 
@@ -21871,8 +22036,14 @@ msgstr "ธีม: สว่าง"
 msgid "Theme: Sepia"
 msgstr "ธีม: ซีเปีย"
 
+msgid "Themes"
+msgstr "ธีม"
+
 msgid "Themes & Customization"
 msgstr "ธีมและการปรับแต่ง"
+
+msgid "Themes & Tags"
+msgstr "ธีมและแท็ก"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -22381,6 +22552,12 @@ msgstr "ช่วงเวลา"
 msgid "Time: %(value_1)s"
 msgstr "เวลา: %(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "บทความเหนือกาลเวลา"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "บทความอมตะบน NewsBlur"
+
 msgid "Timeline"
 msgstr "ไทม์ไลน์"
 
@@ -22580,6 +22757,9 @@ msgstr "โดเมนยอดนิยม"
 msgid "Top Level"
 msgstr "ระดับบนสุด"
 
+msgid "Top Saved"
+msgstr "รายการที่บันทึกมากที่สุด"
+
 msgid "Top banner"
 msgstr "แบนเนอร์ด้านบน"
 
@@ -22646,6 +22826,9 @@ msgstr "ฝึก &amp; กรอง"
 
 msgid "Train NewsBlur to show you what you want and hide what you don't. You're in control, not an algorithm."
 msgstr "ฝึก NewsBlur ให้แสดงสิ่งที่คุณต้องการและซ่อนสิ่งที่ไม่ต้องการ คุณเป็นผู้ควบคุม ไม่ใช่อัลกอริทึม"
+
+msgid "Train Timeless Reads"
+msgstr "ฝึกอ่านบทความเหนือกาลเวลา"
 
 msgid "Train a folder once for everybody"
 msgstr "ฝึกโฟลเดอร์หนึ่งครั้งให้ทุกคน"
@@ -23395,6 +23578,9 @@ msgstr "อัปเกรด"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "อัปเกรดเป็น %(value_1)s"
+
+msgid "Upgrade to Archive"
+msgstr "อัปเกรดเป็น Archive"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "อัปเกรดเป็น Archive หรือ Pro"
@@ -24279,6 +24465,9 @@ msgstr "เขียนข้อความสั้นๆ ก่อนโพ�
 
 msgid "Write an AI prompt describing stories to focus or hide."
 msgstr "เขียนพรอมป์ต์ AI เพื่ออธิบายบทความที่ต้องการโฟกัสหรือซ่อน"
+
+msgid "Writing & Literature"
+msgstr "การเขียนและวรรณกรรม"
 
 msgid "Writing style"
 msgstr "รูปแบบการเขียน"

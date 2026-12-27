@@ -69,10 +69,7 @@ class ActiveTeammatesMixin(MarkingMixin):
         queued, and a page shared from outside NewsBlur is found on column."""
         # apps/team/test_active_teammates.py: these are Celery's shared task proxies, which the test loader would set
         # Celery up by inspecting were they imported with the module.
-        from apps.archive_extension.tasks import (
-            categorize_archives,
-            index_archive_for_search,
-        )
+        from apps.archive_extension.tasks import categorize_archives, index_archive_for_search
 
         self.patch(index_archive_for_search, "delay")
         self.patch(categorize_archives, "delay")
@@ -553,8 +550,9 @@ class Test_ActiveTeammates(ActiveTeammatesMixin, TestCase):
         stories = [self.story(self.harbor, "Harbor %s" % number) for number in range(8)]
         columns = [self.story(self.column, "Column %s" % number) for number in range(4)]
         # apps/team/test_active_teammates.py: team story includes the 1 live presence touch (apps/team/presence.py
-        # touch_on_read) added alongside hourly read counting in FIRST_READ_AND_COUNT_SCRIPT.
-        before = {"team story": (10, 21), "own story": (10, 15)}
+        # touch_on_read) added alongside hourly read counting in FIRST_READ_AND_COUNT_SCRIPT, plus 2 Timeless Reads
+        # Redis commands (SREM TLRS + SMISMEMBER TL:known in RUserStory.mark_read / _persist_timeless_reads).
+        before = {"team story": (10, 23), "own story": (10, 17)}
         measured = {}
 
         def read(name, user, story):
@@ -614,8 +612,9 @@ class Test_ActiveTeammates(ActiveTeammatesMixin, TestCase):
         stories = [self.story(self.harbor, "Harbor %s" % number) for number in range(8)]
         columns = [self.story(self.column, "Column %s" % number) for number in range(4)]
         # apps/team/test_active_teammates.py: team reads include the 1 live presence touch (apps/team/presence.py
-        # touch_on_read) added alongside hourly read counting in FIRST_READ_AND_COUNT_SCRIPT.
-        before = {"owner": (10, 18), "team story": (9, 18), "own story": (10, 12)}
+        # touch_on_read) added alongside hourly read counting in FIRST_READ_AND_COUNT_SCRIPT, plus 2 Timeless Reads
+        # Redis commands (SREM TLRS + SMISMEMBER TL:known in RUserStory.mark_read / _persist_timeless_reads).
+        before = {"owner": (10, 20), "team story": (9, 20), "own story": (10, 14)}
         looked_up = {"team story": 3, "own story": 2}
         measured = {}
 

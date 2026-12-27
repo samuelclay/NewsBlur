@@ -1968,6 +1968,12 @@ msgstr[0] "%(count)s בקשה"
 msgstr[1] "%(count)s בקשות"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s שמירה"
+msgstr[1] "%(count)s שמירות"
+
+#, python-format
 msgid "%(count)s save or share"
 msgid_plural "%(count)s saves and shares"
 msgstr[0] "%(count)s שמירה או שיתוף"
@@ -3834,6 +3840,9 @@ msgstr "14 ימים"
 msgid "15 min"
 msgstr "15 דקות"
 
+msgid "15m+"
+msgstr "15+ דק׳"
+
 msgid "16:10 floating"
 msgstr "16:10 צף"
 
@@ -3900,6 +3909,9 @@ msgstr "זיגזג 50/50"
 msgid "5× faster feed updates"
 msgstr "עדכוני פידים מהירים פי 5"
 
+msgid "5–15m"
+msgstr "5–15 דקות"
+
 msgid "6-digit authenticator code"
 msgstr "קוד אימות בן 6 ספרות"
 
@@ -3936,6 +3948,9 @@ msgstr "פחות מדקה"
 
 msgid "< 30 stories/month"
 msgstr "פחות מ-30 כתבות בחודש"
+
+msgid "<5m"
+msgstr "פחות מ־5 דקות"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -4205,6 +4220,9 @@ msgstr "כתובת ACS כתבנית (OneLogin)"
 
 msgid "AI"
 msgstr "AI"
+
+msgid "AI & Machine Learning"
+msgstr "בינה מלאכותית ולמידת מכונה"
 
 msgid "AI Model"
 msgstr "מודל בינה מלאכותית"
@@ -4483,6 +4501,9 @@ msgstr "הוספת ערוץ"
 
 msgid "Add a classifier"
 msgstr "הוספת מסווג"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "הוספת ערכת נושא מותאמת אישית (למשל, אורבניזם, מלאכת יד)…"
 
 msgid "Add a domain"
 msgstr "הוספת דומיין"
@@ -5114,6 +5135,9 @@ msgid ""
 "NewsBlur."
 msgstr "כל כתובת https. NewsBlur שולח JSON עבור כל כתבה, עם חתימה שמאפשרת לשרת שלך לוודא שהמידע הגיע מ־NewsBlur."
 
+msgid "Any length"
+msgstr "בכל אורך"
+
 msgid ""
 "Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the "
 "channel here."
@@ -5310,6 +5334,9 @@ msgstr "מרחק גלילה בחצים בפיקסלים"
 
 msgid "Arrows"
 msgstr "חצים"
+
+msgid "Arts, Film & Music"
+msgstr "אמנות, קולנוע ומוזיקה"
 
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "כתזכורת, השתמשו במחוון האינטליגנציה כדי לבחור מסנן:"
@@ -5781,6 +5808,9 @@ msgstr "הקצאת Esc"
 msgid "Bio"
 msgstr "ביוגרפיה"
 
+msgid "Biology & Nature"
+msgstr "ביולוגיה וטבע"
+
 msgid "Black ink badge"
 msgstr "תג בדיו שחורה"
 
@@ -5856,6 +5886,9 @@ msgstr "ביקורות על ספרי מדע בדיוני ופנטזיה חדשי
 
 msgid "Bookmarklet"
 msgstr "סימנייה"
+
+msgid "Boosted — click to mute this topic"
+msgstr "הנושא קודם — לחצו כדי להשתיק אותו"
 
 msgid "Borderless"
 msgstr "ללא מסגרת"
@@ -6005,6 +6038,9 @@ msgstr "תבליטים"
 
 msgid "Bundle teammates into groups to share folders at once or preselect them when inviting new teammates."
 msgstr "קבצו חברי צוות לקבוצות כדי לשתף תיקיות בבת אחת או לבחור אותם מראש בעת הזמנת חברי צוות חדשים."
+
+msgid "Business & Startups"
+msgstr "עסקים וסטארטאפים"
 
 msgid "Business hours"
 msgstr "שעות פעילות"
@@ -6607,6 +6643,9 @@ msgstr "נבחר. בחרו שוב כדי לבטל את הבחירה"
 msgid "Cited team stories"
 msgstr "כתבות צוות מצוטטות"
 
+msgid "Cities & Architecture"
+msgstr "ערים ואדריכלות"
+
 msgid "Claim"
 msgstr "תביעה"
 
@@ -6750,6 +6789,12 @@ msgstr "לחצו על זכוכית המגדלת שמעל הכתבות או על 
 msgid "Click to block"
 msgstr "לחץ כדי לחסום"
 
+msgid "Click to boost this topic"
+msgstr "לחצו כדי לקדם את הנושא הזה"
+
+msgid "Click to filter by this topic"
+msgstr ""
+
 msgid "Click to rebind shortcut"
 msgstr "לחצו כדי לשנות את שיוך הקיצור"
 
@@ -6774,6 +6819,9 @@ msgstr "עדיין אי אפשר לשמור את סודות הלקוח. נסו �
 
 msgid "Client workspaces"
 msgstr "סביבות עבודה של לקוחות"
+
+msgid "Climate & Energy"
+msgstr "אקלים ואנרגיה"
 
 msgid "Clock"
 msgstr "שעון"
@@ -6937,6 +6985,9 @@ msgstr "בעלות מלאה על הנתונים"
 
 msgid "Compliance & audit suite is part of Premium Team Enterprise"
 msgstr "חבילת התאימות והביקורת כלולה ב-Premium Team Enterprise"
+
+msgid "Computing & Software"
+msgstr "מחשוב ותוכנה"
 
 msgid "Concentric card"
 msgstr "כרטיסים קונצנטריים"
@@ -7668,6 +7719,9 @@ msgstr "דחיית כל העותקים"
 msgid "Decrease focus level"
 msgstr "הפחתת רמת המיקוד"
 
+msgid "Deep Dives"
+msgstr "צלילות לעומק"
+
 msgid "Deep reads the community gave real time to"
 msgstr "כתבות מעמיקות שהקהילה הקדישה להן זמן"
 
@@ -7846,6 +7900,9 @@ msgstr "תיאור"
 
 msgid "Description (optional)"
 msgstr "תיאור (אופציונלי)"
+
+msgid "Design & Craft"
+msgstr "עיצוב ויצירה"
 
 msgid "Destination folder for Google Alerts"
 msgstr "תיקיית היעד להתראות Google"
@@ -8295,6 +8352,9 @@ msgid ""
 "what they pick — no cap."
 msgstr "קבלו זמן מנוי בחינם על כל אדם שנרשם ומצטרף למנוי. הזיכוי גדל בהתאם למסלול שהם בוחרים — ללא הגבלה."
 
+msgid "Economics & Finance"
+msgstr "כלכלה ופיננסים"
+
 msgid "Edge emblem"
 msgstr "סמל קצה"
 
@@ -8359,6 +8419,9 @@ msgstr "כתבות מאמר מערכת נפתחות במסך נפרד"
 
 msgid "Education"
 msgstr "חינוך"
+
+msgid "Education & Learning"
+msgstr "חינוך ולמידה"
 
 msgid "Email"
 msgstr "אימייל"
@@ -8534,6 +8597,9 @@ msgid "Enforced (%(count)s range)"
 msgid_plural "Enforced (%(count)s ranges)"
 msgstr[0] "נאכף (טווח של %(count)s)"
 msgstr[1] "נאכף (%(count)s טווחים)"
+
+msgid "Engineering & Hardware"
+msgstr "הנדסה וחומרה"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "מהנדסים כותבים על כשלים במערכות גדולות"
@@ -8761,6 +8827,12 @@ msgstr "עוד יותר לחנונים"
 
 msgid "Evening"
 msgstr "ערב"
+
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "מסות ירוקות־עד וכתיבה ארוכת־צורה שנשארת רלוונטית"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr "מסות נצחיות באוסף הזה, מדורגות לפי איכות הכתיבה המתמשכת ואותות הקריאה שלך."
 
 msgid "Every"
 msgstr "כל"
@@ -9398,6 +9470,9 @@ msgstr "סינון לפי קטגוריה"
 msgid "Filter by date range"
 msgstr "סינון לפי טווח תאריכים"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "סינון לפי מילת מפתח (Archive פותח חיפוש סמנטי)…"
+
 msgid "Filter by site or classifier..."
 msgstr "סנן לפי אתר או מסווג..."
 
@@ -9445,6 +9520,9 @@ msgstr "סינון תמלילים לפי תיקייה"
 
 msgid "Filter transcripts by media type"
 msgstr "סינון תמלולים לפי סוג המדיה"
+
+msgid "Filtered — click to clear"
+msgstr ""
 
 msgid "Filtering for"
 msgstr "מסנן לפי"
@@ -9734,6 +9812,9 @@ msgstr "גופן"
 msgid "Food"
 msgstr "אוכל"
 
+msgid "Food & Travel"
+msgstr "אוכל וטיולים"
+
 #, python-format
 msgid "For %(names)s."
 msgstr "עבור %(names)s."
@@ -9755,6 +9836,9 @@ msgstr "ל-Mac"
 
 msgid "For Safari on Mac"
 msgstr "עבור Safari ב-Mac"
+
+msgid "For You"
+msgstr "בשבילך"
 
 msgid ""
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose"
@@ -10053,6 +10137,9 @@ msgstr "נייר גלריה"
 
 msgid "Games"
 msgstr "משחקים"
+
+msgid "Games & Sports"
+msgstr "משחקים וספורט"
 
 msgid "Gaming"
 msgstr "משחקים"
@@ -10455,6 +10542,9 @@ msgstr "כותרות"
 msgid "Health"
 msgstr "בריאות"
 
+msgid "Health & Medicine"
+msgstr "בריאות ורפואה"
+
 msgid "Healthy"
 msgstr "תקין"
 
@@ -10598,6 +10688,9 @@ msgstr "רלוונטי מאוד"
 
 msgid "History"
 msgstr "היסטוריה"
+
+msgid "History & Biography"
+msgstr "היסטוריה וביוגרפיה"
 
 msgid ""
 "Hold non-critical team alerts during these hours and send a summary when they end. Unread escalations still"
@@ -11111,6 +11204,9 @@ msgstr "תחומי עניין"
 
 msgid "Internal Integration Token"
 msgstr "אסימון אינטגרציה פנימי"
+
+msgid "Internet & Digital Culture"
+msgstr "אינטרנט ותרבות דיגיטלית"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -11896,6 +11992,9 @@ msgstr "בואו נתחיל "
 msgid "Let's get some sites to read."
 msgstr "בואו נמצא לכם אתרים לקריאה."
 
+msgid "Life & Relationships"
+msgstr "חיים ומערכות יחסים"
+
 msgid "Light"
 msgstr "בהיר"
 
@@ -12646,6 +12745,9 @@ msgstr "כתבות תואמות מופיעות במיקוד"
 msgid "Matching stories with interests"
 msgstr "התאמת כתבות לתחומי עניין"
 
+msgid "Math & Physics"
+msgstr "מתמטיקה ופיזיקה"
+
 msgid "Max stories"
 msgstr "מספר מרבי של כתבות"
 
@@ -13083,6 +13185,9 @@ msgstr "ההשתקה פעילה · תבוטל בעוד %(time)s"
 
 msgid "Muted · unmuting soon"
 msgstr "מושתק · הביטול יחל בקרוב"
+
+msgid "Muted — click to clear"
+msgstr "מושתק — לחצו כדי לבטל השתקה"
 
 msgid "Mutes"
 msgstr "השתקות"
@@ -15753,6 +15858,9 @@ msgstr "אישי"
 msgid "Personal Access Token"
 msgstr "אסימון גישה אישי"
 
+msgid "Personal Essays"
+msgstr "מסות אישיות"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "בלוגים אישיים על שיפוץ בתים ישנים"
 
@@ -15787,6 +15895,9 @@ msgstr "סטטוס קריאה אישי. כל אחד שומר על סטטוס ה�
 
 msgid "Personal:"
 msgstr "אישי:"
+
+msgid "Philosophy & Ideas"
+msgstr "פילוסופיה ורעיונות"
 
 msgid "Phone"
 msgstr "טלפון"
@@ -15970,6 +16081,9 @@ msgstr "הצביעו על מופע באירוח עצמי באמצעות --server
 
 msgid "Polaroid"
 msgstr "פולארויד"
+
+msgid "Politics & Law"
+msgstr "פוליטיקה ומשפט"
 
 msgid "Polling trigger URL (authenticate with a Team API key)"
 msgstr "כתובת URL להפעלת בדיקת עדכונים (יש לבצע אימות באמצעות מפתח API של הצוות)"
@@ -16419,6 +16533,9 @@ msgstr "ספקים שנותנים לך מזהה לקוח וסוד"
 
 msgid "Provisioning (SCIM)"
 msgstr "הקצאת משאבים (SCIM)"
+
+msgid "Psychology & Mind"
+msgstr "פסיכולוגיה ותודעה"
 
 msgid "Public blurblog sharing"
 msgstr "שיתוף ציבורי של Blurblog"
@@ -16879,6 +16996,9 @@ msgstr "טוען כתבה שמורה..."
 msgid "Reading the list..."
 msgstr "קריאת הרשימה..."
 
+msgid "Reading time"
+msgstr "זמן קריאה"
+
 msgid "Reading view"
 msgstr "תצוגת קריאה"
 
@@ -16976,6 +17096,9 @@ msgstr "תדריכים אחרונים"
 
 msgid "Recent interactions"
 msgstr "אינטראקציות אחרונות"
+
+msgid "Recent searches"
+msgstr "חיפושים אחרונים"
 
 msgid "Recent sends"
 msgstr "שליחות אחרונות"
@@ -17189,6 +17312,9 @@ msgstr ""
 "הרלוונטיות ממיינת את הרשימה לחמש קבוצות, מהרלוונטיות ביותר ועד לא רלוונטיות כלל, ולומדת ממה שאתה קורא, שומר"
 " ומאמן."
 
+msgid "Religion & Spirituality"
+msgstr "דת ורוחניות"
+
 msgid "Reload NewsBlur"
 msgstr "טעינה מחדש של NewsBlur"
 
@@ -17274,6 +17400,9 @@ msgstr "הסרה מהתור הבא"
 
 msgid "Remove from history"
 msgstr "הסרה מההיסטוריה"
+
+msgid "Remove from recent searches"
+msgstr "הסרה מהחיפושים האחרונים"
 
 msgid "Remove hook"
 msgstr "הסרת hook"
@@ -18332,6 +18461,9 @@ msgstr "חיפוש ותיבות דו־שיח"
 msgid "Search All Site Stories"
 msgstr "חיפוש בכל כתבות האתרים"
 
+msgid "Search Timeless Reads"
+msgstr "חיפוש בקריאות נצחיות"
+
 msgid "Search YouTube channels..."
 msgstr "חיפוש בערוצי YouTube..."
 
@@ -18347,11 +18479,17 @@ msgstr "חיפוש מחדש"
 msgid "Search archives..."
 msgstr "חיפוש בארכיונים..."
 
+msgid "Search by description"
+msgstr "חיפוש לפי תיאור"
+
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "חיפוש לפי שם או מילת מפתח, או הדבק כתובת URL..."
 
 msgid "Search channels"
 msgstr "חיפוש בערוצים"
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "חיפוש מסות לפי נושא, רעיון או שאלה…"
 
 msgid "Search every story and transcript your team has received..."
 msgstr "חיפוש בכל הכתבות והתמלילים שהצוות שלך קיבל..."
@@ -19134,6 +19272,9 @@ msgstr "קניות"
 msgid "Short"
 msgstr "קצר"
 
+msgid "Short Reads"
+msgstr "כתבות קצרות"
+
 msgid "Short context shown at the top of each email"
 msgstr "הקשר קצר שמוצג בראש כל אימייל"
 
@@ -19261,6 +19402,14 @@ msgstr "הצגת הסברים קופצים"
 msgid "Show unread counts in the window title"
 msgstr "הצגת מספר הפריטים שלא נקראו בכותרת החלון"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr ""
+"מוצגות כתבות עיון שמורות מובילות. שדרגו ל־Premium Archive כדי ליהנות מדירוג For You מותאם אישית ומכוונון "
+"לפי ערכת נושא."
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr "מוצגות התאמות למילות מפתח. שדרגו ל־Premium Archive כדי ליהנות מחיפוש סמנטי ומדירוג For You מותאם."
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "מוצגות כתבות בין <b>%(start_date)s</b> ל־<b>%(end_date)s</b>"
@@ -19293,6 +19442,9 @@ msgstr ""
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "מציג לחצן בסרגל הכלים עם מספר הפריטים שלא נקראו"
+
+msgid "Shuffle"
+msgstr "ערבוב"
 
 msgid "Side thumb"
 msgstr "תמונה ממוזערת בצד"
@@ -19746,6 +19898,9 @@ msgstr "חיבורים חברתיים"
 msgid "Social features"
 msgstr "תכונות חברתיות"
 
+msgid "Society & Institutions"
+msgstr "חברה ומוסדות"
+
 msgid "Soft"
 msgstr "רך"
 
@@ -19899,6 +20054,9 @@ msgstr ""
 "מיון לפי רלוונטיות משתמש רק בנקודות הזכות שכלולות בתוכנית של הצוות שלך, ואינו כרוך בחיוב. הוא יושהה להמשך "
 "החודש לאחר ניצול %(percent)s מהן."
 
+msgid "Sort essays"
+msgstr "מיון מסות"
+
 msgid "Sort team folders by relevance, one order taught by the whole team"
 msgstr "מיון תיקיות הצוות לפי רלוונטיות, סדר שנלמד מכל חברי הצוות"
 
@@ -19926,6 +20084,9 @@ msgstr "מקורות"
 
 msgid "South Africa VAT"
 msgstr "מע״מ בדרום אפריקה"
+
+msgid "Space & Astronomy"
+msgstr "חלל ואסטרונומיה"
 
 msgid "Space bar"
 msgstr "מקש הרווח"
@@ -21352,6 +21513,9 @@ msgstr "עדכנו את הצוות שיש לך את זה"
 msgid "Temporarily turn off feeds"
 msgstr "כיבוי זמני של פידים"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr "עשרות אלפי מסות ובלוגים שנשארים רלוונטיים לאורך זמן, מתויגים לפי נושא ומותאמים למה שמושך את תשומת הלב שלך."
+
 msgid "Terminal"
 msgstr "מסוף"
 
@@ -22246,8 +22410,14 @@ msgstr "ערכת נושא: בהירה"
 msgid "Theme: Sepia"
 msgstr "ערכת נושא: ספיה"
 
+msgid "Themes"
+msgstr "ערכות נושא"
+
 msgid "Themes & Customization"
 msgstr "ערכות נושא והתאמה אישית"
+
+msgid "Themes & Tags"
+msgstr "ערכות נושא ותגיות"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -22747,6 +22917,12 @@ msgstr "חלון זמן"
 msgid "Time: %(value_1)s"
 msgstr "תקופה: %(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "קריאות נצחיות"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "קריאות נצחיות ב־NewsBlur"
+
 msgid "Timeline"
 msgstr "ציר זמן"
 
@@ -22945,6 +23121,9 @@ msgstr "הדומיינים המובילים"
 msgid "Top Level"
 msgstr "רמה עליונה"
 
+msgid "Top Saved"
+msgstr "השמורות המובילות"
+
 msgid "Top banner"
 msgstr "באנר עליון"
 
@@ -23012,6 +23191,9 @@ msgstr "אימון &amp; סינון"
 
 msgid "Train NewsBlur to show you what you want and hide what you don't. You're in control, not an algorithm."
 msgstr "אמנו את NewsBlur להציג לכם את מה שאתם רוצים ולהסתיר את מה שלא. השליטה בידיים שלכם, לא בידי אלגוריתם."
+
+msgid "Train Timeless Reads"
+msgstr "אימון קריאות נצחיות"
 
 msgid "Train a folder once for everybody"
 msgstr "אימון תיקייה פעם אחת עבור כולם"
@@ -23776,6 +23958,9 @@ msgstr "שדרוג"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "שדרוג ל־%(value_1)s"
+
+msgid "Upgrade to Archive"
+msgstr "שדרוג ל־Archive"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "שדרגו ל-Archive או Pro"
@@ -24664,6 +24849,9 @@ msgstr "כתבו הערה קצרה לפני הפרסום."
 
 msgid "Write an AI prompt describing stories to focus or hide."
 msgstr "כתבו הנחיה לבינה מלאכותית שמתארת כתבות למיקוד או להסתרה."
+
+msgid "Writing & Literature"
+msgstr "כתיבה וספרות"
 
 msgid "Writing style"
 msgstr "סגנון כתיבה"

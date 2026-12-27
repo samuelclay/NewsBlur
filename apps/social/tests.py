@@ -300,3 +300,85 @@ class Test_ShareStoryQuotes(TestCase):
         self.assertIsNone(reloaded.quote)
         self.assertEqual(reloaded.extracted_quote, "Pre-existing quote")
         self.assertEqual(reloaded.comments_with_author()["quote"], "Pre-existing quote")
+
+    def test_stories_with_comments_and_profiles_pipelines_mixed_stories_and_bulk_loads_users(self):
+        from unittest.mock import patch
+
+        import redis
+        from django.conf import settings
+
+        other_user = User.objects.create_user(username="sharer_two", password="pw", email="s2@example.com")
+        MSocialProfile.get_user(self.user.pk).save()
+        other_profile = MSocialProfile.get_user(other_user.pk)
+        other_profile.save()
+
+        # Create a second story so we have 3 stories with asymmetric comment/share counts:
+        # story 0: 0 comments, 1 share; story 1: 1 comment, 1 share; story 2: 0 comments, 0 shares.
+        s0 = Feed.format_story(self.story)
+        s1_obj = MStory(
+            story_feed_id=self.feed.pk,
+            story_date=datetime.datetime.utcnow(),
+            story_title="Second Story",
+            story_permalink="http://example.com/story-2",
+            story_guid="story-2",
+            story_content="Body 2",
+        ).save()
+        s2_obj = MStory(
+            story_feed_id=self.feed.pk,
+            story_date=datetime.datetime.utcnow(),
+            story_title="Third Story",
+            story_permalink="http://example.com/story-3",
+            story_guid="story-3",
+            story_content="Body 3",
+        ).save()
+        s1 = Feed.format_story(s1_obj)
+        s2 = Feed.format_story(s2_obj)
+
+        MSharedStory.objects.create(
+            user_id=other_user.pk,
+            story_guid=s1_obj.story_guid,
+            story_hash=s1_obj.story_hash,
+            story_feed_id=self.feed.pk,
+            story_title=s1_obj.story_title,
+            story_permalink=s1_obj.story_permalink,
+            comments="Insightful essay",
+            has_comments=True,
+        )
+
+        r = redis.Redis(connection_pool=settings.REDIS_POOL)
+        keys = [
+            "C:%s:%s" % (s0["story_feed_id"], s0["guid_hash"]),
+            "S:%s:%s" % (s0["story_feed_id"], s0["guid_hash"]),
+            "C:%s:%s" % (s1["story_feed_id"], s1["guid_hash"]),
+            "S:%s:%s" % (s1["story_feed_id"], s1["guid_hash"]),
+            "C:%s:%s" % (s2["story_feed_id"], s2["guid_hash"]),
+            "S:%s:%s" % (s2["story_feed_id"], s2["guid_hash"]),
+        ]
+        r.delete(*keys)
+        self.addCleanup(lambda: r.delete(*keys))
+        r.sadd(keys[1], self.user.pk)  # s0: shared only (no comments)
+        r.sadd(keys[2], other_user.pk)  # s1: commented
+        r.sadd(keys[3], other_user.pk)  # s1: shared
+
+        # Ensure bulk User loading avoids per-profile User.objects.get N+1 queries.
+        with patch.object(User.objects, "get", side_effect=AssertionError("N+1 User.objects.get called")):
+            enriched, profiles = MSharedStory.stories_with_comments_and_profiles(
+                [s0, s1, s2], self.user.pk, check_all=True
+            )
+
+        self.assertEqual(enriched[0]["comment_count"], 0)
+        self.assertEqual(enriched[0]["share_count"], 1)
+        self.assertEqual(enriched[1]["comment_count"], 1)
+        self.assertEqual(enriched[1]["share_count"], 1)
+        self.assertEqual(len(enriched[1]["public_comments"]), 1)
+        self.assertEqual(enriched[1]["public_comments"][0]["comments"], "Insightful essay")
+        self.assertEqual(enriched[2]["comment_count"], 0)
+        self.assertEqual(enriched[2]["share_count"], 0)
+        usernames = {p["user_id"]: p["username"] for p in profiles}
+        self.assertEqual(usernames[self.user.pk], self.user.username)
+        self.assertEqual(usernames[other_user.pk], other_user.username)
+
+        # Standalone canonical(user=None) handles deleted auth.User cleanly without querying Postgres.
+        with patch.object(User.objects, "get", side_effect=AssertionError("Should not query User")):
+            deleted_canon = other_profile.canonical(compact=True, user=None)
+        self.assertEqual(deleted_canon["username"], "[deleted]")
