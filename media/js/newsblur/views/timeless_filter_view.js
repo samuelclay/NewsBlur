@@ -252,6 +252,15 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
     events: {
         'submit .NB-timeless-search-form': 'submit_search',
         'click .NB-timeless-search-clear': 'clear_search',
+        'focus .NB-timeless-search-input': 'open_recent_searches',
+        'click .NB-timeless-search-input': 'open_recent_searches',
+        'input .NB-timeless-search-input': 'filter_recent_searches',
+        'blur .NB-timeless-search-input': 'close_recent_searches',
+        'keydown .NB-timeless-search-input': 'keydown_search_input',
+        'mousedown .NB-timeless-search-dropdown': 'prevent_dropdown_blur',
+        'click .NB-timeless-recent-item': 'select_recent_search',
+        'click .NB-timeless-recent-remove': 'remove_recent_search',
+        'click .NB-timeless-recent-clear': 'clear_recent_searches',
         'click .NB-timeless-sort-btn': 'click_sort',
         'click .NB-timeless-time-btn': 'click_reading_time',
         'click .NB-timeless-pill': 'click_pill',
@@ -266,6 +275,8 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
 
     initialize: function () {
         this.pills_expanded = false;
+        this.recent_open = false;
+        this.recent_active_index = -1;
     },
 
     render: function () {
@@ -296,11 +307,14 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
             $.make('input', {
                 type: 'search',
                 className: 'NB-timeless-search-input',
+                autocomplete: 'off',
                 placeholder: is_archive
                     ? gettext('Search essays by theme, idea, or question…')
                     : gettext('Filter by keyword (Archive unlocks semantic search)…'),
                 value: query,
-                'aria-label': gettext('Search Timeless Reads')
+                'aria-label': gettext('Search Timeless Reads'),
+                'aria-autocomplete': 'list',
+                'aria-expanded': 'false'
             }),
             query ? $.make('button', {
                 type: 'button',
@@ -308,7 +322,12 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
                 title: gettext('Clear search')
             }, '×') : null,
             $.make('button', { type: 'submit', className: 'NB-timeless-search-submit' },
-                is_archive ? gettext('Search by description') : gettext('Search'))
+                is_archive ? gettext('Search by description') : gettext('Search')),
+            $.make('div', {
+                className: 'NB-timeless-search-dropdown',
+                role: 'listbox',
+                'aria-label': gettext('Recent searches')
+            })
         ]);
 
         var sort_items = [
@@ -442,8 +461,194 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
             ]);
         }
 
+        this.recent_open = false;
+        this.recent_active_index = -1;
         this.$el.empty().append($search_form, $controls_row, $pills_drawer, $archive_callout);
         return this;
+    },
+
+    _recent_searches: function () {
+        if (!NEWSBLUR.Globals.is_authenticated) return [];
+        var raw = (NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.recent_searches) ||
+            (NEWSBLUR.assets.timeless_themes_data && NEWSBLUR.assets.timeless_themes_data.recent_searches) || [];
+        var out = [];
+        _.each(raw, function (item) {
+            if (!item) return;
+            var q = _.isString(item) ? $.trim(item) : $.trim(item.query || '');
+            if (!q) return;
+            out.push({
+                query: q,
+                semantic_active: !_.isString(item) && !!item.semantic_active,
+                result_count: !_.isString(item) ? (item.result_count || 0) : 0
+            });
+        });
+        return out;
+    },
+
+    _set_recent_searches: function (items) {
+        if (NEWSBLUR.assets.timeless_meta) {
+            NEWSBLUR.assets.timeless_meta.recent_searches = items;
+        }
+        if (NEWSBLUR.assets.timeless_themes_data) {
+            NEWSBLUR.assets.timeless_themes_data.recent_searches = items;
+        }
+    },
+
+    _filtered_recent_searches: function (draft) {
+        var all = this._recent_searches();
+        var needle = $.trim(draft || '').toLowerCase();
+        if (!needle) return all;
+        return _.filter(all, function (item) {
+            return item.query.toLowerCase().indexOf(needle) !== -1;
+        });
+    },
+
+    _render_recent_dropdown: function (draft) {
+        var items = this._filtered_recent_searches(draft);
+        var $dropdown = this.$('.NB-timeless-search-dropdown');
+        var $input = this.$('.NB-timeless-search-input');
+        if (!items.length) {
+            this.recent_open = false;
+            this.recent_active_index = -1;
+            $dropdown.removeClass('NB-open').empty();
+            $input.attr('aria-expanded', 'false');
+            return;
+        }
+        if (this.recent_active_index >= items.length) {
+            this.recent_active_index = -1;
+        }
+        var active_idx = this.recent_active_index;
+        var $header = $.make('div', { className: 'NB-timeless-recent-header' }, [
+            $.make('span', { className: 'NB-timeless-recent-title' }).text(gettext('Recent searches')),
+            $.make('button', {
+                type: 'button',
+                className: 'NB-timeless-recent-clear'
+            }).text(gettext('Clear'))
+        ]);
+        var $rows = _.map(items, function (item, idx) {
+            return $.make('div', {
+                className: 'NB-timeless-recent-row' + (idx === active_idx ? ' NB-active' : ''),
+                role: 'option',
+                'aria-selected': idx === active_idx ? 'true' : 'false'
+            }, [
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-timeless-recent-item',
+                    'data-query': item.query
+                }, [
+                    $.make('span', { className: 'NB-timeless-ico NB-timeless-ico-history', 'aria-hidden': 'true' }),
+                    $.make('span', { className: 'NB-timeless-recent-query' }).text(item.query)
+                ]),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-timeless-recent-remove',
+                    'data-query': item.query,
+                    title: gettext('Remove from recent searches'),
+                    'aria-label': gettext('Remove from recent searches')
+                }, '×')
+            ]);
+        });
+        $dropdown.empty().append($header).append($rows).addClass('NB-open');
+        $input.attr('aria-expanded', 'true');
+        this.recent_open = true;
+    },
+
+    open_recent_searches: function () {
+        var draft = this.$('.NB-timeless-search-input').val();
+        this.recent_active_index = -1;
+        this._render_recent_dropdown(draft);
+    },
+
+    filter_recent_searches: function () {
+        var draft = this.$('.NB-timeless-search-input').val();
+        this.recent_active_index = -1;
+        this._render_recent_dropdown(draft);
+    },
+
+    close_recent_searches: function () {
+        this.recent_open = false;
+        this.recent_active_index = -1;
+        this.$('.NB-timeless-search-dropdown').removeClass('NB-open');
+        this.$('.NB-timeless-search-input').attr('aria-expanded', 'false');
+    },
+
+    prevent_dropdown_blur: function (e) {
+        // timeless_filter_view.js: Keep the input focused while clicking a recent search or its × button.
+        e.preventDefault();
+    },
+
+    keydown_search_input: function (e) {
+        e.stopPropagation();
+        var key = e.which || e.keyCode;
+        var draft = this.$('.NB-timeless-search-input').val();
+        var items = this._filtered_recent_searches(draft);
+        if (key === 27) {
+            if (this.recent_open) {
+                e.preventDefault();
+                this.close_recent_searches();
+            }
+            return;
+        }
+        if (key === 40) {
+            if (!items.length) return;
+            e.preventDefault();
+            this.recent_active_index = (this.recent_active_index + 1) % items.length;
+            this._render_recent_dropdown(draft);
+            return;
+        }
+        if (key === 38) {
+            if (!this.recent_open || !items.length) return;
+            e.preventDefault();
+            this.recent_active_index = this.recent_active_index <= 0
+                ? items.length - 1
+                : this.recent_active_index - 1;
+            this._render_recent_dropdown(draft);
+            return;
+        }
+        if (key === 13 && this.recent_open && this.recent_active_index >= 0 && this.recent_active_index < items.length) {
+            e.preventDefault();
+            var chosen = items[this.recent_active_index].query;
+            this.$('.NB-timeless-search-input').val(chosen);
+            this.close_recent_searches();
+            NEWSBLUR.reader.update_timeless_filter({ query: chosen });
+        }
+    },
+
+    select_recent_search: function (e) {
+        e.preventDefault();
+        var query = $(e.currentTarget).attr('data-query') || '';
+        if (!query) return;
+        this.$('.NB-timeless-search-input').val(query);
+        this.close_recent_searches();
+        NEWSBLUR.reader.update_timeless_filter({ query: query });
+    },
+
+    remove_recent_search: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var self = this;
+        var query = $(e.currentTarget).attr('data-query') || '';
+        if (!query) return;
+        var lower = query.toLowerCase();
+        var next = _.filter(this._recent_searches(), function (item) {
+            return item.query.toLowerCase() !== lower;
+        });
+        this._set_recent_searches(next);
+        this.recent_active_index = -1;
+        this._render_recent_dropdown(this.$('.NB-timeless-search-input').val());
+        NEWSBLUR.assets.delete_timeless_search_history({ query: query }, function () {
+            if (self.recent_open) {
+                self._render_recent_dropdown(self.$('.NB-timeless-search-input').val());
+            }
+        });
+    },
+
+    clear_recent_searches: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        this._set_recent_searches([]);
+        this.close_recent_searches();
+        NEWSBLUR.assets.delete_timeless_search_history({ clear_all: 'true' });
     },
 
     stop_reader_shortcuts: function (e) {
@@ -453,12 +658,14 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
     submit_search: function (e) {
         e.preventDefault();
         var query = $.trim(this.$('.NB-timeless-search-input').val());
+        this.close_recent_searches();
         NEWSBLUR.reader.update_timeless_filter({ query: query });
     },
 
     clear_search: function (e) {
         e.preventDefault();
         this.$('.NB-timeless-search-input').val('');
+        this.close_recent_searches();
         NEWSBLUR.reader.update_timeless_filter({ query: '' });
     },
 

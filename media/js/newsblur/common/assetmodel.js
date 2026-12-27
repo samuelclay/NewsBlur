@@ -1548,11 +1548,14 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         var send_request = function (req_params) {
             self.make_request('/timeless/stories', req_params, function (data) {
                 if (data) {
+                    var prev_recent = (self.timeless_meta && self.timeless_meta.recent_searches) ||
+                        (self.timeless_themes_data && self.timeless_themes_data.recent_searches) || [];
                     self.timeless_meta = {
                         pool: data.pool || [],
                         profile: data.profile || null,
                         themes: data.themes || null,
                         starter_pills: data.starter_pills || [],
+                        recent_searches: Array.isArray(data.recent_searches) ? data.recent_searches : prev_recent,
                         mode: data.mode || 'top',
                         semantic_active: !!data.semantic_active,
                         archive_required: !!data.archive_required,
@@ -1587,11 +1590,29 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.make_request('/timeless/themes', {}, function (data) {
             if (data) {
                 self.timeless_themes_data = data;
+                if (Array.isArray(data.recent_searches) && self.timeless_meta) {
+                    self.timeless_meta.recent_searches = data.recent_searches;
+                }
             }
             if (callback) callback(data);
         }, error_callback, {
             'request_type': 'GET'
         });
+    },
+
+    delete_timeless_search_history: function (params, callback, error_callback) {
+        var self = this;
+        this.make_request('/timeless/search_history/delete', params || {}, function (data) {
+            if (data && data.code > 0 && Array.isArray(data.recent_searches)) {
+                if (self.timeless_meta) {
+                    self.timeless_meta.recent_searches = data.recent_searches;
+                }
+                if (self.timeless_themes_data) {
+                    self.timeless_themes_data.recent_searches = data.recent_searches;
+                }
+            }
+            if (callback) callback(data);
+        }, error_callback);
     },
 
     save_timeless_feedback: function (story_hash, value, callback, error_callback) {

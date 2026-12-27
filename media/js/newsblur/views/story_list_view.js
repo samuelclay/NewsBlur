@@ -343,6 +343,10 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
         this.clear_explainer();
 
+        if (this.timeless_filter_view) {
+            this.timeless_filter_view.$el.detach();
+        }
+
         this.collection.any(_.bind(function (story) {
             if (story && story.get('selected') && story.story_view) {
                 this.$el.html(story.story_view.el);
@@ -352,6 +356,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
             }
         }, this));
 
+        this.render_timeless_filter_bar();
         this.show_no_more_stories();
     },
 

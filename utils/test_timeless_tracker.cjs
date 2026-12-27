@@ -936,3 +936,300 @@ test('Timeless Reads uses an independent mark-read-on-scroll preference defaulti
     assert.equal(helpers.is_mark_read_on_scroll_titles('feed:42'), false);
     assert.equal(helpers.is_mark_read_on_scroll_titles('timeless:cities'), true);
 });
+
+test('TimelessFilterView recent searches dropdown filters, selects via keyboard, and soft-deletes', () => {
+    const src = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/timeless_filter_view.js'),
+        'utf8'
+    );
+    const updated_filters = [];
+    const delete_calls = [];
+
+    function makeEl(tag, attrs = {}, children = []) {
+        const node = {
+            tag,
+            attrs: { ...attrs },
+            classes: new Set((attrs.className || '').split(/\s+/).filter(Boolean)),
+            children: [],
+            textContent: '',
+            value: attrs.value || '',
+            addClass(c) { this.classes.add(c); return this; },
+            removeClass(c) { this.classes.delete(c); return this; },
+            hasClass(c) { return this.classes.has(c); },
+            attr(k, v) {
+                if (v === undefined) return this.attrs[k];
+                this.attrs[k] = String(v);
+                return this;
+            },
+            val(v) {
+                if (v === undefined) return this.value;
+                this.value = String(v);
+                return this;
+            },
+            text(t) { this.textContent = String(t); return this; },
+            empty() { this.children = []; return this; },
+            append(...items) {
+                for (const it of items.flat()) {
+                    if (it) this.children.push(it);
+                }
+                return this;
+            }
+        };
+        if (Array.isArray(children)) {
+            node.append(...children);
+        } else if (typeof children === 'string') {
+            node.textContent = children;
+        }
+        return node;
+    }
+
+    const $input = makeEl('input', { className: 'NB-timeless-search-input', value: '' });
+    const $dropdown = makeEl('div', { className: 'NB-timeless-search-dropdown' });
+
+    const $ = (target) => target;
+    $.trim = (s) => String(s || '').trim();
+    $.make = (tag, attrs, children) => makeEl(tag, attrs, children);
+
+    const context = {
+        Date: { now: () => 1000 },
+        document: { hidden: false },
+        window: {},
+        navigator: {},
+        gettext: (s) => s,
+        $: $,
+        _: {
+            extend: Object.assign,
+            each: (arr, fn) => (arr || []).forEach(fn),
+            map: (arr, fn) => (arr || []).map(fn),
+            filter: (arr, fn) => (arr || []).filter(fn),
+            isString: (v) => typeof v === 'string'
+        },
+        Backbone: { View: { extend: (obj) => obj } },
+        NEWSBLUR: {
+            Globals: { is_authenticated: true, is_archive: true },
+            assets: {
+                timeless_meta: {
+                    recent_searches: [
+                        { query: 'why housing became unaffordable', semantic_active: true, result_count: 12 },
+                        { query: 'typography and book craft', semantic_active: true, result_count: 9 }
+                    ]
+                },
+                delete_timeless_search_history(params, cb) {
+                    delete_calls.push(params);
+                    if (cb) cb({ code: 1, recent_searches: context.NEWSBLUR.assets.timeless_meta.recent_searches });
+                }
+            },
+            reader: {
+                update_timeless_filter(patch) {
+                    updated_filters.push(patch);
+                }
+            },
+            Views: {}
+        }
+    };
+
+    vm.runInNewContext(src, context);
+    const view = Object.create(context.NEWSBLUR.Views.TimelessFilterView);
+    view.initialize();
+    view.$ = (sel) => {
+        if (sel === '.NB-timeless-search-input') return $input;
+        if (sel === '.NB-timeless-search-dropdown') return $dropdown;
+        return makeEl('div');
+    };
+
+    // Focus opens dropdown with both recent searches.
+    view.open_recent_searches();
+    assert.equal(view.recent_open, true);
+    assert.equal($dropdown.hasClass('NB-open'), true);
+    assert.equal($dropdown.children.length, 3); // header + 2 rows
+
+    // Typing narrows the list case-insensitively.
+    $input.val('CRAFT');
+    view.filter_recent_searches();
+    assert.equal($dropdown.children.length, 2); // header + 1 row
+
+    // ArrowDown highlights the match and Enter submits it cleanly.
+    let prevented = false;
+    view.keydown_search_input({ which: 40, stopPropagation() {}, preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+    assert.equal(view.recent_active_index, 0);
+
+    view.keydown_search_input({ which: 13, stopPropagation() {}, preventDefault() {} });
+    assert.deepEqual(JSON.parse(JSON.stringify(updated_filters)), [{ query: 'typography and book craft' }]);
+    assert.equal(view.recent_open, false);
+
+    // Removing one entry optimistically drops it and calls delete_timeless_search_history.
+    $input.val('');
+    view.open_recent_searches();
+    view.remove_recent_search({
+        preventDefault() {},
+        stopPropagation() {},
+        currentTarget: makeEl('button', { 'data-query': 'why housing became unaffordable' })
+    });
+    assert.deepEqual(JSON.parse(JSON.stringify(delete_calls)), [{ query: 'why housing became unaffordable' }]);
+    assert.deepEqual(
+        Array.from(context.NEWSBLUR.assets.timeless_meta.recent_searches, (i) => i.query),
+        ['typography and book craft']
+    );
+    assert.equal(view.recent_open, true);
+
+    // Clear removes remaining entries and closes the dropdown.
+    view.clear_recent_searches({ preventDefault() {}, stopPropagation() {} });
+    assert.equal(delete_calls.length, 2);
+    assert.deepEqual(JSON.parse(JSON.stringify(delete_calls[1])), { clear_all: 'true' });
+    assert.equal(view.recent_open, false);
+    assert.equal(context.NEWSBLUR.assets.timeless_meta.recent_searches.length, 0);
+
+    // Unauthenticated users never see recent searches.
+    context.NEWSBLUR.assets.timeless_meta.recent_searches = [{ query: 'leaked' }];
+    context.NEWSBLUR.Globals.is_authenticated = false;
+    view.open_recent_searches();
+    assert.equal(view.recent_open, false);
+});
+
+test('Collapsing a selected Timeless story flushes active dwell tracking immediately', () => {
+    const detailSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/story_detail_view.js'),
+        'utf8'
+    );
+    const startIdx = detailSrc.indexOf('toggle_selected: function (model, selected, options)');
+    const endIdx = detailSrc.indexOf('toggle_starred:', startIdx);
+    assert.ok(startIdx !== -1 && endIdx > startIdx, 'Found toggle_selected in story_detail_view.js');
+    const snippet = '({ ' + detailSrc.slice(startIdx, endIdx).trim().replace(/,\s*$/, '') + ' })';
+
+    const trackerEnv = loadTimelessTracker();
+    const story = {
+        _selected: true,
+        get(key) {
+            if (key === 'timeless') return { theme: 'ai' };
+            if (key === 'story_hash') return '2851:inline1';
+            if (key === 'selected') return this._selected;
+            return false;
+        }
+    };
+
+    const view = vm.runInNewContext(snippet, {
+        _: { defer: () => {}, bind: (fn, ctx) => fn.bind(ctx) },
+        NEWSBLUR: {
+            timeless_tracker: trackerEnv.tracker,
+            motion: { article_parts() {}, pause_parts() {} },
+            assets: { preference: () => false },
+            app: {
+                taskbar_info: { hide_stories_error() {} },
+                story_list: { scroll_to_selected_story() {} }
+            },
+            reader: { story_view: 'feed', flags: {}, switch_to_correct_view() {} }
+        }
+    });
+    view.model = story;
+    view.el = {};
+    view.$el = { toggleClass() {} };
+    view.update_sideoptions_sticky_state = () => {};
+
+    view.toggle_selected(story, true, {});
+    trackerEnv.advance(1000);
+
+    // User clicks the title again to collapse the inline article, then sits idle for 60s.
+    story._selected = false;
+    view.toggle_selected(story, false, {});
+    trackerEnv.advance(60000);
+    trackerEnv.tracker.flush(false);
+
+    assert.equal(trackerEnv.sent.length, 1);
+    assert.equal(trackerEnv.sent[0].story_hash, '2851:inline1');
+    assert.equal(trackerEnv.sent[0].dwell_ms, 1000);
+});
+
+test('show_only_selected_story preserves the Full-layout Timeless filter bar', () => {
+    const listSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/story_list_view.js'),
+        'utf8'
+    );
+    const startIdx = listSrc.indexOf('show_only_selected_story: function (model)');
+    const endIdx = listSrc.indexOf('show_no_more_stories: function ()', startIdx);
+    assert.ok(startIdx !== -1 && endIdx > startIdx, 'Found show_only_selected_story in story_list_view.js');
+    const snippet = '({ ' + listSrc.slice(startIdx, endIdx).trim().replace(/,\s*$/, '') + ' })';
+
+    const calls = [];
+    const view = vm.runInNewContext(snippet, {
+        _: {
+            contains: (arr, v) => arr.includes(v),
+            bind: (fn, ctx) => fn.bind(ctx)
+        },
+        NEWSBLUR: {
+            assets: {
+                preference: (k) => k === 'feed_view_single_story',
+                view_setting: () => 'full'
+            },
+            reader: { active_feed: 'trending:timeless_reads' }
+        }
+    });
+    const story = {
+        get: (k) => k === 'selected',
+        story_view: {
+            el: { tag: 'story' },
+            setElement() {},
+            render() { calls.push('render_story'); }
+        }
+    };
+    view.collection = { any: (fn) => fn(story) };
+    view.clear_explainer = () => {};
+    view.show_no_more_stories = () => {};
+    view.$el = { html() { calls.push('replace_html'); } };
+    view.timeless_filter_view = { $el: { detach() { calls.push('detach_filter'); } } };
+    view.render_timeless_filter_bar = () => calls.push('remount_filter');
+
+    view.show_only_selected_story(story);
+    assert.deepEqual(calls, ['detach_filter', 'replace_html', 'render_story', 'remount_filter']);
+});
+
+test('reload_timeless_stories flushes tracker and clears active_story before fetching replacements', () => {
+    const readerSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/reader/reader.js'),
+        'utf8'
+    );
+    const startIdx = readerSrc.indexOf('reload_timeless_stories: function ()');
+    const endIdx = readerSrc.indexOf('_handle_timeless_stories_error: function ()', startIdx);
+    assert.ok(startIdx !== -1 && endIdx > startIdx, 'Found reload_timeless_stories in reader.js');
+    const snippet = '({ ' + readerSrc.slice(startIdx, endIdx).trim().replace(/,\s*$/, '') + ' })';
+
+    let flushed = 0;
+    let deselected = false;
+    let fetched = false;
+    const readerObj = vm.runInNewContext(snippet, {
+        _: { bind: (fn, ctx) => fn.bind(ctx) },
+        NEWSBLUR: {
+            timeless_tracker: { flush() { flushed += 1; } },
+            assets: {
+                stories: { no_more_stories: true },
+                view_setting: () => 'split'
+            },
+            reader: { active_feed: 'trending:timeless_reads' },
+            app: {
+                story_titles: { show_loading() {} },
+                story_list: { show_loading() {} },
+                taskbar_info: { hide_stories_error() {} }
+            }
+        }
+    });
+    readerObj.active_feed = 'trending:timeless_reads';
+    readerObj.timeless_state = { sort: 'shuffle' };
+    readerObj.flags = {};
+    readerObj.counts = {};
+    readerObj.is_timeless_feed = () => true;
+    readerObj.active_story = {
+        set(k, v) { if (k === 'selected' && v === false) deselected = true; }
+    };
+    readerObj.model = {
+        cancel_story_pages() {},
+        fetch_timeless_stories() { fetched = true; }
+    };
+    readerObj.post_open_timeless_stories = () => {};
+    readerObj._handle_timeless_stories_error = () => {};
+
+    readerObj.reload_timeless_stories();
+    assert.equal(flushed, 1);
+    assert.equal(deselected, true);
+    assert.equal(readerObj.active_story, null);
+    assert.equal(fetched, true);
+});

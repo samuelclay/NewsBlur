@@ -247,6 +247,10 @@ def GenerateUserBriefing(user_id, on_demand=False, slot=None, local_date=None):
     # user last saved (e.g. the global rivers) take their default-enabled state.
     # Matches the frontend popover, which treats keys missing from saved prefs as enabled.
     merged_sections = dict(DEFAULT_SECTIONS, **(prefs.sections or {}))
+    # tasks.py: Timeless Reads is currently staff-only, so suppress any legacy saved
+    # timeless_reads=True preference for non-staff readers who can no longer toggle it off.
+    if not user.is_staff:
+        merged_sections["timeless_reads"] = False
     now = datetime.datetime.utcnow()
 
     if prefs.frequency == "weekly":

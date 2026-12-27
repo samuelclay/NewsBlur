@@ -19,7 +19,13 @@ from apps.timeless.ingest import (
     sync_flaneur_index,
     upsert_timeless_candidate,
 )
-from apps.timeless.models import MTimelessBatchJob, MTimelessStory, MTimelessUserProfile, MTimelessValueModel
+from apps.timeless.models import (
+    MTimelessBatchJob,
+    MTimelessSearch,
+    MTimelessStory,
+    MTimelessUserProfile,
+    MTimelessValueModel,
+)
 from apps.timeless.ranker import (
     continuous_signals,
     encode_z,
@@ -46,6 +52,7 @@ class TimelessTestBase(TestCase):
         MTimelessUserProfile.objects.delete()
         MTimelessBatchJob.objects.delete()
         MTimelessValueModel.objects.delete()
+        MTimelessSearch.objects.delete()
         MTimelessStory.invalidate_theme_counts_cache()
         self._clear_timeless_redis_cache()
         self.user = User.objects.create_user(
@@ -80,6 +87,7 @@ class TimelessTestBase(TestCase):
         MTimelessUserProfile.objects.delete()
         MTimelessBatchJob.objects.delete()
         MTimelessValueModel.objects.delete()
+        MTimelessSearch.objects.delete()
         MTimelessStory.invalidate_theme_counts_cache()
         self._clear_timeless_redis_cache()
 
@@ -4835,3 +4843,349 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             self.assertTrue(stories_data["archive_required"])
             self.assertEqual(stories_data["mode"], "top")
             mock_embed.assert_not_called()
+
+
+class Test_TimelessSearchHistory(TimelessTestBase):
+    def test_search_logging_records_page_one_only_and_dedupes_recent_searches(self):
+        s1 = self.make_story(
+            "urban-zoning-1",
+            title="Why Zoning Made Cities Expensive",
+            theme="cities",
+            minutes=10,
+            saves=90,
+        )
+        s2 = self.make_story(
+            "font-craft-1",
+            title="How Typeface Design Shapes Reading",
+            theme="design",
+            minutes=7,
+            saves=70,
+        )
+
+        self.client.force_login(self.archive_user)
+        fake_vec = [0.1] * 8
+
+        with (
+            patch("apps.timeless.views.embed_query_text", return_value=(fake_vec, True)),
+            patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=[s1.story_hash]),
+        ):
+            r1 = self.client.get(
+                "/timeless/stories?query=why+housing+became+unaffordable&theme=cities&reading_time=medium"
+            )
+            self.assertEqual(r1.status_code, 200)
+            d1 = r1.json()
+            self.assertTrue(d1["semantic_active"])
+            self.assertEqual(
+                [item["query"] for item in d1["recent_searches"]],
+                ["why housing became unaffordable"],
+            )
+
+            # Pagination, client exclusions, and unread scan cursors must not create duplicate rows.
+            self.client.get("/timeless/stories?query=why+housing+became+unaffordable&page=2")
+            self.client.get(
+                f"/timeless/stories?query=why+housing+became+unaffordable&exclude_hashes[]={s1.story_hash}"
+            )
+            self.client.get("/timeless/stories?query=why+housing+became+unaffordable&scan_offset=20")
+
+        self.assertEqual(MTimelessSearch.objects(user_id=self.archive_user.pk).count(), 1)
+        logged = MTimelessSearch.objects(user_id=self.archive_user.pk).first()
+        self.assertEqual(logged.query, "why housing became unaffordable")
+        self.assertEqual(logged.query_key, "why housing became unaffordable")
+        self.assertTrue(logged.semantic_active)
+        self.assertEqual(logged.theme, "cities")
+        self.assertEqual(logged.reading_time, "medium")
+        self.assertEqual(logged.result_count, 1)
+        self.assertEqual(logged.top_story_hashes, [s1.story_hash])
+
+        with (
+            patch("apps.timeless.views.embed_query_text", return_value=(fake_vec, True)),
+            patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=[s2.story_hash]),
+        ):
+            self.client.get("/timeless/stories?query=typography+and+book+craft")
+            # Re-running the first query with extra whitespace/casing logs another row for mining
+            # but deduplicates recent_searches and moves it back to the top.
+            r3 = self.client.get("/timeless/stories?query=+Why++Housing+Became+Unaffordable+")
+            self.assertEqual(r3.status_code, 200)
+            self.assertEqual(
+                [item["query"] for item in r3.json()["recent_searches"]],
+                ["Why Housing Became Unaffordable", "typography and book craft"],
+            )
+
+        self.assertEqual(MTimelessSearch.objects(user_id=self.archive_user.pk).count(), 3)
+
+        # /timeless/themes returns the same recent_searches list for initial filter bar render.
+        themes_resp = self.client.get("/timeless/themes")
+        self.assertEqual(themes_resp.status_code, 200)
+        self.assertEqual(
+            [item["query"] for item in themes_resp.json()["recent_searches"]],
+            ["Why Housing Became Unaffordable", "typography and book craft"],
+        )
+
+        # Free user keyword searches are logged with semantic_active=False.
+        self.client.force_login(self.user)
+        with patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=[s2.story_hash]):
+            free_resp = self.client.get("/timeless/stories?query=typeface")
+            self.assertEqual(free_resp.status_code, 200)
+            self.assertFalse(free_resp.json()["semantic_active"])
+            self.assertEqual([item["query"] for item in free_resp.json()["recent_searches"]], ["typeface"])
+
+        free_row = MTimelessSearch.objects(user_id=self.user.pk).first()
+        self.assertIsNotNone(free_row)
+        self.assertFalse(free_row.semantic_active)
+
+    def test_anonymous_search_records_without_user_id_and_never_exposes_recent_searches(self):
+        s1 = self.make_story("anon-search-1", title="Bridges and Cities", theme="cities", saves=40)
+        MTimelessSearch.record_search(query="private archive query", user_id=self.archive_user.pk)
+
+        self.client.logout()
+        with patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=[s1.story_hash]):
+            resp = self.client.get("/timeless/stories?query=bridges")
+            self.assertEqual(resp.status_code, 200)
+            data = resp.json()
+            self.assertEqual(data["recent_searches"], [])
+
+            themes_resp = self.client.get("/timeless/themes")
+            self.assertEqual(themes_resp.status_code, 200)
+            self.assertEqual(themes_resp.json()["recent_searches"], [])
+
+        anon_rows = list(MTimelessSearch.objects(user_id=None))
+        self.assertEqual(len(anon_rows), 1)
+        self.assertEqual(anon_rows[0].query, "bridges")
+        self.assertFalse(anon_rows[0].semantic_active)
+
+        del_resp = self.client.post("/timeless/search_history/delete", {"clear_all": "true"})
+        self.assertEqual(del_resp.status_code, 403)
+
+    def test_delete_search_history_soft_hides_from_user_but_preserves_rows_for_mining(self):
+        MTimelessSearch.record_search(
+            query="cities and zoning", user_id=self.archive_user.pk, semantic_active=True, result_count=12
+        )
+        MTimelessSearch.record_search(
+            query="Cities and Zoning", user_id=self.archive_user.pk, semantic_active=True, result_count=10
+        )
+        MTimelessSearch.record_search(
+            query="distributed consensus", user_id=self.archive_user.pk, semantic_active=True, result_count=8
+        )
+        MTimelessSearch.record_search(
+            query="cities and zoning", user_id=self.user.pk, semantic_active=False, result_count=5
+        )
+
+        self.client.force_login(self.archive_user)
+        resp = self.client.post("/timeless/search_history/delete", {"query": "CITIES AND ZONING"})
+        self.assertEqual(resp.status_code, 200)
+        payload = resp.json()
+        self.assertEqual(payload["code"], 1)
+        self.assertEqual([item["query"] for item in payload["recent_searches"]], ["distributed consensus"])
+
+        # Underlying MongoDB rows remain intact for mining, just soft-hidden for archive_user.
+        self.assertEqual(MTimelessSearch.objects(user_id=self.archive_user.pk).count(), 3)
+        self.assertEqual(
+            MTimelessSearch.objects(
+                user_id=self.archive_user.pk, query_key="cities and zoning", hidden_by_user=True
+            ).count(),
+            2,
+        )
+        # Other user's history for the same query is completely untouched.
+        self.assertEqual(
+            [item["query"] for item in MTimelessSearch.recent_for_user(self.user.pk)],
+            ["cities and zoning"],
+        )
+
+        # Re-searching a hidden query brings it back to the top of the user's dropdown.
+        MTimelessSearch.record_search(
+            query="cities and zoning", user_id=self.archive_user.pk, semantic_active=True, result_count=11
+        )
+        self.assertEqual(
+            [item["query"] for item in MTimelessSearch.recent_for_user(self.archive_user.pk)],
+            ["cities and zoning", "distributed consensus"],
+        )
+
+        # Clear all hides everything for archive_user while preserving all 4 stored rows.
+        clear_resp = self.client.post("/timeless/search_history/delete", {"clear_all": "true"})
+        self.assertEqual(clear_resp.status_code, 200)
+        self.assertEqual(clear_resp.json()["recent_searches"], [])
+        self.assertEqual(MTimelessSearch.objects(user_id=self.archive_user.pk).count(), 4)
+        self.assertEqual(
+            [item["query"] for item in MTimelessSearch.recent_for_user(self.user.pk)],
+            ["cities and zoning"],
+        )
+
+
+class Test_TimelessReviewHardening(TimelessTestBase):
+    def test_streamed_body_request_exception_records_transient_failure(self):
+        import requests
+
+        story = self.make_story("stream-timeout-1", title="Streaming Timeout Essay")
+        story.fetch_status = "pending"
+        story.fetch_attempts = 0
+        story.fetch_retry_after = None
+        story.save()
+
+        fake_resp = MagicMock()
+        fake_resp.status_code = 200
+        fake_resp.url = story.story_permalink
+        fake_resp.headers = {"Content-Type": "text/html; charset=utf-8"}
+
+        with (
+            patch("apps.timeless.ingest.safe_requests_get", return_value=fake_resp),
+            patch(
+                "apps.timeless.ingest.read_bounded_response_bytes",
+                side_effect=requests.ReadTimeout("stream reset"),
+            ),
+        ):
+            status = fetch_story_content(story)
+
+        self.assertEqual(status, "retry")
+        story.reload()
+        self.assertEqual(story.fetch_status, "pending")
+        self.assertEqual(story.fetch_attempts, 1)
+        self.assertIsNotNone(story.fetch_retry_after)
+        fake_resp.close.assert_called()
+
+    def test_computed_hash_collision_does_not_overwrite_different_story(self):
+        first, created = upsert_timeless_candidate(
+            url="https://exampleessay.org/essays/first-essay",
+            title="First Essay",
+            source="flaneur",
+            external_id="ext-first",
+            flaneur_saves=10,
+        )
+        self.assertTrue(created)
+
+        with patch("apps.timeless.ingest.compute_timeless_story_hash", return_value=first.story_hash):
+            returned, created2 = upsert_timeless_candidate(
+                url="https://exampleessay.org/essays/different-essay",
+                title="Different Essay With Colliding Hash",
+                source="flaneur",
+                external_id="ext-second",
+                flaneur_saves=999,
+            )
+
+        self.assertFalse(created2)
+        self.assertEqual(returned.story_hash, first.story_hash)
+        first.reload()
+        self.assertEqual(first.flaneur_saves, 10)
+        self.assertEqual(first.external_id, "ext-first")
+
+    def test_embed_stories_preserves_indexed_at_on_inactive_stories(self):
+        from apps.timeless.enrich import embed_stories
+
+        active = self.make_story("embed-active-1", title="Active Essay")
+        active.fetch_status = "fetched"
+        active.is_active = True
+        active.embedded_at = None
+        active.indexed_at = datetime.datetime(2026, 1, 1, 12, 0, 0)
+        active.save()
+
+        inactive = self.make_story("embed-inactive-1", title="Deactivated Essay")
+        inactive.fetch_status = "fetched"
+        inactive.is_active = False
+        inactive.embedded_at = None
+        inactive.indexed_at = datetime.datetime(2026, 1, 1, 12, 0, 0)
+        inactive.save()
+
+        fake_client = MagicMock()
+        fake_client.embeddings.create.return_value = SimpleNamespace(
+            data=[
+                SimpleNamespace(embedding=[0.01] * 1536),
+                SimpleNamespace(embedding=[0.02] * 1536),
+            ],
+            usage=SimpleNamespace(total_tokens=200),
+        )
+
+        res = embed_stories(limit=10, client=fake_client)
+        self.assertEqual(res["embedded"], 2)
+        active.reload()
+        inactive.reload()
+        self.assertIsNone(active.indexed_at)
+        self.assertIsNotNone(inactive.indexed_at)
+
+    def test_indexing_loops_stop_on_first_elasticsearch_failure(self):
+        from apps.timeless.tasks import PollTimelessBatches, SyncTimelessCorpus
+
+        now = datetime.datetime.utcnow()
+        for idx in range(3):
+            s = self.make_story(f"es-fail-{idx}", title=f"ES Outage Essay {idx}")
+            s.is_active = True
+            s.indexed_at = None
+            s.tagged_at = now
+            s.save()
+
+        with (
+            patch("apps.timeless.ingest.sync_flaneur_index", return_value={}),
+            patch("apps.timeless.ingest.sync_newsblur_evergreen", return_value={}),
+            patch("apps.timeless.ingest.crawl_outbound_links", return_value={}),
+            patch("apps.timeless.ingest.fetch_pending_stories", return_value={}),
+            patch("apps.timeless.enrich.submit_haiku_batch", return_value=None),
+            patch("apps.timeless.enrich.embed_stories", return_value={}),
+            patch("apps.timeless.search.SearchTimelessStory.index_story", return_value=False) as mock_idx,
+        ):
+            sync_res = SyncTimelessCorpus()
+        self.assertEqual(sync_res["indexed"], 0)
+        self.assertEqual(mock_idx.call_count, 1)
+
+        with (
+            patch("apps.timeless.enrich.poll_haiku_batches", return_value={"processed": 3}),
+            patch("apps.timeless.search.SearchTimelessStory.index_story", return_value=False) as mock_idx2,
+        ):
+            poll_res = PollTimelessBatches()
+        self.assertEqual(poll_res["indexed"], 0)
+        self.assertEqual(mock_idx2.call_count, 1)
+
+    def test_switch_feed_migrates_timeless_stories_es_and_user_votes(self):
+        orig_feed = Feed.objects.create(
+            feed_address="https://survivor.example/feed.xml",
+            feed_link="https://survivor.example",
+            feed_title="Survivor Feed",
+            active_subscribers=50,
+            num_subscribers=50,
+        )
+        dup_feed = Feed.objects.create(
+            feed_address="https://duplicate.example/feed.xml",
+            feed_link="https://duplicate.example",
+            feed_title="Duplicate Feed",
+            active_subscribers=5,
+            num_subscribers=5,
+        )
+        old_hash = MStory.feed_guid_hash_unsaved(dup_feed.pk, "essay-guid-42")
+        expected_new_hash = MStory.feed_guid_hash_unsaved(orig_feed.pk, "essay-guid-42")
+
+        doc = MTimelessStory(
+            story_hash=old_hash,
+            story_feed_id=dup_feed.pk,
+            story_guid="essay-guid-42",
+            story_permalink="https://survivor.example/essays/42",
+            story_title="Migrated Essay",
+            site_domain="survivor.example",
+            site_name="Survivor Feed",
+            fetch_status="fetched",
+            is_active=True,
+            flaneur_saves=30,
+        )
+        doc.save()
+
+        profile = MTimelessUserProfile.get_or_create(self.archive_user.pk)
+        profile.set_vote(old_hash, 1)
+        profile.mark_seen([old_hash])
+        profile.save()
+
+        with (
+            patch("apps.timeless.search.SearchTimelessStory.delete_story", return_value=True) as mock_del,
+            patch("apps.timeless.search.SearchTimelessStory.index_story", return_value=True) as mock_idx,
+        ):
+            moved = MTimelessStory.switch_feed(orig_feed.pk, dup_feed.pk)
+
+        self.assertEqual(moved, 1)
+        mock_del.assert_called_once_with(old_hash)
+        mock_idx.assert_called_once()
+        self.assertIsNone(MTimelessStory.objects(story_hash=old_hash).first())
+        migrated = MTimelessStory.objects(story_hash=expected_new_hash).first()
+        self.assertIsNotNone(migrated)
+        self.assertEqual(migrated.story_feed_id, orig_feed.pk)
+
+        profile.reload()
+        self.assertEqual(profile.votes.get(expected_new_hash), 1)
+        self.assertNotIn(old_hash, profile.votes)
+        self.assertIn(expected_new_hash, profile.voted_hashes)
+        self.assertIn(expected_new_hash, profile.seen_hashes)
+        self.assertNotIn(old_hash, profile.seen_hashes)

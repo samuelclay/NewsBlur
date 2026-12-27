@@ -1680,8 +1680,13 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     toggle_selected: function (model, selected, options) {
         options = options || {};
         this.$el.toggleClass('NB-selected', !!this.model.get('selected'));
-        if (selected && this.model.get('timeless') && NEWSBLUR.timeless_tracker) {
-            NEWSBLUR.timeless_tracker.start_reading(this.model);
+        if (this.model.get('timeless') && NEWSBLUR.timeless_tracker) {
+            if (selected) {
+                NEWSBLUR.timeless_tracker.start_reading(this.model);
+            } else if (NEWSBLUR.timeless_tracker.current &&
+                NEWSBLUR.timeless_tracker.current.story_hash === this.model.get('story_hash')) {
+                NEWSBLUR.timeless_tracker.flush();
+            }
         }
         // story_detail_view.js observes individual actions and async social/cluster sections without moving their bars.
         if (selected) NEWSBLUR.motion.article_parts(this.el, { animate: this._motion_entrance_frame != null });

@@ -76,6 +76,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
     @Published var boostedThemes: [String] = []
     @Published var mutedThemes: [String] = []
     @Published var customInterests: [String] = []
+    @Published var recentSearches: [String] = []
     @Published var isArchive: Bool = false
     @Published var archiveRequired: Bool = false
     @Published var archiveFeature: String? = nil
@@ -374,10 +375,35 @@ struct TimelessThemeItem: Identifiable, Hashable {
             if let profile = response["profile"] as? NSDictionary {
                 self.applyProfile(profile)
             }
+            if let rawRecent = response["recent_searches"] {
+                self.recentSearches = Self.parseRecentSearches(rawRecent)
+            }
             if let themesDict = response["themes"] as? NSDictionary {
                 self.applyThemesDict(themesDict)
             }
         }
+    }
+
+    static func parseRecentSearches(_ raw: Any?) -> [String] {
+        guard let list = raw as? [Any] else { return [] }
+        var seen = Set<String>()
+        var result: [String] = []
+        for entry in list {
+            let query: String
+            if let dict = entry as? NSDictionary, let q = dict["query"] as? String {
+                query = q.trimmingCharacters(in: .whitespacesAndNewlines)
+            } else if let str = entry as? String {
+                query = str.trimmingCharacters(in: .whitespacesAndNewlines)
+            } else {
+                continue
+            }
+            let key = query.lowercased()
+            if !query.isEmpty && !seen.contains(key) {
+                seen.insert(key)
+                result.append(query)
+            }
+        }
+        return result
     }
 
     private func applyProfile(_ profile: NSDictionary) {
@@ -459,6 +485,42 @@ struct TimelessThemeItem: Identifiable, Hashable {
             }
         }, failure: { _, _ in
             completion?(false)
+        })
+    }
+
+    func deleteSearchHistory(
+        query: String? = nil,
+        clearAll: Bool = false,
+        appDelegate: NewsBlurAppDelegate?
+    ) {
+        let trimmed = query?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard clearAll || !trimmed.isEmpty else { return }
+        let previous = recentSearches
+        DispatchQueue.main.async {
+            if clearAll {
+                self.recentSearches = []
+            } else {
+                let lower = trimmed.lowercased()
+                self.recentSearches.removeAll { $0.lowercased() == lower }
+            }
+        }
+        guard let appDelegate else { return }
+        let urlString = "\(appDelegate.url ?? "")/timeless/search_history/delete"
+        var params: [String: Any] = [:]
+        if clearAll {
+            params["clear_all"] = "true"
+        } else {
+            params["query"] = trimmed
+        }
+        appDelegate.post(urlString, parameters: params, success: { [weak self] _, responseObject in
+            guard let self else { return }
+            if let dict = responseObject as? NSDictionary,
+               let rawRecent = dict["recent_searches"] {
+                let parsed = Self.parseRecentSearches(rawRecent)
+                DispatchQueue.main.async { self.recentSearches = parsed }
+            }
+        }, failure: { [weak self] _, _ in
+            DispatchQueue.main.async { self?.recentSearches = previous }
         })
     }
 
@@ -869,6 +931,15 @@ struct TimelessFilterBarView: View {
     var onClearSearch: (() -> Void)? = nil
 
     @State private var showTopics = false
+    @FocusState private var searchFocused: Bool
+
+    private var filteredRecentSearches: [String] {
+        let needle = store.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if needle.isEmpty {
+            return store.recentSearches
+        }
+        return store.recentSearches.filter { $0.lowercased().contains(needle) }
+    }
 
     private var sortOptions: [(key: String, label: String, archiveOnly: Bool)] {
         [
@@ -920,6 +991,7 @@ struct TimelessFilterBarView: View {
     }
 
     private func submitSearch() {
+        searchFocused = false
         if Self.shouldClearSearchOnSubmit(store.searchQuery) {
             store.searchQuery = ""
             if let onClearSearch {
@@ -944,8 +1016,10 @@ struct TimelessFilterBarView: View {
                 )
                 .font(.system(size: 13))
                 .textFieldStyle(.plain)
+                .focused($searchFocused)
                 if !store.searchQuery.isEmpty {
                     Button(action: {
+                        searchFocused = false
                         store.searchQuery = ""
                         if let onClearSearch {
                             onClearSearch()
@@ -962,18 +1036,95 @@ struct TimelessFilterBarView: View {
                     Text(store.isArchive ? NBLocalization.text("Search by description") : NBLocalization.text("Search"))
                         .font(.system(size: 11, weight: .semibold))
                         .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
+                        .minimumScaleFactor(0.75)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(accentColor)
                         .foregroundColor(.white)
                         .cornerRadius(5)
                 }
+                .layoutPriority(1)
             }
             .padding(.horizontal, 9)
             .padding(.vertical, 6)
             .background(cardColor)
             .cornerRadius(8)
+
+            if searchFocused && !filteredRecentSearches.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack {
+                        Text(NBLocalization.text("Recent searches").uppercased())
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(.secondary)
+                        Spacer()
+                        Button(action: {
+                            searchFocused = false
+                            store.deleteSearchHistory(
+                                clearAll: true,
+                                appDelegate: NewsBlurAppDelegate.shared
+                            )
+                        }) {
+                            Text(NBLocalization.text("Clear"))
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+
+                    Divider()
+
+                    ForEach(Array(filteredRecentSearches.enumerated()), id: \.element) { idx, query in
+                        if idx > 0 {
+                            Divider()
+                        }
+                        HStack(spacing: 6) {
+                            Button(action: {
+                                store.searchQuery = query
+                                searchFocused = false
+                                onReload()
+                            }) {
+                                HStack(spacing: 7) {
+                                    Image(systemName: "clock.arrow.circlepath")
+                                        .font(.system(size: 11))
+                                        .foregroundColor(.secondary)
+                                    Text(query)
+                                        .font(.system(size: 12.5))
+                                        .foregroundColor(.primary)
+                                        .lineLimit(1)
+                                        .truncationMode(.tail)
+                                    Spacer(minLength: 4)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+
+                            Button(action: {
+                                store.deleteSearchHistory(
+                                    query: query,
+                                    appDelegate: NewsBlurAppDelegate.shared
+                                )
+                            }) {
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundColor(.secondary)
+                                    .padding(5)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.leading, 10)
+                        .padding(.trailing, 6)
+                        .padding(.vertical, 5)
+                    }
+                }
+                .background(cardColor)
+                .cornerRadius(8)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(Color.primary.opacity(0.1), lineWidth: 1)
+                )
+            }
 
             // Sort + Reading time + Topics toggle
             ScrollView(.horizontal, showsIndicators: false) {

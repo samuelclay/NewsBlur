@@ -122,6 +122,17 @@ def load_briefing_stories(request):
         for h, is_read in zip(hash_list, results):
             if is_read:
                 read_hashes.add(h)
+        unread_candidates = [h for h in hash_list if h not in read_hashes]
+        if unread_candidates:
+            from apps.timeless.models import TIMELESS_READ_KEY_PREFIX
+
+            durable_key = f"{TIMELESS_READ_KEY_PREFIX}{user.pk}"
+            durable_pipe = r.pipeline()
+            for h in unread_candidates:
+                durable_pipe.sismember(durable_key, h)
+            for h, is_read in zip(unread_candidates, durable_pipe.execute()):
+                if is_read:
+                    read_hashes.add(h)
 
     briefing_list = []
     for briefing in briefings:

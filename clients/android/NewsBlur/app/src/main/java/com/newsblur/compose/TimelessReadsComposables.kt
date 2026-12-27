@@ -33,7 +33,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -67,11 +69,23 @@ fun TimelessFilterBar(
     onToggleTag: (String) -> Unit,
     onTopicAction: (action: String, label: String) -> Unit,
     onAddCustomInterest: (String) -> Unit,
+    onDeleteRecentSearch: (query: String?, clearAll: Boolean) -> Unit = { _, _ -> },
 ) {
     val palette = remember(theme) { TimelessPalette.colors(theme) }
+    val focusManager = LocalFocusManager.current
     var searchDraft by remember(filters.query) { mutableStateOf(filters.query) }
+    var searchFocused by remember { mutableStateOf(false) }
     var drawerOpen by remember { mutableStateOf(false) }
     var customDraft by remember { mutableStateOf("") }
+    val filteredRecent =
+        remember(profile.recentSearches, searchDraft) {
+            val needle = searchDraft.trim()
+            if (needle.isEmpty()) {
+                profile.recentSearches
+            } else {
+                profile.recentSearches.filter { it.contains(needle, ignoreCase = true) }
+            }
+        }
 
     Column(
         modifier =
@@ -109,8 +123,17 @@ fun TimelessFilterBar(
                     textStyle = TextStyle(color = palette.textPrimary, fontSize = 13.sp),
                     cursorBrush = SolidColor(palette.moreTint),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { onQuerySubmitted(searchDraft) }),
-                    modifier = Modifier.fillMaxWidth(),
+                    keyboardActions =
+                        KeyboardActions(
+                            onSearch = {
+                                focusManager.clearFocus()
+                                onQuerySubmitted(searchDraft)
+                            },
+                        ),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { searchFocused = it.isFocused },
                 )
             }
             if (searchDraft.isNotEmpty()) {
@@ -123,6 +146,7 @@ fun TimelessFilterBar(
                         Modifier
                             .clickable {
                                 searchDraft = ""
+                                focusManager.clearFocus()
                                 onQuerySubmitted("")
                             }.padding(horizontal = 4.dp),
                 )
@@ -135,9 +159,88 @@ fun TimelessFilterBar(
                 fontWeight = FontWeight.SemiBold,
                 modifier =
                     Modifier
-                        .clickable { onQuerySubmitted(searchDraft) }
+                        .clickable {
+                            focusManager.clearFocus()
+                            onQuerySubmitted(searchDraft)
+                        }
                         .padding(horizontal = 4.dp),
             )
+        }
+
+        // Recent searches dropdown card shown when the search input is focused
+        AnimatedVisibility(visible = searchFocused && filteredRecent.isNotEmpty()) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(palette.surfaceCard)
+                        .border(1.dp, palette.barBorder, RoundedCornerShape(8.dp)),
+            ) {
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.timeless_recent_searches).uppercase(),
+                        color = palette.textSecondary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = stringResource(R.string.timeless_recent_searches_clear),
+                        color = palette.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier =
+                            Modifier
+                                .clickable {
+                                    focusManager.clearFocus()
+                                    onDeleteRecentSearch(null, true)
+                                }.padding(horizontal = 4.dp, vertical = 2.dp),
+                    )
+                }
+                HorizontalDivider(thickness = 1.dp, color = palette.divider)
+                filteredRecent.forEachIndexed { idx, recentQuery ->
+                    if (idx > 0) {
+                        HorizontalDivider(thickness = 1.dp, color = palette.divider)
+                    }
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    searchDraft = recentQuery
+                                    focusManager.clearFocus()
+                                    onQuerySubmitted(recentQuery)
+                                }.padding(start = 10.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = recentQuery,
+                            color = palette.textPrimary,
+                            fontSize = 12.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "✕",
+                            color = palette.textSecondary,
+                            fontSize = 12.sp,
+                            modifier =
+                                Modifier
+                                    .clickable { onDeleteRecentSearch(recentQuery, false) }
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+            }
         }
 
         // Sort + reading time + drawer toggle row

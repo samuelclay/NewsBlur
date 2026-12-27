@@ -3182,7 +3182,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     
     [self clearDashboard];
     
-    if ([TimelessReadsStore isTimelessThemeFeedID:feedIdStr]) {
+    if ([TimelessReadsStore isTimelessFolder:feedIdStr]) {
         [appDelegate loadRiverFeedDetailView:appDelegate.feedDetailViewController withFolder:feedIdStr];
     } else if (searchFolder != nil) {
         [appDelegate loadRiverFeedDetailView:appDelegate.feedDetailViewController withFolder:searchFolder];

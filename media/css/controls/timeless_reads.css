@@ -160,6 +160,7 @@
 }
 
 .NB-timeless-search-form {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -182,6 +183,137 @@
 .NB-timeless-search-input:focus {
     border-color: var(--tl-accent);
     box-shadow: 0 0 0 2px rgba(69, 110, 54, 0.16);
+}
+
+.NB-timeless-search-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 25;
+    border: 1px solid var(--tl-border);
+    border-radius: 7px;
+    background: var(--tl-surface);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+}
+
+.NB-timeless-search-dropdown.NB-open {
+    display: block;
+}
+
+.NB-timeless-recent-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 10px 4px;
+    border-bottom: 1px solid var(--tl-border);
+    background: var(--tl-bg);
+}
+
+.NB-timeless-recent-title {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--tl-muted);
+}
+
+.NB-timeless-recent-clear {
+    border: 0;
+    background: transparent;
+    padding: 1px 4px;
+    border-radius: 3px;
+    color: var(--tl-muted);
+    font: 500 10.5px/1.2 -apple-system, BlinkMacSystemFont, sans-serif;
+    cursor: pointer;
+}
+
+.NB-timeless-recent-clear:hover {
+    color: var(--tl-text);
+    background: rgba(0, 0, 0, 0.06);
+}
+
+.NB-timeless-recent-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 6px 0 0;
+    transition: background-color 100ms ease;
+}
+
+.NB-timeless-recent-row + .NB-timeless-recent-row {
+    border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.NB-timeless-recent-row:hover,
+.NB-timeless-recent-row.NB-active {
+    background: var(--tl-accent-bg);
+}
+
+.NB-timeless-recent-item {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 6px 6px 10px;
+    border: 0;
+    background: transparent;
+    color: var(--tl-text);
+    font: 12px/1.3 -apple-system, BlinkMacSystemFont, sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+
+.NB-timeless-recent-item .NB-timeless-ico-history {
+    width: 12px;
+    height: 12px;
+    color: var(--tl-muted);
+    opacity: 0.72;
+}
+
+.NB-timeless-recent-row:hover .NB-timeless-recent-item .NB-timeless-ico-history,
+.NB-timeless-recent-row.NB-active .NB-timeless-recent-item .NB-timeless-ico-history {
+    color: var(--tl-accent);
+    opacity: 1;
+}
+
+.NB-timeless-recent-query {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-timeless-recent-remove {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--tl-muted);
+    font-size: 14px;
+    line-height: 1;
+    opacity: 0.55;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.NB-timeless-recent-row:hover .NB-timeless-recent-remove,
+.NB-timeless-recent-row.NB-active .NB-timeless-recent-remove,
+.NB-timeless-recent-remove:focus {
+    opacity: 1;
+}
+
+.NB-timeless-recent-remove:hover {
+    background: rgba(0, 0, 0, 0.08);
+    color: var(--tl-text);
 }
 
 .NB-timeless-search-clear {
@@ -452,6 +584,11 @@
 .NB-timeless-ico-down {
     -webkit-mask-image: url('/media/img/icons/nouns/thumbs-down.svg');
     mask-image: url('/media/img/icons/nouns/thumbs-down.svg');
+}
+
+.NB-timeless-ico-history {
+    -webkit-mask-image: url('/media/img/icons/nouns/history.svg');
+    mask-image: url('/media/img/icons/nouns/history.svg');
 }
 
 .NB-timeless-story-bar {
@@ -755,6 +892,23 @@ body.NB-mobile .NB-timeless-story-topic {
     --tl-accent-bg: #293826;
     --tl-less: #ee9298;
     --tl-less-bg: #462c31;
+}
+
+.NB-dark .NB-timeless-search-dropdown,
+.NB-gray .NB-timeless-search-dropdown {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+.NB-dark .NB-timeless-recent-row + .NB-timeless-recent-row,
+.NB-gray .NB-timeless-recent-row + .NB-timeless-recent-row {
+    border-top-color: rgba(255, 255, 255, 0.06);
+}
+
+.NB-dark .NB-timeless-recent-clear:hover,
+.NB-dark .NB-timeless-recent-remove:hover,
+.NB-gray .NB-timeless-recent-clear:hover,
+.NB-gray .NB-timeless-recent-remove:hover {
+    background: rgba(255, 255, 255, 0.1);
 }
 
 .NB-dark .NB-timeless-story-bar {

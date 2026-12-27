@@ -57,6 +57,15 @@ MAX_TRACE_LENGTH = 60
 MAX_SEEN_HASHES = 2000
 MAX_LABELS_PER_KIND = 20
 MAX_VOTES_STORED = 2000
+MAX_SEARCH_QUERY_LENGTH = 300
+MAX_RECENT_SEARCHES = 8
+
+
+def clean_search_query(raw):
+    """Collapse whitespace and bound a Timeless Reads search query."""
+    if not raw:
+        return ""
+    return re.sub(r"\s+", " ", str(raw)).strip()[:MAX_SEARCH_QUERY_LENGTH]
 
 
 _UNSAFE_IMAGE_URL_RE = re.compile(r"[\s\"'<>()\\`^|{}\x00-\x1f\x7f]")
@@ -1208,6 +1217,108 @@ class MTimelessStory(mongo.Document):
                 break
         return hashes
 
+    @classmethod
+    def switch_feed(cls, original_feed_id, duplicate_feed_id):
+        """Migrate Timeless stories, ES docs, and user votes when duplicate_feed_id merges into original_feed_id."""
+        from apps.rss_feeds.models import MStory, renew_merge_feeds_locks
+        from apps.timeless.search import SearchTimelessStory
+
+        stories = list(cls.objects(story_feed_id=duplicate_feed_id))
+        if not stories:
+            return 0
+
+        logging.info(
+            " ---> Switching %s timeless stories from feed %s to %s"
+            % (len(stories), duplicate_feed_id, original_feed_id)
+        )
+        hash_map = {}
+        moved = 0
+        for story in stories:
+            renew_merge_feeds_locks()
+            old_hash = story.story_hash
+            if story.story_guid:
+                new_hash = MStory.feed_guid_hash_unsaved(original_feed_id, story.story_guid)
+            elif ":" in (old_hash or ""):
+                new_hash = f"{int(original_feed_id)}:{old_hash.split(':', 1)[1]}"
+            else:
+                new_hash = compute_timeless_story_hash(original_feed_id, story.story_permalink)
+
+            survivor = cls.objects(story_hash=new_hash).first() if new_hash != old_hash else None
+            if survivor and survivor.pk != story.pk:
+                survivor.flaneur_saves = max(int(survivor.flaneur_saves or 0), int(story.flaneur_saves or 0))
+                survivor.newsblur_saves = max(
+                    int(survivor.newsblur_saves or 0), int(story.newsblur_saves or 0)
+                )
+                survivor.liked_count = int(survivor.liked_count or 0) + int(story.liked_count or 0)
+                survivor.disliked_count = int(survivor.disliked_count or 0) + int(story.disliked_count or 0)
+                survivor.dwell_n = int(survivor.dwell_n or 0) + int(story.dwell_n or 0)
+                survivor.dwell_sum = round(
+                    float(survivor.dwell_sum or 0.0) + float(story.dwell_sum or 0.0), 6
+                )
+                if not survivor.external_id and story.external_id:
+                    survivor.external_id = story.external_id
+                survivor.sync_derived_fields()
+                if survivor.is_active:
+                    survivor.indexed_at = None
+                survivor.save()
+                story.delete()
+                target = survivor
+            else:
+                story.story_feed_id = int(original_feed_id)
+                story.story_hash = new_hash
+                if story.is_active:
+                    story.indexed_at = None
+                story.save()
+                target = story
+
+            if old_hash and old_hash != new_hash:
+                hash_map[old_hash] = new_hash
+                SearchTimelessStory.delete_story(old_hash)
+            if target.is_active and SearchTimelessStory.index_story(target):
+                target.indexed_at = datetime.datetime.utcnow()
+                target.save()
+            moved += 1
+
+        if hash_map:
+            # apps/timeless/models.py: Keep user votes and seen history aligned with migrated hashes.
+            prof_coll = MTimelessUserProfile._get_collection()
+            old_hashes = list(hash_map.keys())
+            for prof in prof_coll.find(
+                {"$or": [{"voted_hashes": {"$in": old_hashes}}, {"seen_hashes": {"$in": old_hashes}}]},
+                {"user_id": 1, "votes": 1, "voted_hashes": 1, "seen_hashes": 1},
+            ):
+                renew_merge_feeds_locks()
+                votes = dict(prof.get("votes") or {})
+                changed = False
+                for old_h, new_h in hash_map.items():
+                    if old_h in votes:
+                        val = votes.pop(old_h)
+                        votes.setdefault(new_h, val)
+                        changed = True
+                seen = list(prof.get("seen_hashes") or [])
+                new_seen = list(dict.fromkeys(hash_map.get(h, h) for h in seen))
+                if new_seen != seen:
+                    changed = True
+                if changed:
+                    prof_coll.update_one(
+                        {"_id": prof["_id"]},
+                        {
+                            "$set": {
+                                "votes": votes,
+                                "voted_hashes": list(votes.keys()),
+                                "seen_hashes": new_seen[-MAX_SEEN_HASHES:],
+                            }
+                        },
+                    )
+
+            try:
+                r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+                r.delete(TIMELESS_FEED_IDS_CACHE_KEY)
+            except Exception:
+                pass
+
+        return moved
+
 
 class MTimelessUserProfile(mongo.Document):
     """Per-user adaptive taste vector, theme boosts/mutes, votes, and session trace."""
@@ -1337,3 +1448,118 @@ class MTimelessValueModel(mongo.Document):
             "w": list(self.w or []),
             "se": list(self.se or []),
         }
+
+
+class MTimelessSearch(mongo.Document):
+    """Log of Timeless Reads searches (semantic and keyword) for corpus mining and user history."""
+
+    user_id = mongo.IntField(null=True)
+    query = mongo.StringField(required=True, max_length=MAX_SEARCH_QUERY_LENGTH)
+    query_key = mongo.StringField(required=True, max_length=MAX_SEARCH_QUERY_LENGTH)
+    semantic_active = mongo.BooleanField(default=False)
+    theme = mongo.StringField(default="", max_length=64)
+    format = mongo.StringField(default="", max_length=64)
+    reading_time = mongo.StringField(default="all", max_length=16)
+    result_count = mongo.IntField(default=0)
+    top_story_hashes = mongo.ListField(mongo.StringField(max_length=64))
+    hidden_by_user = mongo.BooleanField(default=False)
+    created_at = mongo.DateTimeField(default=datetime.datetime.utcnow)
+
+    meta = {
+        "collection": "timeless_searches",
+        "indexes": [
+            ("user_id", "-created_at"),
+            ("user_id", "query_key"),
+            "-created_at",
+        ],
+        "allow_inheritance": False,
+        "strict": False,
+    }
+
+    @classmethod
+    def record_search(
+        cls,
+        query,
+        user_id=None,
+        semantic_active=False,
+        theme="",
+        format_slug="",
+        reading_time="all",
+        result_count=0,
+        top_story_hashes=None,
+    ):
+        cleaned = clean_search_query(query)
+        if not cleaned:
+            return None
+        try:
+            doc = cls(
+                user_id=int(user_id) if user_id else None,
+                query=cleaned,
+                query_key=cleaned.lower(),
+                semantic_active=bool(semantic_active),
+                theme=(theme or "")[:64],
+                format=(format_slug or "")[:64],
+                reading_time=(reading_time or "all")[:16],
+                result_count=max(0, int(result_count or 0)),
+                top_story_hashes=[str(h)[:64] for h in (top_story_hashes or [])[:5] if h],
+                hidden_by_user=False,
+            )
+            doc.save()
+            return doc
+        except Exception as exc:
+            logging.debug(f" ***> Failed to record Timeless search: {exc}")
+            return None
+
+    @classmethod
+    def recent_for_user(cls, user_id, limit=MAX_RECENT_SEARCHES):
+        if not user_id:
+            return []
+        try:
+            cap = max(1, int(limit or MAX_RECENT_SEARCHES))
+            scan_limit = max(cap * 8, 64)
+            cursor = (
+                cls._get_collection()
+                .find(
+                    {"user_id": int(user_id), "hidden_by_user": {"$ne": True}},
+                    {"query": 1, "query_key": 1, "semantic_active": 1, "result_count": 1},
+                )
+                .sort("created_at", -1)
+                .limit(scan_limit)
+            )
+            results = []
+            seen_keys = set()
+            for row in cursor:
+                raw_query = clean_search_query(row.get("query") or "")
+                if not raw_query:
+                    continue
+                key = (row.get("query_key") or raw_query).lower()
+                if key in seen_keys:
+                    continue
+                seen_keys.add(key)
+                results.append(
+                    {
+                        "query": raw_query,
+                        "semantic_active": bool(row.get("semantic_active")),
+                        "result_count": int(row.get("result_count") or 0),
+                    }
+                )
+                if len(results) >= cap:
+                    break
+            return results
+        except Exception as exc:
+            logging.debug(f" ***> Failed to load recent Timeless searches: {exc}")
+            return []
+
+    @classmethod
+    def hide_for_user(cls, user_id, query=None, clear_all=False):
+        """Soft-hide entries from the user's dropdown while keeping stored rows for corpus mining."""
+        if not user_id:
+            return 0
+        filt = {"user_id": int(user_id), "hidden_by_user": {"$ne": True}}
+        if not clear_all:
+            cleaned = clean_search_query(query)
+            if not cleaned:
+                return 0
+            filt["query_key"] = cleaned.lower()
+        res = cls._get_collection().update_many(filt, {"$set": {"hidden_by_user": True}})
+        return int(res.modified_count or 0)

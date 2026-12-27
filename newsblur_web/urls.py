@@ -53,7 +53,7 @@ urlpatterns = [
     url(r"^briefing/?$", reader_views.index),
     url(r"^briefing/(?!stories|preferences|status|generate)", reader_views.index),
     url(r"^timeless/?$", reader_views.index),
-    url(r"^timeless/(?!stories|themes|feedback|telemetry|interests)", reader_views.index),
+    url(r"^timeless/(?!stories|themes|feedback|telemetry|interests|search_history)", reader_views.index),
     url(r"^social/\d+/.*?", reader_views.index),
     url(r"^user/.*?", reader_views.index),
     url(r"^null/.*?", reader_views.index),

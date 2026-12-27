@@ -223,4 +223,17 @@ final class TimelessReadsTelemetryTests: XCTestCase {
         XCTAssertTrue(TimelessFilterBarView.shouldClearSearchOnSubmit("   \n\t "))
         XCTAssertFalse(TimelessFilterBarView.shouldClearSearchOnSubmit("craft"))
     }
+
+    func test_parseRecentSearchesDeduplicatesCaseInsensitivelyAndTrims() {
+        let raw: [Any] = [
+            ["query": "  why housing became unaffordable ", "semantic_active": true, "result_count": 12],
+            ["query": "Why Housing Became Unaffordable", "semantic_active": true, "result_count": 9],
+            ["query": "   "],
+            "typography and book craft",
+        ]
+        XCTAssertEqual(
+            TimelessReadsStore.parseRecentSearches(raw),
+            ["why housing became unaffordable", "typography and book craft"]
+        )
+    }
 }

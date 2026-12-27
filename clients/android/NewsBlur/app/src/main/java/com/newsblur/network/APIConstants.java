@@ -45,6 +45,7 @@ public class APIConstants {
     public static final String PATH_TIMELESS_FEEDBACK = "/timeless/feedback";
     public static final String PATH_TIMELESS_TELEMETRY = "/timeless/telemetry";
     public static final String PATH_TIMELESS_INTERESTS = "/timeless/interests";
+    public static final String PATH_TIMELESS_SEARCH_HISTORY_DELETE = "/timeless/search_history/delete";
 	public static final String PATH_SHARED_RIVER_STORIES = "/social/river_stories";
 	public static final String PATH_FEED_STORIES = "/reader/feed";
     public static final String PATH_REFRESH_FEED = "/reader/refresh_feed";

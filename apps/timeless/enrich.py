@@ -514,9 +514,10 @@ def embed_stories(limit=500, batch_size=100, client=None):
             story.content_vector = [round(float(v), 6) for v in vec_256]
             story.taste_z = project_embedding_to_z(vec_1536)
             story.embedded_at = now
-            # apps/timeless/enrich.py: Clear indexed_at so already-indexed stories get
-            # re-indexed into Elasticsearch once their delayed content_vector arrives.
-            story.indexed_at = None
+            # apps/timeless/enrich.py: Clear indexed_at only on active stories so delayed
+            # embeddings trigger ES re-indexing without erasing pending deletions on inactive docs.
+            if story.is_active:
+                story.indexed_at = None
             story.save()
             embedded += 1
 

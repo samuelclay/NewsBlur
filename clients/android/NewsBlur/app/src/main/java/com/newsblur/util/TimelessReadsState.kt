@@ -59,6 +59,7 @@ object TimelessReadsState {
         val boostedThemes: List<String> = emptyList(),
         val mutedThemes: List<String> = emptyList(),
         val customInterests: List<String> = emptyList(),
+        val recentSearches: List<String> = emptyList(),
     )
 
     @JvmField
@@ -274,8 +275,10 @@ object TimelessReadsState {
 
     @JvmStatic
     fun setQuery(query: String) {
+        val normalized = query.trim()
+        if (normalized == _filters.value.query) return
         clearLoadedHashes()
-        _filters.value = _filters.value.copy(query = query.trim())
+        _filters.value = _filters.value.copy(query = normalized)
     }
 
     fun toggleTag(tag: String) {
@@ -350,7 +353,11 @@ object TimelessReadsState {
      * /timeless/stories JSON response inside StoriesResponseTypeAdapter.kt.
      */
     fun captureFromStoriesResponse(root: JsonObject) {
-        val hasTimelessTopLevel = root.has("archive_required") || root.has("profile") || root.has("effective_sort")
+        val hasTimelessTopLevel =
+            root.has("archive_required") ||
+                root.has("profile") ||
+                root.has("effective_sort") ||
+                root.has("recent_searches")
         val storiesArray = root.getAsJsonArray("stories")
         var updatedMeta = false
         if (storiesArray != null) {
@@ -390,6 +397,7 @@ object TimelessReadsState {
             val isArchive = root.get("is_archive")?.takeIf { !it.isJsonNull }?.asBoolean ?: _profile.value.isArchive
             val archiveRequired = root.get("archive_required")?.takeIf { !it.isJsonNull }?.asBoolean ?: false
             val archiveFeature = root.get("archive_feature")?.takeIf { !it.isJsonNull }?.asString
+            val recentSearches = root.optRecentSearchQueries("recent_searches") ?: _profile.value.recentSearches
             _profile.value =
                 ProfileState(
                     isArchive = isArchive,
@@ -398,8 +406,55 @@ object TimelessReadsState {
                     boostedThemes = profileObj?.optStringList("boosted_themes") ?: _profile.value.boostedThemes,
                     mutedThemes = profileObj?.optStringList("muted_themes") ?: _profile.value.mutedThemes,
                     customInterests = profileObj?.optStringList("custom_interests") ?: _profile.value.customInterests,
+                    recentSearches = recentSearches,
                 )
         }
+    }
+
+    suspend fun deleteSearchHistory(
+        networkClient: NetworkClient,
+        query: String? = null,
+        clearAll: Boolean = false,
+    ): Boolean {
+        val trimmed = query?.trim().orEmpty()
+        if (!clearAll && trimmed.isEmpty()) return false
+        val previous = _profile.value
+        val optimistic =
+            if (clearAll) {
+                emptyList()
+            } else {
+                previous.recentSearches.filterNot { it.equals(trimmed, ignoreCase = true) }
+            }
+        _profile.value = previous.copy(recentSearches = optimistic)
+
+        val params =
+            ValueMultimap().apply {
+                if (clearAll) {
+                    put("clear_all", APIConstants.VALUE_TRUE)
+                } else {
+                    put("query", trimmed)
+                }
+            }
+        val result =
+            runCatching {
+                networkClient.post(APIConstants.buildUrl(APIConstants.PATH_TIMELESS_SEARCH_HISTORY_DELETE), params)
+            }
+        val response = result.getOrNull()
+        val body = response?.responseBody
+        val root =
+            if (response != null && !response.isError && !body.isNullOrBlank()) {
+                runCatching { JsonParser.parseString(body).takeIf { it.isJsonObject }?.asJsonObject }.getOrNull()
+            } else {
+                null
+            }
+        val code = root?.get("code")?.takeIf { !it.isJsonNull }?.asInt ?: 0
+        if (root != null && code >= 0) {
+            val serverRecent = root.optRecentSearchQueries("recent_searches") ?: optimistic
+            _profile.value = _profile.value.copy(recentSearches = serverRecent)
+            return true
+        }
+        _profile.value = _profile.value.copy(recentSearches = previous.recentSearches)
+        return false
     }
 
     suspend fun sendFeedback(
@@ -604,6 +659,25 @@ object TimelessReadsState {
     private fun JsonObject.optStringList(key: String): List<String> {
         val arr = get(key)?.takeIf { it.isJsonArray }?.asJsonArray ?: return emptyList()
         return arr.mapNotNull { el -> if (el.isJsonNull) null else runCatching { el.asString }.getOrNull() }
+    }
+
+    private fun JsonObject.optRecentSearchQueries(key: String): List<String>? {
+        val arr = get(key)?.takeIf { it.isJsonArray }?.asJsonArray ?: return null
+        val seen = LinkedHashSet<String>()
+        val result = mutableListOf<String>()
+        for (el in arr) {
+            if (el.isJsonNull) continue
+            val query =
+                when {
+                    el.isJsonObject -> el.asJsonObject.optString("query").trim()
+                    el.isJsonPrimitive -> runCatching { el.asString.trim() }.getOrDefault("")
+                    else -> ""
+                }
+            if (query.isNotEmpty() && seen.add(query.lowercase(Locale.US))) {
+                result.add(query)
+            }
+        }
+        return result
     }
 }
 

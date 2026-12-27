@@ -1838,6 +1838,106 @@ class Test_GlobalSections(BriefingTestCase):
         embedded = embed_briefing_icons(html, scored)
         self.assertIn(f'title="{self.feed.feed_title}"', embedded)
 
+    def test_non_staff_saved_timeless_reads_pref_is_excluded_from_briefing(self):
+        from apps.briefing.models import MBriefingPreferences
+        from apps.briefing.tasks import GenerateUserBriefing
+
+        prefs = MBriefingPreferences.get_or_create(self.user.pk)
+        prefs.enabled = True
+        prefs.sections = dict(DEFAULT_SECTIONS, timeless_reads=True)
+        prefs.save()
+
+        personal = [
+            {"story_hash": s.story_hash, "category": "top_stories", "score": 1.0, "is_read": False}
+            for s in self.stories[:3]
+        ]
+
+        def run_for_staff(is_staff):
+            self.user.is_staff = is_staff
+            self.user.save()
+            captured = {}
+
+            def fake_global(user_id, active_sections=None, **kwargs):
+                captured["active_sections"] = dict(active_sections or {})
+                return []
+
+            with (
+                patch("apps.briefing.scoring.select_briefing_stories", return_value=personal),
+                patch("apps.briefing.scoring.select_global_section_stories", side_effect=fake_global),
+                patch(
+                    "apps.briefing.summary.generate_briefing_summary",
+                    return_value=("<p>summary</p>", {}),
+                ),
+                patch(
+                    "apps.briefing.models.create_briefing_story",
+                    return_value=(MagicMock(), self.stories[0]),
+                ),
+            ):
+                GenerateUserBriefing(self.user.pk, on_demand=True)
+            return captured
+
+        non_staff = run_for_staff(False)
+        self.assertIn("active_sections", non_staff)
+        self.assertFalse(non_staff["active_sections"]["timeless_reads"])
+
+        staff = run_for_staff(True)
+        self.assertIn("active_sections", staff)
+        self.assertTrue(staff["active_sections"]["timeless_reads"])
+
+    def test_load_briefing_stories_marks_durable_timeless_read_hashes_as_read(self):
+        import redis
+        from django.conf import settings
+
+        from apps.briefing.models import MBriefing
+        from apps.timeless.models import (
+            TIMELESS_READ_KEY_PREFIX,
+            MTimelessStory,
+            persist_timeless_read_hashes,
+        )
+
+        timeless_hash = f"{self.feed.pk}:tldur"
+        MTimelessStory.objects(story_hash=timeless_hash).delete()
+        ts = MTimelessStory(
+            story_hash=timeless_hash,
+            story_feed_id=self.feed.pk,
+            story_permalink="https://example.com/durable-read-essay",
+            story_title="Durable Read Timeless Essay",
+            story_author_name="Essayist",
+            story_date=datetime.datetime.utcnow(),
+            fetch_status="fetched",
+            is_active=True,
+        )
+        ts.story_content = "<p>Thoughtful essay body.</p>"
+        ts.save()
+        self.addCleanup(lambda: MTimelessStory.objects(story_hash=timeless_hash).delete())
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        r_story.srem(f"RS:{self.user.pk}", timeless_hash)
+        persist_timeless_read_hashes(self.user.pk, [timeless_hash], r=r_story)
+        self.addCleanup(lambda: r_story.srem(f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}", timeless_hash))
+
+        briefing = MBriefing(
+            user_id=self.user.pk,
+            briefing_date=datetime.datetime.utcnow(),
+            period_start=datetime.datetime.utcnow() - datetime.timedelta(days=1),
+            frequency="daily",
+            slot="morning",
+            status="complete",
+            curated_story_hashes=[timeless_hash],
+            curated_sections={"timeless_reads": [timeless_hash]},
+        )
+        briefing.save()
+        self.addCleanup(briefing.delete)
+
+        self.client.force_login(self.user)
+        resp = self.client.get("/briefing/stories")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        curated = data["briefings"][0]["curated_stories"]
+        self.assertEqual(len(curated), 1)
+        self.assertEqual(curated[0]["story_hash"], timeless_hash)
+        self.assertEqual(curated[0]["read_status"], 1)
+
     def test_respects_stories_per_section_cap(self):
         from apps.briefing.scoring import select_global_section_stories
 

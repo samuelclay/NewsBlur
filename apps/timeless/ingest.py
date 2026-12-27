@@ -31,7 +31,12 @@ from mongoengine.errors import NotUniqueError
 from PIL import Image, ImageDraw, ImageFont
 
 from apps.rss_feeds.models import Feed, MFeedIcon, MStarredStory, MStory
-from apps.rss_feeds.text_importer import is_blocked_response, is_google_consent_text, is_google_consent_url
+from apps.rss_feeds.text_importer import (
+    BLOCKED_STATUS_CODES,
+    is_blocked_response,
+    is_google_consent_text,
+    is_google_consent_url,
+)
 from apps.timeless.models import (
     PATH_HOSTED_PUBLISHER_DOMAINS,
     MTimelessStory,
@@ -535,10 +540,16 @@ def upsert_timeless_candidate(
         resolved_site_name = site_name or feed.feed_title or domain
 
     # apps/timeless/ingest.py: An incoming URL variant (e.g. Flaneur http/www/path alias) can
-    # match an existing MStory whose story_hash is already stored under another permalink, or hit
-    # a 6-hex hash collision on the same feed. Merge into the existing doc rather than crashing.
+    # match an existing MStory whose story_hash is already stored under another permalink. Merge
+    # only when the existing doc is the same essay (adopted MStory identity or matching canonical
+    # URL); leave unrelated 6-hex hash collisions untouched.
     existing_by_hash = MTimelessStory.objects(story_hash=story_hash).first()
     if existing_by_hash:
+        same_story = bool(mstory or adopted_identity) or (
+            canonicalize_url(existing_by_hash.story_permalink) == canon_url
+        )
+        if not same_story:
+            return existing_by_hash, False
         return _merge_existing_candidate(
             existing_by_hash,
             flaneur_saves=flaneur_saves,
@@ -590,6 +601,11 @@ def upsert_timeless_candidate(
             or MTimelessStory.objects(story_permalink__in=lookup_urls).first()
         )
         if existing_race:
+            same_story = bool(mstory or adopted_identity) or (
+                canonicalize_url(existing_race.story_permalink) == canon_url
+            )
+            if not same_story:
+                return existing_race, False
             return _merge_existing_candidate(
                 existing_race,
                 flaneur_saves=flaneur_saves,
@@ -1798,7 +1814,7 @@ def fetch_story_content(story, timeout=15):
         _close_resp()
         return _record_transient_fetch_failure(story)
 
-    if resp.status_code in (403, 429, 503) or is_google_consent_url(resp.url):
+    if resp.status_code in BLOCKED_STATUS_CODES or is_google_consent_url(resp.url):
         _close_resp()
         story.fetch_status = "blocked"
         story.fetch_retry_after = None
@@ -1828,8 +1844,15 @@ def fetch_story_content(story, timeout=15):
         story.save()
         return "non_article"
 
-    raw_bytes, too_large = read_bounded_response_bytes(resp, MAX_ARTICLE_HTML_BYTES)
+    try:
+        raw_bytes, too_large = read_bounded_response_bytes(resp, MAX_ARTICLE_HTML_BYTES)
+    except requests.RequestException:
+        _close_resp()
+        return _record_transient_fetch_failure(story)
     if too_large:
+        logging.debug(
+            f" ***> Timeless fetch skipped oversized response (>{MAX_ARTICLE_HTML_BYTES} bytes): {url}"
+        )
         story.fetch_status = "non_article"
         story.fetch_retry_after = None
         story.is_active = False

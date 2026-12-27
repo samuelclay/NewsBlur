@@ -4,8 +4,9 @@ Endpoints:
   GET  /timeless/stories    - Load ranked, filtered, or searched Timeless Reads stories
   GET  /timeless/themes     - Sidebar broad themes + format shortcuts with live counts
   POST /timeless/feedback   - Explicit More like this (+1) / Less like this (-1) / Clear (0)
-  POST /timeless/telemetry  - Dwell, scroll depth, bounce, reread, save/share session signals
-  POST /timeless/interests  - Boost/mute theme pills or add/remove custom interests
+  POST /timeless/telemetry             - Dwell, scroll depth, bounce, reread, save/share session signals
+  POST /timeless/interests             - Boost/mute theme pills or add/remove custom interests
+  POST /timeless/search_history/delete - Hide one or all searches from a user's recent dropdown
 """
 
 import datetime
@@ -48,9 +49,11 @@ from apps.timeless.models import (
     MAX_SEEN_HASHES,
     MAX_TRACE_LENGTH,
     MAX_VOTES_STORED,
+    MTimelessSearch,
     MTimelessStory,
     MTimelessUserProfile,
     MTimelessValueModel,
+    clean_search_query,
     filter_unread_story_hashes,
     get_read_timeless_story_hashes,
     sanitize_plain_text,
@@ -340,7 +343,7 @@ def load_timeless_stories_payload(request, default_sort=None):
     if reading_time not in READING_TIME_BUCKETS:
         reading_time = "all"
 
-    query_text = (params.get("query") or "").strip()
+    query_text = clean_search_query(params.get("query") or "")
     tags = [t.strip() for t in (params.getlist("tag") or params.getlist("tags[]")) if t.strip()]
     exclude_hashes = [
         h.strip() for h in (params.getlist("exclude_hash") or params.getlist("exclude_hashes[]")) if h.strip()
@@ -973,6 +976,23 @@ def load_timeless_stories_payload(request, default_sort=None):
             "hidden_stories_removed": len(stories) - len(visible),
         }
 
+    semantic_active = bool(use_semantic and query_vector)
+    # apps/timeless/views.py: Log initial page-1 searches (semantic and keyword) for corpus mining
+    # and user recent-search dropdowns; skip pagination and unread-scan continuations.
+    if query_text and page == 1 and not exclude_hashes and not has_scan_cursor:
+        MTimelessSearch.record_search(
+            query=query_text,
+            user_id=auth_user.pk if is_authenticated else None,
+            semantic_active=semantic_active,
+            theme=theme_slug or "",
+            format_slug=format_slug or "",
+            reading_time=reading_time,
+            result_count=len(stories),
+            top_story_hashes=[s["story_hash"] for s in stories[:5]],
+        )
+
+    recent_searches = MTimelessSearch.recent_for_user(auth_user.pk) if is_authenticated else []
+
     logging.user(
         request,
         "~FCLoading ~SB%s~SN timeless reads (theme=%s, sort=%s, p. %s)"
@@ -986,11 +1006,12 @@ def load_timeless_stories_payload(request, default_sort=None):
         "classifiers": classifiers,
         "pool": pool_payload,
         "profile": profile.to_client_dict() if profile else None,
+        "recent_searches": recent_searches,
         "themes": MTimelessStory.get_theme_counts(),
         "starter_pills": STARTER_PILLS,
         "mode": effective_sort,
         "requested_mode": requested_sort,
-        "semantic_active": bool(use_semantic and query_vector),
+        "semantic_active": semantic_active,
         "is_archive": is_archive,
         "archive_required": archive_required,
         "archive_feature": archive_feature,
@@ -1011,7 +1032,7 @@ def load_timeless_single_feed_payload(request, feed, offset=0, limit=12):
     is_authenticated = bool(getattr(request, "user", None) and request.user.is_authenticated)
     auth_user = request.user if is_authenticated else None
     params = request.POST if request.method == "POST" else request.GET
-    query_text = (params.get("query") or "").strip()
+    query_text = clean_search_query(params.get("query") or "")
     read_filter = (params.get("read_filter") or "all").lower()
     filter_unread = bool(read_filter == "unread" and is_authenticated)
     filter_starred = bool(read_filter == "starred")
@@ -1134,6 +1155,7 @@ def load_timeless_themes(request):
         "starter_pills": STARTER_PILLS,
         "is_archive": bool(is_authenticated and auth_user.profile.is_archive),
         "profile": profile.to_client_dict() if profile else None,
+        "recent_searches": MTimelessSearch.recent_for_user(auth_user.pk) if is_authenticated else [],
     }
 
 
@@ -1680,3 +1702,23 @@ def update_timeless_interests(request):
     )
 
     return {"code": 1, "profile": profile.to_client_dict()}
+
+
+@ajax_login_required
+@json.json_view
+def delete_timeless_search_history(request):
+    """Soft-hide one search query or all recent searches from the signed-in user's dropdown."""
+    if request.method != "POST":
+        return {"code": -1, "message": gettext("POST required.")}
+
+    user = request.user
+    clear_all = is_true(request.POST.get("clear_all", False))
+    query = clean_search_query(request.POST.get("query") or "")
+    if not clear_all and not query:
+        return {"code": -1, "message": gettext("Query or clear_all is required.")}
+
+    MTimelessSearch.hide_for_user(user.pk, query=query, clear_all=clear_all)
+    return {
+        "code": 1,
+        "recent_searches": MTimelessSearch.recent_for_user(user.pk),
+    }

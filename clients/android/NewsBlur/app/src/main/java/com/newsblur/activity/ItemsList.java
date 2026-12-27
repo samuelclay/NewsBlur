@@ -1471,11 +1471,11 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
                         com.newsblur.util.TimelessReadsState.snapshotFilters(fs.getTimelessThemeSlug()).getQuery())
                 : null;
         fs.setSearchQuery(q);
-        if (fs.isTimelessReads()) {
-            com.newsblur.util.TimelessReadsState.setQuery(q != null ? q : "");
-        }
         boolean queryChanged = !TextUtils.equals(q, oldQuery)
                 || (fs.isTimelessReads() && !TextUtils.equals(q, oldTimelessQuery));
+        if (fs.isTimelessReads() && queryChanged) {
+            com.newsblur.util.TimelessReadsState.setQuery(q != null ? q : "");
+        }
         if (queryChanged) {
             closeSplitReader();
             feedUtils.prepareReadingSession(fs, true);

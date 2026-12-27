@@ -6864,6 +6864,11 @@ def merge_feeds_locked(original_feed_id, duplicate_feed_id, force=False, preserv
     # Switch custom feed icons to the new feed
     MCustomFeedIcon.switch_feed(original_feed.pk, duplicate_feed.pk)
 
+    # Switch adopted Timeless Reads stories, ES entries, and votes to the new feed
+    from apps.timeless.models import MTimelessStory
+
+    MTimelessStory.switch_feed(original_feed.pk, duplicate_feed.pk)
+
     def delete_story_feed(model, feed_field="feed_id"):
         duplicate_stories = model.objects(**{feed_field: duplicate_feed.pk})
         # if duplicate_stories.count():

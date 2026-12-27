@@ -79,6 +79,15 @@ class TimelessReadsItemsList : ItemsList() {
                             activity.restartReadingSession()
                         }
                     },
+                    onDeleteRecentSearch = { query, clearAll ->
+                        activity.lifecycleScope.launch(Dispatchers.IO) {
+                            TimelessReadsState.deleteSearchHistory(
+                                networkClient = networkClient,
+                                query = query,
+                                clearAll = clearAll,
+                            )
+                        }
+                    },
                 )
             }
         }

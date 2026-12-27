@@ -595,4 +595,98 @@ class TimelessReadsFeedSetTest {
                 TimelessReadsState.resetForTests()
             }
         }
+
+    @Test
+    fun captureAndDeleteSearchHistoryUpdatesStateAndRollsBackOnError() =
+        runTest {
+            try {
+                TimelessReadsState.resetForTests()
+                val seed =
+                    """
+                    {
+                      "is_archive": true,
+                      "archive_required": false,
+                      "recent_searches": [
+                        {"query": "why housing became unaffordable", "semantic_active": true, "result_count": 12},
+                        {"query": "Why Housing Became Unaffordable", "semantic_active": true, "result_count": 12},
+                        {"query": "typography and book craft", "semantic_active": true, "result_count": 8}
+                      ],
+                      "stories": []
+                    }
+                    """.trimIndent()
+                TimelessReadsState.captureFromStoriesResponse(JsonParser.parseString(seed).asJsonObject)
+                assertEquals(
+                    listOf("why housing became unaffordable", "typography and book craft"),
+                    TimelessReadsState.profile.value.recentSearches,
+                )
+
+                val failingClient = mockk<NetworkClient>()
+                val errorResponse =
+                    mockk<APIResponse> {
+                        every { isError } returns true
+                        every { responseBody } returns ""
+                    }
+                coEvery { failingClient.post(any(), any<ValueMultimap>()) } returns errorResponse
+
+                assertFalse(TimelessReadsState.deleteSearchHistory(failingClient, query = "typography and book craft"))
+                assertEquals(
+                    listOf("why housing became unaffordable", "typography and book craft"),
+                    TimelessReadsState.profile.value.recentSearches,
+                )
+
+                val okClient = mockk<NetworkClient>()
+                val okResponse =
+                    mockk<APIResponse> {
+                        every { isError } returns false
+                        every { responseBody } returns
+                            """{"code":1,"recent_searches":[{"query":"why housing became unaffordable"}]}"""
+                    }
+                coEvery { okClient.post(any(), any<ValueMultimap>()) } returns okResponse
+
+                assertTrue(TimelessReadsState.deleteSearchHistory(okClient, query = "typography and book craft"))
+                assertEquals(
+                    listOf("why housing became unaffordable"),
+                    TimelessReadsState.profile.value.recentSearches,
+                )
+
+                val clearClient = mockk<NetworkClient>()
+                val clearResponse =
+                    mockk<APIResponse> {
+                        every { isError } returns false
+                        every { responseBody } returns """{"code":1,"recent_searches":[]}"""
+                    }
+                coEvery { clearClient.post(any(), any<ValueMultimap>()) } returns clearResponse
+
+                assertTrue(TimelessReadsState.deleteSearchHistory(clearClient, clearAll = true))
+                assertTrue(TimelessReadsState.profile.value.recentSearches.isEmpty())
+            } finally {
+                TimelessReadsState.resetForTests()
+            }
+        }
+
+    @Test
+    fun setQueryPreservesPaginationWhenNormalizedQueryIsUnchanged() {
+        try {
+            TimelessReadsState.resetForTests()
+            TimelessReadsState.setQuery("cities")
+            TimelessReadsState.recordLoadedHashes(1, listOf("10:aaa", "10:bbb"))
+            TimelessReadsState.captureFromStoriesResponse(
+                JsonParser.parseString(
+                    """{"is_archive":true,"archive_required":false,"has_more":true,"next_scan_offset":192,"stories":[]}""",
+                ).asJsonObject,
+            )
+
+            TimelessReadsState.setQuery("  cities  ")
+            assertEquals(listOf("10:aaa", "10:bbb"), TimelessReadsState.snapshotLoadedHashes())
+            assertEquals(192, TimelessReadsState.snapshotNextScanOffset())
+            assertTrue(TimelessReadsState.snapshotHasMore())
+
+            TimelessReadsState.setQuery("architecture")
+            assertTrue(TimelessReadsState.snapshotLoadedHashes().isEmpty())
+            assertEquals(0, TimelessReadsState.snapshotNextScanOffset())
+            assertFalse(TimelessReadsState.snapshotHasMore())
+        } finally {
+            TimelessReadsState.resetForTests()
+        }
+    }
 }

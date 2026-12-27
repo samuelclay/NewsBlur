@@ -3831,6 +3831,16 @@
 
         reload_timeless_stories: function () {
             if (!this.is_timeless_feed()) return;
+            // reader.js: Flush active dwell telemetry and clear the outgoing selection before
+            // replacing Timeless stories so removed essays stop accumulating dwell and single-story
+            // layouts automatically bind to the first replacement essay.
+            if (NEWSBLUR.timeless_tracker) {
+                NEWSBLUR.timeless_tracker.flush();
+            }
+            if (this.active_story) {
+                this.active_story.set('selected', false);
+                this.active_story = null;
+            }
             // reader.js: Abort any in-flight feed_page requests before reloading page 1 so stale
             // responses cannot race or clobber filter/sort changes like Shuffle.
             this.model.cancel_story_pages();
@@ -3878,6 +3888,13 @@
                     this.select_story_in_feed();
                 }
                 if (first_load) {
+                    if (this.active_story && NEWSBLUR.assets.stories &&
+                        !NEWSBLUR.assets.stories.get(this.active_story.id)) {
+                        if (NEWSBLUR.timeless_tracker) {
+                            NEWSBLUR.timeless_tracker.flush();
+                        }
+                        this.active_story = null;
+                    }
                     this.find_story_with_action_preference_on_open_feed();
                     this.position_mouse_indicator();
                 }

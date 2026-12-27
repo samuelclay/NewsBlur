@@ -45,10 +45,12 @@ def SyncTimelessCorpus(flaneur_limit=500, newsblur_limit=200, fetch_limit=300, e
 
     indexed = 0
     for story in MTimelessStory.objects(is_active=True, indexed_at=None).limit(500):
-        if SearchTimelessStory.index_story(story):
-            story.indexed_at = datetime.datetime.utcnow()
-            story.save()
-            indexed += 1
+        # apps/timeless/tasks.py: Bail out on the first ES error so an outage never stalls cron_queue.
+        if not SearchTimelessStory.index_story(story):
+            break
+        story.indexed_at = datetime.datetime.utcnow()
+        story.save()
+        indexed += 1
 
     removed = _remove_inactive_from_search(limit=500)
 
@@ -94,10 +96,12 @@ def PollTimelessBatches():
                 continue
             if story.indexed_at and story.tagged_at and story.indexed_at >= story.tagged_at:
                 continue
-            if SearchTimelessStory.index_story(story):
-                story.indexed_at = datetime.datetime.utcnow()
-                story.save()
-                indexed += 1
+            # apps/timeless/tasks.py: Stop indexing on the first ES failure and leave the rest pending.
+            if not SearchTimelessStory.index_story(story):
+                break
+            story.indexed_at = datetime.datetime.utcnow()
+            story.save()
+            indexed += 1
 
     # apps/timeless/tasks.py: Always retry pending ES deletions for deactivated essays even when
     # no new batch results arrived, stopping on the first ES error so outages never stall cron_queue.

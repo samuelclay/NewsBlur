@@ -119,6 +119,8 @@ people together to talk about the world.</string>
     <string name="staff_only_badge" translatable="false">Staff Only</string>
     <string name="timeless_search_hint">Search timeless essays or themes…</string>
     <string name="timeless_search_go">Go</string>
+    <string name="timeless_recent_searches">Recent searches</string>
+    <string name="timeless_recent_searches_clear">Clear</string>
     <string name="timeless_custom_interest_hint">Add custom interest (e.g. urbanism, compilers)…</string>
     <string name="timeless_more_like_this">More like this</string>
     <string name="timeless_less_like_this">Less like this</string>
@@ -148,8 +150,6 @@ people together to talk about the world.</string>
     <string name="timeless_theme_games">Games &amp; Sports</string>
     <string name="timeless_theme_writing">Writing &amp; Literature</string>
     <string name="timeless_theme_history">History &amp; Biography</string>
-    <string name="timeless_theme_science">Science &amp; Nature</string>
-    <string name="timeless_theme_culture">Culture &amp; Arts</string>
     <string name="timeless_format_deep_dives">Deep Dives</string>
     <string name="timeless_format_personal_essays">Personal Essays</string>
     <string name="timeless_format_short_reads">Short Reads</string>
