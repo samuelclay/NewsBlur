@@ -6,14 +6,11 @@ team, a Premium Pro account on no team and a teammate whose team holds other sit
 folder, on all sites and on a natural language classifier, and for a site that nobody with a bell follows."""
 
 import datetime
-import json as stdlib_json
-import os
 import re
 from types import SimpleNamespace
 
 import redis
 from django.core import mail
-from django.test import TestCase
 
 from apps.analyzer import jev
 from apps.analyzer.models import MClassifierPrompt
@@ -26,20 +23,7 @@ from apps.notifications.models import (
 )
 from apps.notifications.tasks import QueueClassifierNotifications, QueueNotifications
 from apps.profile.models import Profile
-from apps.team.notify_rules import sync_notification_markers
-from apps.team.test_accounts import SEAT_QUERY
-from apps.team.test_team_extras_cost import ExtrasRecordingMixin, in_any_order
-
-# apps/team/test_team_classifier_bells_cost.py: what each fetch ran on the commit before bells rang on team sites.
-# Written by running Test_ClassifierBellCostOnSitesNoTeamHolds with RECORD_TEAM_BELL_COMMANDS=1 on that commit. A
-# column later work adds to the team's row is added by hand to the query that reads the whole row, such as
-# Team.story_state_since (apps/team/story_state.py) and Team.folder_days_through (apps/team/folder_days.py).
-RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_team_classifier_bells_commands.json")
-# apps/team/test_team_classifier_bells_cost.py: what each bell request ran on that commit. Written by running
-# Test_ClassifierBellCostOnSitesNoTeamHolds with RECORD_TEAM_BELL_SAVE_COMMANDS=1 on it.
-RECORDED_SAVE_COMMANDS = os.path.join(
-    os.path.dirname(__file__), "test_team_classifier_bell_saves_commands.json"
-)
+from apps.team.test_team_extras_cost import ExtrasRecordingMixin
 
 # apps/team/test_team_classifier_bells_cost.py: the block of account, site and team ids of the bell tests
 # (apps/team/test_team_classifier_bells.py), whose cleanup removes what is kept under them.

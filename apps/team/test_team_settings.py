@@ -5,7 +5,6 @@ team changes them exactly as it did."""
 
 import datetime
 import json as stdlib_json
-import os
 import threading
 from unittest.mock import patch
 
@@ -33,16 +32,9 @@ from apps.team.folder_edits import FAILURE_MESSAGES
 from apps.team.folder_requests import MANAGED_BY_TEAM
 from apps.team.models import Team, TeamActivity, TeamFeed, TeamFolder, TeamMember, TeamSiteMute
 from apps.team.sites import remove_team_site
-from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_folder_callers import CITY_HALL, FIRST_USER_ID
 from apps.team.test_marking import MarkingMixin
-from apps.team.test_reading import ReadingMixin
 from utils import json_functions as json
-
-# apps/team/test_team_settings.py: what each way of training, muting, renaming and setting up a site ran, command by
-# command, for an account on no team on the commit before these went through the owner's account
-# (Test_TeamSettingsCostOnNoTeam). Written by running that test with RECORD_TEAM_SETTINGS_COMMANDS=1 on that commit.
-RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_team_settings_commands.json")
 
 # apps/team/test_team_settings.py: the Mongo documents these tests write beside the ones
 # TeamFolderCallersMixin.delete_written_state removes.

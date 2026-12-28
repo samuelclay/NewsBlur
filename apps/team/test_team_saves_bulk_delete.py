@@ -4,25 +4,14 @@ and only unsaving the team's save takes one away. Every saved count is right aft
 deletes and counts with exactly the commands it ran before."""
 
 import datetime
-import json as stdlib_json
-import os
 import time
 
 from django.test import TestCase
 
-from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
+from apps.rss_feeds.models import MStarredStory
 from apps.team.models import Team, TeamStateMove
-from apps.team.test_accounts import SEAT_QUERY
-from apps.team.test_team_extras_cost import ExtrasRecordingMixin
 from apps.team.test_team_saves import TeamSavesMixin
 from utils import json_functions as json
-
-# apps/team/test_team_saves_bulk_delete.py: what counting and deleting saved stories in bulk ran, command by command,
-# for an account on no team, on the commit before a team's saves were kept out of them
-# (Test_SavesBulkDeleteCostOnNoTeam). Written by running that test with RECORD_SAVES_BULK_DELETE_COMMANDS=1, then the
-# count and the delete of the person's saves each given, in place, the one condition that leaves out every save made for
-# a team ("team_id": null).
-RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_team_saves_bulk_delete_commands.json")
 
 # apps/team/test_team_saves_bulk_delete.py: the first account, site and team ids these tests get, a block of their
 # own so a run of another part's tests at the same moment never shares one with them.

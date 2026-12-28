@@ -19,10 +19,8 @@ Ways this can fail, listed before the code:
 import contextlib
 import datetime
 import json as stdlib_json
-import os
 from unittest.mock import patch
 
-from django.contrib.auth.models import User
 from django.test import Client, TestCase
 from mongoengine.queryset import NotUniqueError
 
@@ -32,15 +30,10 @@ from apps.profile.models import Profile
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 from apps.team import saves
 from apps.team.saves import SavedStories
-from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_team_extras_cost import ExtrasRecordingMixin
 from apps.team.test_team_saves import EVERYONE, TeamSavesMixin
 from utils import json_functions as json
 
-# apps/team/test_team_saves_by_address.py: what IFTTT's and the bookmarklet's saves ran for an account on no team, on
-# the commit before such a save on a team site became the team's (Test_SavesByAddressCostOnNoTeam). Written by running
-# that test with RECORD_SAVES_BY_ADDRESS_COMMANDS=1 on that commit.
-RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_team_saves_by_address_commands.json")
 # apps/team/test_team_saves_by_address.py: a query of the team's sites, which no account on no team makes on these paths.
 TEAM_SITE_QUERY = 'FROM "team_teamfeed"'
 PLANS = ("free", "premium", "archive", "pro")

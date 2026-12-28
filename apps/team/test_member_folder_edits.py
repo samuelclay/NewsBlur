@@ -7,9 +7,7 @@ teammates, and inactive/lapsed teams are refused on every path."""
 from django.test import TestCase
 
 from apps.rss_feeds.models import Feed
-from apps.team import views as team_views
 from apps.team.folder_edits import create_team_folder
-from apps.team.folders import active_seat
 from apps.team.models import Team, TeamActivity, TeamFolder, TeamMember
 from apps.team.test_folder_edits import ROOT
 from apps.team.test_move_to_team import MoveToTeamMixin

@@ -5,7 +5,6 @@ made on the commit before."""
 
 import datetime
 import json as stdlib_json
-import os
 import re
 from unittest.mock import PropertyMock, patch
 
@@ -15,39 +14,18 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
 from django.db import connection
-from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from pymongo import monitoring
 
 from apps.notifications.models import MUserAndroidTokens, MUserFeedNotification, MUserNotificationTokens
-from apps.profile.models import Profile
-from apps.reader.models import UserSubscription
-from apps.reorganize import rollout
-from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
+from apps.rss_feeds.models import MStarredStoryCounts
 from apps.rss_feeds.tasks import ScheduleCountTagsForUser
 from apps.social.models import MActivity
-from apps.statistics.models import MStatistics
 from apps.statistics.rtrending import RTrendingStory
-from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_folder_callers import FIRST_USER_ID
 from apps.team.test_reading import ReadingMixin
 from utils import json_functions as json
 
-# apps/team/test_team_extras_cost.py: what each request ran, command by command, for an account on no team on the
-# commit before saved stories, notification settings and view settings of team sites became the team's
-# (Test_TeamExtrasCostOnNoTeam). Written by running that test with RECORD_TEAM_EXTRAS_COMMANDS=1 on that commit. A
-# command later work legitimately adds for every account is added by hand to the steps that make it, such as the
-# ZMSCORE RLVa that a new save and an unsave ask for relevance (apps/relevance/signals.py note_saves_and_shares), and
-# so is a key every account's answer gains, such as the read_context of a single site's stories (apps/reader/views.py
-# load_single_feed) and the organize_prompt_due of both feed lists (apps/reader/views.py load_feeds and
-# load_feeds_flat, main's growth prompt into Reorganize with AI). Working that key out reads the answer's own feeds and
-# the rollout's start, once a process (apps/reorganize/rollout.py recorded_start), the one Mongo find added by hand to
-# the Archive account's first feed list (Test_TeamExtrasCostOnNoTeam.setUp).
-RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_team_extras_commands.json")
-# apps/team/test_team_extras_cost.py: what each saved stories feed ran for an account on no team, on the commit before a
-# teammate's feeds listed the team's saves (Test_TeamSavedFeedsCostOnNoTeam). Written by running that test with
-# RECORD_TEAM_SAVED_FEEDS_COMMANDS=1 on that commit.
-RECORDED_FEED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_team_saved_feeds_commands.json")
 FEED_ENTRY_TITLE = re.compile(r"<entry>.*?<title>(.*?)</title>", re.S)
 
 # apps/team/test_team_extras_cost.py: the first ids the tests of this part give accounts and sites, a block of their

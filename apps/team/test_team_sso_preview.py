@@ -33,18 +33,12 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.test.utils import ContextList
 from django.urls import reverse
-from django.utils import translation
-from django.utils.translation import gettext
 
 from apps.profile.session_index import end_sessions, list_key, session_server
-from apps.team import sso_accounts, sso_connection, sso_find, sso_preview, sso_recovery, sso_saml, sso_signin
-from apps.team.grants import own_plan_message
-from apps.team.models import Team, TeamIdentity
-from apps.team.sso_policy import ENDED_MESSAGE, NOT_ENTERPRISE_MESSAGE
+from apps.team import sso_connection, sso_find, sso_preview, sso_recovery, sso_saml, sso_signin
 from apps.team.test_team_sso_accounts import AccountsMixin
-from apps.team.test_team_sso_oidc import ISSUER, SUBJECT, sso_settings
-from apps.team.test_team_sso_people import PASSWORD as PROVEN_PASSWORD
-from apps.team.test_team_sso_require import PASSWORD, require_settings
+from apps.team.test_team_sso_oidc import sso_settings
+from apps.team.test_team_sso_require import require_settings
 from apps.team.test_team_sso_saml import IDP_SSO_URL, SSOSamlMixin
 from apps.team.views import FAILURE_MESSAGES
 

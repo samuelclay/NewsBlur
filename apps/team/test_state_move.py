@@ -49,7 +49,6 @@ from apps.team.sites import add_team_site
 from apps.team.state_move import run_state_move
 from apps.team.tasks import MoveTeamState, SettleTeamReadRows, TeamProGrants
 from apps.team.test_marking import MarkingMixin
-from apps.team.tests import PLANS
 from utils import json_functions as json
 
 # apps/team/test_state_move.py: the first ids these tests give accounts, sites and teams, a block no other test uses, so

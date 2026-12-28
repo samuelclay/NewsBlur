@@ -25,7 +25,6 @@ Ways this can fail, listed before the code (the brief's list, the worst first):
 - the team payload tells a manager a removal signs out where it doesn't, or not where it does."""
 
 import datetime
-import math
 import time
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -38,7 +37,7 @@ from django.db import DatabaseError, transaction
 from django.test import TestCase
 from oauth2_provider.models import AccessToken, Application, RefreshToken
 
-from apps.profile import session_index, test_session_index
+from apps.profile import session_index
 from apps.profile.models import Profile
 from apps.profile.session_index import end_sessions, list_key, listed_sessions, session_server
 from apps.profile.tasks import EmailStaffNotification

@@ -28,14 +28,9 @@ What a Focus estimate names, and the trainer's Focus marks (apps/team/training.p
   the person doesn't see; leaving it out of one of the three trainer answers, the one the apps read among them;
 - reading the rule map for a team that has never had a rule, or more than once for all the sites listed."""
 
-import collections
 from unittest.mock import PropertyMock, patch
 
-import redis
-from django.db import connection
 from django.test import TestCase
-from django.test.utils import CaptureQueriesContext
-from pymongo import monitoring
 
 from apps.analyzer.models import (
     MClassifierAuthor,

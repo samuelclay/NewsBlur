@@ -42,7 +42,6 @@ from urllib.parse import parse_qs, urlsplit
 from django.contrib.auth.models import User
 from django.db import connection
 from django.test import TestCase, TransactionTestCase
-from django.test.utils import CaptureQueriesContext
 
 from apps.api import social_auth
 from apps.profile.models import Profile
@@ -54,7 +53,6 @@ from apps.team.models import (
     TeamActivity,
     TeamDomain,
     TeamIdentity,
-    TeamInvite,
     TeamMember,
     TeamProGrant,
     TeamSSOConnection,

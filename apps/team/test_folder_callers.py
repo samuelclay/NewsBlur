@@ -12,7 +12,6 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import connection
 from django.test import TestCase
-from django.test.utils import CaptureQueriesContext
 
 from apps.analyzer.models import MClassifierPrompt, MClassifierTitle
 from apps.briefing.scoring import select_briefing_stories
@@ -22,7 +21,6 @@ from apps.reader.models import MFolderAutoMarkRead, UserSubscription
 from apps.reader.tasks import MarkStoriesAsUnread
 from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSocialProfile, MSocialSubscription
-from apps.statistics.rtrending import RTrendingStory
 from apps.team.grants import deactivate_team
 from apps.team.test_folders import TeamFoldersMixin
 from utils import json_functions as json

@@ -17,27 +17,18 @@ Ways this can fail, listed before the code:
 - an account on no team, or a request with no team story, pays more."""
 
 import datetime
-import json as stdlib_json
-import os
 from unittest.mock import patch
 
 import redis
 from django.conf import settings
 from django.test import TestCase
 
-from apps.profile.models import Profile
-from apps.reader.models import MFolderAutoMarkRead, RUserUnreadStory, UserSubscription
+from apps.reader.models import RUserUnreadStory, UserSubscription
 from apps.social.models import MSocialSubscription
 from apps.team import reads
 from apps.team.models import TeamActivity, TeamReadUndo
 from apps.team.test_marking import MarkingMixin
-from apps.team.test_team_extras_cost import ExtrasRecordingMixin
 
-# apps/team/test_marking_chosen_stories.py: what a mark of chosen stories ran for an account on no team, with and
-# without team_bulk, on the commit before team_bulk made such a mark one bulk mark for the team
-# (Test_MarkingChosenStoriesCostOnNoTeam). Written by running that test with RECORD_CHOSEN_STORIES_COMMANDS=1 on that
-# commit.
-RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_marking_chosen_stories_commands.json")
 PLANS = ("free", "premium", "archive", "pro")
 
 

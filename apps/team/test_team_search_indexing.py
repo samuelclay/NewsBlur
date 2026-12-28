@@ -24,7 +24,6 @@ from apps.team.grants import activate_team, deactivate_team
 from apps.team.tasks import IndexTeamSitesForSearch
 from apps.team.test_folder_edits import TeamFolderEditsMixin
 from apps.team.test_reading import ReadingMixin
-from apps.team.test_team_extras_cost import ExtrasRecordingMixin
 from utils import json_functions as json
 
 

@@ -12,7 +12,6 @@ from unittest.mock import MagicMock, call, patch
 import redis
 import stripe
 from django.conf import settings
-from django.contrib.auth.models import User
 from django.db import connection
 from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
@@ -35,13 +34,7 @@ from apps.team.models import Team, TeamFolder, TeamMember, TeamMonthlyReader
 from apps.team.sites import add_team_site
 from apps.team.tests import TeamProMixin, utc_time
 from utils import json_functions as json
-from utils.twitter_fetcher import (
-    TwitterFetcher,
-    _load_feed_state,
-    charge_x_feed_commit,
-    commit_x_feed_state,
-    preload_x_fetch_options,
-)
+from utils.twitter_fetcher import TwitterFetcher, _load_feed_state, charge_x_feed_commit, commit_x_feed_state
 from utils.x_api import XApiBudget, XApiClient
 
 # apps/team/test_x_feeds.py: the ids these tests give accounts, sites and teams, a block no other test uses, since an X

@@ -2,7 +2,6 @@
 taught it and removing from it (apps/relevance/contributions.py, apps/relevance/views.py), what leaving a team takes
 off the team's relevance, and what marking stories read costs for each kind of account."""
 
-import contextlib
 import datetime
 import json as stdlib_json
 import threading
@@ -21,7 +20,7 @@ from pymongo.collection import Collection
 from pymongo.errors import AutoReconnect
 
 from apps.profile.models import Profile
-from apps.relevance import metrics, signals
+from apps.relevance import signals
 from apps.relevance.access import RelevanceProfileKey
 from apps.relevance.contributions import CONTRIBUTIONS_CURSOR_SECONDS, CONTRIBUTIONS_PAGE_SIZE
 from apps.relevance.models import (
@@ -41,7 +40,6 @@ from apps.relevance.test_feedback import FeedbackMixin
 from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts, MStory
 from apps.social.models import MActivity, MSharedStory, MSocialProfile
 from apps.statistics.rtrending import RTrendingStory
-from apps.team.accounts import site_accounts
 from apps.team.models import Team, TeamFolder, TeamFolderMember, TeamMember
 from apps.team.sites import add_team_site, remove_team_site
 from apps.team.test_folder_callers import FIRST_FEED_ID, FIRST_USER_ID

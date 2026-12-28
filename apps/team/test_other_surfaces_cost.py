@@ -4,8 +4,6 @@ team exactly what they cost before they read team sites through the team owner's
 command and Mongo command of each request or task is compared with a recording made on the commit before."""
 
 import datetime
-import json as stdlib_json
-import os
 import time
 from unittest.mock import MagicMock, patch
 
@@ -13,28 +11,17 @@ import celery
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.http.response import HttpResponseBase
-from django.test import TestCase
 
-from apps.analyzer.models import MClassifierTitle
 from apps.briefing.models import MBriefing, MBriefingPreferences
 from apps.clustering.models import CLUSTER_TIER_RELATED, cluster_mode_prefixes
-from apps.profile.models import Profile
-from apps.reader.models import MFolderAutoMarkRead, UserSubscription
-from apps.rss_feeds.models import Feed, MStarredStory, MStory
+from apps.reader.models import UserSubscription
+from apps.rss_feeds.models import Feed
 from apps.search.models import MUserSearch, SearchStory
 from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
 from apps.social.rglobal import RGlobalSharedStory
 from apps.statistics.rtrending import RTrendingStory
-from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_reading import IN_LIST
 from apps.team.test_team_extras_cost import ExtrasRecordingMixin
-from utils import json_functions as json
-
-# apps/team/test_other_surfaces_cost.py: what each request or task ran, command by command, for an account on no team
-# on the commit before these places read team sites through the team owner's account (Test_OtherSurfacesCostOnNoTeam).
-# Written by running that test with RECORD_OTHER_SURFACES_COMMANDS=1 on that commit.
-RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_other_surfaces_commands.json")
 
 # apps/team/test_other_surfaces_cost.py: the first account, site and team ids these tests get, a block of their own
 # so a run of another part's tests at the same moment never shares one with them.

@@ -20,7 +20,6 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
-from pymongo.collection import Collection
 
 from apps.analyzer import ai_credits, jev
 from apps.analyzer.test_ai_credits import DEC_10, isolate_ai_credits, spend_credits

@@ -48,7 +48,6 @@ from apps.team.test_team_channels import ADDRESS, KEY_A, stand_in_resolve
 from apps.team.test_team_notifications import WEEK_AGO
 from apps.team.test_team_notify_places import NotifyPlacesMixin
 from apps.team.test_team_notify_send import NotifySendMixin
-from apps.team.test_team_notify_send_cost import JOINING, NotifySendCostMixin
 from apps.team.test_team_slack import FakeSlack
 from utils import url_safety
 

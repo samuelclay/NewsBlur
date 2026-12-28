@@ -3,29 +3,17 @@ changing or removing training through the trainer's endpoints, and an AI filter'
 scored, forget the kept scores they can change and no others, a person's on their own sites and a team's on its
 sites, and cost a free or Premium account nothing and an account that doesn't use relevance one lookup."""
 
-import contextlib
 import json as stdlib_json
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
-from django.db import connection
 from django.test import TestCase
-from django.test.utils import CaptureQueriesContext
 
 from apps.analyzer.models import MClassifierPrompt
 from apps.profile.models import Profile
-from apps.relevance import forgetting
-from apps.relevance import rescoring as rescoring_module
-from apps.relevance import scorer
-from apps.relevance.models import (
-    RESCORE_REQUESTS_KEY,
-    add_relevance_account,
-    rescore_sites_key,
-    score_generations_key,
-    scored_sites_key,
-    scores_key,
-)
-from apps.relevance.scorer import HIGHLY_RELEVANT, LESS_RELEVANT, LIKELY_RELEVANT, NEUTRAL, NOT_RELEVANT
+from apps.relevance import forgetting, scorer
+from apps.relevance.models import add_relevance_account, scored_sites_key, scores_key
+from apps.relevance.scorer import HIGHLY_RELEVANT, NEUTRAL, NOT_RELEVANT
 from apps.relevance.test_scorer import ScorerMixin
 from apps.team.test_folder_callers import CITY_HALL
 from utils import json_functions as json

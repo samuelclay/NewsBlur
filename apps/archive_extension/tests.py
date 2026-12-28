@@ -13,7 +13,6 @@ Tests cover:
 Run with: make test SCOPE=apps.archive_extension
 """
 import json as stdlib_json
-from datetime import datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth.models import User

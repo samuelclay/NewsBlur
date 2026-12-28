@@ -6,7 +6,6 @@ account on no team, and a teammate whose team never kept any, read with exactly 
 
 import datetime
 import json as stdlib_json
-import os
 import time
 
 from django.contrib.auth.models import User
@@ -23,14 +22,8 @@ from apps.team.sites import remove_team_site
 from apps.team.state_move import run_state_move
 from apps.team.story_state import MTeamStory, start_story_state
 from apps.team.tasks import MoveTeamState
-from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_marking import MarkingMixin
-from apps.team.test_team_extras_cost import ExtrasRecordingMixin, in_any_order
-
-# apps/team/test_story_state.py: what each story list ran, command by command, for an account on no team and for a
-# teammate whose team keeps no story state, on the commit before story state was read with a page
-# (Test_StoryStateCostBeforeUse). Written by running that test with RECORD_STORY_STATE_COMMANDS=1 on that commit.
-RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_story_state_commands.json")
+from apps.team.test_team_extras_cost import ExtrasRecordingMixin
 
 # apps/team/test_story_state.py: the first ids these tests give accounts, sites and teams, blocks no other test uses.
 # Teams start apart from accounts, so a team's id is never its owner's.

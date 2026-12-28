@@ -25,7 +25,7 @@ from apps.monitor.models import MLLMCost
 from apps.reader.models import MFolderIcon, UserSubscription, UserSubscriptionFolders
 from apps.reorganize import generate, icons, prompts, sites, suggest
 from apps.reorganize.generate import generate_proposal
-from apps.reorganize.models import DEFAULT_FOLDER_SIZE, NO_FOLDER_LIMIT
+from apps.reorganize.models import DEFAULT_FOLDER_SIZE
 from apps.reorganize.plan import FolderTree, apply_plan
 from apps.reorganize.test_derive import assign, moves_of, target
 from apps.rss_feeds.models import Feed, MStory

@@ -15,7 +15,6 @@ from unittest.mock import PropertyMock, patch
 import redis
 from bson import Binary, ObjectId
 from django.db import connection
-from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from pymongo import monitoring
 

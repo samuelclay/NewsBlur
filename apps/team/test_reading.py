@@ -3,15 +3,12 @@ folder or All Site Stories and gets the team's stories with the team's read stat
 and nothing of the owner's outside the team folders they can see. An account on no team reads exactly as it did."""
 
 import datetime
-import json as stdlib_json
-import os
 import re
 from unittest.mock import patch
 
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.core.cache.backends.locmem import LocMemCache
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
@@ -19,19 +16,11 @@ from django.test.utils import CaptureQueriesContext
 from apps.analyzer.models import MClassifierPrompt, MClassifierTitle
 from apps.clustering.models import CLUSTER_TIER_RELATED, cluster_mode_prefixes
 from apps.profile.models import Profile
-from apps.reader.models import MFolderAutoMarkRead, RUserUnreadStory, UserSubscription
+from apps.reader.models import RUserUnreadStory, UserSubscription
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 from apps.statistics.rtrending import RTrendingStory
-from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_folder_callers import CITY_HALL, FIRST_FEED_ID, FIRST_USER_ID, TeamFolderCallersMixin
 from utils.ip_rate_tracker import IPRateTracker
-
-# apps/team/test_reading.py: what the river, a single site and the apps' offline sync ran, command by command, for an
-# account on no team (Test_ReadingCostOnNoTeam). The Premium Archive and Pro recordings were written on the commit
-# before team sites were read through the owner's account, and written again when relevance added its one lookup to
-# their story lists; the free and Premium ones on the commit before relevance. Written by running that test with
-# RECORD_READING_COMMANDS=1.
-RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_reading_commands.json")
 
 QUOTED_DATE = re.compile(r"'\d{4}-\d{2}-\d{2}[ T][0-9:.]+(?:[+-]\d{2}:?\d{2})?'")
 SAVEPOINT = re.compile(r'"s\d+_x\d+"')

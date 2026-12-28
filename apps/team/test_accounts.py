@@ -3,14 +3,12 @@ the owner's subscriptions to the team sites they can see and nothing else of the
 site rests while it is one, and teammates' visits keep the owner's team sites counted and fetched."""
 
 import datetime
-from unittest.mock import patch
 
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.core.cache.backends.locmem import LocMemCache
 from django.db import connection
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
 from apps.profile.models import Profile

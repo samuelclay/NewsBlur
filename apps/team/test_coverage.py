@@ -5,10 +5,7 @@ and the names of readers who have left the team in a story list."""
 
 import datetime
 import time
-from unittest.mock import patch
 
-import redis
-from django.contrib.auth.models import User
 from django.db import connection, reset_queries
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext

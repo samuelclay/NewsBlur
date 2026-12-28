@@ -12,7 +12,6 @@ from django.core import mail
 from django.test import TestCase
 
 from apps.reader.models import UserSubscription
-from apps.team.story_state import MTeamStory
 from apps.team.test_story_state import StoryStateMixin
 
 ASSIGN_IDS = (("auth_user", 981000), ("feeds", 994031000), ("team_team", 981400))

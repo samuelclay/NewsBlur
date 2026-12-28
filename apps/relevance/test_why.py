@@ -9,7 +9,6 @@ from unittest.mock import patch
 
 import redis
 from django.conf import settings
-from django.contrib.auth.models import User
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext

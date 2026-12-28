@@ -10,7 +10,6 @@ import json as stdlib_json
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import redis
 from bson import ObjectId
 from django.test import TestCase
 from pymongo.collection import Collection
@@ -21,8 +20,7 @@ from apps.rss_feeds.models import MFetchHistory, merge_feeds
 from apps.team import story_comments, test_story_state
 from apps.team.models import Team
 from apps.team.story_comments import MTeamComment
-from apps.team.test_story_state import StoryStateCostMixin, StoryStateMixin
-from apps.team.test_team_extras_cost import in_any_order
+from apps.team.test_story_state import StoryStateMixin
 
 # apps/team/test_story_comments.py: the first ids these tests give accounts, sites and teams, blocks no other test
 # uses. Teams start apart from accounts, so a team's id is never its owner's.

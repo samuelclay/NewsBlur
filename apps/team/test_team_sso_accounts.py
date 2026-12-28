@@ -27,7 +27,6 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 from bson import ObjectId
-from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import mail
 from django.db import DatabaseError, transaction
@@ -42,7 +41,7 @@ from apps.profile.models import Profile
 from apps.profile.session_index import end_sessions, list_key, listed_sessions, session_server
 from apps.reader.models import UserSubscriptionFolders
 from apps.social.models import MActivity, MCommentReply, MSharedStory, MSocialProfile
-from apps.team import sso_accounts, sso_people
+from apps.team import sso_people
 from apps.team.grants import grant_team_pro
 from apps.team.models import (
     Team,

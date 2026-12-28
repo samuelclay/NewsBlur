@@ -63,7 +63,7 @@ from django.test import Client, TestCase, override_settings
 from apps.api import social_auth
 from apps.profile.session_index import end_sessions, list_key, session_server
 from apps.team import sso_oidc, sso_saml, sso_signin
-from apps.team.models import TeamActivity, TeamIdentity, TeamMember, TeamSSOConnection
+from apps.team.models import TeamIdentity, TeamMember, TeamSSOConnection
 from apps.team.test_team_sso_oidc import FakeResponse, sso_settings
 from apps.team.test_team_sso_people import SSOPeopleMixin
 

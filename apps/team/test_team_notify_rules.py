@@ -39,7 +39,7 @@ from apps.team.models import (
     TeamNotificationRule,
     TeamNotificationRulePerson,
 )
-from apps.team.notify_rules import rule_entries, rule_map_key, rules_changed, team_limits, team_rule_map
+from apps.team.notify_rules import rule_entries, rule_map_key, rules_changed, team_rule_map
 from apps.team.sites import add_team_site, remove_team_site
 from apps.team.test_team_notifications import TeamNotificationsMixin
 

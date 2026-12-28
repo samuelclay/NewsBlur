@@ -4,8 +4,6 @@ site is told, each read records who made it, and a bulk read of team sites moves
 7 days. An account on no team marks read and unread exactly as it did."""
 
 import datetime
-import json as stdlib_json
-import os
 import re
 import time
 from unittest.mock import patch
@@ -19,25 +17,15 @@ from django.urls import resolve, reverse
 
 from apps.archive_extension.models import MArchivedStory
 from apps.profile.models import Profile
-from apps.reader.models import MFolderAutoMarkRead, RUserUnreadStory, UserSubscription
+from apps.reader.models import RUserUnreadStory, UserSubscription
 from apps.rss_feeds.models import Feed
 from apps.social.models import MSharedStory, MSocialSubscription
 from apps.team import reads
 from apps.team.accounts import TeamAccounts, site_accounts
 from apps.team.models import TeamActivity, TeamFolder, TeamMember, TeamReadUndo
 from apps.team.tasks import TeamProGrants
-from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_reading import ReadingMixin
 from utils import json_functions as json
-
-# apps/team/test_marking.py: what each way of marking read and unread ran, command by command, for an account on no
-# team (Test_MarkingCostOnNoTeam). The Premium Archive and Pro recordings of the first twelve requests were written on
-# the commit before marking went through the owner's account; the two requests with reading times, for those plans,
-# once relevance added its one lookup to them, and every free and Premium recording on the commit before relevance
-# took in reading times. Written by running that test with RECORD_MARKING_COMMANDS=1. The story:invalidate a read of
-# stories sends every account once its marks are in (apps/reader/views.py mark_story_hashes_as_read) was added by
-# hand to the two requests that read stories, so the rest stays as recorded before.
-RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_marking_commands.json")
 
 # apps/team/test_marking.py: a subscription's save, the SET list of columns it writes and what it saves.
 SUBSCRIPTION_UPDATE = re.compile(r'UPDATE "reader_usersubscription" SET (.*) WHERE (.*)$')

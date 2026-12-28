@@ -1,7 +1,7 @@
 import datetime
 import json as stdlib_json
 from types import SimpleNamespace
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import MagicMock, patch
 
 import pytz
 from django.conf import settings
@@ -21,17 +21,10 @@ from apps.ask_ai import providers
 from apps.briefing.models import (
     BRIEFING_SECTION_DEFINITIONS,
     DEFAULT_SECTIONS,
-    MAX_CUSTOM_SECTIONS,
-    VALID_SECTION_KEYS,
     MBriefing,
     MBriefingPreferences,
 )
-from apps.briefing.scoring import (
-    CLASSIFIER_WEIGHTS,
-    _estimate_word_count,
-    _find_clustered_stories,
-    _get_classifier_matches,
-)
+from apps.briefing.scoring import _find_clustered_stories, _get_classifier_matches
 from apps.briefing.summary import (
     _build_system_prompt,
     _strip_duplicate_story_links,
@@ -42,7 +35,6 @@ from apps.briefing.summary import (
     normalize_section_key,
     rebuild_summary_from_sections,
 )
-from apps.clustering.models import normalize_title as _normalize_title
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
 from utils import json_functions as json

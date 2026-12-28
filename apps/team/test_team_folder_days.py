@@ -23,10 +23,8 @@ Ways this can fail, listed before the code:
 import datetime
 import os
 import struct
-from unittest.mock import patch
 
 import pytz
-import redis
 from bson.objectid import ObjectId
 from django.test import TestCase
 

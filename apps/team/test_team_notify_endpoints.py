@@ -21,7 +21,6 @@ Ways this can fail, listed before the code:
   settings.
 That every action logged has its sentence is node/tests/team_dialog.test.js's test of every TeamActivity.log action."""
 
-from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -36,7 +35,6 @@ from apps.team.models import (
     TeamNotificationRule,
 )
 from apps.team.notify_edits import set_limits
-from apps.team.test_team_extras_cost import in_any_order
 from apps.team.test_team_notify_rules import NotifyRulesMixin
 from utils import json_functions as json
 

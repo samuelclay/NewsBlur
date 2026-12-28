@@ -6,9 +6,7 @@ from unittest.mock import patch
 
 import redis
 from django.contrib.auth.models import User
-from django.db import connection
 from django.test import TestCase
-from django.test.utils import CaptureQueriesContext
 
 from apps.feed_import.models import OPMLImporter
 from apps.profile.models import Profile

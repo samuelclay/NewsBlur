@@ -40,12 +40,10 @@ import hashlib
 import html
 import re
 import time
-from collections import Counter
 from pathlib import Path
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlencode, urlparse
 
-import redis
 from django.conf import settings
 from django.contrib.auth import SESSION_KEY
 from django.contrib.auth.models import AnonymousUser, User
@@ -53,7 +51,6 @@ from django.contrib.sessions.middleware import SessionMiddleware
 from django.core import mail
 from django.db import connection, transaction
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
-from django.test.utils import CaptureQueriesContext
 from django.utils.html import escape
 from oauth2_provider.models import AccessToken, Application
 
@@ -68,16 +65,8 @@ from apps.profile.session_index import (
     session_server,
     sign_in,
 )
-from apps.team import sso_policy, sso_require, sso_signin
-from apps.team.models import (
-    Team,
-    TeamActivity,
-    TeamDomain,
-    TeamIdentity,
-    TeamMember,
-    TeamProGrant,
-    TeamSSOConnection,
-)
+from apps.team import sso_policy, sso_signin
+from apps.team.models import Team, TeamDomain, TeamIdentity, TeamMember, TeamProGrant, TeamSSOConnection
 from apps.team.sso_policy import SignInRefusal
 from apps.team.test_team_sso_oidc import ISSUER, SUBJECT, sso_settings
 from apps.team.test_team_sso_people import SSOPeopleMixin
