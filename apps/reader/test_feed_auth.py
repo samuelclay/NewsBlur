@@ -5,6 +5,7 @@ from unittest.mock import patch
 import requests
 import sentry_sdk
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.test import TransactionTestCase
 from django.utils import timezone
 from mongoengine.context_managers import switch_db
@@ -179,6 +180,21 @@ class Test_FeedAuth(TransactionTestCase):
             for model in (MUserFeedNotification, MUserClassifierNotification, MCustomFeedIcon):
                 with self.subTest(reader=reader.username, model=model.__name__):
                     self.assertEqual(model.objects.get(user_id=reader.pk).feed_id, expected)
+
+    def test_rolled_back_login_keeps_alerts_and_icon_on_the_public_feed(self):
+        public = Feed.objects.create(feed_address=self.collection)
+        UserSubscription.objects.create(user=self.user, feed=public)
+        MUserFeedNotification.objects.create(user_id=self.user.pk, feed_id=public.pk, is_web=True)
+        MCustomFeedIcon.save_feed_icon(self.user.pk, public.pk, "emoji", "🚀")
+        self.required_header = ("Authorization", "Bearer valid")
+
+        with transaction.atomic():
+            self.assertNotEqual(self.save_login(public, "valid", self.collection)["new_feed_id"], public.pk)
+            transaction.set_rollback(True)
+
+        self.assertEqual(self.user.subscriptions.get().feed_id, public.pk)
+        self.assertEqual(MUserFeedNotification.objects.get(user_id=self.user.pk).feed_id, public.pk)
+        self.assertEqual(MCustomFeedIcon.objects.get(user_id=self.user.pk).feed_id, public.pk)
 
     def test_signing_in_merges_alert_channels_when_already_subscribed_privately(self):
         self.required_header = ("Authorization", "Bearer valid")

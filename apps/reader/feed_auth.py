@@ -4,6 +4,7 @@ import base64
 import datetime
 import json
 import re
+from functools import partial
 from io import BytesIO
 from urllib.parse import unquote, urlsplit
 
@@ -259,7 +260,7 @@ def subscribe(user, url, credentials, active, existing=None):
             if subscription.feed_id != feed.pk:
                 subscription.switch_feed(feed, existing.feed)
                 subscription = UserSubscription.objects.get(user=user, feed=feed)
-                _move_feed_settings(user.pk, existing.feed_id, feed.pk)
+                transaction.on_commit(partial(_move_feed_settings, user.pk, existing.feed_id, feed.pk))
             new = False
         fields = {"type", "secret"}
         if credentials["type"] == "basic":
