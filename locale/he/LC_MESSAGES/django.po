@@ -1477,6 +1477,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "הוספת מיומנות ה-AI"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "יש להוסיף את הכתובת החדשה כפיד פרטי נפרד."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "הוסף אל <code>%(path)s</code> תחת <code>%(key)s</code>:"
@@ -2803,8 +2806,8 @@ msgstr "בדיקת מצב הקריאה בלבד הנוכחי"
 msgid "Check the FAQ"
 msgstr "עיינו בשאלות הנפוצות"
 
-msgid "Check the Standard Ebooks feed URL and email address."
-msgstr "יש לבדוק את כתובת הפיד של Standard Ebooks ואת כתובת הדוא״ל."
+msgid "Check the feed URL and login details."
+msgstr "כדאי לבדוק את כתובת הפיד ואת פרטי הכניסה."
 
 msgid "Check the final preview and apply"
 msgstr "בדיקת התצוגה המקדימה הסופית והחלה"
@@ -3371,6 +3374,9 @@ msgstr "לא ניתן למצוא כתבה לשמירה."
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "לא ניתן למצוא את הכתבה המקורית ולא נמצאו עותקים שלה."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "טעינת הפיד נכשלה. כדאי לבדוק את הכתובת ולנסות שוב."
 
 msgid "Could not parse YouTube results."
 msgstr "לא ניתן לפענח את תוצאות YouTube."
@@ -4133,11 +4139,11 @@ msgstr "יש להזין כתובת URL אחת להפניה מחדש, ללא פר
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "יש להזין כתובת אתר HTTP או HTTPS."
 
-msgid "Enter your Standard Ebooks email address to add this feed."
-msgstr "כדי להוסיף את הפיד הזה, יש להזין את כתובת הדוא״ל שלך ב־Standard Ebooks."
-
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "הזן את כתובת הדוא״ל שלך ונשלח לך קישור להגדרת סיסמה חדשה."
+
+msgid "Enter your login details for this feed."
+msgstr "יש להזין את פרטי הכניסה לפיד הזה."
 
 msgid "Enterprise market reports only"
 msgstr "דוחות שוק למגזר העסקי בלבד"
@@ -4592,6 +4598,12 @@ msgid ""
 "Feed fetching on Celery, Node.js services for text and images, and PostgreSQL, MongoDB, Redis and "
 "Elasticsearch."
 msgstr "משיכת פידים באמצעות Celery, שירותי Node.js לטקסט ולתמונות, ו־PostgreSQL, MongoDB, Redis ו־Elasticsearch."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "כניסה לפיד דורשת מינוי Premium Archive או Premium Pro."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "כניסה לפיד דורשת כתובת HTTPS."
 
 msgid "Feed metadata and stats"
 msgstr "מטא־נתונים וסטטיסטיקות של הפיד"
@@ -14308,9 +14320,6 @@ msgstr "כתובת האימייל הזו כבר משמשת חשבון אחר. נ
 
 msgid "This feature requires the Archive subscription"
 msgstr "התכונה הזו דורשת מינוי Archive"
-
-msgid "This feed requires a sign-in. No subscription was added."
-msgstr "נדרשת התחברות כדי לגשת לפיד הזה. לא נוסף מנוי."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr "תוקף קישור המתנה הזה יפוג בעוד 90 יום. אם המתנה לא תמומש, יבוצע החזר כספי אוטומטי."

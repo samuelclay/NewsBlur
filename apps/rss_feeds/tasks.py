@@ -388,6 +388,8 @@ def IndexDiscoverStories(story_ids):
         feed_id = story_ids[0].split(":")[0]
         try:
             feed = Feed.objects.get(pk=feed_id)
+            if feed.is_authenticated_feed:
+                return
             if not feed.discover_indexed:
                 logging.debug(
                     f" ---> ~FBSkipping discover indexing for feed {feed_id} ({feed.feed_title[:30]}): not discover-indexed"

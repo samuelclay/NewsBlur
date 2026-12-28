@@ -2141,6 +2141,9 @@ msgstr "숫자만"
 msgid "Based on your interests"
 msgstr "관심사 기반"
 
+msgid "Bearer token"
+msgstr "Bearer 토큰"
+
 msgid "Begin Training"
 msgstr "학습 시작"
 
@@ -2899,6 +2902,9 @@ msgstr "페이지 아래로 이동할 때 다음 읽지 않은 스토리로 넘�
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "보관할 웹사이트를 관리하세요. 차단된 사이트는 브라우저 확장 프로그램에 저장되지 않습니다."
 
+msgid "Cookie"
+msgstr "쿠키"
+
 msgid "Copied"
 msgstr "복사됨"
 
@@ -3090,6 +3096,9 @@ msgstr "맞춤 URL"
 
 msgid "Custom date range"
 msgstr "사용자 지정 날짜 범위"
+
+msgid "Custom header"
+msgstr "사용자 지정 헤더"
 
 msgid "Custom icon"
 msgstr "사용자 지정 아이콘"
@@ -4007,6 +4016,9 @@ msgstr "피드 푸시"
 msgid "Feed bar"
 msgstr "피드 바"
 
+msgid "Feed login"
+msgstr "피드 로그인"
+
 msgid "Feed opens:"
 msgstr "피드 열기:"
 
@@ -4784,6 +4796,9 @@ msgstr "그룹화"
 msgid "Groups similar stories from different feeds"
 msgstr "서로 다른 피드의 유사한 스토리를 그룹으로 묶습니다"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "가는 선 가이드"
 
@@ -4799,8 +4814,14 @@ msgstr "NewsBlur 전역에서 엄선한 공유 콘텐츠"
 msgid "Hang tight, indexing..."
 msgstr "잠시만 기다려 주세요. 색인 생성 중..."
 
+msgid "Header name"
+msgstr "헤더 이름"
+
 msgid "Header pad"
 msgstr "헤더 여백"
+
+msgid "Header value"
+msgstr "헤더 값"
 
 msgid "Headlines"
 msgstr "헤드라인"
@@ -7141,6 +7162,9 @@ msgstr "분석 중..."
 
 msgid "Part of a story URL"
 msgstr "스토리 URL의 일부"
+
+msgid "Password (optional)"
+msgstr "비밀번호(선택)"
 
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."

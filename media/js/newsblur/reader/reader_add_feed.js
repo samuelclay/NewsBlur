@@ -32,6 +32,10 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         "focus .NB-add-url": "handle_focus_add_site",
         "blur .NB-add-url": "handle_blur_add_site",
         "input .NB-add-url": "handle_url_change",
+        "click .NB-feed-auth-toggle": "toggle_feed_auth",
+        "click .NB-feed-auth-cancel": "toggle_feed_auth",
+        "change .NB-feed-auth-type": "change_feed_auth_type",
+        "click .NB-feed-auth-upgrade": "upgrade_feed_auth",
         "click .NB-add-open-usage-credits": "open_usage_credits",
         "change .NB-folders": "update_folder_placeholder"
     },
@@ -43,7 +47,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         this.render();
         this.handle_keystrokes();
         this.setup_autocomplete();
-        this.update_x_pricing_hint();
+        this.handle_url_change();
 
         // this.setup_chosen();
         this.focus_add_feed();
@@ -55,14 +59,17 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
 
     close: function () {
         // reader_popover.js keeps the last popover around after dismissal.
-        this.$('.NB-add-url, .NB-standardebooks-email').val('');
+        this.$('.NB-add-url').val('');
+        this.clear_feed_auth();
         this.options.url = '';
         return NEWSBLUR.ReaderPopover.prototype.close.apply(this, arguments);
     },
 
     render: function () {
         var self = this;
-        var email_label = gettext('Email address');
+        var login = gettext('Feed login');
+        var username = gettext('Username or email...');
+        var header = gettext('Header name');
 
         NEWSBLUR.ReaderPopover.prototype.render.call(this);
 
@@ -83,11 +90,27 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
                         $.make('div', { className: 'NB-loading' }),
                         $.make('div', { className: 'NB-add-url-submit' }, gettext('Add site'))
                     ]),
-                    $.make('div', { className: 'NB-add-input-row NB-standardebooks-signin NB-hidden' }, [
+                    $.make('button', { type: 'button', className: 'NB-feed-auth-toggle NB-hidden' }, login),
+                    $.make('div', { className: 'NB-add-input-row NB-feed-auth NB-hidden' }, [
+                        $.make('select', { className: 'NB-feed-auth-type', 'aria-label': login }, [
+                            $.make('option', { value: 'basic' }, gettext('HTTP Basic')),
+                            $.make('option', { value: 'bearer' }, gettext('Bearer token')),
+                            $.make('option', { value: 'cookie' }, gettext('Cookie')),
+                            $.make('option', { value: 'header' }, gettext('Custom header'))
+                        ]),
                         $.make('input', {
-                            type: 'email', className: 'NB-standardebooks-email', autocomplete: 'off',
-                            placeholder: email_label, 'aria-label': email_label, 'aria-describedby': 'NB-add-error-message'
-                        })
+                            type: 'text', className: 'NB-feed-auth-username', autocomplete: 'off',
+                            placeholder: username, 'aria-label': username, spellcheck: 'false'
+                        }),
+                        $.make('input', {
+                            type: 'text', className: 'NB-feed-auth-header', autocomplete: 'off',
+                            placeholder: header, 'aria-label': header, spellcheck: 'false'
+                        }),
+                        $.make('input', {
+                            type: 'password', className: 'NB-feed-auth-secret', autocomplete: 'new-password',
+                            'aria-describedby': 'NB-add-error-message'
+                        }),
+                        $.make('button', { type: 'button', className: 'NB-feed-auth-cancel' }, gettext('Cancel'))
                     ]),
                     $.make('div', { className: 'NB-add-x-hint NB-hidden' }),
                     $.make('div', { className: "NB-add-folder NB-hidden" }, [
@@ -189,7 +212,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
             minLength: 1,
             appendTo: ".NB-add-form",
             source: function (request, response) {
-                if (self.has_url_credentials(request.term)) {
+                if (self.feed_auth_url || self.has_url_credentials(request.term)) {
                     response([]);
                     return;
                 }
@@ -289,7 +312,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         term = (term || '').trim();
         if (term.length < 3) return false;
         if (!/\s/.test(term)) return false;
-        if (/^https?:\/\//i.test(term) || term.indexOf('://') !== -1) return false;
+        if (term.indexOf('://') !== -1 || this.has_url_credentials(term)) return false;
         return true;
     },
 
@@ -306,18 +329,71 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
     },
 
     has_url_credentials: function (term) {
-        // reader_add_feed.js: only inspect the authority, leaving @user@host and /@user searchable.
-        return /^\s*(?:(?:[a-z]+:)?\/\/)?[^@/?#\s][^/?#\s]*(?:@|%40)/i.test(term);
+        // reader_add_feed.js: leave @user@host and /@user searchable, but never look up URL logins.
+        return /^\s*(?:[a-z]+:)?\/\/[^/?#]*(?:@|%40)/i.test(term) ||
+            /^\s*[^@/?#\s][^/?#\s]*(?:@|%40)/i.test(term) ||
+            /[?&#](?:access_token|api[_-]?key|token|password|auth|signature)=/i.test(term);
+    },
+
+    without_url_credentials: function (url) {
+        return url.replace(/^(\s*(?:(?:https?:)?\/\/)?)[^/?#]*@/i, '$1');
     },
 
     handle_url_change: function () {
-        if (this.standardebooks_url && this.standardebooks_url !== this.$('.NB-add-url').val()) {
-            this.standardebooks_url = null;
-            this.$('.NB-standardebooks-email').val('');
-            this.$('.NB-standardebooks-signin').addClass('NB-hidden');
-            this.$('.NB-error').slideUp(100);
-        }
+        if (this.feed_auth_url) this.clear_feed_auth();
+        var secure = /^\s*https:\/\/[^/?#\s]+/i.test(this.$('.NB-add-url').val());
+        var eligible = NEWSBLUR.Globals.is_archive || NEWSBLUR.Globals.is_pro;
+        this.$('.NB-feed-auth-toggle').toggleClass('NB-hidden', !secure || !eligible);
+        if (this.$('.NB-error').is(':visible')) this.$('.NB-error').slideUp(100);
         this.update_x_pricing_hint();
+    },
+
+    clear_feed_auth: function () {
+        this.feed_auth_url = null;
+        this.$('.NB-feed-auth').addClass('NB-hidden');
+        this.$('.NB-feed-auth-username').val('');
+        this.$('.NB-feed-auth-header').val('');
+        this.$('.NB-feed-auth-secret').val('');
+    },
+
+    toggle_feed_auth: function () {
+        if (this.feed_auth_url) {
+            this.handle_url_change();
+            this.$('.NB-add-url').focus();
+        } else if (!this.$('.NB-feed-auth-toggle').hasClass('NB-hidden')) {
+            this.show_feed_auth();
+        }
+    },
+
+    show_feed_auth: function () {
+        var $url = this.$('.NB-add-url');
+        var url = this.without_url_credentials($url.val().trim());
+        if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = 'https://' + url.replace(/^\/\//, '');
+        if (!/^https:\/\/[^/?#\s]+/i.test(url)) return;
+        this.feed_auth_url = url;
+        $url.val(this.feed_auth_url).autocomplete('close');
+        this.$('.NB-feed-auth-toggle').addClass('NB-hidden');
+        this.$('.NB-feed-auth').removeClass('NB-hidden');
+        this.$('.NB-feed-auth-type').val('basic');
+        this.change_feed_auth_type();
+        this.$('.NB-feed-auth-username').focus();
+    },
+
+    change_feed_auth_type: function () {
+        var method = this.$('.NB-feed-auth-type').val();
+        var label = {
+            basic: gettext('Password (optional)'), bearer: gettext('Bearer token'),
+            cookie: gettext('Cookie'), header: gettext('Header value')
+        }[method];
+        this.$('.NB-feed-auth-username').val('').toggleClass('NB-hidden', method !== 'basic');
+        this.$('.NB-feed-auth-header').val('').toggleClass('NB-hidden', method !== 'header');
+        this.$('.NB-feed-auth-secret').val('').attr('placeholder', label).attr('aria-label', label);
+    },
+
+    upgrade_feed_auth: function () {
+        this.close(function () {
+            NEWSBLUR.reader.open_premium_upgrade_modal();
+        });
     },
 
     handle_focus_add_site: function () {
@@ -340,7 +416,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
     handle_keystrokes: function () {
         var self = this;
 
-        this.$('.NB-add-url, .NB-standardebooks-email').bind('keyup', 'return', function (e) {
+        this.$('.NB-add-url, .NB-feed-auth input').bind('keyup', 'return', function (e) {
             e.preventDefault();
             self.save_add_url();
         });
@@ -521,13 +597,19 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
 
         NEWSBLUR.reader.flags['reloading_feeds'] = true;
         var options = {};
-        if (url === this.standardebooks_url) {
-            options.standardebooks_email = this.$('.NB-standardebooks-email').val().trim();
+        if (url === this.feed_auth_url) {
+            options.feed_auth_type = this.$('.NB-feed-auth-type').val();
+            options.feed_auth_secret = this.$('.NB-feed-auth-secret').val();
+            if (options.feed_auth_type === 'basic') {
+                options.feed_auth_username = this.$('.NB-feed-auth-username').val();
+            } else if (options.feed_auth_type === 'header') {
+                options.feed_auth_header = this.$('.NB-feed-auth-header').val();
+            }
         }
-        this.model.save_add_url(url, folder, _.bind(this.post_save_add_url, this, url), options);
+        this.model.save_add_url(url, folder, _.bind(this.post_save_add_url, this, url, this.feed_auth_url), options);
     },
 
-    post_save_add_url: function (url, data) {
+    post_save_add_url: function (url, auth_url, data) {
         var $submit = this.$('.NB-add-url-submit');
         var $loading = this.$('.NB-add-site .NB-loading');
         $loading.removeClass('NB-active');
@@ -551,7 +633,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
             NEWSBLUR.reader.check_hide_getting_started();
         } else {
             $submit.removeClass('NB-disabled');
-            if (url === this.$('.NB-add-url').val()) {
+            if (url === this.$('.NB-add-url').val() && auth_url === this.feed_auth_url) {
                 this.handle_add_failure(url, data);
             } else {
                 $submit.text(gettext('Add site'));
@@ -599,12 +681,14 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
     },
 
     handle_add_failure: function (input, data) {
-        if (data.requires_feed_auth || input === this.standardebooks_url || this.has_url_credentials(input)) {
-            if (data.standardebooks) {
-                this.standardebooks_url = input.replace(/^(\s*https:\/\/)[^/?#]*@/i, '$1');
-                this.$('.NB-add-url').val(this.standardebooks_url);
-                this.$('.NB-standardebooks-signin').removeClass('NB-hidden');
-                this.$('.NB-standardebooks-email').focus();
+        if (data.requires_feed_auth || input === this.feed_auth_url || this.has_url_credentials(input)) {
+            this.$('.NB-add-url').val(this.without_url_credentials(input));
+            this.$('.NB-feed-auth-secret').val('');
+            if (data.requires_feed_auth && !data.feed_auth_allowed) {
+                this.clear_feed_auth();
+                this.$('.NB-feed-auth-toggle').addClass('NB-hidden');
+            } else if (data.feed_auth_allowed && !this.feed_auth_url) {
+                this.show_feed_auth();
             }
             this.error(data);
             return;
@@ -652,6 +736,9 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         ));
         if ((data.requires_usage_billing || data.x_billing_reason) && NEWSBLUR.AICredits) {
             $message.append(NEWSBLUR.AICredits.make_x_billing_action(data));
+        }
+        if (data.feed_auth_upgrade) {
+            $message.append($.make('button', { type: 'button', className: 'NB-feed-auth-upgrade' }, gettext('Upgrade to Premium Archive')));
         }
         $error.slideDown(300);
         $submit.text(gettext('Add site'));

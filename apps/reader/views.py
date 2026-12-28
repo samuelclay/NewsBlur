@@ -88,7 +88,7 @@ from apps.analyzer.models import (
 )
 from apps.notifications.models import MUserFeedNotification
 from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
-from apps.reader import standard_ebooks
+from apps.reader import feed_auth
 from apps.reader.forms import FeatureForm, LoginForm, SignupForm
 from apps.reader.metrics import (
     READER_LOAD_PHASE_DURATION,
@@ -98,6 +98,7 @@ from apps.reader.metrics import (
 )
 from apps.reader.models import (
     Feature,
+    FeedCredential,
     MCustomFeedIcon,
     MFolderAutoMarkRead,
     MFolderIcon,
@@ -1168,6 +1169,8 @@ def refresh_feed(request, feed_id):
     start = time.time()
     user = get_user(request)
     feed = get_object_or_404(Feed, pk=feed_id)
+    if not FeedCredential.can_read(feed, request.user):
+        raise Http404
 
     from utils.twitter_fetcher import is_x_host, x_refresh_caller_check
 
@@ -1346,7 +1349,7 @@ def load_single_feed(request, feed_id):
 
     feed_address = request.GET.get("feed_address")
     feed = Feed.get_by_id(feed_id, feed_address=feed_address)
-    if not feed:
+    if not feed or not FeedCredential.can_read(feed, request.user):
         raise Http404
 
     try:
@@ -1354,8 +1357,8 @@ def load_single_feed(request, feed_id):
     except UserSubscription.DoesNotExist:
         usersub = None
 
-    # apps/reader/views.py: these feeds require a subscription even for staff, regardless of counts.
-    if (feed.is_newsletter or feed.feed_address.startswith(standard_ebooks.PREFIX)) and not usersub:
+    # apps/reader/views.py: newsletters also require a subscription, even for staff.
+    if feed.is_newsletter and not usersub:
         raise Http404
 
     if feed.num_subscribers == 1 and not usersub and not user.is_staff:
@@ -1878,6 +1881,8 @@ def load_feed_page(request, feed_id):
 
     feed = Feed.get_by_id(feed_id)
     if feed:
+        if not FeedCredential.can_read(feed, request.user):
+            raise Http404
         # The fetcher only keeps a page fresh while it is being opened, see
         # Feed.is_original_page_in_use in apps/rss_feeds/models.py.
         feed.mark_original_page_read()
@@ -2967,7 +2972,9 @@ def load_river_stories__redis(request):
     if story_hashes:
         unread_feed_story_hashes = None
         read_filter = "all"
-        mstories = list(MStory.objects(story_hash__in=story_hashes).order_by(story_date_order))
+        mstories = FeedCredential.visible_stories(
+            MStory.objects(story_hash__in=story_hashes).order_by(story_date_order), request.user
+        )
         found_hashes = {s.story_hash for s in mstories}
         missing_hashes = [h for h in story_hashes if h not in found_hashes]
         if missing_hashes:
@@ -4363,7 +4370,7 @@ def _parse_user_info(user):
     }
 
 
-@sensitive_post_parameters("url", "standardebooks_email")
+@sensitive_post_parameters()
 @ajax_login_required
 @json.json_view
 @folder_path_errors
@@ -4420,20 +4427,28 @@ def add_url(request):
         usf.add_folder(folder, new_folder)
         folder = folder + [new_folder] if isinstance(folder, list) else new_folder
 
+    credentials = None
+    if any(key.startswith("feed_auth_") for key in request.POST):
+        credentials = {
+            key: request.POST.get("feed_auth_" + key, "") for key in ("type", "username", "secret", "header")
+        }
     code, message, us = UserSubscription.add_subscription(
         user=request.user,
         feed_address=url,
         folder=folder,
         auto_active=auto_active,
         skip_fetch=skip_fetch,
-        standardebooks_email=request.POST.get("standardebooks_email"),
+        credentials=credentials,
     )
     if code == UserSubscription.FEED_AUTH_REQUIRED:
+        secure = bool(feed_auth.feed_url(url))
+        allowed = feed_auth.allowed(request.user)
         return dict(
             code=-1,
             message=message,
             requires_feed_auth=True,
-            standardebooks=bool(standard_ebooks.feed_url(url)),
+            feed_auth_allowed=secure and allowed,
+            feed_auth_upgrade=secure and not allowed,
         )
     feed = us and us.feed
     if feed:

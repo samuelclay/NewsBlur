@@ -2301,6 +2301,9 @@ msgstr "Losse cijfers"
 msgid "Based on your interests"
 msgstr "Op basis van je interesses"
 
+msgid "Bearer token"
+msgstr "Bearer-token"
+
 msgid "Begin Training"
 msgstr "Training starten"
 
@@ -3083,6 +3086,9 @@ msgstr ""
 "Bepaal welke websites worden gearchiveerd. Geblokkeerde sites worden niet opgeslagen door de "
 "browserextensie."
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Copied"
 msgstr "Gekopieerd"
 
@@ -3274,6 +3280,9 @@ msgstr "Aangepaste URL's"
 
 msgid "Custom date range"
 msgstr "Aangepast datumbereik"
+
+msgid "Custom header"
+msgstr "Aangepaste header"
 
 msgid "Custom icon"
 msgstr "Aangepast pictogram"
@@ -4207,6 +4216,9 @@ msgstr "Feed Push"
 msgid "Feed bar"
 msgstr "Feedbalk"
 
+msgid "Feed login"
+msgstr "Inloggen op feed"
+
 msgid "Feed opens:"
 msgstr "Keer geopend:"
 
@@ -5002,6 +5014,9 @@ msgstr "Gegroepeerd"
 msgid "Groups similar stories from different feeds"
 msgstr "Groepeert vergelijkbare artikelen uit verschillende feeds"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "Fijne hulplijnen"
 
@@ -5017,8 +5032,14 @@ msgstr "Met zorg geselecteerde gedeelde artikelen uit heel NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Even geduld, bezig met indexeren..."
 
+msgid "Header name"
+msgstr "Headernaam"
+
 msgid "Header pad"
 msgstr "Ruimte in koptekst"
+
+msgid "Header value"
+msgstr "Headerwaarde"
 
 msgid "Headlines"
 msgstr "Koppen"
@@ -7430,6 +7451,9 @@ msgstr "Bezig met verwerken..."
 
 msgid "Part of a story URL"
 msgstr "Deel van een artikel-URL"
+
+msgid "Password (optional)"
+msgstr "Wachtwoord (optioneel)"
 
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."

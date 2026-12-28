@@ -14662,6 +14662,83 @@ a.NB-feed-story-title.NB-listen-highlight {
     margin-right: 8px;
 }
 
+.NB-feed-auth-toggle,
+.NB-feed-auth-cancel,
+.NB-feed-auth-upgrade {
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 3px 6px;
+}
+
+.NB-feed-auth-toggle::before {
+    content: "";
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-inline-end: 5px;
+    vertical-align: -2px;
+    background: currentColor;
+    mask: url('/media/embed/icons/nouns/lock.svg') center / contain no-repeat;
+}
+
+.NB-feed-auth-toggle:hover,
+.NB-feed-auth-cancel:hover,
+.NB-feed-auth-upgrade {
+    text-decoration: underline;
+}
+
+.NB-feed-auth {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.NB-feed-auth .NB-feed-auth-type {
+    justify-self: start;
+    max-width: 100%;
+    border: 0;
+    padding: 8px;
+    color: inherit;
+    background: transparent;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.NB-feed-auth input {
+    width: 100%;
+    padding: 10px;
+    font-size: 14px;
+    border-top: 1px solid rgba(140, 145, 150, 0.32);
+}
+
+.NB-feed-auth input::placeholder {
+    color: #707070;
+}
+
+.NB-feed-auth .NB-feed-auth-secret {
+    border-inline-start: 1px solid rgba(140, 145, 150, 0.32);
+}
+
+.NB-feed-auth-username.NB-hidden + .NB-feed-auth-header.NB-hidden + .NB-feed-auth-secret {
+    grid-column: 1 / -1;
+    border-inline-start: 0;
+}
+
+.NB-feed-auth input:focus {
+    box-shadow: inset 0 -2px #5C89C9;
+}
+
+.NB-feed-auth-cancel {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    padding: 0 12px;
+    overflow-wrap: anywhere;
+}
+
 /* Folder selector row (inside header) */
 .NB-add-folder-row {
     display: flex;

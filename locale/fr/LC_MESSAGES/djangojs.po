@@ -2313,6 +2313,9 @@ msgstr "Chiffres seuls"
 msgid "Based on your interests"
 msgstr "Selon vos centres d’intérêt"
 
+msgid "Bearer token"
+msgstr "Jeton Bearer"
+
 msgid "Begin Training"
 msgstr "Commencer l’entraînement"
 
@@ -3100,6 +3103,9 @@ msgstr ""
 "Contrôlez quels sites Web sont archivés. Les sites bloqués ne seront pas enregistrés par l’extension du "
 "navigateur."
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Copied"
 msgstr "Copié"
 
@@ -3291,6 +3297,9 @@ msgstr "URL personnalisées"
 
 msgid "Custom date range"
 msgstr "Plage de dates personnalisée"
+
+msgid "Custom header"
+msgstr "En-tête personnalisé"
 
 msgid "Custom icon"
 msgstr "Icône personnalisée"
@@ -4235,6 +4244,9 @@ msgstr "Push des flux"
 msgid "Feed bar"
 msgstr "Barre des flux"
 
+msgid "Feed login"
+msgstr "Connexion au flux"
+
 msgid "Feed opens:"
 msgstr "Ouverture des flux :"
 
@@ -5038,6 +5050,9 @@ msgstr "Regroupé"
 msgid "Groups similar stories from different feeds"
 msgstr "Regroupe les articles similaires provenant de différents flux"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "Repères fins"
 
@@ -5053,8 +5068,14 @@ msgstr "Sélection de partages de NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Patientez, indexation en cours…"
 
+msgid "Header name"
+msgstr "Nom de l’en-tête"
+
 msgid "Header pad"
 msgstr "Marge de l’en-tête"
+
+msgid "Header value"
+msgstr "Valeur de l’en-tête"
 
 msgid "Headlines"
 msgstr "Titres"
@@ -7470,6 +7491,9 @@ msgstr "Analyse en cours…"
 
 msgid "Part of a story URL"
 msgstr "Partie d’une URL d’article"
+
+msgid "Password (optional)"
+msgstr "Mot de passe (facultatif)"
 
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."

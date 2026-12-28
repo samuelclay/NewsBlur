@@ -2303,6 +2303,9 @@ msgstr "केवल अंक"
 msgid "Based on your interests"
 msgstr "आपकी रुचियों के आधार पर"
 
+msgid "Bearer token"
+msgstr "Bearer टोकन"
+
 msgid "Begin Training"
 msgstr "प्रशिक्षण शुरू करें"
 
@@ -3079,6 +3082,9 @@ msgstr "नियंत्रित करें कि पेज नीचे �
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "चुनें कि किन वेबसाइटों को संग्रहित किया जाए। अवरुद्ध साइटें ब्राउज़र एक्सटेंशन द्वारा सहेजी नहीं जाएँगी।"
 
+msgid "Cookie"
+msgstr "कुकी"
+
 msgid "Copied"
 msgstr "कॉपी किया गया"
 
@@ -3270,6 +3276,9 @@ msgstr "कस्टम URL"
 
 msgid "Custom date range"
 msgstr "कस्टम तारीख सीमा"
+
+msgid "Custom header"
+msgstr "कस्टम हेडर"
 
 msgid "Custom icon"
 msgstr "कस्टम आइकन"
@@ -4206,6 +4215,9 @@ msgstr "फ़ीड पुश"
 msgid "Feed bar"
 msgstr "फ़ीड बार"
 
+msgid "Feed login"
+msgstr "फ़ीड लॉगिन"
+
 msgid "Feed opens:"
 msgstr "फ़ीड खुलती हैं:"
 
@@ -4999,6 +5011,9 @@ msgstr "समूहबद्ध"
 msgid "Groups similar stories from different feeds"
 msgstr "अलग-अलग फ़ीड के मिलते-जुलते लेखों को समूहित करता है"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "बारीक रेखा वाले गाइड"
 
@@ -5014,8 +5029,14 @@ msgstr "NewsBlur भर से चुनकर साझा की गई पो
 msgid "Hang tight, indexing..."
 msgstr "थोड़ा इंतज़ार करें, अनुक्रमण हो रहा है..."
 
+msgid "Header name"
+msgstr "हेडर का नाम"
+
 msgid "Header pad"
 msgstr "हेडर पैड"
+
+msgid "Header value"
+msgstr "हेडर का मान"
 
 msgid "Headlines"
 msgstr "मुख्य समाचार"
@@ -7416,6 +7437,9 @@ msgstr "पार्स हो रहा है..."
 
 msgid "Part of a story URL"
 msgstr "लेख के URL का एक हिस्सा"
+
+msgid "Password (optional)"
+msgstr "पासवर्ड (वैकल्पिक)"
 
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."

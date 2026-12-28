@@ -2447,6 +2447,9 @@ msgstr "Same cyfry"
 msgid "Based on your interests"
 msgstr "Na podstawie Twoich zainteresowań"
 
+msgid "Bearer token"
+msgstr "Token Bearer"
+
 msgid "Begin Training"
 msgstr "Rozpocznij trenowanie"
 
@@ -3231,6 +3234,9 @@ msgstr ""
 "Określ, które witryny mają być archiwizowane. Zablokowane witryny nie będą zapisywane przez rozszerzenie "
 "przeglądarki."
 
+msgid "Cookie"
+msgstr "Plik cookie"
+
 msgid "Copied"
 msgstr "Skopiowano"
 
@@ -3422,6 +3428,9 @@ msgstr "Własne adresy URL"
 
 msgid "Custom date range"
 msgstr "Niestandardowy zakres dat"
+
+msgid "Custom header"
+msgstr "Własny nagłówek"
 
 msgid "Custom icon"
 msgstr "Własna ikona"
@@ -4368,6 +4377,9 @@ msgstr "Push kanału"
 msgid "Feed bar"
 msgstr "Pasek kanałów"
 
+msgid "Feed login"
+msgstr "Logowanie do kanału"
+
 msgid "Feed opens:"
 msgstr "Otwarcia kanałów:"
 
@@ -5178,6 +5190,9 @@ msgstr "Pogrupowane"
 msgid "Groups similar stories from different feeds"
 msgstr "Grupuje podobne artykuły z różnych kanałów"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "Cienkie linie pomocnicze"
 
@@ -5193,8 +5208,14 @@ msgstr "Wybrane propozycje z całego NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Proszę czekać, trwa indeksowanie..."
 
+msgid "Header name"
+msgstr "Nazwa nagłówka"
+
 msgid "Header pad"
 msgstr "Odstęp nagłówka"
+
+msgid "Header value"
+msgstr "Wartość nagłówka"
 
 msgid "Headlines"
 msgstr "Nagłówki"
@@ -7628,6 +7649,9 @@ msgstr "Analizowanie..."
 
 msgid "Part of a story URL"
 msgstr "Część adresu URL artykułu"
+
+msgid "Password (optional)"
+msgstr "Hasło (opcjonalne)"
 
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."

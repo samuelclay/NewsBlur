@@ -2141,6 +2141,9 @@ msgstr "纯数字"
 msgid "Based on your interests"
 msgstr "根据你的兴趣"
 
+msgid "Bearer token"
+msgstr "Bearer 令牌"
+
 msgid "Begin Training"
 msgstr "开始训练"
 
@@ -2895,6 +2898,9 @@ msgstr "控制向下翻页时何时跳到下一篇未读文章"
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "控制要归档的网站。被屏蔽的网站不会由浏览器扩展保存。"
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Copied"
 msgstr "已复制"
 
@@ -3086,6 +3092,9 @@ msgstr "自定义网址"
 
 msgid "Custom date range"
 msgstr "自定义日期范围"
+
+msgid "Custom header"
+msgstr "自定义请求头"
 
 msgid "Custom icon"
 msgstr "自定义图标"
@@ -4001,6 +4010,9 @@ msgstr "订阅源推送"
 msgid "Feed bar"
 msgstr "订阅源栏"
 
+msgid "Feed login"
+msgstr "登录订阅源"
+
 msgid "Feed opens:"
 msgstr "订阅源打开次数："
 
@@ -4778,6 +4790,9 @@ msgstr "分组"
 msgid "Groups similar stories from different feeds"
 msgstr "将不同订阅源中的相似文章归为一组"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic 认证"
+
 msgid "Hairline guides"
 msgstr "细线参考线"
 
@@ -4793,8 +4808,14 @@ msgstr "来自 NewsBlur 各处的精选分享"
 msgid "Hang tight, indexing..."
 msgstr "请稍候，正在建立索引…"
 
+msgid "Header name"
+msgstr "请求头名称"
+
 msgid "Header pad"
 msgstr "页眉内边距"
+
+msgid "Header value"
+msgstr "请求头值"
 
 msgid "Headlines"
 msgstr "标题"
@@ -7133,6 +7154,9 @@ msgstr "正在解析…"
 
 msgid "Part of a story URL"
 msgstr "文章网址的一部分"
+
+msgid "Password (optional)"
+msgstr "密码（可选）"
 
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."

@@ -292,7 +292,7 @@ class Test_Import(TransactionTestCase):
                                  xmlUrl="webfeed:99:http://nowhere.example/page"
                                  htmlUrl="http://nowhere.example/" />
                         <outline title="Private collection" type="rss" version="RSS"
-                                 xmlUrl="standardebooks:other:https://standardebooks.org/feeds/atom/all"
+                                 xmlUrl="privatefeed:other"
                                  htmlUrl="https://standardebooks.org/" />
                     </outline>
                 </body>

@@ -47,6 +47,7 @@ from mongoengine.errors import ValidationError
 from mongoengine.queryset import NotUniqueError, OperationError, Q
 from redis.exceptions import LockError, RedisError
 
+from apps.reader import feed_auth
 from apps.rss_feeds.tasks import (
     MERGE_FEEDS_QUEUED_TOKEN_HEADER,
     MERGE_FEEDS_TIME_LIMIT_SECONDS,
@@ -314,6 +315,10 @@ class Feed(models.Model):
     @property
     def is_webfeed(self):
         return self.feed_address.startswith("webfeed:")
+
+    @property
+    def is_authenticated_feed(self):
+        return self.feed_address.startswith(feed_auth.PREFIX)
 
     @property
     def is_youtube_feed(self):
@@ -623,7 +628,8 @@ class Feed(models.Model):
             min_subscribers = 0
         if (
             self.num_subscribers > min_subscribers
-            and not self.branch_from_feed
+            and not self.is_authenticated_feed
+            and not self.branch_from_feed_id
             and not self.is_newsletter
             and not self.is_webfeed
         ):
@@ -652,6 +658,8 @@ class Feed(models.Model):
         self.save()
 
     def index_stories_for_discover(self, force=False):
+        if self.is_authenticated_feed:
+            return False
         if self.discover_indexed and not force:
             return True
 
@@ -2395,7 +2403,7 @@ class Feed(models.Model):
 
         # Only index new stories for discover on feeds that have already been bulk-indexed
         # (i.e., a user has used the Discover feature, triggering index_stories_for_discover).
-        if discover_story_ids:
+        if discover_story_ids and not self.is_authenticated_feed:
             if self.discover_indexed and self.archive_subscribers and self.archive_subscribers > 0:
                 IndexDiscoverStories.apply_async(
                     kwargs=dict(story_ids=discover_story_ids),
@@ -2408,7 +2416,7 @@ class Feed(models.Model):
                 logging.debug(f" ---> ~FBSkipping discover queue for {self}: no archive subscribers")
 
         # Schedule story clustering for feeds with archive subscribers
-        if discover_story_ids and self.archive_subscribers and self.archive_subscribers > 0:
+        if discover_story_ids and not self.is_authenticated_feed and (self.archive_subscribers or 0) > 0:
             from apps.statistics.models import MStatistics
 
             clustering_writes_disabled = MStatistics.get("clustering_writes_disabled")
@@ -4510,8 +4518,11 @@ class MStory(mongo.Document):
             logging.debug(" ---> %s / %s (%.2s%%)" % (f, last_pk, float(f) / last_pk * 100))
             feeds = Feed.objects.filter(
                 pk__in=list(range(f, f + 1000)), active=True, active_subscribers__gte=1
-            ).values_list("pk")
-            for (f,) in feeds:
+            ).values_list("pk", "feed_address")
+            for f, address in feeds:
+                include_in_discover = discover and not address.startswith(feed_auth.PREFIX)
+                if not search and not include_in_discover:
+                    continue
                 stories = cls.objects.filter(story_feed_id=f)
                 if not len(stories):
                     continue
@@ -4523,7 +4534,7 @@ class MStory(mongo.Document):
                         logging.debug(f" ---> Indexing story {s} of {len(stories)} in feed {f}")
                     if search:
                         story.index_story_for_search()
-                    if discover:
+                    if include_in_discover:
                         story.index_story_for_discover()
 
     def index_story_for_search(self):
@@ -6677,6 +6688,8 @@ def settle_address_check_merge(feed, feed_address):
     Returns (fixed, feed) for the fetcher, which records an error when nothing was fixed.
     apps/rss_feeds/models.py
     """
+    if feed.is_authenticated_feed or feed_address.startswith(feed_auth.PREFIX):
+        return False, feed
     if feed.feed_address != feed_address:
         if Feed.feed_holding_address(feed_address, feed.feed_link, exclude_ids=[feed.pk]):
             # A merge cut short left the other feed in place; the next collision resumes it.
@@ -6804,6 +6817,11 @@ def merge_feeds_locked(original_feed_id, duplicate_feed_id, force=False, preserv
     except Feed.DoesNotExist:
         logging.info(" ***> Already deleted feed: %s" % duplicate_feed_id)
         return original_feed_id
+
+    # apps/rss_feeds/models.py: never move a reader or stories across a login boundary.
+    # Feed.save passes its own id second and follows the returned id after a collision.
+    if original_feed.is_authenticated_feed or duplicate_feed.is_authenticated_feed:
+        return duplicate_feed_id
 
     # merge_feeds took the locks for the orientation this decides (and for a third feed the
     # survivor's final save collides with); it is decided again here from the rows as they

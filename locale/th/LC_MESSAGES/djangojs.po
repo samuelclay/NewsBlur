@@ -2159,6 +2159,9 @@ msgstr "ตัวเลขล้วน"
 msgid "Based on your interests"
 msgstr "อิงตามความสนใจของคุณ"
 
+msgid "Bearer token"
+msgstr "โทเค็น Bearer"
+
 msgid "Begin Training"
 msgstr "เริ่มฝึก"
 
@@ -2931,6 +2934,9 @@ msgstr "กำหนดว่าเมื่อเลื่อนลง หน�
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "ควบคุมว่าเว็บไซต์ใดจะถูกเก็บถาวร เว็บไซต์ที่ถูกบล็อกจะไม่ถูกบันทึกโดยส่วนขยายเบราว์เซอร์"
 
+msgid "Cookie"
+msgstr "คุกกี้"
+
 msgid "Copied"
 msgstr "คัดลอกแล้ว"
 
@@ -3122,6 +3128,9 @@ msgstr "URL ที่กำหนดเอง"
 
 msgid "Custom date range"
 msgstr "ช่วงวันที่กำหนดเอง"
+
+msgid "Custom header"
+msgstr "ส่วนหัวที่กำหนดเอง"
 
 msgid "Custom icon"
 msgstr "ไอคอนกำหนดเอง"
@@ -4045,6 +4054,9 @@ msgstr "การพุชฟีด"
 msgid "Feed bar"
 msgstr "แถบฟีด"
 
+msgid "Feed login"
+msgstr "เข้าสู่ระบบฟีด"
+
 msgid "Feed opens:"
 msgstr "เปิดฟีด:"
 
@@ -4834,6 +4846,9 @@ msgstr "จัดกลุ่ม"
 msgid "Groups similar stories from different feeds"
 msgstr "จัดกลุ่มบทความที่คล้ายกันจากฟีดต่าง ๆ"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "เส้นบอกแนวบางเฉียบ"
 
@@ -4849,8 +4864,14 @@ msgstr "บทความที่แชร์ซึ่งคัดสรรม
 msgid "Hang tight, indexing..."
 msgstr "รอสักครู่ กำลังจัดทำดัชนี..."
 
+msgid "Header name"
+msgstr "ชื่อส่วนหัว"
+
 msgid "Header pad"
 msgstr "ระยะขอบส่วนหัว"
+
+msgid "Header value"
+msgstr "ค่าส่วนหัว"
 
 msgid "Headlines"
 msgstr "พาดหัวข่าว"
@@ -7207,6 +7228,9 @@ msgstr "กำลังประมวลผล..."
 
 msgid "Part of a story URL"
 msgstr "ส่วนหนึ่งของ URL บทความ"
+
+msgid "Password (optional)"
+msgstr "รหัสผ่าน (ไม่บังคับ)"
 
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."

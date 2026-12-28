@@ -2450,6 +2450,9 @@ msgstr "Окремі цифри"
 msgid "Based on your interests"
 msgstr "На основі ваших інтересів"
 
+msgid "Bearer token"
+msgstr "Токен Bearer"
+
 msgid "Begin Training"
 msgstr "Почати навчання"
 
@@ -3234,6 +3237,9 @@ msgstr "Визначте, коли під час прокручування вн
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "Керуйте сайтами, що архівуються. Розширення браузера не зберігатиме заблоковані сайти."
 
+msgid "Cookie"
+msgstr "Файл cookie"
+
 msgid "Copied"
 msgstr "Скопійовано"
 
@@ -3425,6 +3431,9 @@ msgstr "Власні URL-адреси"
 
 msgid "Custom date range"
 msgstr "Власний діапазон дат"
+
+msgid "Custom header"
+msgstr "Власний заголовок"
 
 msgid "Custom icon"
 msgstr "Власна піктограма"
@@ -4371,6 +4380,9 @@ msgstr "Push-оновлення стрічки"
 msgid "Feed bar"
 msgstr "Панель стрічок"
 
+msgid "Feed login"
+msgstr "Вхід у стрічку"
+
 msgid "Feed opens:"
 msgstr "Відкриттів стрічок:"
 
@@ -5170,6 +5182,9 @@ msgstr "Згруповано"
 msgid "Groups similar stories from different feeds"
 msgstr "Об’єднує схожі статті з різних стрічок"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "Тонкі напрямні"
 
@@ -5185,8 +5200,14 @@ msgstr "Добірка поширених статей з усього NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Зачекайте, триває індексація..."
 
+msgid "Header name"
+msgstr "Назва заголовка"
+
 msgid "Header pad"
 msgstr "Відступ заголовка"
+
+msgid "Header value"
+msgstr "Значення заголовка"
 
 msgid "Headlines"
 msgstr "Заголовки"
@@ -7618,6 +7639,9 @@ msgstr "Обробка..."
 
 msgid "Part of a story URL"
 msgstr "Частина URL статті"
+
+msgid "Password (optional)"
+msgstr "Пароль (необов’язково)"
 
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."

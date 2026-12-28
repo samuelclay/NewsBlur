@@ -11,7 +11,7 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.CreateModel(
-            name="StandardEbooksAccess",
+            name="FeedCredential",
             fields=[
                 (
                     "subscription",
@@ -22,7 +22,7 @@ class Migration(migrations.Migration):
                         to="reader.usersubscription",
                     ),
                 ),
-                ("encrypted_email", models.BinaryField()),
+                ("encrypted_credentials", models.BinaryField()),
             ],
         ),
     ]

@@ -1526,6 +1526,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "Voeg de AI-skill toe"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "Voeg de nieuwe URL toe als een aparte privéfeed."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "Toevoegen aan <code>%(path)s</code> onder <code>%(key)s</code>:"
@@ -2902,8 +2905,8 @@ msgstr "Huidige alleen-lezenstatus controleren"
 msgid "Check the FAQ"
 msgstr "Bekijk de FAQ"
 
-msgid "Check the Standard Ebooks feed URL and email address."
-msgstr "Controleer de URL van de Standard Ebooks-feed en je e-mailadres."
+msgid "Check the feed URL and login details."
+msgstr "Controleer de feed-URL en je inloggegevens."
 
 msgid "Check the final preview and apply"
 msgstr "Controleer het definitieve voorbeeld en pas toe"
@@ -3486,6 +3489,9 @@ msgstr "Kon het op te slaan artikel niet vinden."
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "Het oorspronkelijke artikel kon niet worden gevonden en er zijn geen kopieën beschikbaar."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "Deze feed kon niet worden geladen. Controleer de URL en probeer het opnieuw."
 
 msgid "Could not parse YouTube results."
 msgstr "YouTube-resultaten konden niet worden verwerkt."
@@ -4273,11 +4279,11 @@ msgstr "Voer één omleidings-URL in, zonder inloggegevens, jokertekens of fragm
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "Voer een HTTP- of HTTPS-websiteadres in."
 
-msgid "Enter your Standard Ebooks email address to add this feed."
-msgstr "Vul je e-mailadres voor Standard Ebooks in om deze feed toe te voegen."
-
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Voer je e-mailadres in. We sturen je een link om een nieuw wachtwoord in te stellen."
+
+msgid "Enter your login details for this feed."
+msgstr "Voer je inloggegevens voor deze feed in."
 
 msgid "Enterprise market reports only"
 msgstr "Alleen marktrapporten voor bedrijven"
@@ -4749,6 +4755,12 @@ msgid ""
 msgstr ""
 "Feeds ophalen met Celery, Node.js-services voor tekst en afbeeldingen, en PostgreSQL, MongoDB, Redis en "
 "Elasticsearch."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "Inloggen op een feed vereist Premium Archive of Premium Pro."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "Inloggen op een feed vereist een HTTPS-URL."
 
 msgid "Feed metadata and stats"
 msgstr "Feedmetadata en statistieken"
@@ -14863,9 +14875,6 @@ msgstr "Dit e-mailadres wordt al gebruikt door een ander account. Probeer iets a
 
 msgid "This feature requires the Archive subscription"
 msgstr "Voor deze functie is een Archive-abonnement vereist"
-
-msgid "This feed requires a sign-in. No subscription was added."
-msgstr "Je moet inloggen voor deze feed. Er is geen abonnement toegevoegd."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr ""

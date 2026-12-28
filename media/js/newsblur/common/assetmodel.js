@@ -2253,7 +2253,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             'folder': folder,
             'auto_active': options.auto_active
         };
-        if (options.standardebooks_email) params.standardebooks_email = options.standardebooks_email;
+        _.extend(params, _.pick(options, 'feed_auth_type', 'feed_auth_username', 'feed_auth_secret', 'feed_auth_header'));
         this.make_request('/reader/add_url/', params, callback, function (data) {
             // assetmodel.js: Preserve structured JSON denial fields (such as X usage-billing
             // metadata) without leaking jqXHR fields on transport/network errors.

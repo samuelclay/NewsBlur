@@ -2289,6 +2289,9 @@ msgstr "ספרות בלבד"
 msgid "Based on your interests"
 msgstr "על סמך תחומי העניין שלך"
 
+msgid "Bearer token"
+msgstr "אסימון Bearer"
+
 msgid "Begin Training"
 msgstr "התחלת אימון"
 
@@ -3061,6 +3064,9 @@ msgstr "הגדרת מועד המעבר לכתבה הבאה שלא נקראה ב�
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "קבע אילו אתרים יאוחסנו בארכיון. אתרים חסומים לא יישמרו על ידי תוסף הדפדפן."
 
+msgid "Cookie"
+msgstr "עוגייה"
+
 msgid "Copied"
 msgstr "הועתק"
 
@@ -3252,6 +3258,9 @@ msgstr "כתובות URL מותאמות אישית"
 
 msgid "Custom date range"
 msgstr "טווח תאריכים מותאם אישית"
+
+msgid "Custom header"
+msgstr "כותרת מותאמת אישית"
 
 msgid "Custom icon"
 msgstr "סמל מותאם אישית"
@@ -4176,6 +4185,9 @@ msgstr "דחיפת פיד"
 msgid "Feed bar"
 msgstr "סרגל הפידים"
 
+msgid "Feed login"
+msgstr "כניסה לפיד"
+
 msgid "Feed opens:"
 msgstr "פתיחות פיד:"
 
@@ -4967,6 +4979,9 @@ msgstr "מקובצים"
 msgid "Groups similar stories from different feeds"
 msgstr "מקבץ כתבות דומות מפידים שונים"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "קווי עזר דקים"
 
@@ -4982,8 +4997,14 @@ msgstr "שיתופים שנבחרו בקפידה מכל רחבי NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "רק רגע, מתבצע אינדוקס..."
 
+msgid "Header name"
+msgstr "שם הכותרת"
+
 msgid "Header pad"
 msgstr "ריפוד הכותרת"
+
+msgid "Header value"
+msgstr "ערך הכותרת"
 
 msgid "Headlines"
 msgstr "כותרות"
@@ -7372,6 +7393,9 @@ msgstr "מנתח..."
 
 msgid "Part of a story URL"
 msgstr "חלק מכתובת ה-URL של הכתבה"
+
+msgid "Password (optional)"
+msgstr "סיסמה (לא חובה)"
 
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."

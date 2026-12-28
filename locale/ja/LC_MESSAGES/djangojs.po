@@ -2141,6 +2141,9 @@ msgstr "数字のみ"
 msgid "Based on your interests"
 msgstr "興味に基づく"
 
+msgid "Bearer token"
+msgstr "Bearerトークン"
+
 msgid "Begin Training"
 msgstr "学習を開始"
 
@@ -2895,6 +2898,9 @@ msgstr "ページを下にスクロールしたときに次の未読記事へ進
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "アーカイブするウェブサイトを管理します。ブロックしたサイトはブラウザー拡張機能によって保存されません。"
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Copied"
 msgstr "コピーしました"
 
@@ -3086,6 +3092,9 @@ msgstr "カスタムURL"
 
 msgid "Custom date range"
 msgstr "日付範囲を指定"
+
+msgid "Custom header"
+msgstr "カスタムヘッダー"
 
 msgid "Custom icon"
 msgstr "カスタムアイコン"
@@ -4001,6 +4010,9 @@ msgstr "フィードプッシュ"
 msgid "Feed bar"
 msgstr "フィードバー"
 
+msgid "Feed login"
+msgstr "フィードにログイン"
+
 msgid "Feed opens:"
 msgstr "フィードを開いた回数："
 
@@ -4778,6 +4790,9 @@ msgstr "グループ化"
 msgid "Groups similar stories from different feeds"
 msgstr "異なるフィードの類似した記事をまとめる"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic認証"
+
 msgid "Hairline guides"
 msgstr "極細ガイド線"
 
@@ -4793,8 +4808,14 @@ msgstr "NewsBlurから厳選した共有記事"
 msgid "Hang tight, indexing..."
 msgstr "そのままお待ちください。インデックス作成中..."
 
+msgid "Header name"
+msgstr "ヘッダー名"
+
 msgid "Header pad"
 msgstr "ヘッダーの余白"
+
+msgid "Header value"
+msgstr "ヘッダーの値"
 
 msgid "Headlines"
 msgstr "見出し"
@@ -7133,6 +7154,9 @@ msgstr "解析中…"
 
 msgid "Part of a story URL"
 msgstr "記事URLの一部"
+
+msgid "Password (optional)"
+msgstr "パスワード（任意）"
 
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."

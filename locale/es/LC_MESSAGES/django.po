@@ -1535,6 +1535,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "Añadir la habilidad de IA"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "Añade la nueva URL como un canal privado independiente."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "Añadir a <code>%(path)s</code> en <code>%(key)s</code>:"
@@ -2918,8 +2921,8 @@ msgstr "Comprobar el estado actual de solo lectura"
 msgid "Check the FAQ"
 msgstr "Consulta las preguntas frecuentes"
 
-msgid "Check the Standard Ebooks feed URL and email address."
-msgstr "Comprueba la URL del canal de Standard Ebooks y la dirección de correo electrónico."
+msgid "Check the feed URL and login details."
+msgstr "Comprueba la URL del canal y los datos de acceso."
 
 msgid "Check the final preview and apply"
 msgstr "Revisa la vista previa final y aplícala"
@@ -3507,6 +3510,9 @@ msgstr "No se encontró el artículo que se quería guardar."
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "No se pudo encontrar el artículo original ni ninguna copia."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "No se pudo cargar el canal. Comprueba la URL e inténtalo de nuevo."
 
 msgid "Could not parse YouTube results."
 msgstr "No se pudieron analizar los resultados de YouTube."
@@ -4310,11 +4316,11 @@ msgstr "Introduce una única URL de redirección, sin credenciales, comodines ni
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "Introduce la dirección de un sitio web HTTP o HTTPS."
 
-msgid "Enter your Standard Ebooks email address to add this feed."
-msgstr "Introduce tu dirección de correo electrónico de Standard Ebooks para añadir este canal."
-
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Introduce tu dirección de correo electrónico y te enviaremos un enlace para establecer una nueva contraseña."
+
+msgid "Enter your login details for this feed."
+msgstr "Introduce los datos de acceso de este canal."
 
 msgid "Enterprise market reports only"
 msgstr "Solo informes de mercado empresarial"
@@ -4780,6 +4786,12 @@ msgid ""
 msgstr ""
 "Obtención de feeds con Celery, servicios Node.js para texto e imágenes, y PostgreSQL, MongoDB, Redis y "
 "Elasticsearch."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "Para iniciar sesión en un canal necesitas Premium Archive o Premium Pro."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "Para iniciar sesión en un canal necesitas una URL HTTPS."
 
 msgid "Feed metadata and stats"
 msgstr "Metadatos y estadísticas de feeds"
@@ -14925,9 +14937,6 @@ msgstr "Esta dirección de correo electrónico ya está siendo utilizada por otr
 
 msgid "This feature requires the Archive subscription"
 msgstr "Esta función requiere la suscripción Archive"
-
-msgid "This feed requires a sign-in. No subscription was added."
-msgstr "Este canal requiere iniciar sesión. No se añadió ninguna suscripción."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr "Este enlace de regalo caduca en 90 días. Si no se canjea, se te reembolsará automáticamente."

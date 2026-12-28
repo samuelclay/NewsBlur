@@ -1530,6 +1530,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "Tambahkan kemampuan AI"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "Tambahkan URL baru sebagai feed pribadi terpisah."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "Tambahkan ke <code>%(path)s</code> di bawah <code>%(key)s</code>:"
@@ -2908,8 +2911,8 @@ msgstr "Periksa status hanya-baca saat ini"
 msgid "Check the FAQ"
 msgstr "Lihat FAQ"
 
-msgid "Check the Standard Ebooks feed URL and email address."
-msgstr "Periksa URL feed Standard Ebooks dan alamat email Anda."
+msgid "Check the feed URL and login details."
+msgstr "Periksa URL feed dan informasi login."
 
 msgid "Check the final preview and apply"
 msgstr "Periksa pratinjau akhir lalu terapkan"
@@ -3492,6 +3495,9 @@ msgstr "Tidak dapat menemukan artikel untuk disimpan."
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "Artikel asli tidak ditemukan dan salinannya pun tidak ada."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "Feed tidak dapat dimuat. Periksa URL dan coba lagi."
 
 msgid "Could not parse YouTube results."
 msgstr "Tidak dapat mengurai hasil YouTube."
@@ -4281,11 +4287,11 @@ msgstr "Masukkan satu URL pengalihan tanpa kredensial, karakter pengganti, atau 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "Masukkan alamat situs web HTTP atau HTTPS."
 
-msgid "Enter your Standard Ebooks email address to add this feed."
-msgstr "Masukkan alamat email Standard Ebooks Anda untuk menambahkan feed ini."
-
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Masukkan alamat email Anda dan kami akan mengirimkan tautan untuk membuat kata sandi baru."
+
+msgid "Enter your login details for this feed."
+msgstr "Masukkan informasi login untuk feed ini."
 
 msgid "Enterprise market reports only"
 msgstr "Khusus laporan pasar perusahaan"
@@ -4755,6 +4761,12 @@ msgid ""
 msgstr ""
 "Pengambilan feed dengan Celery, layanan Node.js untuk teks dan gambar, serta PostgreSQL, MongoDB, Redis, "
 "dan Elasticsearch."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "Login ke feed memerlukan Premium Archive atau Premium Pro."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "Login ke feed memerlukan URL HTTPS."
 
 msgid "Feed metadata and stats"
 msgstr "Metadata dan statistik feed"
@@ -14847,9 +14859,6 @@ msgstr "Email ini sudah digunakan oleh akun lain. Coba yang lain."
 
 msgid "This feature requires the Archive subscription"
 msgstr "Fitur ini memerlukan langganan Archive"
-
-msgid "This feed requires a sign-in. No subscription was added."
-msgstr "Anda harus masuk untuk mengakses feed ini. Tidak ada langganan yang ditambahkan."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr ""

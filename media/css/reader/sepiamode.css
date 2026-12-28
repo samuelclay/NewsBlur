@@ -1605,6 +1605,10 @@ body:where(.NB-sepia) {
     color: var(--nb-sepia-500);
 }
 
+.NB-sepia .NB-feed-auth input::placeholder {
+    color: var(--nb-sepia-700);
+}
+
 :where(.NB-sepia) .NB-add-folder-label {
     color: var(--nb-sepia-600);
 }

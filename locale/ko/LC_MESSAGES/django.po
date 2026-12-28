@@ -1405,6 +1405,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "AI 스킬 추가"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "새 URL을 별도의 비공개 피드로 추가하세요."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "<code>%(path)s</code>의 <code>%(key)s</code>에 추가:"
@@ -2672,8 +2675,8 @@ msgstr "현재 읽기 전용 상태 확인"
 msgid "Check the FAQ"
 msgstr "FAQ를 확인하세요"
 
-msgid "Check the Standard Ebooks feed URL and email address."
-msgstr "Standard Ebooks 피드 URL과 이메일 주소를 확인하세요."
+msgid "Check the feed URL and login details."
+msgstr "피드 URL과 로그인 정보를 확인하세요."
 
 msgid "Check the final preview and apply"
 msgstr "최종 미리보기를 확인하고 적용하세요"
@@ -3209,6 +3212,9 @@ msgstr "저장할 스토리를 찾을 수 없습니다."
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "원본 스토리를 찾을 수 없으며 사본도 찾을 수 없습니다."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "피드를 불러올 수 없습니다. URL을 확인하고 다시 시도하세요."
 
 msgid "Could not parse YouTube results."
 msgstr "YouTube 결과를 분석할 수 없습니다."
@@ -3941,11 +3947,11 @@ msgstr "자격 증명, 와일드카드 또는 프래그먼트가 없는 리디�
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "HTTP 또는 HTTPS 웹사이트 주소를 입력하세요."
 
-msgid "Enter your Standard Ebooks email address to add this feed."
-msgstr "이 피드를 추가하려면 Standard Ebooks 이메일 주소를 입력하세요."
-
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "이메일 주소를 입력하시면 새 비밀번호를 설정할 수 있는 링크를 보내드립니다."
+
+msgid "Enter your login details for this feed."
+msgstr "이 피드의 로그인 정보를 입력하세요."
 
 msgid "Enterprise market reports only"
 msgstr "기업 시장 보고서만"
@@ -4380,6 +4386,12 @@ msgid ""
 "Feed fetching on Celery, Node.js services for text and images, and PostgreSQL, MongoDB, Redis and "
 "Elasticsearch."
 msgstr "Celery에서 피드를 가져오고, 텍스트와 이미지는 Node.js 서비스로 처리하며, PostgreSQL, MongoDB, Redis, Elasticsearch를 사용합니다."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "피드에 로그인하려면 Premium Archive 또는 Premium Pro가 필요합니다."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "피드에 로그인하려면 HTTPS URL이 필요합니다."
 
 msgid "Feed metadata and stats"
 msgstr "피드 메타데이터 및 통계"
@@ -13621,9 +13633,6 @@ msgstr "이 이메일 주소는 이미 다른 계정에서 사용 중입니다. 
 
 msgid "This feature requires the Archive subscription"
 msgstr "이 기능을 사용하려면 아카이브 구독이 필요합니다"
-
-msgid "This feed requires a sign-in. No subscription was added."
-msgstr "이 피드를 보려면 로그인해야 합니다. 구독이 추가되지 않았습니다."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr "이 선물 링크는 90일 후 만료됩니다. 사용되지 않으면 자동으로 환불됩니다."

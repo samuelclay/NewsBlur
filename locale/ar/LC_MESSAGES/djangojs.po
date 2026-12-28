@@ -2850,6 +2850,9 @@ msgstr "أرقام فقط"
 msgid "Based on your interests"
 msgstr "بناءً على اهتماماتك"
 
+msgid "Bearer token"
+msgstr "رمز Bearer"
+
 msgid "Begin Training"
 msgstr "بدء التدريب"
 
@@ -3638,6 +3641,9 @@ msgstr "تحكّم في توقيت الانتقال إلى القصة التال
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "تحكّم في المواقع المؤرشفة. لن تحفظ إضافة المتصفح المواقع المحظورة."
 
+msgid "Cookie"
+msgstr "ملف تعريف الارتباط"
+
 msgid "Copied"
 msgstr "تم النسخ"
 
@@ -3829,6 +3835,9 @@ msgstr "عناوين URL مخصصة"
 
 msgid "Custom date range"
 msgstr "نطاق زمني مخصص"
+
+msgid "Custom header"
+msgstr "ترويسة مخصصة"
 
 msgid "Custom icon"
 msgstr "أيقونة مخصصة"
@@ -4769,6 +4778,9 @@ msgstr "دفع الخلاصات"
 msgid "Feed bar"
 msgstr "شريط الخلاصات"
 
+msgid "Feed login"
+msgstr "الدخول إلى الخلاصة"
+
 msgid "Feed opens:"
 msgstr "مرات فتح الخلاصة:"
 
@@ -5576,6 +5588,9 @@ msgstr "مجمّع"
 msgid "Groups similar stories from different feeds"
 msgstr "يجمع القصص المتشابهة من خلاصات مختلفة"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "خطوط إرشادية رفيعة جدًا"
 
@@ -5591,8 +5606,14 @@ msgstr "مشاركات مختارة بعناية من مختلف أنحاء News
 msgid "Hang tight, indexing..."
 msgstr "انتظر قليلًا، جارٍ الفهرسة..."
 
+msgid "Header name"
+msgstr "اسم الترويسة"
+
 msgid "Header pad"
 msgstr "حشوة الرأس"
+
+msgid "Header value"
+msgstr "قيمة الترويسة"
 
 msgid "Headlines"
 msgstr "العناوين"
@@ -8073,6 +8094,9 @@ msgstr "جارٍ التحليل..."
 
 msgid "Part of a story URL"
 msgstr "جزء من رابط القصة"
+
+msgid "Password (optional)"
+msgstr "كلمة المرور (اختيارية)"
 
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
