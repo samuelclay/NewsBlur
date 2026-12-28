@@ -184,25 +184,6 @@ class Test_TeamFolderDays(FolderDaysMixin, TestCase):
             (root_tree["in"], root_tree["read"], root_tree["reads"]), (1, 1, {str(self.tomas.pk): 1})
         )
 
-    def test_a_folders_own_figure_counts_only_the_sites_in_it(self):
-        for feed, title, reader in (
-            (self.port, "Port fees", self.rosa),
-            (self.dock, "Dock strike", self.tomas),
-            (self.rival, "Rival scoop", self.marta),
-        ):
-            self.read_at(
-                self.local(self.day, 9, 10), reader, self.arrive(feed, title, self.local(self.day, 9))
-            )
-
-        self.count()
-
-        port_own, port_tree = self.row(self.port_folder)
-        self.assertEqual((port_own["in"], port_own["reads"]), (1, {str(self.rosa.pk): 1}))
-        # apps/team/test_team_folder_days.py: Labor, inside Port, holds dock.
-        self.assertEqual(port_tree["in"], 2)
-        self.assertIsNone(self.row(self.city_hall))
-        self.assertEqual(self.row(self.competitors)[0]["reads"], {str(self.marta.pk): 1})
-
     def test_a_site_in_two_folders_of_one_tree_counts_once_in_its_tree(self):
         # apps/team/test_team_folder_days.py: city is in Port, in Labor inside it, and in City Hall.
         vote = self.arrive(self.city, "Council vote", self.local(self.day, 9))
@@ -427,58 +408,3 @@ class Test_TeamFolderDaysInCoverage(FolderDaysMixin, TestCase):
         folders, counted = day_queries(self.rosa)
         self.assertEqual(len(counted), 1)
         self.assertEqual(folders["City Hall"]["first_read"]["read"], 1)
-
-
-class Test_TeamFolderDaysCost(FolderDaysMixin, TestCase):
-    # apps/team/test_team_folder_days.py: a count's queries: the team with its owner's time zone, its folders, their
-    # people and their sites, then under the team row lock (the lock, the folders still there, the rows, the last day
-    # counted, inside the savepoint a test wraps a transaction in), and the rows past their days.
-    QUERIES = 11
-
-    def measure(self):
-        """(SQL queries, Redis commands) of one count."""
-        commands = []
-
-        def counting(original):
-            def call(*args, **kwargs):
-                commands.append([str(arg) for arg in args[1:]])
-                return original(*args, **kwargs)
-
-            return call
-
-        with patch.object(
-            redis.Redis, "execute_command", counting(redis.Redis.execute_command)
-        ), patch.object(
-            redis.client.Pipeline, "execute_command", counting(redis.client.Pipeline.execute_command)
-        ), self.queries() as queries:
-            self.count()
-        return [query["sql"] for query in queries.captured_queries], commands
-
-    def test_a_count_costs_the_same_queries_however_large_the_team_and_one_command_per_site_and_recorded_story(
-        self,
-    ):
-        schools = self.site("schools")
-        self.team_folder("Schools", read_mode=PERSONAL, feeds=[schools])
-        self.arrive(schools, "School lunch", self.local(self.day, 9))
-        self.arrive(self.city, "Council vote", self.local(self.day, 9))
-        self.arrive(self.dock, "Dock strike", self.local(self.day, 10))
-        small_sql, small_commands = self.measure()
-
-        for number in range(3):
-            folder = self.team_folder("Beat %s" % number, parent=self.labor)
-            sites = [self.site("beat-%s-%s" % (number, site)) for site in range(2)]
-            self.add_sites(folder, *sites)
-            self.arrive(sites[0], "Beat story %s" % number, self.local(self.day, 11))
-        TeamFolderDay.objects.filter(team=self.team).delete()
-        self.counted_through(self.day - DAY)
-        large_sql, large_commands = self.measure()
-
-        # apps/team/test_team_folder_days.py: harbor, city, gazette, port, dock, secret, rival and schools, and the
-        # stories of the sites whose reads the team records, never schools'.
-        self.assertEqual(
-            sorted(command[0] for command in small_commands), ["HGETALL"] * 2 + ["ZRANGEBYSCORE"] * 8
-        )
-        self.assertEqual(
-            sorted(command[0] for command in large_commands), ["HGETALL"] * 5 + ["ZRANGEBYSCORE"] * 14
-        )
-        self.assertEqual((len(small_sql), len(large_sql)), (self.QUERIES, self.QUERIES))

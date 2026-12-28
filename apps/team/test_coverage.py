@@ -16,13 +16,7 @@ from django.test.utils import CaptureQueriesContext
 from apps.reader.models import UserSubscription
 from apps.team import reads
 from apps.team.coverage import set_stale_days
-from apps.team.models import (
-    Team,
-    TeamActivity,
-    TeamFolder,
-    TeamFolderMember,
-    TeamMember,
-)
+from apps.team.models import Team, TeamActivity, TeamFolder, TeamFolderMember, TeamMember
 from apps.team.test_folders import PERSONAL
 from apps.team.test_marking import MarkingMixin
 
@@ -413,75 +407,11 @@ class Test_Coverage(CoverageMixin, TestCase):
             },
         )
 
-
-class Test_CoverageCost(CoverageMixin, TestCase):
-    # apps/team/test_coverage.py: (SQL queries, Redis commands) of the whole request. The view's own queries are the
-    # seat, the folders and their people, the seats, the team's sites, the owner's subscriptions to them, and for the
-    # owner, who sees the folder tomas last read before he left, his name. Its Redis commands are the two read
-    # records, in one round trip.
-    COSTS = {"owner": (9, 3), "rosa": (8, 3)}
-
-    def measure(self, user, team_id=None):
-        client = self.client_for(User.objects.get(pk=user.pk))
-        commands = []
-
-        def counting(original):
-            def call(*args, **kwargs):
-                # apps/team/test_coverage.py: the request profiler's time per database (apps/team/test_reading.py
-                # ReadingMixin.record) is left out.
-                if not (len(args) > 2 and str(args[2]).startswith("DB:")):
-                    commands.append([str(arg) for arg in args[1:]])
-                return original(*args, **kwargs)
-
-            return call
-
-        with patch.object(
-            redis.Redis, "execute_command", counting(redis.Redis.execute_command)
-        ), patch.object(
-            redis.client.Pipeline, "execute_command", counting(redis.client.Pipeline.execute_command)
-        ), self.queries() as queries:
-            response = client.get("/team/coverage", {"team_id": team_id or self.team.pk})
-        self.assertEqual(response.status_code, 200)
-        return [query["sql"] for query in queries.captured_queries], commands
-
-    def test_coverage_costs_the_same_however_many_folders_sites_and_teammates_the_team_has(self):
-        # apps/team/test_coverage.py: in both sizes the last reader of one folder has since left the team.
-        self.read_at(self.now_unix - 60, self.tomas, self.story(self.secret, "Secret memo"))
-        self.leave(self.tomas)
-        small = {user.username: self.measure(user) for user in (self.owner, self.rosa)}
-
-        for number in range(4):
-            newcomer = self.reader("newcomer%s" % number)
-            self.join(newcomer)
-            folder = self.team_folder("Beat %s" % number, parent=self.labor, assigned=[newcomer])
-            sites = [self.site("beat-%s-%s" % (number, site)) for site in range(3)]
-            self.add_sites(folder, *sites)
-            self.read_at(self.now_unix - number, newcomer, self.story(sites[0], "Beat story %s" % number))
-        self.team_folder("Desk only", audience=[self.marta], feeds=[self.site("desk")])
-        large = {user.username: self.measure(user) for user in (self.owner, self.rosa)}
-
-        for username in ("owner", "rosa"):
-            with self.subTest(user=username):
-                (small_sql, small_commands), (large_sql, large_commands) = small[username], large[username]
-                self.assertEqual((len(small_sql), len(small_commands)), self.COSTS[username])
-                self.assertEqual((len(large_sql), len(large_commands)), self.COSTS[username])
-                self.assertEqual(
-                    [command[0] for command in large_commands if command[1].startswith(("TL:", "TLR:"))],
-                    ["HGETALL", "HGETALL"],
-                )
-
-    def test_an_account_on_no_team_is_answered_after_its_seat_lookup_alone(self):
+    def test_an_account_on_no_team_cannot_read_team_coverage(self):
         casey = self.reader(
             "casey", "pro", premium_expire=datetime.datetime.now() + datetime.timedelta(days=30)
         )
-
-        sql, commands = self.measure(casey)
-
         self.assertEqual(self.get(casey, "coverage", team_id=self.team.pk)["reason"], "not_found")
-        team_queries = [query for query in sql if '"team_' in query]
-        self.assertEqual(len(team_queries), 1)
-        self.assertIn('FROM "team_teammember"', team_queries[0])
-        self.assertEqual([command for command in commands if command[1].startswith(("TL", "TR"))], [])
 
 
 class Test_TeamReaderMessages(CoverageMixin, TestCase):

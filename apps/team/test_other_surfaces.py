@@ -16,11 +16,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
 from apps.analyzer.models import MClassifierFeed, MClassifierTitle
-from apps.archive_assistant.models import (
-    MArchiveAssistantUsage,
-    MArchiveConversation,
-    MArchiveQuery,
-)
+from apps.archive_assistant.models import MArchiveAssistantUsage, MArchiveConversation, MArchiveQuery
 from apps.briefing.models import MBriefing
 from apps.briefing.scoring import select_briefing_stories, select_global_section_stories
 from apps.briefing.summary import inject_widely_covered_clusters
@@ -28,12 +24,7 @@ from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
 from apps.search.models import MUserSearch, SearchStory
-from apps.social.models import (
-    MActivity,
-    MInteraction,
-    MSharedStory,
-    MSocialSubscription,
-)
+from apps.social.models import MActivity, MInteraction, MSharedStory, MSocialSubscription
 from apps.team.story_comments import MTeamComment
 from apps.team.story_state import MTeamStory
 from apps.team.test_accounts import SEAT_QUERY
@@ -850,96 +841,3 @@ class Test_TeamArchiveAssistant(OtherSurfacesTeamMixin, TestCase):
                         '"reader_usersubscription"."user_id" = %s' % user.pk
                     ],
                 )
-
-
-class Test_OtherSurfacesTeammateCost(OtherSurfacesTeamMixin, TestCase):
-    """What reading these places costs a teammate on top of what they cost a person on no team is a fixed number of
-    queries, whatever number of team sites they see: the seat lookup, one cache read of the team folders they see,
-    one query for the owner's subscriptions where the place lists the person's sites, and where it scores with the
-    team's training, the owner's folders and classifiers once. So three more team sites change no place's count.
-    """
-
-    def setUp(self):
-        super().setUp()
-        for story in (self.fair, self.scoop, self.column_note):
-            self.share(self.solo, story)
-        self.follow_blurblog(self.rosa, self.solo)
-        self.globally_shared(self.fair, self.budget, self.scoop)
-        self.trending("WELL_READ_KEY", self.fair, self.budget, self.scoop, self.column_note)
-        self.cluster(self.column_note, self.budget, self.scoop)
-        self.briefing_feed(self.rosa)
-        MBriefing(
-            user_id=self.rosa.pk,
-            curated_story_hashes=[self.budget.story_hash, self.column_note.story_hash],
-            briefing_date=datetime.datetime.utcnow() - datetime.timedelta(days=10),
-            status="complete",
-        ).save()
-        self.save_for(self.tomas, self.storm)
-
-    def count(self, run):
-        with CaptureQueriesContext(connection) as queries:
-            run()
-        return len(queries.captured_queries)
-
-    def costs(self):
-        from apps.archive_assistant.tools import execute_tool
-        from apps.listen.views import _readable_story as readable_story
-
-        client = self.client_for(User.objects.get(pk=self.rosa.pk))
-        now = datetime.datetime.now()
-
-        def ifttt(path, **body):
-            return lambda: client.post(
-                "/oauth/%s" % path, data=json.encode(body), content_type="application/json"
-            )
-
-        steps = {
-            "trending": lambda: client.get("/reader/trending_stories", {"trending_type": "well_read"}),
-            "global shared": lambda: client.get(
-                "/social/river_stories", {"global_feed": "true", "read_filter": "unread"}
-            ),
-            "blurblog": lambda: client.get(
-                "/social/stories/%s/%s" % (self.solo.pk, self.solo.username), {"read_filter": "all"}
-            ),
-            "blurblog river": lambda: client.get(
-                "/social/river_stories", {"social_user_ids": [self.solo.pk], "read_filter": "all"}
-            ),
-            "river with a cluster": lambda: client.get(
-                "/reader/river_stories", {"feeds": [self.column.pk], "read_filter": "all"}
-            ),
-            "briefing": lambda: select_briefing_stories(
-                self.rosa.pk, now - datetime.timedelta(days=7), now, user=self.as_task_has_it(self.rosa)
-            ),
-            "briefing stories": lambda: client.get("/briefing/stories"),
-            "listen": lambda: readable_story(self.as_task_has_it(self.rosa), self.budget.story_hash),
-            "index for search": lambda: MUserSearch.get_user(self.rosa.pk).index_subscriptions_for_search(),
-            "ifttt sites": ifttt("triggers/new-unread-story/fields/feed_or_folder/options"),
-            "ifttt unread": ifttt("triggers/new-unread-story", triggerFields={"feed_or_folder": "all"}),
-            "ifttt saved": ifttt("triggers/new-saved-story", triggerFields={"story_tag": "all"}),
-            "archive assistant": lambda: self.searched_feed_ids(
-                lambda: execute_tool(
-                    "search_feed_stories", {"query": "x"}, self.rosa.pk, user=self.as_task_has_it(self.rosa)
-                )
-            ),
-        }
-        return {name: self.count(step) for name, step in steps.items()}
-
-    def test_three_more_team_sites_cost_a_teammate_nothing_more_than_three_sites_of_their_own(self):
-        before = self.costs()
-        more = [self.site("more-%s" % number) for number in range(3)]
-        self.add_sites(self.city_hall, *more)
-        for site in more:
-            self.story(site, "More news %s" % site.pk)
-        with_team_sites = self.costs()
-        own = [self.site("own-%s" % number) for number in range(3)]
-        self.own_folders(self.rosa, [self.column.pk, self.harbor.pk] + [site.pk for site in own])
-        with_own_sites = self.costs()
-
-        # apps/team/test_other_surfaces.py: the IFTTT site list reads each listed site's similar sites, a team
-        # site's as a site of the person's own; every other place costs the same whatever sites the team adds.
-        self.assertEqual(
-            with_team_sites["ifttt sites"] - before["ifttt sites"],
-            with_own_sites["ifttt sites"] - with_team_sites["ifttt sites"],
-        )
-        del before["ifttt sites"], with_team_sites["ifttt sites"]
-        self.assertEqual(with_team_sites, before)

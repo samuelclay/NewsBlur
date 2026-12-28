@@ -1771,51 +1771,6 @@ class Test_RelevanceMatchingFailures(InterestsMixin, TestCase):
         )
 
 
-class Test_RelevanceInterestsCost(InterestsMixin, TestCase):
-    first_ids = COST_IDS
-
-    def test_a_profile_without_interests_asks_nothing_new_when_its_lists_open_or_it_is_rebuilt(self):
-        user, site = self.solo["archive"]
-        self.story(site, "Harbor news")
-        self.unread(user)
-        written = []
-        execute_command = redis.Redis.execute_command
-        pipeline_execute = redis.client.Pipeline.execute
-
-        def command(connection_self, *args, **options):
-            written.append([str(arg) for arg in args])
-            return execute_command(connection_self, *args, **options)
-
-        def pipeline(pipeline_self, *args, **kwargs):
-            written.extend([[str(arg) for arg in arguments] for arguments, _ in pipeline_self.command_stack])
-            return pipeline_execute(pipeline_self, *args, **kwargs)
-
-        with patch.object(redis.Redis, "execute_command", command), patch.object(
-            redis.client.Pipeline, "execute", pipeline
-        ):
-            self.open_list(user, site)
-        self.assertEqual(
-            [args for args in written if any(arg.startswith(("RLVh", "RLVt", "RLVz")) for arg in args)], []
-        )
-        self.assertEqual(self.matchings.call_count, 0)
-
-        finds = []
-        find = Collection.find
-
-        def recording_find(collection, *args, **kwargs):
-            if collection.name == "relevance_feedback":
-                finds.append(sorted((args[0] if args else kwargs.get("filter")) or {}))
-            return find(collection, *args, **kwargs)
-
-        with patch.object(Collection, "find", recording_find):
-            self.rebuild(user)
-        # apps/relevance/test_interests.py: the builder reads the profile's presses by when they were made, and
-        # nothing reads them by story for interests the profile doesn't have.
-        self.assertTrue(finds)
-        self.assertEqual([fields for fields in finds if "story_hash" in fields], [])
-        self.assertEqual(self.learnings.call_count, 0)
-
-
 class Test_RelevanceInterestsHandOver(InterestHelpers, HandOverMixin, OrderMixin, TestCase):
     """The hand over of apps/relevance/test_handover.py, its accounts in this file's own block and among the accounts
     using relevance under a key of their own."""

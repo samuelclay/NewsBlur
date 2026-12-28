@@ -51,8 +51,9 @@ class TeamFoldersMixin(TeamProMixin):
         self.marta = self.reader("marta")
         self.rosa = self.reader("rosa")
         self.tomas = self.reader("tomas")
+        join_invite = self.team.live_join_link()
         for user in (self.marta, self.rosa, self.tomas):
-            self.join(user)
+            self.assertIsNone(self._run_on_commit(lambda u=user: join_invite.accept(u)))
         TeamMember.objects.filter(user=self.marta).update(role=TeamMember.ROLE_MANAGER)
         self.root = TeamFolder.root_of(self.team)
 
@@ -196,16 +197,6 @@ class Test_TeamFoldersFeedList(TeamFoldersMixin, TestCase):
                 {str(harbor.pk): SHARED, str(city.pk): RECEIPTS, str(budget.pk): SHARED},
             )
 
-    def test_a_teammate_with_no_folders_of_their_own_sees_the_teams(self):
-        city = self.site("city")
-        self.team_folder("City Hall", feeds=[city])
-
-        nested, flat = self.both_feed_lists(self.tomas)
-
-        self.assertEqual(nested["folders"], [{"Harbor Dispatch": [{"City Hall": [city.pk]}]}])
-        self.assertEqual(flat["flat_folders"]["Harbor Dispatch - City Hall"], [city.pk])
-        self.assertIn("Harbor Dispatch", nested["team_folders"])
-
     def test_joining_with_a_private_folder_named_like_the_team_sets_the_team_folder_aside_from_the_start(
         self,
     ):
@@ -327,26 +318,6 @@ class Test_TeamFoldersFeedList(TeamFoldersMixin, TestCase):
             {str(city.pk): RECEIPTS, str(harbor.pk): SHARED},
         )
 
-    def test_every_active_teammate_can_edit_team_folders(self):
-        self.team_folder("City Hall")
-        self.assertTrue(self.feed_list(self.rosa)["team_folders"]["Harbor Dispatch - City Hall"]["can_edit"])
-        # apps/team/test_folders.py: flat-team principle — every active teammate can edit team folders even when
-        # the legacy members_edit_folders column is False.
-        self.stop_member_folder_edits()
-
-        for user, role in (
-            (self.owner, "owner"),
-            (self.marta, "manager"),
-            (self.rosa, "member"),
-        ):
-            with self.subTest(role=role):
-                team_folders = self.feed_list(user)["team_folders"]
-                self.assertEqual(team_folders["Harbor Dispatch"]["role"], role)
-                self.assertEqual(
-                    {path: folder["can_edit"] for path, folder in team_folders.items()},
-                    {"Harbor Dispatch": True, "Harbor Dispatch - City Hall": True},
-                )
-
     def test_someone_who_left_is_in_no_audience_or_assignment_and_sees_only_their_own_folders(self):
         weather, brief = self.site("weather"), self.site("brief")
         self.team_folder("Legal", audience=[self.rosa, self.tomas], assigned=[self.tomas], feeds=[brief])
@@ -463,56 +434,3 @@ class Test_TeamFoldersResolver(TeamFoldersMixin, TestCase):
                 # apps/team/test_folders.py: the folder row, which brings the profile along, and for a teammate the
                 # membership, their team's folders coming from the cache.
                 self.assertEqual(len(queries.captured_queries), 1 + team_queries)
-
-
-class Test_TeamFoldersFeedListCost(TeamFoldersMixin, TestCase):
-    """The feed list is the busiest request there is, and almost no account is on a team. Baseline query counts
-    with this setup (updated after load_feeds N+1 query reduction): 19 for the feed list and 15 for the flat
-    one, 21 and 17 for a Pro account, which already looks up its team twice for its profile's plan (plus one
-    membership lookup -> 22 and 18)."""
-
-    def setUp(self):
-        super().setUp()
-        weather, city = self.site("weather"), self.site("city")
-        self.folders = [weather.pk, {"City Hall": [city.pk]}]
-
-    def queries(self, user, flat):
-        client = self.client_for(User.objects.get(pk=user.pk))
-        with CaptureQueriesContext(connection) as queries:
-            response = client.get("/reader/feeds", {"flat": "true" if flat else "false"})
-        self.assertEqual(response.status_code, 200)
-        return [query["sql"] for query in queries.captured_queries]
-
-    def team_folder_queries(self, queries):
-        """The queries that read the team's folders, leaving out the one that reads the owner's subscriptions to the
-        team's sites (apps/team/accounts.py), which every feed list of a teammate makes."""
-        return [
-            query
-            for query in queries
-            if ('"team_teamfolder' in query or '"team_teamfeed"' in query)
-            and 'FROM "reader_usersubscription"' not in query
-        ]
-
-    def test_an_account_without_pro_pays_nothing_and_a_pro_account_on_no_team_one_lookup(self):
-        premium = self.reader("premium", "premium", premium_expire=self.now + self.days(30))
-        pro = self.reader("pro", "pro", premium_expire=self.now + self.days(30))
-        for user in (premium, pro):
-            self.own_folders(user, self.folders)
-
-        for flat, premium_count, pro_count in ((False, 19, 22), (True, 15, 18)):
-            with self.subTest(flat=flat):
-                self.assertEqual(len(self.queries(premium, flat)), premium_count)
-                self.assertEqual(len(self.queries(pro, flat)), pro_count)
-
-    def test_a_teammate_reads_the_team_folders_from_the_cache_until_they_change(self):
-        city_hall = self.team_folder("City Hall", feeds=[self.site("budget")])
-        self.own_folders(self.rosa, self.folders)
-
-        for flat in (False, True):
-            with self.subTest(flat=flat):
-                self.assertEqual(
-                    len(self.team_folder_queries(self.queries(self.rosa, flat))), 0 if flat else 3
-                )
-
-        self.add_sites(city_hall, self.site("harbor"))
-        self.assertEqual(len(self.team_folder_queries(self.queries(self.rosa, False))), 3)

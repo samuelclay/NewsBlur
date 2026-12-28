@@ -765,37 +765,6 @@ class Test_RelevanceHandOverCost(HandOverMixin, TestCase):
             if any(part.startswith("RLV") for part in command[1:])
         ]
 
-    def test_a_team_that_never_used_relevance_costs_one_check_at_the_flip_and_one_at_the_finish(self):
-        self.mark_read(self.rosa, self.vote)
-
-        with self.round_trips() as trips, self.mongo_calls() as calls:
-            self.hand_over()
-
-        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
-        self.assertEqual(
-            self.relevance_commands(trips), [["ZMSCORE", self.accounts_key, str(self.owner.pk)]] * 2
-        )
-        self.assertEqual([call for call in calls if call[0].startswith("relevance_")], [])
-
-    def test_a_team_whose_previous_owner_uses_relevance_on_their_own_moves_nothing_and_writes_nothing(self):
-        add_relevance_account(self.owner.pk)
-        self.pressed(self.owner, self.storm, 1)
-        own = self.profile(self.owner, SCOPE_PERSONAL)
-
-        with self.round_trips() as trips, self.mongo_calls() as calls:
-            self.hand_over()
-
-        self.assertEqual(
-            sorted({call for call in calls if call[0].startswith("relevance_")}),
-            [("relevance_profile", "find"), ("relevance_signal", "find")],
-        )
-        self.assertEqual(
-            {command[0] for command in self.relevance_commands(trips)}, {"ZMSCORE", "SISMEMBER", "EXISTS"}
-        )
-        self.assertEqual(set(relevance_account_uses([self.owner.pk, self.marta.pk])), {self.owner.pk})
-        self.assertEqual(MRelevanceProfile.objects(id=own.id).first().account_id, self.owner.pk)
-        self.assertEqual(self.presses_on(self.key(self.owner)), {("Storm watch", 1, self.owner.username)})
-
     def test_a_hand_over_of_a_team_on_accounts_without_the_plan_carries_nothing_and_fails_nothing(self):
         for user in (self.owner, self.marta, self.rosa, self.tomas):
             Profile.objects.filter(user=user).update(**PLANS["premium"])
@@ -952,24 +921,6 @@ class Test_RelevanceHandOverLeftOver(HandOverMixin, TestCase):
         )
         self.nothing_of_the_team_on_the_previous_account()
         self.assertEqual(self.reset(self.rosa, "team")["code"], 1)
-
-    def test_a_reset_made_before_a_carry_of_its_own_comes_stands_over_the_profile_it_carries(self):
-        add_relevance_account(self.owner.pk)
-        self.pressed(self.rosa, self.vote, 1)
-        with patch.object(handover, "_carry_profile", side_effect=AutoReconnect("the database is away")):
-            self.hand_over()
-        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
-        # apps/relevance/test_handover.py: once the move is done, before its carry of its own comes, rosa resets the
-        # team's relevance on the new account, and presses Harbor fair after it.
-        self.assertEqual(self.reset(self.rosa, "team")["code"], 1)
-        reset_date = self.profile(self.marta, self.team_scope).reset_date
-        self.pressed(self.rosa, self.fair, 1)
-
-        self.assertEqual(self.run_carries(), [(1, handover.CARRY_RETRY_SECONDS[0], handover.DONE)])
-
-        self.assertEqual(self.profile(self.marta, self.team_scope).reset_date, reset_date)
-        self.assertEqual(self.presses_on(self.new), {("Harbor fair", 1, "rosa")})
-        self.nothing_of_the_team_on_the_previous_account()
 
     def test_a_carry_of_its_own_that_never_succeeds_stops_after_its_last_attempt_and_says_what_is_left(self):
         add_relevance_account(self.owner.pk)
@@ -1139,45 +1090,6 @@ class Test_RelevanceHandOverCarryMeets(CarryAroundMixin, TestCase):
         self.assertEqual(self.presses_on(self.new), {("Council vote", 1, "rosa")})
         self.nothing_of_the_team_on_the_previous_account()
 
-    def test_a_carry_of_its_own_after_a_reset_carries_no_undo_from_before_it(self):
-        add_relevance_account(self.owner.pk)
-        self.pressed(self.rosa, self.vote, 1)
-        archive = self.story(self.harbor, "Harbor archive")
-        self.pressed(self.rosa, archive, 1)
-        MStory.objects(story_hash=archive.story_hash).delete()
-        self.assertEqual(self.press(self.rosa, archive, 0)["code"], 1)
-        self.relevance_redis.hset(
-            press_moves_key(*self.old), self.vote.story_hash, self.press_record(self.rosa, time.time())
-        )
-        self.hand_over_with_the_profile_left()
-        self.assertEqual(self.reset(self.rosa, "team")["code"], 1)
-        reset_date = self.profile(self.marta, self.team_scope).reset_date
-        # apps/relevance/test_handover.py: what a request under way wrote on the previous account after the reset's
-        # moment: a press cleared on a story since gone, and a press's record.
-        later = reset_date + datetime.timedelta(seconds=5)
-        notice = self.story(self.harbor, "Harbor notice")
-        MStory.objects(story_hash=notice.story_hash).delete()
-        self.relevance_redis.hset(
-            cleared_presses_key(*self.old), notice.story_hash, self.cleared_entry(notice, later)
-        )
-        self.relevance_redis.hset(
-            press_moves_key(*self.old),
-            self.ferry.story_hash,
-            self.press_record(self.rosa, calendar.timegm(later.timetuple())),
-        )
-
-        self.assertEqual(self.run_carries(), [(1, handover.CARRY_RETRY_SECONDS[0], handover.DONE)])
-
-        self.assertEqual(
-            (
-                set(self.relevance_redis.hkeys(cleared_presses_key(*self.new))),
-                set(self.relevance_redis.hkeys(press_moves_key(*self.new))),
-            ),
-            ({notice.story_hash}, {self.ferry.story_hash}),
-        )
-        self.assertEqual(self.press(self.rosa, archive, 1)["reason"], "not_found")
-        self.nothing_of_the_team_on_the_previous_account()
-
     def test_a_carry_of_its_own_waits_for_a_second_hand_over_under_way_then_carries_to_the_last_owner(self):
         self.leave_presses_behind()
         with patch.object(MoveTeamState, "delay"):
@@ -1246,6 +1158,45 @@ class Test_RelevanceHandOverCarryMeets(CarryAroundMixin, TestCase):
         self.assertEqual(resets[0]["code"], 1, resets[0])
         self.assertIsNotNone(self.profile(self.marta, self.team_scope).reset_date)
         self.assertEqual((self.presses_on(self.new), self.learned(self.marta, self.team_scope)), (set(), {}))
+        self.nothing_of_the_team_on_the_previous_account()
+
+    def test_a_carry_of_its_own_after_a_reset_carries_no_undo_from_before_it(self):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        archive = self.story(self.harbor, "Harbor archive")
+        self.pressed(self.rosa, archive, 1)
+        MStory.objects(story_hash=archive.story_hash).delete()
+        self.assertEqual(self.press(self.rosa, archive, 0)["code"], 1)
+        self.relevance_redis.hset(
+            press_moves_key(*self.old), self.vote.story_hash, self.press_record(self.rosa, time.time())
+        )
+        self.hand_over_with_the_profile_left()
+        self.assertEqual(self.reset(self.rosa, "team")["code"], 1)
+        reset_date = self.profile(self.marta, self.team_scope).reset_date
+        # apps/relevance/test_handover.py: what a request under way wrote on the previous account after the reset's
+        # moment: a press cleared on a story since gone, and a press's record.
+        later = reset_date + datetime.timedelta(seconds=5)
+        notice = self.story(self.harbor, "Harbor notice")
+        MStory.objects(story_hash=notice.story_hash).delete()
+        self.relevance_redis.hset(
+            cleared_presses_key(*self.old), notice.story_hash, self.cleared_entry(notice, later)
+        )
+        self.relevance_redis.hset(
+            press_moves_key(*self.old),
+            self.ferry.story_hash,
+            self.press_record(self.rosa, calendar.timegm(later.timetuple())),
+        )
+
+        self.assertEqual(self.run_carries(), [(1, handover.CARRY_RETRY_SECONDS[0], handover.DONE)])
+
+        self.assertEqual(
+            (
+                set(self.relevance_redis.hkeys(cleared_presses_key(*self.new))),
+                set(self.relevance_redis.hkeys(press_moves_key(*self.new))),
+            ),
+            ({notice.story_hash}, {self.ferry.story_hash}),
+        )
+        self.assertEqual(self.press(self.rosa, archive, 1)["reason"], "not_found")
         self.nothing_of_the_team_on_the_previous_account()
 
 
@@ -1329,63 +1280,6 @@ class Test_RelevanceHandOverCarryAgain(CarryAroundMixin, TestCase):
 
         self.assertEqual(self.run_carries(), [(2, handover.CARRY_RETRY_SECONDS[1], handover.DONE)])
         self.everything_on_rosa_and_nothing_on_the_two_before()
-
-    def test_a_carry_that_stops_between_writing_from_before_a_reset_and_forgetting_it_forgets_it_when_run_again(
-        self,
-    ):
-        add_relevance_account(self.owner.pk)
-        self.pressed(self.rosa, self.vote, 1)
-        self.read(self.tomas, (self.fair, 40))
-        self.collect(self.old)
-        self.relevance_redis.hset(
-            press_moves_key(*self.old), self.vote.story_hash, self.press_record(self.rosa, time.time())
-        )
-        self.hand_over_with_the_profile_left()
-        # apps/relevance/test_handover.py: the carry of its own moves the profile, rosa's reset goes ahead after
-        # waiting for the carry's lease, the carry moves the press, the signal and the record, all from before the
-        # reset, and a store fails as it starts forgetting them.
-        self.patch(relevance_reset, "RESET_LEASE_WAIT_SECONDS", new=0.2)
-        carry_presses, forget_before, resets, failed = (
-            handover._carry_presses,
-            handover._forget_before,
-            [],
-            [],
-        )
-
-        def reset_first(move, reset_date):
-            if not resets:
-                resets.append(self.reset(self.rosa, "team"))
-            return carry_presses(move, reset_date)
-
-        def fail_once(key, reset_date):
-            if not failed:
-                failed.append(key)
-                raise AutoReconnect("the database is away")
-            return forget_before(key, reset_date)
-
-        with patch.object(handover, "_carry_presses", side_effect=reset_first), patch.object(
-            handover, "_forget_before", side_effect=fail_once
-        ):
-            ran = self.run_carries()
-
-        self.assertEqual(resets[0]["code"], 1, resets[0])
-        self.assertEqual(
-            ran,
-            [
-                (1, handover.CARRY_RETRY_SECONDS[0], handover.STORE_FAILED),
-                (2, handover.CARRY_RETRY_SECONDS[1], handover.DONE),
-            ],
-        )
-        self.assertIsNotNone(self.profile(self.marta, self.team_scope).reset_date)
-        self.assertEqual(
-            (
-                self.presses_on(self.new),
-                self.learned(self.marta, self.team_scope),
-                self.relevance_redis.hexists(press_moves_key(*self.new), self.vote.story_hash),
-            ),
-            (set(), {}, False),
-        )
-        self.nothing_of_the_team_on_the_previous_account()
 
     def test_a_press_record_written_again_while_the_carry_forgets_the_old_one_is_kept(self):
         add_relevance_account(self.owner.pk)
@@ -1581,3 +1475,60 @@ class Test_RelevanceHandOverCarryAgain(CarryAroundMixin, TestCase):
             ],
         )
         self.the_signal_teaches_a_profile_on_marta()
+
+    def test_a_carry_that_stops_between_writing_from_before_a_reset_and_forgetting_it_forgets_it_when_run_again(
+        self,
+    ):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        self.read(self.tomas, (self.fair, 40))
+        self.collect(self.old)
+        self.relevance_redis.hset(
+            press_moves_key(*self.old), self.vote.story_hash, self.press_record(self.rosa, time.time())
+        )
+        self.hand_over_with_the_profile_left()
+        # apps/relevance/test_handover.py: the carry of its own moves the profile, rosa's reset goes ahead after
+        # waiting for the carry's lease, the carry moves the press, the signal and the record, all from before the
+        # reset, and a store fails as it starts forgetting them.
+        self.patch(relevance_reset, "RESET_LEASE_WAIT_SECONDS", new=0.2)
+        carry_presses, forget_before, resets, failed = (
+            handover._carry_presses,
+            handover._forget_before,
+            [],
+            [],
+        )
+
+        def reset_first(move, reset_date):
+            if not resets:
+                resets.append(self.reset(self.rosa, "team"))
+            return carry_presses(move, reset_date)
+
+        def fail_once(key, reset_date):
+            if not failed:
+                failed.append(key)
+                raise AutoReconnect("the database is away")
+            return forget_before(key, reset_date)
+
+        with patch.object(handover, "_carry_presses", side_effect=reset_first), patch.object(
+            handover, "_forget_before", side_effect=fail_once
+        ):
+            ran = self.run_carries()
+
+        self.assertEqual(resets[0]["code"], 1, resets[0])
+        self.assertEqual(
+            ran,
+            [
+                (1, handover.CARRY_RETRY_SECONDS[0], handover.STORE_FAILED),
+                (2, handover.CARRY_RETRY_SECONDS[1], handover.DONE),
+            ],
+        )
+        self.assertIsNotNone(self.profile(self.marta, self.team_scope).reset_date)
+        self.assertEqual(
+            (
+                self.presses_on(self.new),
+                self.learned(self.marta, self.team_scope),
+                self.relevance_redis.hexists(press_moves_key(*self.new), self.vote.story_hash),
+            ),
+            (set(), {}, False),
+        )
+        self.nothing_of_the_team_on_the_previous_account()

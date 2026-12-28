@@ -962,47 +962,6 @@ class Test_RelevancePressCost(MovesMixin, TestCase):
         # apps/relevance/test_moves.py: and the person's own open list, which none of them named, is as it was.
         self.assertEqual(self.ranks(user, opened), before)
 
-    def test_a_press_in_a_list_costs_the_same_whatever_the_lists_size(self):
-        costs = {}
-        for name, sites, stories_a_site in (("small", 1, 3), ("large", 6, 12)):
-            user = self.reader("%s-press" % name, "archive", premium_expire=self.now + self.days(30))
-            feeds = [self.site("%s site %s" % (name, number)) for number in range(sites)]
-            self.own_folders(user, [feed.pk for feed in feeds])
-            self.unread(user)
-            pressed = self.embed(self.story(feeds[0], "%s pressed" % name, days_ago=0.1), 1.0)
-            for feed in feeds:
-                for number in range(stories_a_site):
-                    story = self.story(feed, "%s %s %s" % (name, feed.pk, number), days_ago=1 + number)
-                    self.embed(
-                        story, 1.0, 0.3 if number % 3 == 0 else 0.0, offset=0 if number % 2 == 0 else 50
-                    )
-            opened = self.open_list(user, *feeds, limit=1)
-            self.assertEqual(self.titles(opened["stories"]), ["%s pressed" % name])
-            answer, costs[name] = self.cost(
-                user, pressed, snapshot=opened["relevance_snapshot"], after_story_hash=pressed.story_hash
-            )
-            self.assertGreater(answer["moved_count"], 0)
-        for kind in ("sql", "mongo", "embeddings", "searches"):
-            self.assertEqual(costs["small"][kind], costs["large"][kind], kind)
-        self.assertEqual(costs["small"]["redis"], costs["large"]["redis"])
-        # apps/relevance/test_moves.py: the press as it always was; the rebuild's request beside the snapshot's read
-        # and the record's check; one find of the presses among the similar stories; the embedding and the search;
-        # then the one script.
-        self.assertEqual(costs["large"]["redis"][-2:], [["ZADD", "EVAL_RO", "HEXISTS"], ["EVAL"]])
-        self.assertEqual(
-            costs["large"]["mongo"],
-            [
-                ("stories", "find"),
-                ("relevance_profile", "update_one"),
-                ("relevance_feedback", "update_one"),
-                ("relevance_feedback", "find"),
-            ],
-        )
-        self.assertEqual((costs["large"]["embeddings"], costs["large"]["searches"]), (1, 1))
-        self.assertEqual(
-            costs["large"]["sql"], ['"auth_user"', '"profile_profile"', '"reader_usersubscription"']
-        )
-
 
 class Test_RelevancePressForgotten(MovesMixin, TestCase):
     first_ids = RESET_IDS

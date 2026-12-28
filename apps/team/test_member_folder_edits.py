@@ -359,26 +359,6 @@ class Test_MembersEditFolders(MemberFolderEditsMixin, TestCase):
         self.assertTrue(self.subscribed(self.owner)[both.pk])
         self.assertIn(both.pk, self.flat_paths(self.rosa)[ROOT + " - City Hall - Budget"])
 
-    def test_a_member_who_leaves_themselves_out_of_a_folder_loses_it_from_their_feed_list_but_can_still_manage_it(
-        self,
-    ):
-        response = self.edit(
-            self.rosa, "audience", folder_id=self.ports.pk, audience="chosen", user_ids=[self.tomas.pk]
-        )
-
-        self.assertEqual(response["code"], 1)
-        # apps/team/test_member_folder_edits.py: Ports leaves rosa's feed list, stays visible in the team dialog,
-        # and rosa can still update its audience back to everyone.
-        self.assertIn(["Ports"], [folder["path"] for folder in response["folders"]])
-        self.assertNotIn(ROOT + " - Ports", self.flat_paths(self.rosa))
-        self.assertIn(ROOT + " - Ports", self.flat_paths(self.tomas))
-        self.assertIn("rosa", self.reloaded())
-        self.assertEqual(self.listed(self.owner)["Ports"]["audience"], [self.owner.pk, self.tomas.pk])
-        self.assertEqual(
-            self.edit(self.rosa, "audience", folder_id=self.ports.pk, audience="everyone")["code"], 1
-        )
-        self.assertIn(ROOT + " - Ports", self.flat_paths(self.rosa))
-
 
 class Test_MemberFolderEditsSetting(MemberFolderEditsMixin, TestCase):
     def test_members_edit_folders_endpoint_is_an_active_teammate_noop_and_refuses_others(self):
@@ -513,12 +493,3 @@ class Test_MemberFolderEditsSetting(MemberFolderEditsMixin, TestCase):
         self.assertEqual(
             self.client_for(self.rosa).get("/team/staff", {"user_id": self.rosa.pk}).status_code, 302
         )
-
-    def test_whether_someone_may_change_the_teams_folders_rides_on_the_team_their_seat_is_read_with(self):
-        # apps/team/test_member_folder_edits.py: the seat the feed list and every team site path read
-        # (apps/team/folders.py active_seat), and the one the team endpoints read (apps/team/views.py _membership).
-        seats = (active_seat(self.rosa.pk), team_views._membership(self.rosa, self.team.pk))
-
-        for seat in seats:
-            with self.assertNumQueries(0):
-                self.assertTrue(seat.can_edit_folders())

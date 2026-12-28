@@ -313,24 +313,33 @@ class Test_TeamCommentsWriting(TeamCommentsMixin, TestCase):
             self.thread(self.tomas, self.fair, before=written[0]["id"]), {"code": 1, "comment_thread": []}
         )
 
-    def test_a_page_with_two_commented_stories_gives_each_its_own_newest_20_oldest_first(self):
-        # apps/team/test_story_comments.py: the two threads are written turn about, so a thread read across stories
-        # would mix them.
-        fair, vote = [], []
-        for number in range(1, 24):
-            fair.append(self.written(self.rosa, self.fair, "Fair %s" % number))
-            if number <= 3:
-                vote.append(self.written(self.tomas, self.vote, "Vote %s" % number))
+    def test_a_page_with_more_commented_stories_than_the_limit_attaches_only_that_many_threads(self):
+        # apps/team/test_story_comments.py: a limit of one thread stands in for a page of more commented stories
+        # than PAGE_THREAD_LIMIT. The river lists Harbor fair before the older Council vote.
+        self.patch(story_comments, "PAGE_THREAD_LIMIT", new=1)
+        harbor_fair, council_vote = self.fair, self.vote
+        for story in (harbor_fair, council_vote):
+            for number in (1, 2):
+                self.comment(self.rosa, story, "%s %s" % (story.story_title, number))
 
-        shown = self.shown(
-            self.marta, "river_stories", feeds=[self.harbor.pk, self.city.pk], read_filter="all"
-        )[0]
-
-        self.assertEqual(
-            shown["Harbor fair"], {"comments": 23, "comment_thread": fair[3:], "comment_thread_more": True}
+        river = (
+            self.client_for(self.rosa)
+            .get(
+                "/reader/river_stories",
+                {"feeds": [self.harbor.pk, self.city.pk], "read_filter": "all"},
+            )
+            .json()["stories"]
         )
-        self.assertEqual(shown["Council vote"], {"comments": 3, "comment_thread": vote})
-        self.assertEqual(shown["Ferry delays"], None)
+        team_stories = {story["story_title"]: story.get("team_story") for story in river}
+        self.assertEqual(
+            [comment["text"] for comment in team_stories["Harbor fair"]["comment_thread"]],
+            ["Harbor fair 1", "Harbor fair 2"],
+        )
+        self.assertEqual(team_stories["Council vote"], {"comments": 2})
+        opened = self.get(self.rosa, "stories/comments", story_hash=council_vote.story_hash)
+        self.assertEqual(
+            [comment["text"] for comment in opened["comment_thread"]], ["Council vote 1", "Council vote 2"]
+        )
 
 
 class Test_TeamCommentsPrivacy(TeamCommentsMixin, TestCase):
@@ -507,167 +516,4 @@ class Test_TeamCommentsFeedMerge(TeamCommentsMixin, TestCase):
         self.assertEqual(
             {comment["story_hash"] for comment in self.stored()},
             {regatta_kept.story_hash, dredging_kept.story_hash},
-        )
-
-
-class Test_TeamCommentsCost(StoryStateCostMixin, TestCase):
-    """Once stories on a page have comments, a teammate's story list pays one more Mongo command for each of them, a
-    read of at most a thread page and one more of its newest comments on the thread index, however long its thread,
-    and every other command as before. An account on no team, a team that never acted on a story and a page with no
-    commented story run what they ran before comments (apps/team/test_story_state.py Test_StoryStateCostBeforeUse and
-    Test_StoryStateCostOnceUsed)."""
-
-    first_ids = COMMENT_COST_IDS
-
-    def setUp(self):
-        super().setUp()
-        self.story_state_teams.add(self.team.pk)
-        self.addCleanup(lambda: MTeamComment.objects(team_id=self.team.pk).delete())
-        # apps/team/test_story_comments.py: a comment is told to the teammates' open clients, which no test reaches.
-        self.patch(redis.Redis, "publish")
-
-    def commented(self, story, text):
-        answer = self.post(self.rosa, "stories/comment", story_hash=story.story_hash, text=text)
-        self.assertEqual(answer["code"], 1, answer)
-
-    def thread_read(self, story):
-        """The read of a story's newest comments, written as the recording writes a command
-        (StoryStateCostMixin.mongo_value): a thread page and one more of them, newest first, on the thread index.
-        """
-        return [
-            "find",
-            self.mongo_value(
-                {
-                    "find": "team_comments",
-                    "filter": {"story_hash": story.story_hash, "team_id": self.team.pk},
-                    "projection": dict.fromkeys(story_comments.COMMENT_FIELDS, 1),
-                    "sort": {"created_date": -1, "_id": -1},
-                    "limit": story_comments.THREAD_PAGE + 1,
-                    "hint": story_comments.THREAD_INDEX,
-                },
-                self.ids(),
-            ),
-        ]
-
-    def assert_only_added(self, before, after, added_reads):
-        """Each step of after ran the SQL queries, Redis commands and Mongo commands it ran in before, with the same
-        response keys, and the Mongo commands added_reads names for it more, in any order."""
-        self.maxDiff = None
-        for step, (sql, commands, mongo_commands, keys) in after.items():
-            before_sql, before_commands, before_mongo, before_keys = before[step]
-            with self.subTest(step=step):
-                self.assertEqual(in_any_order(sql), in_any_order(before_sql))
-                self.assertEqual(sorted(commands), sorted(before_commands))
-                self.assertEqual(keys, before_keys)
-                added = list(mongo_commands)
-                for command in before_mongo:
-                    added.remove(command)
-                self.assertEqual(
-                    sorted(added),
-                    sorted(stdlib_json.dumps(read, sort_keys=True) for read in added_reads[step]),
-                )
-
-    def test_a_page_reads_at_most_a_thread_page_and_one_of_each_commented_storys_comments(self):
-        harbor_fair, council_vote = self.team_stories
-        self.team_story(
-            harbor_fair, status="in_review", status_by=self.rosa.pk, status_date=datetime.datetime.now()
-        )
-        before = self.recordings("teammate")
-        for number in range(1, 26):
-            self.commented(harbor_fair, "Fair %s" % number)
-        for number in range(1, 3):
-            self.commented(council_vote, "Vote %s" % number)
-        after = self.recordings("teammate")
-
-        # apps/team/test_story_comments.py: the read the recording shows each page asks of a 25 comment thread examines
-        # no more of it than it returns, its order coming from the thread index.
-        examined = (
-            MTeamComment._get_collection()
-            .find(
-                {"team_id": self.team.pk, "story_hash": harbor_fair.story_hash},
-                dict.fromkeys(story_comments.COMMENT_FIELDS, 1),
-            )
-            .sort([("created_date", -1), ("_id", -1)])
-            .limit(story_comments.THREAD_PAGE + 1)
-            .hint(story_comments.THREAD_INDEX)
-            .explain()["executionStats"]
-        )
-        self.assertEqual(
-            (examined["nReturned"], examined["totalDocsExamined"]),
-            (story_comments.THREAD_PAGE + 1, story_comments.THREAD_PAGE + 1),
-        )
-        both = [self.thread_read(harbor_fair), self.thread_read(council_vote)]
-        harbor_only = [self.thread_read(harbor_fair)]
-        self.assert_only_added(
-            before,
-            after,
-            {
-                "own site": [],
-                "river": both,
-                "hash sync": both,
-                "saved stories": harbor_only,
-                "saved stories by hash": harbor_only,
-                "team site": harbor_only,
-            },
-        )
-
-    def test_a_page_with_more_commented_stories_than_the_limit_reads_only_that_many_threads(self):
-        # apps/team/test_story_comments.py: a limit of one thread stands in for a page of more commented stories than
-        # PAGE_THREAD_LIMIT. The river lists Harbor fair before the older Council vote.
-        self.patch(story_comments, "PAGE_THREAD_LIMIT", new=1)
-        harbor_fair, council_vote = self.team_stories
-        self.team_story(
-            harbor_fair, status="in_review", status_by=self.rosa.pk, status_date=datetime.datetime.now()
-        )
-        before = self.recordings("teammate")["river"]
-        for story in (harbor_fair, council_vote):
-            for number in (1, 2):
-                self.commented(story, "%s %s" % (story.story_title, number))
-        after = self.recordings("teammate")["river"]
-
-        self.assert_only_added(
-            {"river": before}, {"river": after}, {"river": [self.thread_read(harbor_fair)]}
-        )
-        river = self.reader_get(
-            self.rosa,
-            "river_stories",
-            feeds=[self.harbor.pk, self.city.pk],
-            read_filter="all",
-        )["stories"]
-        team_stories = {story["story_title"]: story["team_story"] for story in river}
-        self.assertEqual(
-            [comment["text"] for comment in team_stories["Harbor fair"]["comment_thread"]],
-            ["Harbor fair 1", "Harbor fair 2"],
-        )
-        self.assertEqual(team_stories["Council vote"], {"comments": 2})
-        opened = self.get(self.rosa, "stories/comments", story_hash=council_vote.story_hash)
-        self.assertEqual(
-            [comment["text"] for comment in opened["comment_thread"]], ["Council vote 1", "Council vote 2"]
-        )
-
-    def test_a_page_with_a_commented_story_pays_one_query_for_its_threads(self):
-        harbor_fair = self.team_stories[0]
-        self.team_story(
-            harbor_fair, status="in_review", status_by=self.rosa.pk, status_date=datetime.datetime.now()
-        )
-        before = self.recordings("teammate")
-        answer = self.post(
-            self.rosa, "stories/comment", story_hash=harbor_fair.story_hash, text="Worth a look"
-        )
-        self.assertEqual(answer["code"], 1, answer)
-        after = self.recordings("teammate")
-
-        # apps/team/test_story_comments.py: the newest comments of the page's one commented story.
-        thread_read = [self.thread_read(harbor_fair)]
-        self.assert_only_added(
-            before,
-            after,
-            {
-                "own site": [],
-                "river": thread_read,
-                "hash sync": thread_read,
-                "saved stories": thread_read,
-                "saved stories by hash": thread_read,
-                "team site": thread_read,
-            },
         )

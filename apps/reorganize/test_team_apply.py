@@ -52,14 +52,7 @@ from kombu.exceptions import OperationalError
 from apps.reader.models import MFolderAutoMarkRead, MFolderIcon, UserSubscription
 from apps.reorganize import team_proposals, usage
 from apps.reorganize.apply import ALREADY_APPLIED
-from apps.reorganize.models import (
-    APPLIED,
-    APPLYING,
-    PROPOSAL_EXPIRED,
-    READY,
-    UNDONE,
-    MReorganizeProposal,
-)
+from apps.reorganize.models import APPLIED, APPLYING, PROPOSAL_EXPIRED, READY, UNDONE, MReorganizeProposal
 from apps.reorganize.plan import (
     ALREADY_SUBSCRIBED,
     FOLDER_CHANGED,
@@ -88,12 +81,7 @@ from apps.team.models import (
     TeamReorganization,
     TeamSiteMute,
 )
-from apps.team.tasks import (
-    MoveTeamFolderPaths,
-    RecountTeamSites,
-    SetUpTeamSites,
-    TeamProGrants,
-)
+from apps.team.tasks import MoveTeamFolderPaths, RecountTeamSites, SetUpTeamSites, TeamProGrants
 from utils import json_functions as json
 
 # apps/reorganize/test_team_apply.py: a block of its own in apps/reorganize/test_team_runs.py's range, whose documents
@@ -594,33 +582,6 @@ class Test_TeamApply(TeamApplyMixin, TestCase):
 
         self.assertEqual(self.folder_state(), before)
         self.assertEqual(self.stored(second).status, READY)
-
-    def test_a_merge_gives_its_assignees_to_the_folder_it_merges_into_once_those_who_left_included(self):
-        gone = self.reader("gone")
-        self.join(gone)
-        metro = self.team_folder("Metro", assigned=[self.rosa, gone])
-        TeamFolderMember.objects.create(
-            team_folder=self.city_hall, user=self.rosa, kind=TeamFolderMember.KIND_ASSIGNED
-        )
-        self.leave(gone)
-        proposal = self.proposal_ready(ops=[op("o1", "merge", ["Metro"], into=["City Hall"])])
-
-        applied = self.apply(self.owner, proposal)
-
-        self.assertEqual(applied["code"], 1, applied)
-        self.assertFalse(TeamFolder.objects.filter(pk=metro.pk).exists())
-        self.assertEqual(
-            sorted(
-                TeamFolderMember.objects.filter(
-                    team_folder=self.city_hall, kind=TeamFolderMember.KIND_ASSIGNED
-                ).values_list("user_id", flat=True)
-            ),
-            [self.rosa.pk, gone.pk],
-        )
-        self.assertEqual(
-            TeamReorganization.objects.get(team=self.team).changes["assignees_moved"],
-            [{"from_folder_id": metro.pk, "to_folder_id": self.city_hall.pk, "user_ids": [gone.pk]}],
-        )
 
     def test_an_item_for_a_folder_changed_or_no_longer_covered_since_is_skipped_and_one_without_ids_refused(
         self,

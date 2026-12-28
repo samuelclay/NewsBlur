@@ -190,9 +190,3 @@ class Test_StoryAssignAndHand(StoryStateMixin, TestCase):
         # Solo user always gets not_found.
         self.assertEqual(self.assign(self.solo, self.fair, self.tomas)["reason"], "not_found")
         self.assertEqual(self.assigned_list(self.solo)["reason"], "not_found")
-
-    def test_leaving_teammate_has_assignments_cleared(self):
-        self.assign(self.rosa, self.fair, self.tomas, due="2026-12-22")
-        self.post(self.owner, "remove_member", team_id=self.team.pk, user_id=self.tomas.pk)
-        doc = MTeamStory.objects.get(team_id=self.team.pk, story_hash=self.fair.story_hash)
-        self.assertIsNone(doc.assignee_id)

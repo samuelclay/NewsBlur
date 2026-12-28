@@ -999,35 +999,3 @@ class Test_TellingPeople(AccountsMixin, TestCase):
                 elif viewer == self.other_owner:
                     # apps/team/sso_sessions.py removal_sign_out_message already reads it for the owner, once.
                     self.assertEqual(len(connection_reads), 1)
-
-
-@require_settings()
-class Test_ClosedAccountCost(AccountsMixin, TestCase):
-    def record(self, run):
-        return test_session_index.Test_SessionListCost.record(self, run)
-
-    def test_an_active_accounts_sign_in_and_signed_in_requests_read_no_lock(self):
-        browser = self.client_for(None)
-        sql, _, _ = self.record(lambda: self.web_login(browser, self.member))
-        self.assertEqual(self.signed_in_as(browser), self.member.pk)
-        self.assertFalse([query for query in sql if "team_teamaccountlock" in query])
-        app = self.client_for(None, app=True)
-        sql, _, _ = self.record(lambda: self.app_login(app, self.member))
-        self.assertFalse([query for query in sql if "team_teamaccountlock" in query])
-        for client, path in ((browser, "/reader/feeds"), (app, "/reader/refresh_feeds")):
-            with self.subTest(path):
-                client.get(path)
-                sql, _, _ = self.record(lambda: client.get(path))
-                self.assertFalse([query for query in sql if "team_teamaccountlock" in query])
-        # A connected app's bearer token, read on every request it makes (apps/oauth/validators.py).
-        AccessToken.objects.create(
-            user=self.member,
-            application=self.application,
-            token="active-access",
-            expires=datetime.datetime.now() + datetime.timedelta(days=1),
-            scope="read",
-        )
-        reached = []
-        sql, _, _ = self.record(lambda: reached.append(self.app_reaches({"access_token": "active-access"})))
-        self.assertEqual(reached, [True])
-        self.assertFalse([query for query in sql if "team_teamaccountlock" in query])

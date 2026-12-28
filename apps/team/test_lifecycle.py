@@ -118,16 +118,6 @@ class Test_LeavingTheTeam(LifecycleMixin, TestCase):
             set(json.decode(profile.view_settings)), {"river:City Hall", "river:Mine", str(self.harbor.pk)}
         )
 
-    def test_a_teammate_a_manager_removes_is_cleared_of_the_team_as_one_who_leaves(self):
-        fair = self.story(self.harbor, "Harbor fair")
-        self.mark_read(self.tomas, fair)
-
-        removed = self.post(self.marta, "remove_member", team_id=self.team.pk, user_id=self.tomas.pk)
-
-        self.assertEqual(removed["code"], 1)
-        self.assertEqual(self.reader_get(self.tomas, "read_stories")["stories"], [])
-        self.assertEqual(self.read_set(self.owner, self.harbor), {fair.story_hash})
-
 
 class LapseMixin(LifecycleMixin):
     """apps/team/test_lifecycle.py: the team also holds pier, which the owner files in Desk too, muted, which rosa

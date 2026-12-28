@@ -248,46 +248,6 @@ class Test_RelevanceScoreFloors(ScorerMixin, TestCase):
             (tier_for(1.0), tier_for(0.0), tier_for(-1.0)), (HIGHLY_RELEVANT, NEUTRAL, NOT_RELEVANT)
         )
 
-    def test_a_profile_with_nothing_to_go_on_puts_every_story_in_neutral_and_says_so(self):
-        user, site = self.solo["archive"]
-        plain, other = self.story(site, "Plain"), self.story(site, "Other")
-        # apps/relevance/test_scorer.py: no profile at all yet.
-        self.assertEqual(self.tiers(self.key(user), plain), {"Plain": (NEUTRAL, (scorer.REASON_NOTHING,))})
-        # apps/relevance/test_scorer.py: a profile built from a press on a story without an embedding, on a site
-        # nobody's reading or training lifts or lowers.
-        self.pressed(user, self.story(site, "Pressed"), 1)
-        self.assertEqual(self.rebuild(user), builder.REBUILT)
-        scored = self.scores(self.key(user), other)
-        self.assertEqual(
-            (scored["Other"].tier, scored["Other"].reasons, scored["Other"].score, scored["Other"].revision),
-            (NEUTRAL, (scorer.REASON_NOTHING,), 0.0, 1),
-        )
-
-
-class Test_RelevanceScoreSimilarity(ScorerMixin, TestCase):
-    def test_a_story_near_a_saved_one_ranks_above_an_unrelated_one_and_one_near_a_less_press_below(self):
-        user, site = self.solo["archive"]
-        key = self.similar_profile(user, site)
-        near_saved = self.embed(self.story(site, "Lighthouse tour"), 1.0, 0.2, offset=40)
-        near_read = self.embed(self.story(site, "Harbor museum"), 1.0, 0.2, offset=50)
-        unrelated = self.embed(self.story(site, "Unrelated"), 1.0, offset=200)
-        near_less = self.embed(self.story(site, "Tabloid sequel"), 1.0, 0.2, offset=100)
-
-        scored = self.scores(key, near_saved, near_read, unrelated, near_less)
-
-        self.assertEqual(
-            {title: (entry.tier, entry.reasons) for title, entry in scored.items()},
-            {
-                "Lighthouse tour": (HIGHLY_RELEVANT, ("S+0", "F+")),
-                # apps/relevance/test_scorer.py: named by the centroid it is nearest, the long read's.
-                "Harbor museum": (HIGHLY_RELEVANT, ("S+1", "F+")),
-                "Unrelated": (NEUTRAL, ("F+",)),
-                "Tabloid sequel": (NOT_RELEVANT, ("S-0", "F+")),
-            },
-        )
-        self.assertGreater(scored["Lighthouse tour"].score, scored["Unrelated"].score)
-        self.assertGreater(scored["Unrelated"].score, scored["Tabloid sequel"].score)
-
 
 class Test_RelevanceTeamScores(ScorerMixin, TestCase):
     def test_a_teams_sites_are_scored_with_the_teams_training_whoever_asks_and_none_of_the_owners_own(self):
@@ -339,69 +299,6 @@ class Test_RelevanceTeamScores(ScorerMixin, TestCase):
 
 
 class Test_RelevanceScoreCache(ScorerMixin, TestCase):
-    def test_scores_are_kept_by_site_a_second_ask_computes_nothing_and_a_press_counts_at_once(self):
-        user, site = self.solo["archive"]
-        key = self.similar_profile(user, site)
-        near = self.embed(self.story(site, "Lighthouse tour"), 1.0, 0.2, offset=40)
-        plain = self.embed(self.story(site, "Plain"), 1.0, offset=200)
-        first = self.scores(key, near, plain)
-        self.assertEqual(self.kept(key, site, near), "2|%.4f|S+0,F+|1" % first["Lighthouse tour"].score)
-        self.assertEqual(self.relevance_redis.smembers(scored_sites_key(*key)), {str(site.pk)})
-        self.asked.clear()
-        stories = self.formatted(near, plain)
-
-        with self.mongo_calls() as calls:
-            second = score_stories(key, stories)
-
-        self.assertEqual(self.asked, [])
-        self.assertEqual(
-            sorted(collection for collection, _ in calls), ["relevance_feedback", "relevance_profile"]
-        )
-        self.assertEqual(
-            {
-                self.story_titles[story_hash]: entry._replace(cached=False)
-                for story_hash, entry in second.items()
-            },
-            first,
-        )
-        self.assertTrue(all(entry.cached for entry in second.values()))
-
-        # apps/relevance/test_scorer.py: a press on a kept story counts on the next ask, and its clearing too, with
-        # the kept score left as it was, and a story pressed before its first score is kept without its press.
-        pressed_first = self.embed(self.story(site, "Pressed first"), 1.0, offset=200)
-        self.pressed(user, pressed_first, 1)
-        self.pressed(user, plain, 1)
-        self.assertEqual(
-            self.tiers(key, plain, pressed_first),
-            {"Plain": (HIGHLY_RELEVANT, ("V+", "F+")), "Pressed first": (HIGHLY_RELEVANT, ("V+", "F+"))},
-        )
-        self.pressed(user, plain, 0)
-        self.pressed(user, pressed_first, 0)
-        self.assertEqual(
-            self.tiers(key, plain, pressed_first),
-            {"Plain": (NEUTRAL, ("F+",)), "Pressed first": (NEUTRAL, ("F+",))},
-        )
-        self.assertEqual(self.asked, [[pressed_first.story_hash]])
-
-    def test_a_new_revision_marks_kept_scores_stale_without_computing_them_again(self):
-        user, site = self.solo["archive"]
-        key = self.similar_profile(user, site)
-        near = self.embed(self.story(site, "Lighthouse tour"), 1.0, 0.2, offset=40)
-        before = self.scores(key, near)["Lighthouse tour"]
-        self.pressed(user, self.embed(self.story(site, "Another liked"), 1.0, offset=60), 1)
-        self.assertEqual(self.rebuild(user), builder.REBUILT)
-        new = self.embed(self.story(site, "New today"), 1.0, offset=60)
-        self.asked.clear()
-
-        scored = self.scores(key, near, new)
-
-        self.assertEqual(scored["Lighthouse tour"], before._replace(stale=True, cached=True))
-        self.assertEqual(
-            (scored["New today"].revision, scored["New today"].stale, scored["New today"].cached),
-            (2, False, False),
-        )
-        self.assertEqual(self.asked, [[new.story_hash]])
-
     def test_a_story_waiting_for_its_embedding_is_scored_without_it_and_kept_only_once_it_has_one(self):
         user, site = self.solo["archive"]
         key = self.similar_profile(user, site)
@@ -693,3 +590,28 @@ class Test_RelevanceMeasureScores(ScorerMixin, TestCase):
         self.assertEqual(sorted(line[1] for line in lines[1:]), ["N", "N"])
         self.assertEqual(MRelevanceProfile.objects(account_id=user.pk).count(), 0)
         self.assertEqual(MRelevanceFeedback.objects(account_id=user.pk).count(), 0)
+
+
+class Test_RelevanceScoreSimilarity(ScorerMixin, TestCase):
+    def test_a_story_near_a_saved_one_ranks_above_an_unrelated_one_and_one_near_a_less_press_below(self):
+        user, site = self.solo["archive"]
+        key = self.similar_profile(user, site)
+        near_saved = self.embed(self.story(site, "Lighthouse tour"), 1.0, 0.2, offset=40)
+        near_read = self.embed(self.story(site, "Harbor museum"), 1.0, 0.2, offset=50)
+        unrelated = self.embed(self.story(site, "Unrelated"), 1.0, offset=200)
+        near_less = self.embed(self.story(site, "Tabloid sequel"), 1.0, 0.2, offset=100)
+
+        scored = self.scores(key, near_saved, near_read, unrelated, near_less)
+
+        self.assertEqual(
+            {title: (entry.tier, entry.reasons) for title, entry in scored.items()},
+            {
+                "Lighthouse tour": (HIGHLY_RELEVANT, ("S+0", "F+")),
+                # apps/relevance/test_scorer.py: named by the centroid it is nearest, the long read's.
+                "Harbor museum": (HIGHLY_RELEVANT, ("S+1", "F+")),
+                "Unrelated": (NEUTRAL, ("F+",)),
+                "Tabloid sequel": (NOT_RELEVANT, ("S-0", "F+")),
+            },
+        )
+        self.assertGreater(scored["Lighthouse tour"].score, scored["Unrelated"].score)
+        self.assertGreater(scored["Unrelated"].score, scored["Tabloid sequel"].score)

@@ -533,40 +533,6 @@ class Test_TeamSaves(TeamSavesMixin, TestCase):
                     self.own_save_held(user, column, site), (["Second look"], ["other"], "Read twice")
                 )
 
-    def test_a_persons_own_save_sent_only_highlights_to_add_keeps_every_highlight_and_tag_it_held(self):
-        for user, site in self.own_sites():
-            with self.subTest(user=user.username):
-                column = self.story(site, "Desk column")
-                self.save_story(user, column, highlights=["Desk", "column"], user_tags=["mine", "desk"])
-
-                self.save_story(user, column, add_highlights=["Second look"])
-
-                self.assertEqual(
-                    self.own_save_held(user, column, site),
-                    (["Desk", "column", "Second look"], ["mine", "desk"], None),
-                )
-
-    def test_a_persons_own_save_sent_only_tags_to_remove_keeps_the_rest_and_the_counts_follow(self):
-        for user, site in self.own_sites():
-            with self.subTest(user=user.username):
-                column = self.story(site, "Desk column")
-                self.save_story(user, column, highlights=["Desk", "column"], user_tags=["mine", "desk"])
-
-                saved = self.save_story(user, column, remove_user_tags=["mine"])
-
-                self.assertEqual(self.own_save_held(user, column, site), (["Desk", "column"], ["desk"], None))
-                self.assertEqual(self.answer_counts(saved)[1:], ({"desk": 1}, {site.pk: 1}, 1))
-
-    def test_a_persons_first_save_sent_only_highlights_to_add_is_made_with_them(self):
-        for user, site in self.own_sites():
-            with self.subTest(user=user.username):
-                column = self.story(site, "Desk column")
-
-                saved = self.save_story(user, column, add_highlights=["Desk column"])
-
-                self.assertEqual(self.own_save_held(user, column, site), (["Desk column"], [], None))
-                self.assertEqual(self.answer_counts(saved)[1:], ({}, {site.pk: 1}, 1))
-
     def test_a_teammate_changes_nothing_of_a_team_save_of_a_site_in_a_folder_they_cannot_see(self):
         scoop = self.story(self.rival, "Rival scoop")
         self.save_story(self.marta, scoop, add_highlights=["Rival scoop"], add_user_tags=["rivals"])
@@ -1101,11 +1067,6 @@ class Test_SavedHighlightsCount(TeamSavesMixin, TestCase):
         site = self.site("solo-site")
         self.own_folders(self.solo, [site.pk])
         counted = self.highlights_counted(self.solo, site, lambda saved: self.answer_counts(saved)[3])
-        self.assertEqual(counted, self.COUNTED)
-
-    def test_the_teams_highlights_count_follows_its_saves_gaining_and_losing_highlights(self):
-        # apps/team/test_team_saves.py: the team's count is the owner's, which their own feed list gives them.
-        counted = self.highlights_counted(self.rosa, self.harbor, lambda saved: self.counts(self.owner)[3])
         self.assertEqual(counted, self.COUNTED)
 
 

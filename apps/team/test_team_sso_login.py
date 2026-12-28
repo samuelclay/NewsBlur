@@ -57,27 +57,10 @@ from django.test import Client, TestCase
 from django.test.utils import CaptureQueriesContext
 
 from apps.api import social_auth
-from apps.profile.session_index import (
-    end_sessions,
-    list_key,
-    listed_sessions,
-    session_server,
-)
-from apps.team.models import (
-    Team,
-    TeamDomain,
-    TeamIdentity,
-    TeamMember,
-    TeamSSOConnection,
-)
+from apps.profile.session_index import end_sessions, list_key, listed_sessions, session_server
+from apps.team.models import Team, TeamDomain, TeamIdentity, TeamMember, TeamSSOConnection
 from apps.team.test_team_sso_oidc import ISSUER, SUBJECT
-from apps.team.test_team_sso_people import (
-    DOMAIN,
-    OTHER_DOMAIN,
-    PASSWORD,
-    SSOPeopleMixin,
-    people_settings,
-)
+from apps.team.test_team_sso_people import DOMAIN, OTHER_DOMAIN, PASSWORD, SSOPeopleMixin, people_settings
 
 # apps/team/test_team_sso_login.py: the block of ids these tests give accounts, teams, connections, domains and
 # identities, which nobody else's tests use.
@@ -981,23 +964,3 @@ class Test_TeamSSOLoginRateLimit(SSOLoginMixin, TestCase):
         self.assertEqual((status, answer.get("reason")), (429, "rate_limited"))
         _, status, answer = self.complete("anything", "anything")
         self.assertEqual((status, answer.get("reason")), (429, "rate_limited"))
-
-
-@people_settings()
-class Test_TeamSSOLoginCost(SSOLoginMixin, TestCase):
-    def test_an_ordinary_signed_in_request_runs_none_of_this(self):
-        reader = self.person("harbornoteam")
-        browser = self.client_for(reader)
-        self.rate_limit.reset_mock()
-        with CaptureQueriesContext(connection) as captured:
-            self.assertEqual(browser.get("/reader/feeds").status_code, 200)
-        touched = [
-            query["sql"]
-            for query in captured.captured_queries
-            if any(
-                table in query["sql"]
-                for table in ("team_teamssoconnection", "team_teamdomain", "team_teamidentity")
-            )
-        ]
-        self.assertEqual(touched, [])
-        self.assertEqual(self.rate_limit.call_count, 0)

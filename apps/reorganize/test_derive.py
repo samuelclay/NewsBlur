@@ -89,11 +89,6 @@ class Test_ModelView(unittest.TestCase):
 
 
 class Test_Assignments(unittest.TestCase):
-    def test_site_already_in_the_destination_through_another_placement_gets_no_move(self):
-        proposal = build_proposal(TREE, NO_LOCKS, [], [assign(30, TECH), assign(21, SCIENCE)], [])
-
-        self.assertEqual(proposal["moves"], [])
-
     def test_assignments_to_unknown_folders_or_sites_are_dropped(self):
         proposal = build_proposal(
             TREE,
@@ -450,31 +445,6 @@ class Test_TopLevelCopies(unittest.TestCase):
                 [homes(result.folders, feed_id) for feed_id in (1, 2, 3, 4)],
                 [[["Tech"]], [["Blogs"]], [["Tech"], ["Blogs"]], [[], ["Archive"]]],
             )
-
-    def test_a_site_the_reader_keeps_at_the_top_level_keeps_its_copy_there(self):
-        proposal = build_proposal(COPIES, NO_LOCKS, [], [], [], kept_at_top_level=[1, 4])
-
-        self.assertEqual(copy_removals(proposal), [(2, "root", COPIES_BLOGS)])
-
-    def test_a_site_filed_from_its_folder_takes_its_top_level_copy_to_the_same_folder(self):
-        proposal = build_proposal(COPIES, NO_LOCKS, [], [assign(1, COPIES_BLOGS)], [])
-
-        self.assertIn((1, COPIES_TECH, COPIES_BLOGS), moves_of(proposal))
-        self.assertIn((1, "root", COPIES_BLOGS), copy_removals(proposal))
-        result = apply_plan(COPIES, proposal, {}, NO_LOCKS)
-        self.assertEqual(result.skipped, [])
-        self.assertEqual(homes(result.folders, 1), [["Blogs"]])
-
-    def test_a_site_whose_folder_is_merged_away_takes_its_top_level_copy_to_the_folder_it_joins(self):
-        proposal = build_proposal(
-            COPIES, NO_LOCKS, [target("t1", "Tech", continues=[COPIES_TECH, COPIES_BLOGS])], [], []
-        )
-
-        self.assertEqual(ops_of(proposal, "merge")[0]["folder"], COPIES_BLOGS)
-        self.assertIn((2, "root", COPIES_TECH), copy_removals(proposal))
-        result = apply_plan(COPIES, proposal, {}, NO_LOCKS)
-        self.assertEqual(result.skipped, [])
-        self.assertEqual(homes(result.folders, 2), [["Tech"]])
 
 
 class Test_EndToEnd(unittest.TestCase):

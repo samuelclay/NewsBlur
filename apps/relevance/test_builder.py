@@ -682,29 +682,6 @@ class Test_RelevanceRebuilds(BuilderMixin, TestCase):
                     (profile.state, profile.failure, profile.revision), (STATE_BUILT, None, revision)
                 )
 
-    def test_a_rebuild_asked_for_while_another_runs_builds_nothing_and_waits_and_both_make_one_revision(self):
-        user, site = self.solo["archive"]
-        self.pressed(user, self.embed(self.story(site, "Liked"), 1.0), 1)
-        key = self.key(user)
-        self.relevance_redis.zrem(REFRESH_REQUESTS_KEY, profile_member(*key))
-        collect = builder.collect_signals
-        meanwhile = []
-
-        def collect_while_another_asks(collected_key):
-            if not meanwhile:
-                meanwhile.append(None)
-                meanwhile[0] = builder.refresh_profile(collected_key)
-            return collect(collected_key)
-
-        with patch.object(builder, "collect_signals", side_effect=collect_while_another_asks):
-            self.assertEqual(builder.refresh_profile(key), builder.REBUILT)
-
-        self.assertEqual(meanwhile, [builder.BUSY])
-        self.assertEqual(set(self.requested()), {profile_member(*key)})
-        self.assertEqual(self.profile(user).revision, 1)
-        self.assertEqual(builder.refresh_profile(key), builder.UNCHANGED)
-        self.assertEqual(self.profile(user).revision, 1)
-
     def test_a_rebuild_whose_profile_was_written_meanwhile_writes_nothing(self):
         user, site = self.solo["archive"]
         self.pressed(user, self.embed(self.story(site, "Liked"), 1.0), 1)
@@ -740,15 +717,35 @@ class Test_RelevanceRebuilds(BuilderMixin, TestCase):
             (built.revision, built.fingerprint, built.state_date),
         )
 
+    def test_a_rebuild_asked_for_while_another_runs_builds_nothing_and_waits_and_both_make_one_revision(self):
+        user, site = self.solo["archive"]
+        self.pressed(user, self.embed(self.story(site, "Liked"), 1.0), 1)
+        key = self.key(user)
+        self.relevance_redis.zrem(REFRESH_REQUESTS_KEY, profile_member(*key))
+        collect = builder.collect_signals
+        meanwhile = []
+
+        def collect_while_another_asks(collected_key):
+            if not meanwhile:
+                meanwhile.append(None)
+                meanwhile[0] = builder.refresh_profile(collected_key)
+            return collect(collected_key)
+
+        with patch.object(builder, "collect_signals", side_effect=collect_while_another_asks):
+            self.assertEqual(builder.refresh_profile(key), builder.REBUILT)
+
+        self.assertEqual(meanwhile, [builder.BUSY])
+        self.assertEqual(set(self.requested()), {profile_member(*key)})
+        self.assertEqual(self.profile(user).revision, 1)
+        self.assertEqual(builder.refresh_profile(key), builder.UNCHANGED)
+        self.assertEqual(self.profile(user).revision, 1)
+
 
 class Test_RelevanceRefreshRequests(BuilderMixin, TestCase):
     def queue_due(self, now=None):
         """The minute's task, with each rebuild it queues recorded rather than run. Requests of accounts outside
         these tests are put back, since the dev server shares them."""
-        from apps.relevance.tasks import (
-            RefreshRelevanceProfile,
-            RefreshRequestedProfiles,
-        )
+        from apps.relevance.tasks import RefreshRelevanceProfile, RefreshRequestedProfiles
 
         queued = []
 
@@ -852,10 +849,7 @@ class Test_RelevanceRefreshRequests(BuilderMixin, TestCase):
     ):
         from kombu.exceptions import OperationalError
 
-        from apps.relevance.tasks import (
-            RefreshRelevanceProfile,
-            RefreshRequestedProfiles,
-        )
+        from apps.relevance.tasks import RefreshRelevanceProfile, RefreshRequestedProfiles
 
         first, second, third = (self.key(self.solo[plan][0]) for plan in ("archive", "pro", "premium"))
         members = {key: profile_member(*key) for key in (first, second, third)}
@@ -899,33 +893,6 @@ class Test_RelevanceRefreshRequests(BuilderMixin, TestCase):
         # apps/relevance/test_builder.py: both went back due when the run took them, so in either order.
         self.assertEqual(sorted(self.queue_due()), sorted([second, third]))
         self.assertEqual(set(self.requested()), {members[first]})
-
-    def test_a_press_costs_one_redis_command_more_and_nothing_else(self):
-        user, site = self.solo["archive"]
-        story = self.story(site, "Ferry")
-        client = self.client_for(User.objects.get(pk=user.pk))
-        session_key = client.cookies[settings.SESSION_COOKIE_NAME].value
-        with self.mongo_calls() as calls, self.redis_commands() as commands, CaptureQueriesContext(
-            connection
-        ) as queries:
-            self.assertEqual(self.press(user, story, 1, client=client)["code"], 1)
-
-        # apps/relevance/test_builder.py: the press as S2 made it, and the one request for a rebuild.
-        self.assertEqual(
-            self.written(commands, session_key),
-            [
-                ["ZADD", "RLVa", str(user.pk)],
-                ["ZADD", "RLVr", "NX", profile_member(user.pk, SCOPE_PERSONAL)],
-            ],
-        )
-        self.assertEqual(
-            calls,
-            [("stories", "find"), ("relevance_profile", "update_one"), ("relevance_feedback", "update_one")],
-        )
-        self.assertEqual(
-            [query["sql"].split(" FROM ")[1].split(" ")[0] for query in queries.captured_queries],
-            ['"auth_user"', '"profile_profile"', '"reader_usersubscription"'],
-        )
 
     def test_a_collection_that_changed_what_a_profile_learns_from_marks_it_used_and_asks_for_a_rebuild(self):
         add_relevance_account(self.owner.pk)

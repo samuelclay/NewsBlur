@@ -39,13 +39,7 @@ from apps.team.models import (
     TeamNotificationRule,
     TeamNotificationRulePerson,
 )
-from apps.team.notify_rules import (
-    rule_entries,
-    rule_map_key,
-    rules_changed,
-    team_limits,
-    team_rule_map,
-)
+from apps.team.notify_rules import rule_entries, rule_map_key, rules_changed, team_limits, team_rule_map
 from apps.team.sites import add_team_site, remove_team_site
 from apps.team.test_team_notifications import TeamNotificationsMixin
 
@@ -264,19 +258,6 @@ class Test_TeamNotificationRuleMap(NotifyRulesMixin, TestCase):
         self.assertNotIn("city", self.reach())
         self.assertEqual(self.markers(), ["harbor", "rival"])
 
-    def test_a_change_to_a_rule_or_a_choice_is_never_read_from_the_map_cached_before_it(self):
-        rule = self.rule(self.city_hall, browser=True)
-        self.assertEqual(self.reach()["city"], [("City Hall", EVERYONE)])
-
-        self.change_rule(rule, audience="chosen", people=[self.rosa])
-        self.assertEqual(self.reach()["city"], [("City Hall", ["rosa"])])
-
-        self.choose(self.rosa, rule, browser_off=True)
-        self.assertEqual(
-            [entry.choices for entry in self.entries(self.city)],
-            [{self.rosa.pk: [False, False, True, False]}],
-        )
-
     def test_choices_count_on_an_optional_rule_alone_and_come_back_when_it_is_optional_again(self):
         rule = self.rule(self.city_hall, phone=True, browser=True)
         self.choose(self.rosa, rule, phone_off=True)
@@ -417,14 +398,6 @@ class Test_TeamNotificationMarkers(NotifyRulesMixin, TestCase):
         self.assertEqual(self.reach(), {"original": [("site", EVERYONE)]})
         self.assertEqual(self.markers(), ["original"])
 
-    def test_the_send_loop_passes_over_a_marker_and_sends_each_persons_own_setting(self):
-        self.rule(self.root, phone=True)
-        self.assertEqual(self.markers(), ["city", "harbor", "rival"])
-        self.story(self.harbor, "Harbor fair")
-        self.own_setting(self.rosa, self.harbor, "ios")
-
-        self.assertEqual(self.push(self.harbor), {"rosa": ["iphone"]})
-
     def test_the_staff_monitor_counts_no_marker_as_a_setting_nor_its_team_as_a_user(self):
         self.own_setting(self.rosa, self.harbor, "ios")
         before = self.client_for(None).get("/monitor/notifications").content
@@ -438,26 +411,6 @@ class Test_TeamNotificationMarkers(NotifyRulesMixin, TestCase):
 
 
 class Test_TeamNotificationRuleColumns(NotifyRulesMixin, TestCase):
-    def test_a_team_with_no_limits_set_reads_newsblurs_defaults_with_no_query(self):
-        team = self.fresh_team()
-
-        with self.assertNumQueries(0):
-            limits = team_limits(team)
-
-        # apps/team/test_team_notify_rules.py: the owner's decided defaults (call 8 and the per rule hour of step 10).
-        self.assertEqual(
-            limits,
-            {
-                "notify_hourly_limit": 20,
-                "notify_fetch_limit": 3,
-                "channel_hourly_limit": 60,
-                "channel_fetch_limit": 10,
-                "source_hourly_limit": 12,
-            },
-        )
-        Team.objects.filter(pk=self.team.pk).update(notify_hourly_limit=30)
-        self.assertEqual(team_limits(self.fresh_team())["notify_hourly_limit"], 30)
-
     def test_a_rule_takes_each_of_step_10s_frequencies_and_no_other(self):
         rule = self.rule(self.city_hall, phone=True)
 

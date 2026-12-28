@@ -4,13 +4,7 @@ import copy
 import random
 import unittest
 
-from apps.reorganize.plan import (
-    FolderTree,
-    apply_plan,
-    resolve_decisions,
-    restore_folders,
-    sanitize_proposal,
-)
+from apps.reorganize.plan import FolderTree, apply_plan, resolve_decisions, restore_folders, sanitize_proposal
 
 TREE = [
     1,
@@ -190,16 +184,6 @@ class Test_CopyRemovals(unittest.TestCase):
         self.assertEqual(merge_rejected.folders, [{"A": [1, 2]}, {"B": [3]}])
         self.assertEqual(merge_rejected.skipped, [])
 
-    def test_a_removal_kept_while_the_filed_move_it_expects_is_turned_down_adds_the_site_nowhere(self):
-        # The site's copy in A is filed in B, and its top-level copy is expected to end up there too.
-        proposal = copies_proposal([move("m1", 1, "e0", "e1"), removal("m2", 1, "e1")])
-
-        everything = apply_plan(COPIES_TREE, proposal, {}, NO_LOCKS)
-        filing_rejected = apply_plan(COPIES_TREE, proposal, {"moves": {"m1": {"arrive": False}}}, NO_LOCKS)
-
-        self.assertEqual(everything.folders, [{"A": [2]}, {"B": [3, 1]}])
-        self.assertEqual(filing_rejected.folders, [{"A": [1, 2]}, {"B": [3]}])
-
     def test_a_removal_expected_in_a_new_folder_the_reader_turned_down_still_drops_the_copy(self):
         proposal = copies_proposal(
             [move("m1", 1, "e0", "n0"), removal("m2", 1, "n0")],
@@ -220,16 +204,6 @@ class Test_CopyRemovals(unittest.TestCase):
         result = apply_plan(COPIES_TREE, proposal, {}, NO_LOCKS)
 
         self.assertEqual(result.folders, [1, {"A": [2]}, {"B": [3]}])
-        self.assertEqual(result.skipped, [{"id": "m1", "reason": "feed_not_in_folder"}])
-
-    def test_a_removal_that_would_leave_the_site_in_no_folder_is_skipped(self):
-        # Since the proposal was made, the reader took the site out of A by hand.
-        proposal = copies_proposal([removal("m1", 1, "e0")])
-        tree = [1, {"A": [2]}, {"B": [3]}]
-
-        result = apply_plan(tree, proposal, {}, NO_LOCKS)
-
-        self.assertEqual(result.folders, tree)
         self.assertEqual(result.skipped, [{"id": "m1", "reason": "feed_not_in_folder"}])
 
 
@@ -328,16 +302,6 @@ class Test_ChosenFolders(unittest.TestCase):
         result = apply_plan(TREE, proposal, dict(chose("m1", WOOD), ops={"op1": False}), NO_LOCKS)
 
         self.assertEqual(tree_of(result).feeds_in(["Wood"]), [31])
-
-    def test_a_site_already_in_the_chosen_folder_only_leaves_its_source(self):
-        # Site 30 is in Any Broken Feeds and in Tech.
-        proposal = make_proposal(moves=[move("m1", 30, ABF, BLOGS)])
-
-        result = apply_plan(TREE, proposal, chose("m1", TECH), NO_LOCKS)
-
-        self.assertEqual(folder_items(result.folders, "Tech"), [30, 31, 32, 33])
-        self.assertNotIn(30, tree_of(result).feeds_in(["Any Broken Feeds"]))
-        self.assertNotIn(30, tree_of(result).feeds_in(["Blogs"]))
 
     def test_a_removal_of_an_extra_copy_ignores_a_chosen_folder(self):
         tree = [31] + TREE

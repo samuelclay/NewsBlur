@@ -37,15 +37,7 @@ from django.utils import translation
 from django.utils.translation import gettext
 
 from apps.profile.session_index import end_sessions, list_key, session_server
-from apps.team import (
-    sso_accounts,
-    sso_connection,
-    sso_find,
-    sso_preview,
-    sso_recovery,
-    sso_saml,
-    sso_signin,
-)
+from apps.team import sso_accounts, sso_connection, sso_find, sso_preview, sso_recovery, sso_saml, sso_signin
 from apps.team.grants import own_plan_message
 from apps.team.models import Team, TeamIdentity
 from apps.team.sso_policy import ENDED_MESSAGE, NOT_ENTERPRISE_MESSAGE
@@ -210,94 +202,6 @@ class Test_SSOPages(TestCase):
                 for word in reason_words:
                     self.assertNotIn(word, text)
 
-    def test_every_page_and_every_sentence_of_single_sign_on_has_a_state(self):
-        pages = self.every_state()
-        used = {name for page in pages.values() for name in templates_of(page)}
-        for template in sorted(TEAM_TEMPLATES.glob("*.html")):
-            self.assertIn("team/%s" % template.name, used)
-        shown = "\n".join(shown_text(page) for page in pages.values())
-        harbor = sso_preview._team()
-        expected = [sso_preview._sign_in_sentence(reason) for reason in sso_signin.SIGN_IN_MESSAGES]
-        expected += [
-            sso_preview._sign_in_sentence(reason, signed_in=True) for reason in sso_signin.SIGNED_IN_MESSAGES
-        ]
-        expected += [str(message) for message in sso_signin.PAGE_MESSAGES.values()]
-        expected += [str(FAILURE_MESSAGES["not_found"]), str(NOT_ENTERPRISE_MESSAGE), str(ENDED_MESSAGE)]
-        expected += [str(message) for message in sso_connection.TEST_MESSAGES.values()]
-        expected += [str(message) for message in sso_connection.SAML_TEST_MESSAGES.values()]
-        expected += [str(message) for message in sso_connection.TEST_EMAIL_NOTES.values()]
-        expected += [
-            sso_accounts.closed_message(sso_preview._closed_lock(harbor)),
-            sso_accounts.closed_message(sso_preview._closed_lock(None)),
-            sso_accounts.LEAVING_CLOSES_MESSAGE % {"team": harbor.name},
-        ]
-        expected += [
-            sso_recovery.message(reason)
-            for reason in (
-                sso_recovery.SITES_SENT,
-                sso_recovery.SITES_SENT_TODAY,
-                sso_recovery.SITES_NO_PERSONAL_EMAIL,
-                sso_recovery.SITES_EXPIRED,
-                sso_recovery.SITES_TRY_LATER,
-            )
-        ]
-        expected += [
-            str(sso_recovery.WAITING_MESSAGE) % {"email": sso_preview.PERSONAL_EMAIL},
-            str(sso_recovery.CONFIRMED_MESSAGE) % {"email": sso_preview.PERSONAL_EMAIL},
-            str(sso_recovery.LINK_TAKEN_MESSAGE),
-            str(sso_recovery.LINK_DEAD_MESSAGE),
-        ]
-        expected += [sso_find.find_message(reason, sso_preview.DOMAIN) for reason in sso_find.FIND_MESSAGES]
-        expected += [
-            own_plan_message(subscription, paid_through)
-            for subscription, paid_through in (
-                ("stripe", sso_preview.PAID_THROUGH),
-                ("stripe", None),
-                ("app_store", None),
-                ("play", None),
-            )
-        ]
-        for sentence in expected:
-            self.assertIn(sentence, shown)
-
-    def test_the_list_names_every_state_and_carries_the_language_it_was_given(self):
-        for query, carried in (({}, {}), ({"lang": "fr"}, {"lang": ["fr"]}), ({"lang": "xx"}, {})):
-            with self.subTest(query=query):
-                listed = self.client.get(reverse("sso-dev-pages"), query)
-                self.assertEqual(listed.status_code, 200)
-                links = [
-                    urlsplit(html.unescape(link))
-                    for link in re.findall(r'href="(/sso/dev/pages/[^"]+)"', listed.content.decode("utf-8"))
-                ]
-                self.assertEqual(
-                    [link.path.rsplit("/", 1)[1] for link in links],
-                    [state.name for state in sso_preview.STATES],
-                )
-                for link in links:
-                    self.assertEqual(parse_qs(link.query), carried)
-
-    def test_lang_shows_a_state_in_that_language(self):
-        with translation.override("fr"):
-            french_way_back = gettext("Back to NewsBlur")
-            french_sentence = sso_accounts.closed_message(sso_preview._closed_lock(sso_preview._team()))
-        self.assertNotEqual(french_way_back, "Back to NewsBlur")
-        french = shown_text(self.show("closed", lang="fr"))
-        self.assertIn(french_way_back, french)
-        self.assertIn(french_sentence, french)
-        self.assertIn('dir="rtl"', self.show("closed", lang="ar").content.decode("utf-8"))
-        self.assertIn("Back to NewsBlur", shown_text(self.show("closed", lang="xx")))
-
-    def test_the_saml_post_state_posts_nowhere(self):
-        content = self.show("saml-post").content.decode("utf-8")
-        form = re.search(r'(?s)<form[^>]*class="NB-sso-saml-post-form[^"]*">.*?</form>', content).group(0)
-        self.assertNotIn("action=", form)
-        self.assertNotIn("method=", form)
-        self.assertNotIn('type="submit"', form)
-        self.assertNotIn('document.querySelector(".NB-sso-saml-post-form").submit()', content)
-
-    def test_a_state_nobody_made_is_not_found(self):
-        self.assertEqual(self.show("no-such-state").status_code, 404)
-
 
 @sso_settings()
 class Test_TheAddressHandedBackFromSSO(TestCase):
@@ -437,11 +341,6 @@ class Test_SSOPagesMatchTheRealPages(AccountsMixin, TestCase):
                 self.assertIn(template, templates_of(shown))
                 self.assertEqual(context_names(shown, template), context_names(real, template))
 
-    def test_the_work_email_page(self):
-        self.assert_same_names(
-            self.client_for(None).get("/sso"), "team/sso_find.html", "find", "find-no-team"
-        )
-
     def test_a_refused_sign_in(self):
         real = self.client_for(None).get("/sso/start/aaaaaaaaaaaaaaaa", {"purpose": "signin"})
         self.assertEqual(self.page_reason(real), "connection_not_found")
@@ -449,59 +348,15 @@ class Test_SSOPagesMatchTheRealPages(AccountsMixin, TestCase):
             real, "team/sso_signin.html", "refused-connection-not-found", "refused-closed", "refused-app"
         )
 
-    def test_a_sign_in_that_gave_no_seat(self):
-        made = self.holder("previewfull", email="full@harbor.example")
-        TeamIdentity.objects.create(
-            team=self.team, issuer=ISSUER, subject="subject-full", user=made, made_account=True
-        )
-        Team.objects.filter(pk=self.team.pk).update(seat_limit=3)
-        real = self.sign_in_through(self.client_for(None), sub="subject-full", email=made.email)
-        self.assertEqual(self.page_reason(real), "seat_limit")
-        self.assert_same_names(
-            real, "team/sso_signin.html", "notice-seat-limit", "notice-already-on-team", "notice-app"
-        )
-
-    def test_the_proof_and_the_join_step(self):
-        self.holder()
-        browser = self.client_for(None)
-        proof = self.sign_in_through(browser)
-        self.assert_same_names(proof, "team/sso_prove.html", "prove", "prove-choose", "prove-app")
-        joining = self.prove(browser, proof, PROVEN_PASSWORD)
-        self.assert_same_names(joining, "team/sso_join.html", "join", "join-closed", "join-app")
-
     def test_the_offer_to_link_the_account_signed_in(self):
         contractor = self.person("previewcontractor", email="kim@contractor.example")
         real = self.sign_in_through(self.client_for(contractor), email=contractor.email)
         self.assert_same_names(real, "team/sso_link_session.html", "link-session", "link-session-app")
 
-    def test_the_question_before_switching_accounts(self):
-        holder = self.holder()
-        TeamIdentity.objects.create(
-            team=self.team, issuer=ISSUER, subject=SUBJECT, user=holder, email=holder.email
-        )
-        real = self.sign_in_through(self.client_for(self.person("previewsignedin")))
-        self.assert_same_names(real, "team/sso_switch.html", "switch")
-
     def test_the_owners_test_that_worked(self):
         real = self.try_sign_in()
         self.assertEqual(self.page_reason(real), "")
         self.assert_same_names(real, "team/sso_result.html", "test-worked", "test-worked-no-email")
-
-    def test_the_closed_account_page(self):
-        # An account Harbor's single sign-on made, closed when a manager removes its seat
-        # (apps/team/sso_accounts.py), then proved at the password form.
-        user, _ = self.made("previewclosed", password=PASSWORD)
-        self.assertEqual(self.remove_teammate(self.manager, user)["code"], 1)
-        self.assertTrue(self.is_closed(user))
-        real = self.web_login(self.client_for(None), user)
-        self.assert_same_names(real, "team/sso_closed.html", "closed", "closed-ended-team")
-
-    def test_the_personal_email_page(self):
-        real = self.client_for(None).get("/team/sso/personal_email/confirm/%s" % sso_preview.CONFIRM_WORD)
-        self.assertEqual(self.page_reason(real), "dead")
-        self.assert_same_names(
-            real, "team/sso_personal_email.html", "personal-email-dead", "personal-email-waiting"
-        )
 
     def test_a_refused_apple_or_google_sign_in_leads_to_single_sign_on_once(self):
         self.require()

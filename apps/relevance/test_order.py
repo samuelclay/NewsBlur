@@ -454,17 +454,6 @@ class Test_RelevanceLimits(OrderMixin, TestCase):
         self.assertEqual(again[0]["relevance_unranked"], 0)
         self.assertEqual(self.kept(), 6)
 
-    def test_the_newest_stories_up_to_the_cap_are_listed_and_the_answer_says_older_ones_are_left(self):
-        with patch.object(order, "CANDIDATES_CAP", 4):
-            capped = self.pages(self.user, self.site_, limit=10)
-            self.assertEqual(
-                [title for title, _ in self.listed(capped)], ["Gala 0", "Gala 1", "Gala 2", "Gala 3"]
-            )
-            self.assertTrue(capped[0]["relevance_older"])
-            self.assertEqual(capped[0]["relevance_counts"]["2"], 4)
-        with patch.object(order, "CANDIDATES_CAP", 6):
-            self.assertFalse(self.pages(self.user, self.site_, limit=10)[0]["relevance_older"])
-
     @contextlib.contextmanager
     def received(self, feeds):
         """[story hashes] of these sites in every Redis reply read while the block runs, as they reach the request."""

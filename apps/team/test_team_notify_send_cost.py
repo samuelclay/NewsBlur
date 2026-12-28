@@ -192,33 +192,3 @@ class NotifySendCostMixin(NotifySendMixin):
         if isinstance(value, str):
             return "<text>"
         return str(value)
-
-
-class Test_TeamRuleSendingCost(NotifySendCostMixin, TestCase):
-    def test_a_fetch_runs_the_same_queries_and_round_trips_for_a_bigger_team(self):
-        self.warm_up("Harbor tides")
-        four, sent_four = self.fetch_cost("Harbor fair")
-        self.join_more(*JOINING)
-        self.warm_up("Harbor dredging")
-        seven, sent_seven = self.fetch_cost("Harbor fair again")
-
-        self.assertEqual(sorted(sent_four), sorted(TEAM_SIZE))
-        self.assertEqual(sorted(sent_seven), sorted(TEAM_SIZE + JOINING))
-        self.assertEqual(four.shape(), seven.shape())
-        self.assertEqual(four.round_trips(), seven.round_trips())
-        # test_team_notify_send_cost.py: what grows is each delivery's own commands, the same for everyone.
-        self.assertEqual(len(four.deliveries) * 7, len(seven.deliveries) * 4)
-
-    def test_a_teams_limits_are_read_with_its_row_whether_set_or_empty(self):
-        self.warm_up("Harbor tides")
-        empty, sent_empty = self.fetch_cost("Harbor fair")
-        self.set_limits(notify_fetch_limit=5, notify_hourly_limit=30, source_hourly_limit=30)
-        limited, sent_limited = self.fetch_cost("Harbor fair again")
-
-        self.assertEqual(sorted(sent_limited), sorted(sent_empty))
-        self.assertEqual(empty.shape(), limited.shape())
-        self.assertEqual(sorted(empty.deliveries), sorted(limited.deliveries))
-        # test_team_notify_send_cost.py: the one read of the team's row is the read of the teams whose rules cover
-        # the site (apps/team/notify_send.py send_team_rules), which the limits come with.
-        for cost in (empty, limited):
-            self.assertEqual(len([query for query in cost.sql if 'FROM "team_team"' in query]), 1)

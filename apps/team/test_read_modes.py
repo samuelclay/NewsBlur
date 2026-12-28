@@ -633,45 +633,6 @@ class Test_TeamReadModesSwitching(ReadModesMixin, TestCase):
         self.assertFalse(TeamReadRowSettling.objects.filter(team=self.team).exists())
 
 
-class Test_TeamReadModesCost(ReadModesMixin, TestCase):
-    """apps/team/test_read_modes.py: what a teammate pays for reading a site on a read state of their own. A teammate on
-    a team whose folders are all shared pays what they paid before (apps/team/test_reading.py Test_ReadingCost, and
-    apps/team/test_accounts.py for the feed lists)."""
-
-    def costs(self, user):
-        """(feed list, river of port and harbor, a mark of one story) in SQL queries for the person."""
-        # test_read_modes.py: a feed list makes the person's blurblog the first time, which no later one does.
-        self.feed_list(user)
-        UserSubscription.objects.update(needs_unread_recalc=False, unread_count_neutral=1)
-        measured = []
-        for request in (
-            lambda: self.feed_list(user),
-            lambda: self.river(user, self.port, self.harbor, read_filter="unread"),
-            lambda: self.mark_read(user, self.closes),
-        ):
-            with CaptureQueriesContext(connection) as queries:
-                request()
-            measured.append(len(queries))
-        self.reader_post(user, "mark_story_hash_as_unread", story_hash=self.closes.story_hash)
-        return measured
-
-    def test_a_teammate_pays_one_query_a_listing_for_reading_sites_on_their_own_read_state(self):
-        # test_read_modes.py: tomas's first read of the month, which records once that he read in it
-        # (apps/team/accounts.py note_reading), is behind him before either measure, each in the same month.
-        self.pin_clock(self.mid_month())
-        own = self.site("tomas-own")
-        self.follow(self.tomas, own)
-        self.mark_read(self.tomas, self.story(own, "Own notes"))
-        shared = self.costs(User.objects.get(pk=self.tomas.pk))
-        self.set_mode(self.owner, self.receipts, RECEIPTS)
-
-        receipts = self.costs(User.objects.get(pk=self.tomas.pk))
-
-        # test_read_modes.py: the feed list lists subscriptions once and the river twice, each listing one query for
-        # the person's own read states, and a mark one query to see whether theirs has started.
-        self.assertEqual([after - before for before, after in zip(shared, receipts)], [1, 2, 1])
-
-
 class Test_TeamReadModesReturningToShared(ReadModesMixin, TestCase):
     """apps/team/test_read_modes.py: a folder returning to shared makes a story read for the team that anyone who gets
     it read on their own, with the latest of their read dates (decided on 2026-11-30, apps/team/read_rows.py

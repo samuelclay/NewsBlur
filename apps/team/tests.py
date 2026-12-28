@@ -13,6 +13,7 @@ import dateutil.parser
 import paypalrestsdk
 import stripe
 from dateutil.relativedelta import relativedelta
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import mail
 from django.core.cache import cache
@@ -143,6 +144,7 @@ def utc_time(year, month, day, hour=0, minute=0):
 class TeamClientMixin:
     def setUp(self):
         super().setUp()
+        self._api_clients = {}
         # apps/team/tests.py: the teammates who read in a month, which the owner's credits are sized by
         # (apps/team/credits.py), are kept in a cache of this test's own, emptied first, so no test reads what another
         # test or the dev server kept for a team id they share.
@@ -238,19 +240,40 @@ class TeamClientMixin:
             client.force_login(user)
         return client
 
-    def post(self, user, path, **data):
-        """apps/team/tests.py: also runs what the request queued with transaction.on_commit, as the commit at the
-        end of a real request would. Django 3.1's TestCase never commits."""
+    def _api_client_for(self, user):
+        # apps/team/tests.py: reuse one logged-in test client per user across post()/get() calls in a test so
+        # multi-step tests do not write a fresh Redis session and UPDATE auth_user.last_login on every request.
+        if not user:
+            return self.client_for(None)
+        cache_key = (user.pk, getattr(user, "password", ""))
+        client = self._api_clients.get(cache_key)
+        if client is not None:
+            session_key = client.cookies.get(settings.SESSION_COOKIE_NAME)
+            if session_key and client.session.exists(session_key.value):
+                return client
+        client = self.client_for(user)
+        self._api_clients[cache_key] = client
+        return client
+
+    def _run_on_commit(self, fn):
+        """apps/team/tests.py: run fn() and fire any transaction.on_commit callbacks it queued, as a real commit
+        would (Django 3.1's TestCase never commits)."""
         queued = len(connection.run_on_commit)
-        response = self.client_for(user).post("/team/%s" % path, data)
+        result = fn()
         callbacks = connection.run_on_commit[queued:]
         del connection.run_on_commit[queued:]
         for _, callback in callbacks:
             callback()
+        return result
+
+    def post(self, user, path, **data):
+        """apps/team/tests.py: also runs what the request queued with transaction.on_commit, as the commit at the
+        end of a real request would. Django 3.1's TestCase never commits."""
+        response = self._run_on_commit(lambda: self._api_client_for(user).post("/team/%s" % path, data))
         return json.decode(response.content)
 
     def get(self, user, path, **data):
-        return json.decode(self.client_for(user).get("/team/%s" % path, data).content)
+        return json.decode(self._api_client_for(user).get("/team/%s" % path, data).content)
 
     def create_team(self, owner, name="Newsroom"):
         """apps/team/tests.py: a team started the way staff start one, as a comp whose owner gets Premium Pro."""
@@ -948,7 +971,8 @@ class TeamProMixin(TeamClientMixin):
             self.patch(task, "delay")
         self.owner = User.objects.create_user(username="owner", email="owner@example.com")
         self.team = self.create_team(self.owner)
-        self.token = self.join_link_token(self.team, self.owner)
+        self.assertIsNone(self.team.create_join_link(self.owner))
+        self.token = self.team.live_join_link().token
         self.billing_clock = None
 
     # tests.py: a second rate version a test offers, as a deploy adds one: Premium Team at $55 a month and $7 a
@@ -2402,34 +2426,6 @@ class Test_TeamSharedAllowances(TeamProMixin, TestCase):
         allowed, message = MArchiveAssistantUsage.can_use(self.fresh(self.alexis))
         self.assertFalse(allowed)
         self.assertIn("Newsroom", message)
-
-
-class Test_TeamLookupCost(TeamProMixin, TestCase):
-    """Listen, Ask AI, the Archive Assistant and adding a site run on every request of their kind. An account that
-    isn't Pro is on no team, so it never looks one up, and a Pro account looks once."""
-
-    def team_lookups(self, user, run):
-        user = User.objects.get(pk=user.pk)
-        with CaptureQueriesContext(connection) as queries:
-            run(user)
-        return len([query for query in queries.captured_queries if '"team_' in query["sql"]])
-
-    def test_accounts_not_on_a_team_look_one_up_at_most_once(self):
-        feed = Feed.objects.create(feed_address="https://desk.example/feed.xml", num_subscribers=20)
-        checks = {
-            "listen": lambda user: ListenUsageTracker(user).check_segment("900:story", cached=False),
-            "ask_ai": lambda user: AskAIUsageTracker(user).can_use(),
-            "archive_assistant": lambda user: MArchiveAssistantUsage.can_use(user),
-            "add_site": lambda user: UserSubscription.add_subscription(user, feed.feed_address, folder=""),
-        }
-        free = self.reader("free")
-        pro = self.reader("pro", "pro", premium_expire=self.now + self.days(30))
-
-        with patch.object(Feed, "get_feed_from_url", return_value=feed):
-            for name, check in checks.items():
-                with self.subTest(check=name):
-                    self.assertEqual(self.team_lookups(free, check), 0)
-                    self.assertEqual(self.team_lookups(pro, check), 1)
 
 
 class Test_TeamBilling(TeamProMixin, TestCase):

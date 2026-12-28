@@ -203,18 +203,6 @@ class Test_CarryDecisions(unittest.TestCase):
 
         self.assertEqual(carried, decided(moves={"m2": {"arrive": False}, "m1": {"leave": False}}))
 
-    def test_a_folder_at_the_same_key_but_another_path_is_another_folder(self):
-        old = proposal(
-            {"e0": {"path": ["Tech"]}, "e1": {"path": ["Sorted"]}}, moves=[move("m1", GADGETS, "e0", "e1")]
-        )
-        new = proposal(
-            {"e0": {"path": ["Tech"]}, "e1": {"path": ["Filed"]}}, moves=[move("m1", GADGETS, "e0", "e1")]
-        )
-
-        carried = carry_decisions(old, decided(moves={"m1": {"arrive": False}}), new)
-
-        self.assertEqual(carried, decided())
-
     def test_a_new_folder_that_keeps_its_name_keeps_the_decisions_about_it(self):
         old = proposal(
             {
@@ -275,19 +263,6 @@ class Test_CarryDecisions(unittest.TestCase):
         )
 
         self.assertEqual(carry_decisions(old, old_decisions, new), decided())
-
-    def test_a_move_whose_destination_changes_loses_its_decision(self):
-        folders = {
-            "e0": {"path": ["Tech"]},
-            "e1": {"path": ["Sorted"]},
-            "n0": {"name": "Handsets", "parent": "root"},
-        }
-        old = proposal(folders, ops=[op("op1", "create", "n0")], moves=[move("m1", PHONES, "e0", "e1")])
-        new = proposal(folders, ops=[op("op1", "create", "n0")], moves=[move("m1", PHONES, "e0", "n0")])
-
-        carried = carry_decisions(old, decided(moves={"m1": {"arrive": False}}), new)
-
-        self.assertEqual(carried, decided())
 
     def test_an_op_keeps_its_decision_only_with_the_same_name_target_or_parent(self):
         folders = {

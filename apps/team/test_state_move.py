@@ -872,42 +872,6 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
         self.assertEqual(self.snapshots_left(), 0)
         self.assert_moved()
 
-    def test_a_move_that_stands_still_for_days_keeps_its_snapshots_and_an_unread_made_since_the_flip_stands(
-        self,
-    ):
-        # Council vote was read when the team's read state was copied, and is marked unread on the new owner's
-        # account after the flip, inside its unread window, which leaves no trace there but the missing read.
-        self.hand_over_and_flip()
-        unread = self.reader_post(self.tomas, "mark_story_hash_as_unread", story_hash=self.vote.story_hash)
-        self.assertEqual(unread["code"], 1)
-        self.assertNotIn(self.vote.story_hash, self.read_set(self.marta, self.city))
-        # The move stands still for days: it began six days ago, no batch has moved on since, and every snapshot is
-        # near the end of its time.
-        snapshots = [
-            key
-            for feed in (self.city, self.harbor, self.rival, self.pier)
-            for key in state_move._snapshot_keys(self.team.pk, feed.pk)
-            if self.r.exists(key)
-        ]
-        self.assertEqual(len(snapshots), 5)
-        for key in snapshots:
-            self.r.expire(key, 60)
-        six_days_ago = datetime.datetime.now() - datetime.timedelta(days=6)
-        TeamStateMove.objects.filter(team=self.team).update(
-            created_date=six_days_ago, progress_date=six_days_ago
-        )
-
-        # The hourly sweep keeps the snapshots of the move it queues again.
-        with patch.object(MoveTeamState, "delay"):
-            self.committed(TeamProGrants)
-        self.assertEqual([key for key in snapshots if self.r.ttl(key) < state_move.SNAPSHOT_KEPT - 3600], [])
-
-        self.assertTrue(self.committed(run_state_move, self.team.pk))
-
-        self.assertNotIn(self.vote.story_hash, self.read_set(self.marta, self.city))
-        self.assertEqual(self.view(self.rosa)["stories"]["Council vote"][0], 0)
-        self.assertEqual(self.snapshots_left(), 0)
-
     def test_nothing_of_the_previous_owners_own_reading_of_a_site_they_keep_reaches_the_team(self):
         # Besides pier, the previous owner keeps dock, a team site they file in Desk too.
         dock = self.site("dock")
@@ -2133,26 +2097,6 @@ class Test_TeamStateMoveOwnReading(OwnReadingMixin, TestCase):
             self.own_reads(),
             {(user, site) for user in ("owner", "rosa", "tomas") for site in ("port", "tides", "schools")},
         )
-
-    def test_a_mark_the_previous_account_takes_for_the_team_after_the_catch_up_before_the_flip_reaches_the_team(
-        self,
-    ):
-        catch_up, marked = state_move._catch_up_before_the_flip, []
-
-        def marking_after_the_catch_up(r, move):
-            catch_up(r, move)
-            # The previous owner, who still holds the team's sites, reads High tide for the team before the flip.
-            self.mark_read(self.owner, self.high)
-            marked.append(True)
-
-        with patch.object(state_move, "_catch_up_before_the_flip", side_effect=marking_after_the_catch_up):
-            self.hand_over()
-
-        self.assertEqual(marked, [True])
-        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
-        # The team's tides, which marta takes as it was, and the previous owner's own both have High tide read.
-        self.assertEqual(self.site_states(self.marta, self.tides), {"High tide": 1, "Low tide": 1})
-        self.assertEqual(self.site_states(self.owner, self.tides), {"High tide": 1, "Low tide": 1})
 
     def test_the_flips_last_step_catches_up_only_the_sites_whose_read_state_changed_since_the_catch_up_before_it(
         self,

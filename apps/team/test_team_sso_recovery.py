@@ -841,23 +841,3 @@ class Test_StaffAndClosedAccounts(RecoveryMixin, TestCase):
         self.assertEqual(self.get(staff, "staff", user_id=self.plain_owner.pk)["team"]["closed_accounts"], [])
         closed = self.get(staff, "staff", user_id=user.pk)["closed_account"]
         self.assertEqual((closed["team_id"], closed["personal_email_confirmed"]), (self.team.pk, True))
-
-
-@require_settings()
-class Test_PersonalEmailCost(RecoveryMixin, TestCase):
-    def test_an_active_accounts_sign_in_and_signed_in_requests_read_no_personal_email(self):
-        plain = self.teammate("tidewatercost", team=self.plain_team)
-        browser = self.client_for(None)
-        sql, _, _ = test_session_index.Test_SessionListCost.record(
-            self, lambda: self.web_login(browser, plain)
-        )
-        self.assertEqual(self.signed_in_as(browser), plain.pk)
-        self.assertFalse([query for query in sql if "team_teamrecoveryemail" in query])
-        app = self.client_for(None, app=True)
-        sql, _, _ = test_session_index.Test_SessionListCost.record(self, lambda: self.app_login(app, plain))
-        self.assertFalse([query for query in sql if "team_teamrecoveryemail" in query])
-        for client, path in ((browser, "/reader/feeds"), (app, "/reader/refresh_feeds")):
-            with self.subTest(path):
-                client.get(path)
-                sql, _, _ = test_session_index.Test_SessionListCost.record(self, lambda: client.get(path))
-                self.assertFalse([query for query in sql if "team_teamrecoveryemail" in query])

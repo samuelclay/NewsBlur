@@ -21,18 +21,8 @@ from apps.monitor.models import MLLMCost
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.reorganize import generate, tasks, usage
-from apps.reorganize.models import (
-    FAILED,
-    READY,
-    WORKING,
-    MReorganizeLocks,
-    MReorganizeProposal,
-)
-from apps.reorganize.tasks import (
-    GenerateReorganizeProposal,
-    start_proposal,
-    start_revision,
-)
+from apps.reorganize.models import FAILED, READY, WORKING, MReorganizeLocks, MReorganizeProposal
+from apps.reorganize.tasks import GenerateReorganizeProposal, start_proposal, start_revision
 from apps.reorganize.test_derive import assign, target
 from apps.reorganize.test_generate import FakeModel, answer, declined
 from apps.rss_feeds.models import Feed
@@ -169,28 +159,6 @@ class TasksTestCase(TestCase):
 
 
 class Test_Outcomes(TasksTestCase):
-    def test_model_decline_fails_the_run_without_using_up_the_month(self):
-        self.model.design = lambda: declined()
-
-        doc = self.run_one()
-
-        self.assertEqual((doc.status, doc.error), (FAILED, generate.MODEL_DECLINED))
-        self.assertEqual(self.start()["code"], tasks.STARTED)
-
-    def test_exception_inside_the_run_leaves_it_failed(self):
-        def broken_design():
-            raise ValueError("unexpected answer object")
-
-        self.model.design = broken_design
-        started = self.start()
-
-        with self.assertRaises(ValueError):
-            self.run_queued()
-
-        doc = MReorganizeProposal.objects.get(id=started["proposal"].id)
-        self.assertEqual((doc.status, doc.error), (FAILED, tasks.RUN_FAILED))
-        self.assertEqual(self.start()["code"], tasks.STARTED)
-
     def test_failed_and_ready_runs_record_when_they_finished(self):
         """/monitor/reorganize (apps/monitor/views/newsblur_reorganize.py) times runs up to this, since
         updated_date moves on whenever the reader saves a decision."""

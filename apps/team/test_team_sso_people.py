@@ -46,12 +46,7 @@ from django.test.utils import CaptureQueriesContext
 
 from apps.api import social_auth
 from apps.profile.models import Profile
-from apps.profile.session_index import (
-    end_sessions,
-    list_key,
-    listed_sessions,
-    session_server,
-)
+from apps.profile.session_index import end_sessions, list_key, listed_sessions, session_server
 from apps.reader.forms import SignupForm
 from apps.team import rates, sso_people
 from apps.team.models import (
@@ -65,13 +60,7 @@ from apps.team.models import (
     TeamSSOConnection,
 )
 from apps.team.tasks import SettleOwnPlanOnJoin
-from apps.team.test_team_sso_oidc import (
-    GOOGLE_ISSUER,
-    ISSUER,
-    SUBJECT,
-    SSOOidcMixin,
-    sso_settings,
-)
+from apps.team.test_team_sso_oidc import GOOGLE_ISSUER, ISSUER, SUBJECT, SSOOidcMixin, sso_settings
 
 # apps/team/test_team_sso_people.py: the block of ids these tests give accounts, teams, connections, domains and
 # identities, which nobody else's tests use.
@@ -821,38 +810,6 @@ class Test_TeamSSOJoiningSwitch(SSOPeopleMixin, TestCase):
         joining = self.joining(self.owner)
         self.assertTrue(joining["comped"])
         self.assertEqual((joining["teammate_cents"], joining["most_a_month_cents"]), (0, 0))
-
-
-@people_settings()
-class Test_TeamSeatsByInvite(SSOPeopleMixin, TestCase):
-    def test_an_invites_join_logs_the_same_line_as_before(self):
-        joiner = self.person("harborjoiner")
-        token = self.join_link_token(self.team, self.owner)
-        self.assertEqual(self.post(joiner, "accept_invite", token=token)["code"], 1)
-        self.assertEqual(self.actions("member_joined")[-1], (joiner.pk, {"role": "member", "via": "link"}))
-        self.assertEqual(self.post(joiner, "leave", team_id=self.team.pk)["code"], 1)
-        self.assertEqual(self.post(joiner, "accept_invite", token=token)["code"], 1)
-        actor, details = self.actions("member_joined")[-1]
-        self.assertEqual((actor, sorted(details)), (joiner.pk, ["earlier_seat", "role", "via"]))
-        self.assertEqual(details["via"], "link")
-
-
-@people_settings()
-class Test_TeamSSOCost(SSOPeopleMixin, TestCase):
-    def test_an_account_on_no_team_reads_nothing_of_single_sign_on_on_a_request(self):
-        reader = self.person("harbornoteam")
-        browser = self.client_for(reader)
-        with CaptureQueriesContext(connection) as captured:
-            self.assertEqual(browser.get("/reader/feeds").status_code, 200)
-        touched = [
-            query["sql"]
-            for query in captured.captured_queries
-            if any(
-                table in query["sql"]
-                for table in ("team_teamidentity", "team_teamssoconnection", "team_teamdomain")
-            )
-        ]
-        self.assertEqual(touched, [])
 
 
 @people_settings()

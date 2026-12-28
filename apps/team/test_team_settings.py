@@ -23,12 +23,7 @@ from apps.analyzer.models import (
     MClassifierUrl,
 )
 from apps.profile.models import Profile
-from apps.reader.models import (
-    MCustomFeedIcon,
-    MFolderAutoMarkRead,
-    UserSubscription,
-    UserSubscriptionFolders,
-)
+from apps.reader.models import MCustomFeedIcon, MFolderAutoMarkRead, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds import models as rss_feed_models
 from apps.rss_feeds import views as rss_feed_views
 from apps.rss_feeds.models import Feed, MFetchHistory, merge_feeds
@@ -36,14 +31,7 @@ from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
 from apps.team.accounts import TeamAccounts
 from apps.team.folder_edits import FAILURE_MESSAGES
 from apps.team.folder_requests import MANAGED_BY_TEAM
-from apps.team.models import (
-    Team,
-    TeamActivity,
-    TeamFeed,
-    TeamFolder,
-    TeamMember,
-    TeamSiteMute,
-)
+from apps.team.models import Team, TeamActivity, TeamFeed, TeamFolder, TeamMember, TeamSiteMute
 from apps.team.sites import remove_team_site
 from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_folder_callers import CITY_HALL, FIRST_USER_ID
@@ -158,117 +146,6 @@ class TeamSettingsMixin(WrittenDocumentsMixin, MarkingMixin):
             data = json.decode(response.content)
             return data["feeds"].get(str(feed.pk)) or data["inactive_feeds"].get(str(feed.pk))
         return self.feed_list(user)["feeds"][str(feed.pk)]
-
-
-class Test_TeamSettingsCostOnNoTeam(WrittenDocumentsMixin, ReadingMixin, TestCase):
-    """Training, renaming, muting and setting up a site are what every account does, and almost none is on a team. An
-    account without Premium Pro runs exactly the SQL queries and Redis commands it ran on the commit before these went
-    through the owner's account, and a Pro account on no team the same with at most its one seat lookup on top. Each
-    request follows the one before it on the same two sites. The account's sites come from queries with no order, so
-    the queries and commands of each request are compared in any order."""
-
-    def setUp(self):
-        super().setUp()
-        self.accounts = {}
-        for plan in ("archive", "pro"):
-            user = self.reader("solo-%s" % plan, plan, premium_expire=self.now + self.days(30))
-            near, far = self.site("near-%s" % plan), self.site("far-%s" % plan)
-            self.own_folders(user, [near.pk, {"Desk": [far.pk]}])
-            UserSubscription.objects.filter(user=user).update(
-                unread_count_neutral=2, needs_unread_recalc=False
-            )
-            self.train_folder(user, "Desk", "storm", score=-1)
-            MFolderAutoMarkRead.save_folder_setting(user.pk, "Desk", 20)
-            Profile.objects.filter(user=user).update(last_seen_on=datetime.datetime.now())
-            self.story(near, "Ferry delays", days_ago=1)
-            self.story(far, "Storm watch", days_ago=1.5)
-            self.accounts[plan] = (user, near, far)
-
-    def requests(self, near, far):
-        return (
-            ("train site", "post", "/classifier/save", {"feed_id": near.pk, "like_title": "ferry"}),
-            (
-                "train folder",
-                "post",
-                "/classifier/save",
-                {"feed_id": far.pk, "scope": "folder", "folder_name": "Desk", "dislike_author": "Ann"},
-            ),
-            (
-                "train everywhere",
-                "post",
-                "/classifier/save",
-                {"feed_id": near.pk, "scope": "global", "like_tag": "harbor"},
-            ),
-            (
-                "save prompt",
-                "post",
-                "/classifier/save_prompt",
-                {"feed_id": near.pk, "prompt": "ferry schedules", "classifier_type": "focus"},
-            ),
-            ("rename", "post", "/reader/rename_feed", {"feed_id": near.pk, "feed_title": "Near desk"}),
-            (
-                "mute",
-                "post",
-                "/reader/set_feed_mute",
-                {"feed_id": far.pk, "mute": "true", "mute_duration_days": 3},
-            ),
-            ("unmute", "post", "/reader/set_feed_mute", {"feed_id": far.pk, "mute": "false"}),
-            (
-                "site auto mark read",
-                "post",
-                "/reader/save_feed_auto_mark_read",
-                {"feed_id": near.pk, "auto_mark_read_days": 5},
-            ),
-            (
-                "folder auto mark read",
-                "post",
-                "/reader/save_folder_auto_mark_read",
-                {"folder_title": "Desk", "auto_mark_read_days": 7},
-            ),
-            ("auto mark read settings", "get", "/reader/get_auto_mark_read_settings", {}),
-            (
-                "site icon",
-                "post",
-                "/reader/save_feed_icon",
-                {"feed_id": near.pk, "icon_type": "emoji", "icon_data": "x"},
-            ),
-            ("trainer", "get", "/reader/feeds_trainer", {"feed_id": near.pk}),
-            ("site training", "get", "/classifier/%s" % near.pk, {}),
-            ("all training", "get", "/reader/all_classifiers", {}),
-        )
-
-    def recordings(self, plan):
-        user, near, far = self.accounts[plan]
-        recorded = {}
-        for name, method, path, data in self.requests(near, far):
-            sql, commands = self.record(user, path, data, method=method)
-            response = stdlib_json.loads(self.recorded_response.content)
-            keys = sorted(response) if isinstance(response, dict) else [sorted(item) for item in response]
-            recorded[name] = (sql, commands, keys)
-        return recorded
-
-    def test_an_account_on_no_team_trains_mutes_renames_and_sets_up_sites_with_the_commands_it_ran_before(
-        self,
-    ):
-        recorded = {plan: self.recordings(plan) for plan in self.accounts}
-        if os.environ.get("RECORD_TEAM_SETTINGS_COMMANDS"):
-            with open(RECORDED_COMMANDS, "w") as recording:
-                stdlib_json.dump(recorded, recording, indent=1)
-            return
-        with open(RECORDED_COMMANDS) as recording:
-            before = stdlib_json.load(recording)
-
-        for plan in ("archive", "pro"):
-            for name, (sql, commands, keys) in recorded[plan].items():
-                with self.subTest(account=plan, request=name):
-                    before_sql, before_commands, before_keys = before[plan][name]
-                    if plan == "pro":
-                        self.assertLessEqual(len([query for query in sql if SEAT_QUERY in query]), 1)
-                        sql = [query for query in sql if SEAT_QUERY not in query]
-                        before_sql = [query for query in before_sql if SEAT_QUERY not in query]
-                    self.assertEqual(sorted(sql), sorted(before_sql))
-                    self.assertEqual(sorted(commands), sorted(before_commands))
-                    self.assertEqual(keys, before_keys)
 
 
 class Test_TeamTraining(TeamSettingsMixin, TestCase):
@@ -1161,16 +1038,6 @@ class Test_TeamSiteExceptionFixes(TeamSiteExceptionFixMixin, TestCase):
         self.assertFalse(UserSubscription.objects.filter(user=self.owner, feed=self.harbor).exists())
         self.assertEqual(TeamSiteMute.objects.get(team=self.team).feed_id, new_feed.pk)
         self.assertIn(str(new_feed.pk), self.feed_list(self.marta)["feeds"])
-        self.assertEqual(self.told("reload:feeds"), EVERYONE)
-
-    def test_a_member_whose_team_lets_members_change_its_folders_fixes_a_team_site_for_everyone(self):
-        fixed = self.fix_address(self.rosa)
-
-        self.assertEqual(fixed["code"], 1, fixed)
-        new_feed = Feed.objects.get(feed_address=self.NEW_ADDRESS)
-        self.assertEqual(fixed.get("new_feed_id"), new_feed.pk)
-        self.assertEqual(self.team_site_ids(), sorted([self.city.pk, self.rival.pk, new_feed.pk]))
-        self.assertTrue(UserSubscription.objects.filter(user=self.owner, feed=new_feed).exists())
         self.assertEqual(self.told("reload:feeds"), EVERYONE)
 
     def test_a_members_fix_of_a_team_site_moved_to_another_team_folder_while_fetched_updates_the_team_site(

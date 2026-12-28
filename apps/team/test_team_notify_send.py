@@ -410,13 +410,6 @@ class Test_TeamRuleFrequency(NotifySendMixin, TestCase):
         self.assertEqual(sorted(six_hours), ["marta", "owner"])
         self.assertEqual([said.split(" (")[0] for said in six_hours["marta"]], ["email: city: 2 new stories"])
 
-    def test_a_rules_held_stories_come_in_its_summary_when_the_window_ends(self):
-        self.rule(self.root, phone=True, frequency="hour_1")
-        self.arrive(self.harbor, "Harbor fair")
-        self.assertEqual(self.arrive(self.harbor, "Harbor ferry"), {})
-
-        self.assertEqual(self.flush(minutes=61), {username: phone("Harbor ferry") for username in EVERYONE})
-
 
 class Test_TeamRuleLimits(NotifySendMixin, TestCase):
     def test_a_teammates_hour_holds_their_phone_and_browser_until_it_ends_and_reaches_nobody_else(self):

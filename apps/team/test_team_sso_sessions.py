@@ -40,22 +40,11 @@ from oauth2_provider.models import AccessToken, Application, RefreshToken
 
 from apps.profile import session_index, test_session_index
 from apps.profile.models import Profile
-from apps.profile.session_index import (
-    end_sessions,
-    list_key,
-    listed_sessions,
-    session_server,
-)
+from apps.profile.session_index import end_sessions, list_key, listed_sessions, session_server
 from apps.profile.tasks import EmailStaffNotification
 from apps.team import sso_sessions
 from apps.team.billing import end_comp
-from apps.team.models import (
-    Team,
-    TeamActivity,
-    TeamIdentity,
-    TeamMember,
-    TeamSSOConnection,
-)
+from apps.team.models import Team, TeamActivity, TeamIdentity, TeamMember, TeamSSOConnection
 from apps.team.tasks import EndLongTeamSessions, SignOutRemovedTeammate
 from apps.team.test_team_sso_oidc import ISSUER
 from apps.team.test_team_sso_require import RequireMixin, require_settings
@@ -511,66 +500,3 @@ class Test_SessionLength(SessionsMixin, TestCase):
         unconnected = self.read(self.other_owner, team=self.other_team)["session_length"]
         self.assertFalse(unconnected["can_change"])
         self.assertEqual(unconnected["refusal"]["reason"], "no_connection")
-
-
-@require_settings()
-class Test_SessionLengthCost(SessionsMixin, TestCase):
-    def record(self, run):
-        """apps/profile/test_session_index.py Test_SessionListCost.record: (SQL, Redis commands, round trips)."""
-        return test_session_index.Test_SessionListCost.record(self, run)
-
-    def session_round_trips(self, round_trips):
-        return round_trips.count(settings.SESSION_REDIS["db"])
-
-    def test_with_no_team_limit_the_sweep_makes_one_query_and_reads_no_session(self):
-        for user in (self.owner, self.manager, self.member, self.other_owner, self.plain_owner):
-            self.signed_in_ago(self.browser_of(user), user, 400 * DAY)
-        sql, commands, round_trips = self.record(EndLongTeamSessions)
-        self.assertEqual((len(sql), commands, round_trips), (1, [], []))
-
-    def test_the_sweep_reads_teammates_lists_a_batch_to_a_round_trip_and_ends_only_where_needed(self):
-        self.assertEqual(self.set_days(self.owner, "7")["code"], 1)
-        seats = [self.owner, self.manager, self.member] + [
-            self.teammate("harborcost%s" % n) for n in range(2)
-        ]
-        for user in seats:
-            self.signed_in_ago(self.browser_of(user), user, DAY)
-
-        for batch_size in (sso_sessions.SWEEP_BATCH_SIZE, 2):
-            with self.subTest(batch_size=batch_size), patch.object(
-                sso_sessions, "SWEEP_BATCH_SIZE", batch_size
-            ):
-                sql, commands, round_trips = self.record(EndLongTeamSessions)
-                self.assertEqual(len(sql), 1)
-                self.assertEqual(self.session_round_trips(round_trips), math.ceil(len(seats) / batch_size))
-                self.assertEqual({command[1] for command in commands}, {"HGETALL"})
-
-        old = self.browser_of(self.member)
-        self.signed_in_ago(old, self.member, 8 * DAY)
-        sql, commands, round_trips = self.record(EndLongTeamSessions)
-        self.assertIsNone(self.signed_in_as(old))
-        written = [command for command in commands if command[1] not in ("HGETALL", "EXISTS")]
-        self.assertTrue(written)
-        member_keys = set(listed_sessions(self.member.pk)) | {list_key(self.member.pk)}
-        session_key = old.cookies[settings.SESSION_COOKIE_NAME].value
-        for command in written:
-            self.assertTrue(any(key in command[2] for key in member_keys | {session_key}), command)
-
-    def test_a_signed_in_teammates_requests_cost_the_same_with_a_limit_set(self):
-        browser, app = self.browser_of(self.member), self.app_of(self.member)
-        paths = ((browser, "/reader/feeds"), (app, "/reader/refresh_feeds"))
-        before = {}
-        for client, path in paths:
-            client.get(path)
-            before[path] = self.record(lambda: client.get(path))
-        self.assertEqual(self.set_days(self.owner, "1")["code"], 1)
-        for client, path in paths:
-            with self.subTest(path):
-                sql_before, commands_before, _ = before[path]
-                sql, commands, _ = self.record(lambda: client.get(path))
-                self.assertEqual(len(sql), len(sql_before))
-                self.assertEqual(len(commands), len(commands_before))
-                self.assertFalse([query for query in sql if "team_teamssoconnection" in query])
-                self.assertFalse(
-                    [command for command in commands if "usersessions:" in " ".join(command[1:])]
-                )

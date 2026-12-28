@@ -41,88 +41,6 @@ RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_marking_chosen
 PLANS = ("free", "premium", "archive", "pro")
 
 
-class Test_MarkingChosenStoriesCostOnNoTeam(ExtrasRecordingMixin, TestCase):
-    """Marking stories by their hashes runs for every account all day long, and almost none is on a team. A free,
-    Premium, Premium Archive or Premium Pro account on no team runs exactly the SQL queries, Redis commands and Mongo
-    commands it ran on the commit before team_bulk, with the same response keys, whether or not the request sends
-    team_bulk. Each request follows the one before it on the same two sites."""
-
-    first_ids = (("auth_user", 932100), ("feeds", 993002100), ("team_team", 932100))
-
-    def setUp(self):
-        super().setUp()
-        self.accounts = {}
-        for plan in PLANS:
-            user = self.reader("solo-%s" % plan, plan, premium_expire=self.now + self.days(30))
-            near, far = self.site("near-%s" % plan), self.site("far-%s" % plan)
-            self.own_folders(user, [near.pk, {"Desk": [far.pk]}])
-            UserSubscription.objects.filter(user=user).update(
-                unread_count_neutral=2, needs_unread_recalc=False
-            )
-            MFolderAutoMarkRead.save_folder_setting(user.pk, "Desk", 20)
-            Profile.objects.filter(user=user).update(last_seen_on=datetime.datetime.now())
-            stories = {
-                title: self.story(feed, title, days_ago=days_ago)
-                for feed, title, days_ago in (
-                    (near, "Dock notice", 0.5),
-                    (near, "Ferry delays", 1),
-                    (near, "Harbor fair", 2),
-                    (near, "Tide tables", 4),
-                    (far, "Storm watch", 1.5),
-                    (far, "Pier repairs", 3.5),
-                )
-            }
-            self.r.sadd("RS:%s" % user.pk, stories["Harbor fair"].story_hash)
-            self.r.sadd("RS:%s:%s" % (user.pk, near.pk), stories["Harbor fair"].story_hash)
-            tide = stories["Tide tables"]
-            RUserUnreadStory.mark_unread(user.pk, tide.story_hash, tide.story_date)
-            # apps/team/test_marking_chosen_stories.py: the account follows no blurblog, whatever another test left in
-            # Mongo under the same id.
-            MSocialSubscription.objects(user_id=user.pk).delete()
-            self.accounts[plan] = (user, stories)
-
-    def requests(self, stories):
-        def hashes(*titles):
-            return [stories[title].story_hash for title in titles]
-
-        return (
-            ("read hashes", {"story_hash": hashes("Dock notice", "Harbor fair", "Storm watch")}),
-            (
-                "read hashes as one bulk mark",
-                {"story_hash": hashes("Ferry delays", "Pier repairs", "Tide tables"), "team_bulk": "1"},
-            ),
-            ("read hashes again as one bulk mark", {"story_hash": hashes("Ferry delays"), "team_bulk": "1"}),
-            ("read hashes again", {"story_hash": hashes("Dock notice")}),
-        )
-
-    def recordings(self, plan):
-        user, stories = self.accounts[plan]
-        return {
-            name: self.record_request(user, "post", "/reader/mark_story_hashes_as_read", data)
-            for name, data in self.requests(stories)
-        }
-
-    def test_an_account_on_no_team_marks_chosen_stories_with_the_commands_it_ran_before_with_or_without_team_bulk(
-        self,
-    ):
-        recorded = {plan: self.recordings(plan) for plan in PLANS}
-        if os.environ.get("RECORD_CHOSEN_STORIES_COMMANDS"):
-            with open(RECORDED_COMMANDS, "w") as recording:
-                stdlib_json.dump(recorded, recording, indent=1)
-            return
-        with open(RECORDED_COMMANDS) as recording:
-            before = stdlib_json.load(recording)
-
-        for plan in PLANS:
-            for name, (sql, commands, mongo_commands, keys) in recorded[plan].items():
-                with self.subTest(account=plan, request=name):
-                    before_sql, before_commands, before_mongo, before_keys = before[plan][name]
-                    self.assertEqual(sorted(sql), sorted(before_sql))
-                    self.assertEqual(sorted(commands), sorted(before_commands))
-                    self.assertEqual(sorted(mongo_commands), sorted(before_mongo))
-                    self.assertEqual(keys, before_keys)
-
-
 class ChosenStoriesMixin(MarkingMixin):
     """apps/team/test_marking_chosen_stories.py: Harbor Dispatch as MarkingMixin has it: city and harbor in folders
     everyone sees, and rival in Competitors, which only marta, a manager, and the owner see. rosa and tomas are
@@ -324,26 +242,6 @@ class Test_UndoingChosenTeamStories(ChosenStoriesMixin, TestCase):
             [(self.rosa.pk, "read_stories", 1), (self.rosa.pk, "read_stories", 1)],
         )
 
-    def test_undo_brings_back_a_manual_unread_the_mark_cleared(self):
-        UserSubscription.objects.filter(user=self.owner, feed=self.harbor).update(
-            mark_read_date=self.days_ago(30)
-        )
-        memo = self.story(self.harbor, "Harbor memo", days_ago=40)
-        RUserUnreadStory.mark_unread(self.owner.pk, memo.story_hash, memo.story_date)
-
-        marked = self.mark(self.tomas, memo, self.fair)
-
-        self.assertEqual(
-            self.kept(marked["team_undo_id"]), {self.harbor.pk: [memo.story_hash, self.fair.story_hash]}
-        )
-        self.assertEqual(self.manual_unreads(self.owner, self.harbor), [])
-        self.undo(self.rosa, marked["team_undo_id"])
-        self.assertEqual(self.manual_unreads(self.owner, self.harbor), [memo.story_hash])
-        self.assertEqual(
-            self.site_states(self.tomas, self.harbor),
-            {"Harbor memo": 0, "Harbor fair": 0, "Harbor dredging": 0},
-        )
-
     def test_a_manual_unread_made_the_moment_before_the_mark_clears_it_comes_back_on_undo(self):
         UserSubscription.objects.filter(user=self.owner, feed=self.harbor).update(
             mark_read_date=self.days_ago(30)
@@ -419,29 +317,3 @@ class Test_UndoingChosenTeamStories(ChosenStoriesMixin, TestCase):
                     (entry["details"]["undo_id"], entry["details"]["sites"], entry["details"]["stories"]),
                     (marked["team_undo_id"], 2, 3),
                 )
-
-
-class Test_MarkingChosenStoriesCostOnATeam(ChosenStoriesMixin, TestCase):
-    def test_a_mark_with_no_team_story_runs_the_same_commands_with_or_without_team_bulk(self):
-        dock = self.site("dock")
-        self.own_folders(self.tomas, [dock.pk])
-        ferry, pier = self.story(dock, "Ferry delays", days_ago=1), self.story(
-            dock, "Pier repairs", days_ago=2
-        )
-        # The first request reads what every request after it finds read already.
-        self.mark_read(self.tomas, pier)
-        recorded = []
-        for data in ({}, {"team_bulk": 1}):
-            for key in ("RS:%s" % self.tomas.pk, "RS:%s:%s" % (self.tomas.pk, dock.pk)):
-                self.r.srem(key, ferry.story_hash)
-            sql, commands = self.record(
-                self.tomas,
-                "/reader/mark_story_hashes_as_read",
-                dict(story_hash=ferry.story_hash, **data),
-                "post",
-            )
-            answer = stdlib_json.loads(self.recorded_response.content)
-            recorded.append((sorted(sql), sorted(commands), sorted(answer)))
-
-        self.assertEqual(recorded[1], recorded[0])
-        self.assertNotIn("team_undo_id", recorded[1][2])

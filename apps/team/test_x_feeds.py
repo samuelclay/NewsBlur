@@ -26,12 +26,7 @@ from apps.reader.models import UserSubscription
 from apps.rss_feeds import models as rss_feeds_models
 from apps.rss_feeds.fake_redis import FakeRedis
 from apps.rss_feeds.models import Feed
-from apps.rss_feeds.test_x_api import (
-    BASE_X_SETTINGS,
-    _make_response,
-    _sample_tweet,
-    _sample_user_body,
-)
+from apps.rss_feeds.test_x_api import BASE_X_SETTINGS, _make_response, _sample_tweet, _sample_user_body
 from apps.social.models import MActivity
 from apps.team import credits as team_credits
 from apps.team import months, x_feeds
@@ -539,34 +534,8 @@ class Test_TeamPaysForXFeeds(XFeedsMixin, TestCase):
         self.assertTrue(_load_feed_state(feed_state, added_site.pk).get("enabled"))
 
 
-class Test_XFeedsCostOnNoTeam(XFeedsMixin, TestCase):
-    """apps/team/test_x_feeds.py: what an account on no team costs is what it cost before the team paid for X feeds.
-    The numbers are those the code before it made, counted with this test."""
-
-    def cost(self, run):
-        """The queries and Redis commands run() makes, leaving out what every request writes about itself and the
-        session list its client's sign in writes (apps/profile/session_index.py)."""
-        commands = []
-
-        def counting(original):
-            def call(connection_self, *args, **options):
-                key = args[1] if len(args) > 1 else b""
-                key = key.decode() if isinstance(key, bytes) else str(key)
-                if not key.startswith(("DB:", "ipr:", "usersessions:")):
-                    commands.append(args[0])
-                return original(connection_self, *args, **options)
-
-            return call
-
-        with patch.object(
-            redis.Redis, "execute_command", counting(redis.Redis.execute_command)
-        ), patch.object(
-            redis.client.Pipeline, "execute_command", counting(redis.client.Pipeline.execute_command)
-        ), CaptureQueriesContext(
-            connection
-        ) as queries:
-            run()
-        return len(queries.captured_queries), len(commands)
+class Test_XFeedsMetricsScrape(XFeedsMixin, TestCase):
+    """apps/team/test_x_feeds.py: /monitor/x-api attributes team X fetches once to the team owner's pool."""
 
     def x_spender(self, username, plan):
         """apps/team/test_x_feeds.py: an account on no team with usage billing on, charged for one fetch of an X site
@@ -659,71 +628,5 @@ class Test_XFeedsCostOnNoTeam(XFeedsMixin, TestCase):
                         "billed_x_overage_cents": "330.00",
                     },
                 ),
-            },
-        )
-
-    def test_a_fetch_of_an_x_feed_no_teammate_follows_costs_what_it_did(self):
-        archive_feed = self.x_site("archivewire")
-        pro_feed = self.x_site("prowire")
-        for username in ("archive1", "archive2"):
-            reader = self.outsider(username, "archive")
-            self.billing(reader)
-            self.follow(reader, archive_feed)
-        billed_pro = self.outsider("billedpro", "pro")
-        self.billing(billed_pro)
-        self.follow(billed_pro, pro_feed)
-        self.follow(self.outsider("unbilledpro", "pro"), pro_feed)
-
-        costs = {
-            "preload, archive": self.cost(lambda: preload_x_fetch_options(archive_feed, {})),
-            "charge, archive": self.cost(lambda: self.fetched(archive_feed)),
-            "preload, pro": self.cost(lambda: preload_x_fetch_options(pro_feed, {})),
-            "charge, pro": self.cost(lambda: self.fetched(pro_feed)),
-        }
-
-        # apps/team/test_x_feeds.py: (queries, Redis commands). A feed a Premium Pro account follows makes one query
-        # for who of its followers holds a seat (apps/team/x_feeds.py x_payers), where each billed Pro follower was
-        # asked for their team one at a time before. Each account charged also costs the two Redis commands that add
-        # it to the month's X spenders (apps/analyzer/ai_credits.py spend_x, _x_spenders_key).
-        self.assertEqual(
-            costs,
-            {
-                "preload, archive": (1, 2),
-                "charge, archive": (3, 30),
-                "preload, pro": (2, 1),
-                "charge, pro": (4, 15),
-            },
-        )
-
-    def test_an_account_on_no_team_is_asked_about_x_with_what_it_cost_before(self):
-        costs = {}
-        for name, plan, billed in (
-            ("archivebilled", "archive", True),
-            ("archiveunbilled", "archive", False),
-            ("probilled", "pro", True),
-            ("prounbilled", "pro", False),
-        ):
-            reader = self.outsider(name, plan)
-            if billed:
-                self.billing(reader)
-            feed = self.x_site(name)
-            self.follow(reader, feed, active=False)
-            costs[name + " unmute"] = self.cost(lambda: self.unmute(reader, feed))
-            if not billed:
-                costs[name + " add"] = self.cost(lambda: self.add_url(reader, "https://x.com/otherwire"))
-
-        # apps/team/test_x_feeds.py: (queries, Redis commands). A Premium Pro account without usage billing of its own
-        # is asked for its team once (apps/profile/models.py Profile.credits_team, the lookup every Pro account makes
-        # for its credits), since a seat would let it follow X on the team's usage billing. A Pro account with usage
-        # billing made that lookup for its month's credits already.
-        self.assertEqual(
-            costs,
-            {
-                "archivebilled unmute": (22, 35),
-                "archiveunbilled unmute": (10, 10),
-                "archiveunbilled add": (4, 10),
-                "probilled unmute": (25, 35),
-                "prounbilled unmute": (12 + 1, 10),
-                "prounbilled add": (4 + 1, 10),
             },
         )

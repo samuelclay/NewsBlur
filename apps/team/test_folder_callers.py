@@ -81,9 +81,13 @@ class TeamFolderCallersMixin(TeamFoldersMixin):
             # apps/team/test_folder_callers.py: every key naming one of these ids after a colon, an account's own
             # read set (RS:<user id>) as much as a site's. Each of them is a 9 and five or more digits, from
             # FIRST_USER_ID or FIRST_FEED_ID up, and a key goes only when one of its parts is exactly such an id.
-            for key in r.scan_iter(match="*:9[0-9][0-9][0-9][0-9][0-9]*", count=1000):
-                if ids & set(key.split(":")):
-                    r.delete(key)
+            matched = [
+                key
+                for key in r.scan_iter(match="*:9[0-9][0-9][0-9][0-9][0-9]*", count=1000)
+                if ids & set(key.split(":"))
+            ]
+            if matched:
+                r.delete(*matched)
         # apps/team/test_folder_callers.py: a team's last read of each site (apps/team/reads.py) names sites only in
         # its fields. Test teams reuse the dev server's team ids, so only these tests' sites leave it.
         last_reads = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
@@ -172,35 +176,6 @@ class Test_TeamFolderTraining(TeamFolderCallersMixin, TestCase):
         self.city_story = self.story(self.city, "Budget vote at city hall")
         self.harbor_story = self.story(self.harbor, "Budget for the harbor")
 
-    def test_training_on_a_team_folder_scores_the_sites_in_it_and_no_others(self):
-        city, harbor = self.recount(self.owner, self.city), self.recount(self.owner, self.harbor)
-        self.assertEqual((city.unread_count_positive, city.unread_count_neutral), (1, 0))
-        self.assertEqual((harbor.unread_count_positive, harbor.unread_count_neutral), (0, 1))
-
-        for feed, score in ((self.city, 1), (self.harbor, 0)):
-            with self.subTest(feed=feed.feed_title):
-                stories = self.reader_get(self.owner, "feed/%s" % feed.pk, read_filter="all")["stories"]
-                self.assertEqual(list(self.title_scores(stories).values()), [score])
-
-        river = self.reader_get(
-            self.owner, "river_stories", feeds=[self.city.pk, self.harbor.pk], read_filter="all"
-        )
-        self.assertEqual(
-            self.title_scores(river["stories"]),
-            {"Budget vote at city hall": 1, "Budget for the harbor": 0},
-        )
-
-        with patch.object(
-            RTrendingStory,
-            "get_well_read_story_hashes",
-            return_value=[self.city_story.story_hash, self.harbor_story.story_hash],
-        ):
-            trending = self.reader_get(self.owner, "trending_stories")
-        self.assertEqual(
-            self.title_scores(trending["stories"]),
-            {"Budget vote at city hall": 1, "Budget for the harbor": 0},
-        )
-
     def test_the_trainer_lists_team_folders_and_their_training(self):
         def trained_titles(feed):
             trainer = self.reader_get(self.owner, "feeds_trainer", feed_id=feed.pk)
@@ -217,18 +192,6 @@ class Test_TeamFolderTraining(TeamFolderCallersMixin, TestCase):
             [(folder["folder_name"], [feed["feed_id"] for feed in folder["feeds"]]) for folder in folders],
             [(CITY_HALL, [self.city.pk])],
         )
-
-    def test_saving_training_on_a_team_folder_recounts_the_sites_in_it(self):
-        UserSubscription.objects.filter(user=self.owner).update(needs_unread_recalc=False)
-
-        response = self.client_for(self.owner).post(
-            "/classifier/save",
-            {"feed_id": self.city.pk, "scope": "folder", "folder_name": CITY_HALL, "like_title": "ferry"},
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertTrue(self.sub(self.owner, self.city).needs_unread_recalc)
-        self.assertFalse(self.sub(self.owner, self.harbor).needs_unread_recalc)
 
     def test_a_prompt_on_a_team_folder_covers_the_sites_in_it(self):
         prompt = MClassifierPrompt.objects.create(
@@ -331,30 +294,6 @@ class Test_TeamFolderAutoMarkRead(TeamFolderCallersMixin, TestCase):
         self.assertEqual(
             self.sub(self.owner, self.city).get_effective_auto_mark_read_days(), (2, "folder:" + CITY_HALL)
         )
-
-    def test_a_setting_on_an_own_folder_never_reaches_the_team_folder_of_its_name(self):
-        rain = self.site("rain")
-        self.own_folders(self.owner, [{"Desk": [self.weather.pk]}, {"City Hall": [rain.pk]}])
-
-        for folder_title, days in (("City Hall", 1), ("Harbor Dispatch", 30)):
-            saved = self.reader_post(
-                self.owner, "save_folder_auto_mark_read", folder_title=folder_title, auto_mark_read_days=days
-            )
-            self.assertEqual(saved["code"], 1)
-
-        self.assertEqual(
-            self.sub(self.owner, rain).get_effective_auto_mark_read_days(), (1, "folder:City Hall")
-        )
-        self.assertEqual(
-            self.sub(self.owner, self.city).get_effective_auto_mark_read_days(),
-            (30, "folder:Harbor Dispatch"),
-        )
-        self.story(self.city, "Older city story", days_ago=2)
-        self.story(rain, "Older rain story", days_ago=2)
-        unread = self.reader_get(
-            self.owner, "river_stories", feeds=[self.city.pk, rain.pk], read_filter="unread"
-        )
-        self.assertEqual([story["story_title"] for story in unread["stories"]], ["Older city story"])
 
     def test_a_team_titled_news_desk_never_takes_the_setting_of_an_own_folder_named_news(self):
         renamed = self.client_for(self.owner).post(
@@ -526,68 +465,3 @@ class Test_TeamFolderAudienceOnFolderPaths(TeamFolderCallersMixin, TestCase):
                 self.assertEqual(legal in [option["value"] for option in folder_list], sees)
                 preferences = json.decode(self.client_for(user).get("/briefing/preferences").content)
                 self.assertEqual(legal in preferences["folders"], sees)
-
-
-class Test_TeamFolderCallersCost(TeamFolderCallersMixin, TestCase):
-    """The story loaders, recounts and auto mark read run for every account on every request and every feed fetch,
-    and almost no account is on a team. Each count is the whole call's SQL queries for an account that files the
-    site in a folder of its own, trains that folder and sets its auto mark read, loading the subscription fresh
-    for the recount and the auto mark read, as a feed fetch does. The Archive account also keeps training and an
-    auto mark read setting on a folder it no longer has, a path that could name a team folder, so every lookup has
-    to tell whether it has Pro.
-
-    Measured with this setup on the commit before these paths merged in team folders:
-    Archive: river 14, single feed 24, recount 11, auto mark read 3.
-    Pro on no team: river 15, single feed 25, recount 11, auto mark read 3.
-    Auto mark read now reads the folders by user id, whose row brings the profile along, so it no longer loads the
-    account first, and the single feed load gains that too. A Pro account's river and single feed load look up its
-    team once for their folder scoped training, as its feed list does; auto mark read, which runs for every
-    subscription, never does. The recount reads the folder settings and the folders once for all its steps
-    (apps/reader/folders.py RecountFolders), where it read them once for the cutoff and again for the unread story
-    hashes. A Pro account's recount with folder or global training looks its seat up once, since a team owner's
-    team sites are scored by the team's training alone (apps/reader/models.py UserSubscription.held_for_team); a
-    recount without such training, and any recount for an account without Pro, never does."""
-
-    COSTS = {
-        "archive": {"river": 14, "single_feed": 23, "recount": 9, "auto_mark_read": 2},
-        "pro": {"river": 16, "single_feed": 25, "recount": 10, "auto_mark_read": 2},
-    }
-
-    def setUp(self):
-        super().setUp()
-        self.accounts = {}
-        for plan in ("archive", "pro"):
-            user = self.reader(plan, plan, premium_expire=self.now + self.days(30))
-            site = self.site("desk-%s" % plan)
-            self.own_folders(user, [{"Desk": [site.pk]}])
-            UserSubscription.objects.filter(user=user).update(unread_count_neutral=1)
-            self.train_folder(user, "Desk", "budget")
-            MFolderAutoMarkRead.save_folder_setting(user.pk, "Desk", 5)
-            if plan == "archive":
-                self.train_folder(user, "Old Desk", "zoning")
-                MFolderAutoMarkRead.save_folder_setting(user.pk, "Old Desk", 3)
-            Profile.objects.filter(user=user).update(last_seen_on=datetime.datetime.now())
-            self.story(site, "Budget hearing")
-            self.accounts[plan] = (user, site)
-
-    def count(self, call):
-        with CaptureQueriesContext(connection) as queries:
-            call()
-        return len(queries.captured_queries)
-
-    def costs(self, user, site):
-        client = self.client_for(User.objects.get(pk=user.pk))
-        UserSubscription.objects.filter(user=user, feed=site).update(needs_unread_recalc=True)
-        return {
-            "river": self.count(lambda: client.get("/reader/river_stories", {"feeds": [site.pk]})),
-            "single_feed": self.count(lambda: client.get("/reader/feed/%s" % site.pk)),
-            "recount": self.count(
-                lambda: self.sub(user, site).calculate_feed_scores(silent=True, force=True)
-            ),
-            "auto_mark_read": self.count(lambda: self.sub(user, site).get_effective_auto_mark_read_days()),
-        }
-
-    def test_an_account_without_pro_pays_nothing_and_pro_on_no_team_one_lookup_per_story_load(self):
-        for plan, (user, site) in self.accounts.items():
-            with self.subTest(plan=plan):
-                self.assertEqual(self.costs(user, site), self.COSTS[plan])

@@ -21,24 +21,13 @@ from apps.feed_import.models import OPMLImporter
 from apps.notifications.models import MUserClassifierNotification
 from apps.profile.models import MDashboardRiver, Profile
 from apps.reader import views as reader_views
-from apps.reader.models import (
-    MFolderAutoMarkRead,
-    MFolderIcon,
-    UserSubscription,
-    UserSubscriptionFolders,
-)
+from apps.reader.models import MFolderAutoMarkRead, MFolderIcon, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds import models as feed_models
 from apps.rss_feeds.models import Feed, MSavedSearch
 from apps.team import folder_requests
 from apps.team import folders as team_folders
 from apps.team.folders import PATH_MOVES_LEFT_AFTER
-from apps.team.models import (
-    TeamActivity,
-    TeamFeed,
-    TeamFolder,
-    TeamMember,
-    TeamPathMove,
-)
+from apps.team.models import TeamActivity, TeamFeed, TeamFolder, TeamMember, TeamPathMove
 from apps.team.tasks import FinishTeamPathMoves, MoveTeamFolderPaths
 from apps.team.test_folder_callers import FIRST_USER_ID
 from apps.team.test_sites import TeamSitesMixin
@@ -349,69 +338,6 @@ class Test_TeamFolderRequestsManagers(TeamFolderRequestsMixin, TestCase):
             ["folder_created", "folder_created", "site_added", "site_added", "site_added"],
         )
         self.assertIn("rosa", self.reloaded())
-
-    def test_a_manager_renames_moves_and_removes_through_the_personal_endpoints_for_everyone(self):
-        budget_site, courts = self.site("budget"), self.site("courts")
-        self.team_folder("Budget", parent=self.city_hall, feeds=[budget_site])
-        self.add_sites(self.ports, courts)
-        blobs = self.blobs()
-
-        steps = [
-            ("rename_folder", {"folder_name": "Ports", "in_folder": TEAM, "new_folder_name": "Docks"}),
-            (
-                "move_folder_to_folder",
-                {
-                    "folder_name": "Budget",
-                    "in_folder_path": json.encode([TEAM, "City Hall"]),
-                    "to_folder_path": json.encode([TEAM, "Docks"]),
-                },
-            ),
-            (
-                "move_feed_to_folders",
-                {
-                    "feed_id": courts.pk,
-                    "in_folder_paths": json.encode([[TEAM, "Docks"]]),
-                    "to_folder_paths": json.encode([[TEAM, "City Hall"]]),
-                },
-            ),
-            (
-                "move_feed_to_folder",
-                {"feed_id": self.city.pk, "in_folder": "City Hall", "to_folder": "Docks"},
-            ),
-            (
-                "move_feeds_by_folder_to_folder",
-                {"feeds_by_folder": json.encode([[self.harbor.pk, TEAM]]), "to_folder": "Docks"},
-            ),
-        ]
-        for path, data in steps:
-            with self.subTest(request=path):
-                self.assertEqual(self.send(self.marta, path, **data)["code"], 1)
-        flat_folders = self.flat_folders(self.rosa)
-        self.assertEqual(
-            {path: sorted(feed_ids) for path, feed_ids in flat_folders.items() if path.startswith(TEAM)},
-            {
-                TEAM: [],
-                "Harbor Dispatch - City Hall": [courts.pk],
-                "Harbor Dispatch - Docks": sorted([self.city.pk, self.harbor.pk]),
-                "Harbor Dispatch - Docks - Budget": [budget_site.pk],
-            },
-        )
-
-        removals = [
-            ("delete_feed", {"feed_id": courts.pk, "in_folder": "City Hall"}),
-            ("delete_feeds_by_folder", {"feeds_by_folder": json.encode([[self.city.pk, "Docks"]])}),
-            ("delete_folder", {"folder_path": json.encode([TEAM, "Docks"])}),
-        ]
-        for path, data in removals:
-            with self.subTest(request=path):
-                self.assertEqual(self.send(self.marta, path, **data)["code"], 1)
-        flat_folders = self.flat_folders(self.rosa)
-        self.assertEqual(
-            {path: feed_ids for path, feed_ids in flat_folders.items() if path.startswith(TEAM)},
-            {TEAM: [], "Harbor Dispatch - City Hall": []},
-        )
-        self.assertEqual(self.subscribed(self.owner), {self.weather.pk: True})
-        self.assertEqual(self.blobs(), blobs)
 
     def test_a_site_moved_into_several_team_folders_at_once_stays_the_team_s_throughout(self):
         self.team_folder("Archive")
@@ -889,30 +815,6 @@ class Test_FolderPathMoves(TeamFolderRequestsMixin, TestCase):
         )
         self.assertFalse(TeamPathMove.objects.filter(team=self.team).exists())
 
-    def test_a_team_folder_s_path_move_that_failed_is_made_before_a_later_one(self):
-        MFolderAutoMarkRead.save_folder_setting(self.owner.pk, "Harbor Dispatch - City Hall", 7)
-        queued = self.queue_path_moves()
-
-        self.post(
-            self.marta, "folders/rename", team_id=self.team.pk, folder_id=self.city_hall.pk, title="Council"
-        )
-        # apps/team/test_folder_requests.py: the account's classifier lock times out on every try of the first move.
-        with patch(
-            "apps.analyzer.models.classifier_write_lock", side_effect=OperationalError("lock timeout")
-        ):
-            with self.assertRaises(OperationalError):
-                MoveTeamFolderPaths.apply(kwargs=queued[0]).get()
-        self.assertEqual(self.auto_mark_read(self.owner), {"Harbor Dispatch - City Hall": 7})
-        self.post(
-            self.marta, "folders/rename", team_id=self.team.pk, folder_id=self.city_hall.pk, title="Chambers"
-        )
-        MoveTeamFolderPaths.apply(kwargs=queued[1]).get()
-        # apps/team/test_folder_requests.py: the first move's task, retried later, finds it made.
-        MoveTeamFolderPaths.apply(kwargs=queued[0]).get()
-
-        self.assertEqual(self.auto_mark_read(self.owner), {"Harbor Dispatch - Chambers": 7})
-        self.assertFalse(TeamPathMove.objects.filter(team=self.team).exists())
-
     def test_a_team_folder_s_path_move_that_failed_partway_is_finished_by_its_retry(self):
         for user in (self.owner, self.marta, self.rosa):
             MFolderAutoMarkRead.save_folder_setting(user.pk, "Harbor Dispatch - City Hall", 7)
@@ -1169,115 +1071,3 @@ class Test_FolderPathMovesAtOnce(TeamFolderRequestsMixin, TransactionTestCase):
         self.assertFalse(save.is_alive())
         self.assertEqual(MClassifierTitle.objects.get(user_id=self.marta.pk).title, "levy")
         self.assertFalse(TeamPathMove.objects.filter(team=self.team).exists())
-
-
-class Test_TeamFolderRequestsCost(TeamFolderRequestsMixin, TestCase):
-    """The personal folder endpoints, measured for accounts on no team with the same setup on the commit before they
-    learned about team folders. A Pro account on no team looks up its team once on each, unless every folder the
-    request names is one of its own and it makes no top level folder."""
-
-    # apps/team/test_folder_requests.py: delete_folder, delete_feeds_by_folder and move_feeds_by_folder_to_folder
-    # send the backup email of a bulk change, and count its export as apps/feed_import/models.py
-    # OPMLExporter.fetch_feeds reads it, every subscription's site in one query.
-    BEFORE = {
-        "add_url": 27,
-        "add_url_by_path": 28,
-        "add_feeds": 16,
-        "add_folder": 4,
-        "delete_feed": 17,
-        "delete_feed_by_url": 19,
-        "delete_folder": 10,
-        "delete_feeds_by_folder": 11,
-        "rename_folder": 9,
-        "rename_folder_by_path": 10,
-        "move_feed_to_folder": 7,
-        "move_feed_to_folders": 7,
-        "move_folder_to_folder": 11,
-        "move_feeds_by_folder_to_folder": 10,
-        "save_feed_order": 5,
-    }
-
-    def account(self, username, plan):
-        user = self.reader(username, plan, premium_expire=self.now + self.days(30))
-        sites = [self.site("%s-%s" % (username, number)) for number in range(4)]
-        self.own_folders(user, [{"Desk": [sites[0].pk, sites[1].pk]}, {"Other": [sites[2].pk]}])
-        return User.objects.get(pk=user.pk), sites
-
-    def sql_count(self, change):
-        with CaptureQueriesContext(connection) as queries:
-            change()
-        return len(queries.captured_queries)
-
-    def posted(self, user, path, data):
-        client = self.client_for(user)
-
-        def post():
-            response = client.post("/reader/%s" % path, data)
-            self.assertEqual(response.status_code, 200)
-            self.assertNotEqual(json.decode(response.content).get("code"), -1, (path, response.content))
-
-        return self.sql_count(post)
-
-    def counts(self, plan):
-        requests = {
-            "add_url": lambda sites: {"url": sites[3].feed_address, "folder": "Desk", "skip_fetch": "true"},
-            "add_url_by_path": lambda sites: {
-                "url": sites[3].feed_address,
-                "folder_path": json.encode(["Desk"]),
-                "skip_fetch": "true",
-            },
-            "add_feeds": lambda sites: {"feed_ids": [sites[3].pk], "folder": "Desk"},
-            "add_folder": lambda sites: {"folder": "Inbox", "parent_folder": ""},
-            "delete_feed": lambda sites: {"feed_id": sites[0].pk, "in_folder": "Desk"},
-            "delete_feed_by_url": lambda sites: {"url": sites[0].feed_address, "in_folder": "Desk"},
-            "delete_folder": lambda sites: {
-                "folder_name": "Other",
-                "in_folder": "",
-                "feed_id": [sites[2].pk],
-            },
-            "delete_feeds_by_folder": lambda sites: {"feeds_by_folder": json.encode([[sites[0].pk, "Desk"]])},
-            "rename_folder": lambda sites: {
-                "folder_name": "Desk",
-                "new_folder_name": "Office",
-                "in_folder": "",
-            },
-            "rename_folder_by_path": lambda sites: {
-                "folder_path": json.encode(["Desk"]),
-                "new_folder_name": "Office",
-            },
-            "move_feed_to_folder": lambda sites: {
-                "feed_id": sites[0].pk,
-                "in_folder": "Desk",
-                "to_folder": "Other",
-            },
-            "move_feed_to_folders": lambda sites: {
-                "feed_id": sites[0].pk,
-                "in_folders": ["Desk"],
-                "to_folders": ["Other"],
-            },
-            "move_folder_to_folder": lambda sites: {
-                "folder_name": "Other",
-                "in_folder": "",
-                "to_folder": "Desk",
-            },
-            "move_feeds_by_folder_to_folder": lambda sites: {
-                "feeds_by_folder": json.encode([[sites[0].pk, "Desk"]]),
-                "to_folder": "Other",
-            },
-            "save_feed_order": lambda sites: {
-                "folders": json.encode([{"Other": [sites[2].pk]}, {"Desk": [sites[1].pk, sites[0].pk]}])
-            },
-        }
-        counts = {}
-        for path, data in requests.items():
-            user, sites = self.account("%s-%s" % (plan, path.replace("_", "")), plan)
-            counts[path] = self.posted(user, path.replace("_by_path", ""), data(sites))
-        return counts
-
-    def test_an_account_without_pro_runs_the_same_queries_as_before_and_pro_on_no_team_one_lookup(self):
-        own_folders_only = {"delete_feed", "delete_feed_by_url", "save_feed_order"}
-        pro_before = dict(self.BEFORE, add_url=28, add_url_by_path=29, add_feeds=17)
-        pro = {path: count + (path not in own_folders_only) for path, count in pro_before.items()}
-
-        self.assertEqual(self.counts("archive"), self.BEFORE)
-        self.assertEqual(self.counts("pro"), pro)

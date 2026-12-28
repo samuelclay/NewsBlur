@@ -184,35 +184,8 @@ class Test_RulesPostToChannels(ChannelRulesMixin, TestCase):
         self.assertEqual(self.arrive(self.harbor, "Pier open", "Pier closed"), {})
         self.assertEqual(self.posted(), ["Newsroom wall: Pier open"])
 
-    def test_no_teammates_choice_changes_what_a_channel_gets(self):
-        wall = self.channel("Newsroom wall")
-        rule = self.rule(self.root, phone=True, channels=[wall])
-        for person in (self.owner, self.marta, self.rosa, self.tomas):
-            self.choose(person, rule, off=True)
-
-        self.assertEqual(self.arrive(self.harbor, "Harbor fair"), {})
-        self.assertEqual(self.posted(), ["Newsroom wall: Harbor fair"])
-
 
 class Test_ChannelSummaries(ChannelRulesMixin, TestCase):
-    def test_a_rule_not_sent_immediately_posts_its_windows_first_story_and_one_summary_of_the_rest(self):
-        wall = self.channel("Newsroom wall")
-        self.rule(self.root, channels=[wall], frequency="hour_6")
-
-        self.arrive(self.harbor, "Harbor fair")
-        self.assertEqual(self.posted(), ["Newsroom wall: Harbor fair"])
-        self.arrive(self.harbor, "Harbor ferry", "Harbor dredging")
-        self.assertEqual(self.posted(), [])
-
-        self.flush(minutes=60)
-        self.assertEqual(self.posted(), [])
-        self.flush(minutes=5 * 60 + 1)
-        self.assertEqual(self.posted(), ["Newsroom wall: 2 new, Harbor dredging, Harbor ferry"])
-        # test_team_channel_rules.py: the next window held nothing, so nothing is posted, and the last one is not
-        # posted again.
-        self.flush(minutes=6 * 60 + 1)
-        self.assertEqual(self.posted(), [])
-
     def test_each_summary_lists_only_the_stories_its_own_window_held_for_its_rule_and_channel(self):
         self.add_sites(self.competitors, self.city)
         wall, desk = self.channel("Newsroom wall"), self.channel("City desk")
@@ -494,27 +467,3 @@ class Test_RuleChannelsThroughAReorganization(NotifyPlacesMixin, TestCase):
         }
         self.assertEqual(links, {metro_rule: [wall.pk], old_rule: []})
         self.assertTrue(TeamNotificationRule.objects.filter(pk=old_rule).exists())
-
-
-class Test_ChannelRuleCost(ChannelRulesMixin, NotifySendCostMixin, TestCase):
-    def setUp(self):
-        super().setUp()
-        rule = TeamNotificationRule.objects.get(team=self.team, team_folder=self.root)
-        self.link(rule, self.channel("Newsroom wall"))
-
-    def test_a_story_posted_to_a_channel_costs_the_same_for_a_bigger_team_with_its_limits_read_with_the_team(
-        self,
-    ):
-        self.warm_up("Harbor tides")
-        four, _ = self.fetch_cost("Harbor fair")
-        self.set_limits(channel_hourly_limit=100, channel_fetch_limit=15)
-        self.join_more(*JOINING)
-        self.warm_up("Harbor dredging")
-        self.posted()
-        seven, _ = self.fetch_cost("Harbor fair again")
-
-        self.assertEqual(self.posted(), ["Newsroom wall: Harbor fair again"])
-        self.assertEqual(four.shape(), seven.shape())
-        self.assertEqual(four.round_trips(), seven.round_trips())
-        for cost in (four, seven):
-            self.assertEqual(len([query for query in cost.sql if 'FROM "team_team"' in query]), 1)

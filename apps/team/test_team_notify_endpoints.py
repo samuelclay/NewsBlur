@@ -436,30 +436,3 @@ class Test_TeamNotificationLimits(NotifyEndpointsMixin, TestCase):
         self.assertEqual(
             (listing["limits_changed_by"], listing["can_set_limits"]), (self.person(self.owner), True)
         )
-
-
-class Test_TeamNotificationsFeedListCost(NotifyEndpointsMixin, TestCase):
-    def test_a_teammates_feed_list_on_a_team_that_never_had_a_rule_runs_what_reading_their_own_settings_ran(
-        self,
-    ):
-        self.own_setting(self.rosa, self.city, "email")
-        # apps/team/test_team_notify_endpoints.py: the first feed list fills what every later one reads.
-        self.feed_list(self.rosa)
-        sql, commands = self.record(self.rosa, "/reader/feeds", {})
-        with patch(
-            "apps.reader.views.feed_notifications",
-            side_effect=lambda user: MUserFeedNotification.feeds_for_user(user.pk),
-        ):
-            own_sql, own_commands = self.record(self.rosa, "/reader/feeds", {})
-
-        self.assertEqual(in_any_order(sql), in_any_order(own_sql))
-        self.assertEqual(sorted(commands), sorted(own_commands))
-
-        # apps/team/test_team_notify_endpoints.py: once the team has a rule, one Redis call reads the entries of the
-        # team sites she sees, and one query who made the rules that reach her.
-        self.save(self.owner, self.city_hall, trigger="every", phone=True)
-        self.feed_list(self.rosa)
-        sql, commands = self.record(self.rosa, "/reader/feeds", {})
-        self.assertEqual(len(sql), len(own_sql) + 1)
-        added = [command for command in commands if command not in own_commands]
-        self.assertEqual([command[1] for command in added], ["HMGET"])

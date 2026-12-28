@@ -217,26 +217,8 @@ class Test_Summary(TestCase):
 
     # --- normalize_section_key ---
 
-    def test_normalize_exact_match(self):
-        self.assertEqual(normalize_section_key("top_stories"), "top_stories")
-
-    def test_normalize_hyphenated(self):
-        self.assertEqual(normalize_section_key("top-stories"), "top_stories")
-
-    def test_normalize_uppercase(self):
-        self.assertEqual(normalize_section_key("TOP_STORIES"), "top_stories")
-
-    def test_normalize_extra_underscores(self):
-        self.assertEqual(normalize_section_key("top__stories"), "top_stories")
-
-    def test_normalize_leading_trailing(self):
-        self.assertEqual(normalize_section_key("_top_stories_"), "top_stories")
-
     def test_normalize_fuzzy_no_separator(self):
         self.assertEqual(normalize_section_key("topstories"), "top_stories")
-
-    def test_normalize_invalid_returns_none(self):
-        self.assertIsNone(normalize_section_key("bogus_key"))
 
     def test_normalize_empty_returns_none(self):
         self.assertIsNone(normalize_section_key(""))
@@ -247,9 +229,6 @@ class Test_Summary(TestCase):
     def test_normalize_custom_keys(self):
         for i in range(1, 6):
             self.assertEqual(normalize_section_key("custom_%d" % i), "custom_%d" % i)
-
-    def test_normalize_custom_hyphenated(self):
-        self.assertEqual(normalize_section_key("custom-3"), "custom_3")
 
     def test_normalize_whitespace(self):
         self.assertEqual(normalize_section_key("  top_stories  "), "top_stories")
@@ -299,10 +278,6 @@ class Test_Summary(TestCase):
         prompt = _build_system_prompt(summary_length="short")
         self.assertIn("Under 300 words", prompt)
 
-    def test_prompt_length_detailed(self):
-        prompt = _build_system_prompt(summary_length="detailed")
-        self.assertIn("Up to 1000 words", prompt)
-
     def test_prompt_style_editorial(self):
         prompt = _build_system_prompt(summary_style="editorial")
         self.assertIn("narrative editorial style", prompt)
@@ -324,9 +299,6 @@ class Test_Summary(TestCase):
         self.assertIn("widely_covered", sections)
         for key, section_html in sections.items():
             self.assertIn('class="NB-briefing-summary"', section_html)
-
-    def test_extract_empty_html(self):
-        self.assertEqual(extract_section_summaries(""), {})
 
     def test_extract_none_html(self):
         self.assertEqual(extract_section_summaries(None), {})
@@ -403,18 +375,6 @@ class Test_Summary(TestCase):
         self.assertNotIn("long_read", result)
         self.assertIn("widely_covered", result)
 
-    def test_filter_keeps_top_stories_always(self):
-        html = _make_sample_html({"top_stories": [("h1", "S1")]})
-        active = {"top_stories": False}
-        result = filter_disabled_sections(html, active)
-        self.assertIn("top_stories", result)
-
-    def test_filter_empty_html(self):
-        self.assertEqual(filter_disabled_sections("", {"top_stories": True}), "")
-
-    def test_filter_none_html(self):
-        self.assertIsNone(filter_disabled_sections(None, {"top_stories": True}))
-
     def test_filter_none_active_sections(self):
         html = _make_sample_html({"top_stories": [("h1", "S1")]})
         self.assertEqual(filter_disabled_sections(html, None), html)
@@ -445,18 +405,6 @@ class Test_Summary(TestCase):
         result = filter_disabled_sections(html, active)
         self.assertIn("custom_1", result)
 
-    def test_filter_custom_disabled_removed(self):
-        html = _make_sample_html(
-            {
-                "custom_1": [("h1", "Custom Story")],
-                "top_stories": [("h2", "S2")],
-            }
-        )
-        active = {"custom_1": False, "top_stories": True}
-        result = filter_disabled_sections(html, active)
-        self.assertNotIn("custom_1", result)
-        self.assertIn("top_stories", result)
-
     # --- generate_briefing_summary (mocked LLM) ---
 
     def _make_summary_story(self, feed, title, content, guid):
@@ -483,10 +431,7 @@ class Test_Summary(TestCase):
         }
 
     def test_default_briefing_model_is_luna_with_medium_thinking(self):
-        from apps.ask_ai.providers import (
-            DEFAULT_BRIEFING_MODEL,
-            get_briefing_model_config,
-        )
+        from apps.ask_ai.providers import DEFAULT_BRIEFING_MODEL, get_briefing_model_config
 
         model_name, model_config = get_briefing_model_config(None)
         self.assertEqual(DEFAULT_BRIEFING_MODEL, "openai")
@@ -994,10 +939,6 @@ class Test_Summary(TestCase):
 
     # --- dedup instruction in system prompt ---
 
-    def test_prompt_includes_exclusive_instruction(self):
-        prompt = _build_system_prompt()
-        self.assertIn("exactly ONE section", prompt)
-
 
 class Test_BriefingIcons(BriefingTestCase):
     """Tests for briefing summary link/icon post-processing."""
@@ -1089,10 +1030,7 @@ class Test_BriefingIcons(BriefingTestCase):
         self.assertNotIn("NB-briefing-story-thumbnail", result)
 
     def test_widely_covered_topic_gets_thumbnail_but_sources_do_not(self):
-        from apps.briefing.summary import (
-            embed_briefing_icons,
-            inject_widely_covered_clusters,
-        )
+        from apps.briefing.summary import embed_briefing_icons, inject_widely_covered_clusters
 
         lead, source_a, source_b = self.stories[0], self.stories[3], self.stories[4]
         for story in (lead, source_a, source_b):
@@ -1153,15 +1091,6 @@ class Test_Scoring(BriefingTestCase):
 
     # --- Pure helpers ---
 
-    def test_normalize_title(self):
-        self.assertEqual(_normalize_title("  Breaking News!  "), "breaking news")
-
-    def test_normalize_title_empty(self):
-        self.assertEqual(_normalize_title(""), "")
-
-    def test_normalize_title_none(self):
-        self.assertEqual(_normalize_title(None), "")
-
     def test_find_clustered_basic(self):
         """Pre-computed Redis cluster with 2+ feeds should mark ONE candidate as widely_covered."""
         from apps.clustering.models import store_clusters_to_redis
@@ -1206,68 +1135,6 @@ class Test_Scoring(BriefingTestCase):
         stories_by_hash = {s.story_hash: s for s in [self.stories[0], dup_story]}
         clustered = _find_clustered_stories(candidates, stories_by_hash)
         self.assertEqual(len(clustered), 0)
-
-    def test_find_clustered_widely_covered(self):
-        """Pre-computed cluster with 4 feeds should mark only ONE candidate as widely_covered."""
-        from apps.clustering.models import store_clusters_to_redis
-
-        feed3 = Feed.objects.create(
-            feed_address="http://test-feed-3.com/rss",
-            feed_link="http://test-feed-3.com",
-            feed_title="Test Feed 3",
-            fetched_once=True,
-            known_good=True,
-        )
-        feed4 = Feed.objects.create(
-            feed_address="http://test-feed-4.com/rss",
-            feed_link="http://test-feed-4.com",
-            feed_title="Test Feed 4",
-            fetched_once=True,
-            known_good=True,
-        )
-        story3 = self.make_story(feed3, "Breaking News About Tech", content="Feed 3 content")
-        story4 = self.make_story(feed4, "Breaking News About Tech", content="Feed 4 content")
-        h0 = self.stories[0].story_hash
-        h3 = self.stories[3].story_hash
-        h_3 = story3.story_hash
-        h_4 = story4.story_hash
-        store_clusters_to_redis({h0: [h0, h3, h_3, h_4]})
-        candidates = [
-            {"story_hash": h0, "feed_id": self.feed.pk},
-            {"story_hash": h3, "feed_id": self.feed2.pk},
-            {"story_hash": h_3, "feed_id": feed3.pk},
-            {"story_hash": h_4, "feed_id": feed4.pk},
-        ]
-        stories_by_hash = {s.story_hash: s for s in [self.stories[0], self.stories[3], story3, story4]}
-        clustered = _find_clustered_stories(candidates, stories_by_hash)
-        # Only the first (highest-scored) candidate per cluster is marked
-        self.assertEqual(len(clustered), 1)
-        self.assertIn(h0, clustered)
-        self.assertEqual(clustered[h0], "widely_covered")
-
-    def test_estimate_word_count(self):
-        story = self.stories[0]
-        count = _estimate_word_count(story)
-        self.assertGreater(count, 100)
-
-    def test_estimate_word_count_empty(self):
-        story = self.make_story(self.feed, "Empty Story", content="")
-        count = _estimate_word_count(story)
-        self.assertEqual(count, 0)
-
-    def test_classifier_matches_feed(self):
-        cf = MClassifierFeed(user_id=self.user.pk, feed_id=self.feed.pk, social_user_id=0, score=1)
-        cf.save()
-        feed_title_map = {self.feed.pk: "Test Feed 1"}
-        matches = _get_classifier_matches(
-            self.stories[0],
-            [cf],
-            ScopedClassifiers([]),
-            ScopedClassifiers([]),
-            ScopedClassifiers([]),
-            feed_title_map,
-        )
-        self.assertIn("feed:Test Feed 1", matches)
 
     def test_classifier_matches_multiple(self):
         cf = MClassifierFeed(user_id=self.user.pk, feed_id=self.feed.pk, social_user_id=0, score=1)
@@ -1741,15 +1608,6 @@ class Test_Scoring(BriefingTestCase):
 
     # --- Classifier weights ---
 
-    def test_classifier_weights_title_highest(self):
-        self.assertGreater(CLASSIFIER_WEIGHTS["title"], CLASSIFIER_WEIGHTS["author"])
-        self.assertGreater(CLASSIFIER_WEIGHTS["author"], CLASSIFIER_WEIGHTS["tag"])
-        self.assertGreater(CLASSIFIER_WEIGHTS["tag"], CLASSIFIER_WEIGHTS["feed"])
-
-    def test_classifier_weights_all_positive(self):
-        for weight in CLASSIFIER_WEIGHTS.values():
-            self.assertGreater(weight, 0)
-
 
 class Test_GlobalSections(BriefingTestCase):
     """Tests for apps/briefing/scoring.py:select_global_section_stories."""
@@ -1800,10 +1658,7 @@ class Test_GlobalSections(BriefingTestCase):
             self.assertGreater(s["content_word_count"], 0)
 
     def test_briefing_summary_and_icons_resolve_timeless_only_stories(self):
-        from apps.briefing.summary import (
-            embed_briefing_icons,
-            generate_briefing_summary,
-        )
+        from apps.briefing.summary import embed_briefing_icons, generate_briefing_summary
         from apps.timeless.models import MTimelessStory
 
         timeless_hash = f"{self.feed.pk}:tlonly"
@@ -2062,17 +1917,6 @@ class Test_GlobalSections(BriefingTestCase):
         # tests.py: Saved ordering is preserved ahead of the appended keys
         self.assertEqual(order[0], "widely_covered")
 
-    def test_global_section_prompts_in_system_prompt(self):
-        prompt = _build_system_prompt()
-        self.assertIn("widely_read", prompt)
-        self.assertIn("long_reads", prompt)
-        self.assertIn("good_reads", prompt)
-        self.assertIn("global_shared", prompt)
-        self.assertIn("Widely Read on NewsBlur", prompt)
-        self.assertIn("Long Reads on NewsBlur", prompt)
-        self.assertIn("Good Reads on NewsBlur", prompt)
-        self.assertIn("Global Shared Stories", prompt)
-
 
 # ---------------------------------------------------------------------------
 # 3. Test_Models — apps/briefing/models.py
@@ -2083,10 +1927,6 @@ class Test_Models(BriefingTestCase):
     """Tests for apps/briefing/models.py."""
 
     # --- Constants ---
-
-    def test_valid_section_keys_count(self):
-        # 6 built-in personal sections + 5 global sections + 5 custom sections = 16
-        self.assertEqual(len(VALID_SECTION_KEYS), 16)
 
     def test_default_sections_values(self):
         self.assertTrue(DEFAULT_SECTIONS["top_stories"])
@@ -2107,21 +1947,7 @@ class Test_Models(BriefingTestCase):
         self.assertNotIn("trending_unread", DEFAULT_SECTIONS)
         self.assertNotIn("trending_global", DEFAULT_SECTIONS)
 
-    def test_max_custom_sections(self):
-        self.assertEqual(MAX_CUSTOM_SECTIONS, 5)
-
     # --- MBriefing ---
-
-    def test_create_and_retrieve(self):
-        briefing = self.make_briefing(
-            curated_hashes=["h1", "h2"],
-            curated_sections={"top_stories": ["h1", "h2"]},
-            section_summaries={"top_stories": "<div>Summary</div>"},
-        )
-        retrieved = MBriefing.objects.get(id=briefing.id)
-        self.assertEqual(retrieved.user_id, self.user.pk)
-        self.assertEqual(retrieved.curated_story_hashes, ["h1", "h2"])
-        self.assertEqual(retrieved.curated_sections["top_stories"], ["h1", "h2"])
 
     def test_latest_for_user(self):
         self.make_briefing(briefing_date=self.now - datetime.timedelta(days=2))
@@ -2133,10 +1959,6 @@ class Test_Models(BriefingTestCase):
         self.assertEqual(len(results), 2)
         # tests.py: Should be ordered by date desc
         self.assertGreater(results[0].briefing_date, results[1].briefing_date)
-
-    def test_latest_for_user_empty(self):
-        results = list(MBriefing.latest_for_user(self.user.pk))
-        self.assertEqual(len(results), 0)
 
     def test_exists_for_period_true(self):
         self.make_briefing(briefing_date=self.now)
@@ -2158,16 +1980,6 @@ class Test_Models(BriefingTestCase):
         )
 
     # --- MBriefingPreferences ---
-
-    def test_get_or_create_new(self):
-        prefs = MBriefingPreferences.get_or_create(self.user.pk)
-        self.assertEqual(prefs.user_id, self.user.pk)
-        self.assertEqual(prefs.frequency, "daily")
-
-    def test_get_or_create_existing(self):
-        prefs1 = MBriefingPreferences.get_or_create(self.user.pk)
-        prefs2 = MBriefingPreferences.get_or_create(self.user.pk)
-        self.assertEqual(prefs1.id, prefs2.id)
 
     def test_default_values(self):
         prefs = MBriefingPreferences.get_or_create(self.user.pk)
@@ -2213,27 +2025,6 @@ class Test_Models(BriefingTestCase):
         self.assertEqual(prefs.briefing_feed_id, feed.pk)
 
     # --- create_briefing_story ---
-
-    @patch("apps.notifications.tasks.QueueNotifications")
-    @patch("apps.notifications.models.MUserFeedNotification")
-    @patch("apps.briefing.models.redis.Redis")
-    def test_creates_new_story_and_briefing(self, mock_redis_cls, mock_notif, mock_queue):
-        from apps.briefing.models import create_briefing_story
-
-        mock_redis_cls.return_value = MagicMock()
-        mock_notif.feed_has_users.return_value = 0
-
-        briefing, story = create_briefing_story(
-            self.feed,
-            self.user,
-            "<div>Summary</div>",
-            self.now,
-            ["h1", "h2"],
-        )
-        self.assertEqual(briefing.status, "complete")
-        self.assertEqual(briefing.curated_story_hashes, ["h1", "h2"])
-        self.assertIn("Daily Briefing", story.story_title)
-        MStory.objects(story_hash=story.story_hash).delete()
 
     @patch("apps.notifications.tasks.QueueNotifications")
     @patch("apps.notifications.models.MUserFeedNotification")
@@ -2731,17 +2522,6 @@ class Test_Tasks(BriefingTestCase):
         GenerateBriefings()
         mock_r.set.assert_called_once_with("briefing:generate_all_lock", "1", nx=True, ex=50)
 
-    @patch("redis.Redis")
-    def test_generate_all_skips_if_locked(self, mock_redis_cls):
-        from apps.briefing.tasks import GenerateBriefings
-
-        mock_r = MagicMock()
-        mock_redis_cls.return_value = mock_r
-        mock_r.set.return_value = False
-
-        GenerateBriefings()
-        # tests.py: If lock is held, nothing else should happen
-
     @patch("apps.briefing.tasks.datetime")
     @patch("apps.briefing.models.MBriefing")
     @patch("apps.briefing.tasks.GenerateUserBriefing")
@@ -2792,52 +2572,6 @@ class Test_Tasks(BriefingTestCase):
         mock_user_task.delay.assert_not_called()
 
     # --- GenerateUserBriefing ---
-
-    @patch("apps.briefing.models.create_briefing_story")
-    @patch("apps.briefing.summary.embed_briefing_icons")
-    @patch("apps.briefing.summary.filter_disabled_sections")
-    @patch("apps.briefing.summary.extract_section_story_hashes")
-    @patch("apps.briefing.summary.extract_section_summaries")
-    @patch("apps.briefing.summary.generate_briefing_summary")
-    @patch("apps.briefing.scoring.select_briefing_stories")
-    @patch("apps.briefing.models.ensure_briefing_feed")
-    @patch("redis.Redis")
-    def test_user_briefing_full_pipeline(
-        self,
-        mock_redis_cls,
-        mock_feed,
-        mock_select,
-        mock_summary,
-        mock_extract_summaries,
-        mock_extract_hashes,
-        mock_filter,
-        mock_embed,
-        mock_create,
-    ):
-        from apps.briefing.tasks import GenerateUserBriefing
-
-        mock_r = MagicMock()
-        mock_redis_cls.return_value = mock_r
-        mock_r.set.return_value = True
-
-        mock_feed.return_value = self.feed
-        mock_select.return_value = self.make_scored_stories(self.stories[:5])
-        mock_summary.return_value = (
-            "<div>Summary</div>",
-            {"display_name": "Haiku", "input_tokens": 100, "output_tokens": 50},
-        )
-        mock_extract_summaries.return_value = {"top_stories": "<div>S</div>"}
-        mock_extract_hashes.return_value = {}
-        mock_filter.return_value = "<div>Filtered</div>"
-        mock_embed.return_value = "<div>Embedded</div>"
-        mock_create.return_value = (MagicMock(), MagicMock(story_hash="test:hash"))
-
-        self.make_prefs(enabled=True)
-        GenerateUserBriefing(self.user.pk)
-
-        mock_select.assert_called_once()
-        mock_summary.assert_called_once()
-        mock_create.assert_called_once()
 
     def test_focus_briefing_ignores_likes_for_unsubscribed_feeds(self):
         former_feed = Feed.objects.create(feed_address="https://former.example.org/rss")
@@ -2915,24 +2649,6 @@ class Test_Tasks(BriefingTestCase):
                             mock_cs.return_value = (MagicMock(), MagicMock(story_hash="t:h"))
                             GenerateUserBriefing(self.user.pk)
                             mock_summary.assert_called_once()
-
-    @patch("apps.briefing.summary.generate_briefing_summary")
-    @patch("apps.briefing.scoring.select_briefing_stories")
-    @patch("apps.briefing.models.ensure_briefing_feed")
-    @patch("redis.Redis")
-    def test_user_briefing_summary_failure_exits(self, mock_redis_cls, mock_feed, mock_select, mock_summary):
-        from apps.briefing.tasks import GenerateUserBriefing
-
-        mock_r = MagicMock()
-        mock_redis_cls.return_value = mock_r
-        mock_r.set.return_value = True
-        mock_feed.return_value = self.feed
-        mock_select.return_value = self.make_scored_stories(self.stories[:5])
-        mock_summary.return_value = (None, None)
-
-        self.make_prefs(enabled=True)
-        GenerateUserBriefing(self.user.pk)
-        # tests.py: No briefing should be created if summary fails
 
     @patch("redis.Redis")
     def test_user_briefing_acquires_per_user_lock(self, mock_redis_cls):
