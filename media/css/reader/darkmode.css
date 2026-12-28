@@ -5847,6 +5847,17 @@ a.mention, a.mention-group {
     color: #707070;
 }
 
+/* darkmode.css: keep Dashboard story list add/remove buttons readable on hover in dark/gray themes (views/feed_options_popover.js). */
+.NB-dark .NB-filter-popover .NB-filter-popover-manage-button:hover {
+    background-color: var(--nb-dark-raised);
+    color: var(--nb-dark-text);
+}
+
+.NB-dark .NB-filter-popover .NB-filter-popover-manage-button:active {
+    background-color: var(--nb-dark-selected);
+    color: var(--nb-dark-text);
+}
+
 .NB-dark .NB-filter-popover .NB-filter-popover-appearance-row {
     background: rgba(255, 255, 255, 0.05);
     border-color: rgba(255, 255, 255, 0.1);
