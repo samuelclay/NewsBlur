@@ -1,122 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blog.newsblur.com/atom.xml" rel="self" type="application/atom+xml" /><link href="https://blog.newsblur.com/" rel="alternate" type="text/html" /><updated>2026-12-26T22:42:51-05:00</updated><id>https://blog.newsblur.com/atom.xml</id><title type="html">The NewsBlur Blog</title><subtitle>NewsBlur is a personal news reader that brings people together to talk about the world.
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blog.newsblur.com/atom.xml" rel="self" type="application/atom+xml" /><link href="https://blog.newsblur.com/" rel="alternate" type="text/html" /><updated>2026-12-28T12:27:51-05:00</updated><id>https://blog.newsblur.com/atom.xml</id><title type="html">The NewsBlur Blog</title><subtitle>NewsBlur is a personal news reader that brings people together to talk about the world.
 A new sound of an old instrument.
-</subtitle><entry><title type="html">Timeless Reads: enduring essays from across the web</title><link href="https://blog.newsblur.com/2026/12/26/timeless-reads/" rel="alternate" type="text/html" title="Timeless Reads: enduring essays from across the web" /><published>2026-12-26T12:00:00-05:00</published><updated>2026-12-26T12:00:00-05:00</updated><id>https://blog.newsblur.com/2026/12/26/timeless-reads</id><content type="html" xml:base="https://blog.newsblur.com/2026/12/26/timeless-reads/"><![CDATA[<p>Most of what moves through an RSS reader is tied to today. That is great for keeping up with the news and your favorite blogs, but sometimes you just want something good to read that wasn’t written this morning. Some of the best essays on the web are five, ten, or twenty years old, sitting quietly on personal sites and small magazines that you only stumble across when someone happens to link to them.</p>
-
-<p>I saw <a href="https://readforever.sdan.io/">ReadForever</a> a little while ago and liked the idea of a stream of enduring essays that adapts to what you actually read. So NewsBlur now has <strong>Timeless Reads</strong>, a new top level folder right below Good Reads with thousands of essays from across the web, organized into 25 topics and ready to read, save, share, train, or listen to like any other story in NewsBlur.</p>
-
-<p><img src="/assets/timeless-reads-hero.png" alt="Timeless Reads open in the NewsBlur web reader in the Light theme, showing the expanded sidebar with Deep Dives, Personal Essays, Short Reads, and 25 colored topics on the left, the filter bar and essay list in the middle, and Henrik Karlsson's essay on Escaping Flatland open on the right" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="where-the-essays-come-from">Where the essays come from</h3>
-
-<p>Timeless Reads pulls from three places: the public essay index at <a href="https://flaneur.sdan.io/">Flaneur</a>, NewsBlur’s own archive of millions of stories that readers have saved again and again over the years, and outbound links shared across those essays.</p>
-
-<p>NewsBlur fetches each essay straight from its original publisher, finds its RSS feed when the site has one so you can subscribe to the writer in a click, and recovers the original publication date from the feed or the article itself. Every essay is then tagged with a one sentence summary, a main topic, subtopics, and a reading time.</p>
-
-<h3 id="browse-by-topic-or-length">Browse by topic or length</h3>
-
-<p>Expand <strong>Timeless Reads</strong> in the sidebar to see three quick views at the top (<strong>Deep Dives</strong>, <strong>Personal Essays</strong>, and <strong>Short Reads</strong>) above 25 topics modeled after library shelves, from Computing &amp; Software and Philosophy &amp; Ideas to Cities &amp; Architecture, Food &amp; Travel, and History &amp; Biography.</p>
-
-<p>At the top of the story list you can switch between <strong>For You</strong>, <strong>Top Saved</strong>, <strong>Shuffle</strong>, and <strong>Unread</strong>, or narrow the list to quick reads under five minutes, medium reads, or long essays over fifteen minutes.</p>
-
-<h3 id="teaching-it-what-you-like">Teaching it what you like</h3>
-
-<p>Every essay opens with a short summary, its reading time and save count, <strong>More like this</strong> and <strong>Less like this</strong> buttons, and the essay’s tags with thumbs up and down controls that match NewsBlur’s trainer.</p>
-
-<p><img src="/assets/timeless-reads-story-band.png" alt="An open Timeless Reads essay showing the summary band, reading time and save count, More like this and Less like this buttons, and clickable topic tags with thumbs up icons" style="width: 85%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>In <strong>For You</strong>, NewsBlur adjusts the stream as you go. Explicit votes and tag clicks nudge it right away, and it also notices what actually holds your attention: essays you spend time reading, scroll through, save, or share pull the stream toward similar writing, while essays you bounce right off of gently push it away.</p>
-
-<p>Open <strong>Themes &amp; Tags</strong> in the filter bar to boost or mute topics directly, or type in any custom interest of your own.</p>
-
-<p><img src="/assets/timeless-reads-filter-bar.png" alt="The Timeless Reads filter bar with the Themes drawer expanded, showing urban planning, Design &amp; Craft, and Cities &amp; Architecture boosted in green alongside starter topic pills and a box to add a custom theme" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="search-by-idea">Search by idea</h3>
-
-<p>The search box at the top of Timeless Reads takes plain descriptions as well as keywords. On Premium Archive and Premium Pro, NewsBlur runs semantic search across the corpus so you can ask for a subject in your own words even when the essay never uses that exact phrase.</p>
-
-<p>Here are nine I tried.</p>
-
-<p><strong>The economics of housing, transit, and infrastructure</strong></p>
-
-<p><img src="/assets/timeless-reads-search-housing.png" alt="Search by description results in Timeless Reads for The economics of housing, transit, and infrastructure, returning The housing theory of everything on Works in Progress Magazine, Governance in Rich Liberal American Cities on Pedestrian Observations, Public Transit is Greener Than It Seems, and The economic geography of a universal basic income on interfluidity" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p><strong>The history of typography, bookbinding, and print design</strong></p>
-
-<p><img src="/assets/timeless-reads-search-typography.png" alt="Search by description results in Timeless Reads for The history of typography, bookbinding, and print design, returning The hardest working font in Manhattan on Aresluna, Butterick's Practical Typography on Cool Tools, Embrace friction by Ky Decker, and Alien on Typeset In The Future" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p><strong>Why distributed systems fail in unexpected ways</strong></p>
-
-<p><img src="/assets/timeless-reads-search-distributed-systems.png" alt="Search by description results in Timeless Reads for Why distributed systems fail in unexpected ways, returning Notes on Distributed Systems for Young Bloods on Something Similar, Redundancy does not imply fault tolerance on the morning paper, How Complex Systems Fail on the morning paper, and Testing distributed systems in Go" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p><strong>Spaced repetition, long term memory, and tools for thought</strong></p>
-
-<p><img src="/assets/timeless-reads-search-memory.png" alt="Search by description results in Timeless Reads for Spaced repetition, long-term memory, and tools for thought, returning Augmenting Long-term Memory by Michael Nielsen, How to write good prompts by Andy Matuschak, Massive input and/or spaced repetition on Nintil, and Tools for Thought by Jzhao" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p><strong>Physics, rockets, and the strange mechanics of spaceflight</strong></p>
-
-<p><img src="/assets/timeless-reads-search-spaceflight.png" alt="Search by description results in Timeless Reads for Physics, rockets, and the strange mechanics of spaceflight, returning Rocket Golf on what if?, How to Avoid Train Wrecks on Wayne Hale's Blog, What's Hard to Understand is Classical Mechanics, Not Quantum Mechanics on Not Even Wrong, and Orbital Speed on what if?" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p><strong>Weird biological evolution, ecosystems, and animal intelligence</strong></p>
-
-<p><img src="/assets/timeless-reads-search-biology.png" alt="Search by description results in Timeless Reads for Weird biological evolution, ecosystems, and animal intelligence, returning All Animal Intelligence Was Shaped by Just Five Leaps in Brain Evolution, The Evolution-Is-Over Fallacy on Overcoming Bias, Design Principles of Biological Circuits on LessWrong, and I should have loved biology by James Somers" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p><strong>Why bureaucracies calcify and how small teams stay inventive</strong></p>
-
-<p><img src="/assets/timeless-reads-search-teams.png" alt="Search by description results in Timeless Reads for Why bureaucracies calcify and how small teams stay inventive, returning A different cluetrain on Charlie's Diary, How and why we built our startup around small teams on build mode, Small tech on Scattered Thoughts, and Minimum Viable Bureaucracy" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p><strong>Building small independent tools on the open web</strong></p>
-
-<p><img src="/assets/timeless-reads-search-open-web.png" alt="Search by description results in Timeless Reads for Building small independent tools on the open web, returning The Magic of Small Databases by Tom Critchlow, Rediscovering the Small Web by Parimal Satyal, Micro Frontends by Martin Fowler, and Extensible Software in the age of LLMs by Jeremy Morrell" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p><strong>Slow living, solitude, and paying attention</strong></p>
-
-<p><img src="/assets/timeless-reads-search-slowness.png" alt="Search by description results in Timeless Reads for Slow living, solitude, and paying attention, returning on slowness, taste, and living well on Isabel Unraveled, slowness as an ideal by Tommy Dixon, being alone, being together and living the life you believe in on starting from nix, and Solitude and Leadership" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="every-platform-and-daily-briefing">Every platform, and Daily Briefing</h3>
-
-<p>Timeless Reads works in the iPhone, iPad, Mac, and Android apps with the same 25 topics, filter bar, search, and More or Less like this controls, plus an iOS home screen widget. Your read history, votes, and boosted topics sync across every device.</p>
-
-<!-- SCREENSHOT: Side-by-side iPhone and Android captures of Timeless Reads (720px wide each, using 
-
-
-
-
-
-<figure class="mobile-release-phone mobile-release-phone--iphone-17">
-  <div class="mobile-release-phone__device">
-    <div class="mobile-release-phone__screen">
-      
-      <img src="/assets/timeless-reads-iphone.png" alt="" loading="lazy">
-      
-    </div>
-  </div>
-</figure>
- and 
-
-
-
-
-
-<figure class="mobile-release-phone mobile-release-phone--galaxy-s22">
-  <div class="mobile-release-phone__device">
-    <div class="mobile-release-phone__screen">
-      
-      <img src="/assets/android-timeless-reads.png" alt="" loading="lazy">
-      
-    </div>
-  </div>
-</figure>
-) showing the 25-topic sidebar or an open essay with the summary band and topic tags in Light theme -->
-
-<p>You can also turn on a <strong>Timeless Reads</strong> section inside your Daily Briefing preferences if you want a couple of evergreen essays mixed into your daily digest, or hide the folder in Preferences if you’d rather keep your sidebar focused on your own subscriptions.</p>
-
-<h3 id="availability">Availability</h3>
-
-<p>Browsing all 25 topics and three format views, sorting by <strong>Top Saved</strong>, <strong>Shuffle</strong>, or <strong>Unread</strong>, filtering by reading length, keyword search, and subscribing to any essay’s RSS feed are open to every NewsBlur plan, including Free, as well as signed out at <a href="https://www.newsblur.com/timeless">newsblur.com/timeless</a>.</p>
-
-<p><strong>For You</strong> personalized ranking, <strong>semantic search</strong>, and <strong>custom themes &amp; tags</strong> are part of <a href="https://newsblur.com/?next=premium">Premium Archive and Premium Pro</a>.</p>
-
-<p>Timeless Reads is live on the web now and comes to the iPhone, iPad, Mac, and Android apps in their next updates. If a great essay is missing, an old post has the wrong date, or a topic feels miscategorized, tell me on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><category term="ios" /><category term="android" /><category term="macos" /><summary type="html"><![CDATA[Browse thousands of evergreen essays in NewsBlur across 25 topics, with semantic search and a feed that learns what holds your attention.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/timeless-reads-hero.png" /><media:content medium="image" url="https://blog.newsblur.com/assets/timeless-reads-hero.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">Restyle everything: feeds, story titles, and stories</title><link href="https://blog.newsblur.com/2026/12/25/restyle-everything-feeds-story-titles-and-stories/" rel="alternate" type="text/html" title="Restyle everything: feeds, story titles, and stories" /><published>2026-12-25T12:00:00-05:00</published><updated>2026-12-25T12:00:00-05:00</updated><id>https://blog.newsblur.com/2026/12/25/restyle-everything-feeds-story-titles-and-stories</id><content type="html" xml:base="https://blog.newsblur.com/2026/12/25/restyle-everything-feeds-story-titles-and-stories/"><![CDATA[<p>NewsBlur has looked about the same for a long time. You could pick a font, a size, and a theme, and that was most of it. I’ve spent the fall redrawing the three places you spend your time in, the feed list, the story titles, and the story itself, and giving each one its own <strong>Style</strong> menu full of presets.</p>
+</subtitle><entry><title type="html">Restyle everything: feeds, story titles, and stories</title><link href="https://blog.newsblur.com/2026/12/25/restyle-everything-feeds-story-titles-and-stories/" rel="alternate" type="text/html" title="Restyle everything: feeds, story titles, and stories" /><published>2026-12-25T12:00:00-05:00</published><updated>2026-12-25T12:00:00-05:00</updated><id>https://blog.newsblur.com/2026/12/25/restyle-everything-feeds-story-titles-and-stories</id><content type="html" xml:base="https://blog.newsblur.com/2026/12/25/restyle-everything-feeds-story-titles-and-stories/"><![CDATA[<p>NewsBlur has looked about the same for a long time. You could pick a font, a size, and a theme, and that was most of it. I’ve spent the fall redrawing the three places you spend your time in, the feed list, the story titles, and the story itself, and giving each one its own <strong>Style</strong> menu full of presets.</p>
 
 <p>Every picture below is the same handful of stories. Nothing changed between them but the style and the theme.</p>
 
@@ -642,4 +526,51 @@ A new sound of an old instrument.
 
 <p>The pill is live on the web now. Live updates and new stories are in the latest NewsBlur for iPhone, iPad, and Mac on the <a href="https://apps.apple.com/app/newsblur/id463981119">App Store</a>, and for Android on <a href="https://play.google.com/store/apps/details?id=com.newsblur">Google Play</a>.</p>
 
-<p>If the pill shows up when it shouldn’t, or one device’s counts fall behind another’s, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><category term="ios" /><category term="android" /><category term="macos" /><summary type="html"><![CDATA[Read state, saves, and unread counts now sync live across web, iOS, Mac, and Android, with a new stories button that brings in fresh posts as you read.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/realtime-new-stories.jpg" /><media:content medium="image" url="https://blog.newsblur.com/assets/realtime-new-stories.jpg" xmlns:media="http://search.yahoo.com/mrss/" /></entry></feed>
+<p>If the pill shows up when it shouldn’t, or one device’s counts fall behind another’s, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><category term="ios" /><category term="android" /><category term="macos" /><summary type="html"><![CDATA[Read state, saves, and unread counts now sync live across web, iOS, Mac, and Android, with a new stories button that brings in fresh posts as you read.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/realtime-new-stories.jpg" /><media:content medium="image" url="https://blog.newsblur.com/assets/realtime-new-stories.jpg" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">Everything moves into place</title><link href="https://blog.newsblur.com/2026/11/22/newsblur-17-motion/" rel="alternate" type="text/html" title="Everything moves into place" /><published>2026-11-22T15:08:54-05:00</published><updated>2026-11-22T15:08:54-05:00</updated><id>https://blog.newsblur.com/2026/11/22/newsblur-17-motion</id><content type="html" xml:base="https://blog.newsblur.com/2026/11/22/newsblur-17-motion/"><![CDATA[<p>NewsBlur 17 is out for iPhone, iPad, Mac, and Android, and the same work is live on the web. Feeds, folders, and stories now move into place as they load, in the order you read them.</p>
+
+<figure class="mobile-release-phone mobile-release-phone--iphone-17">
+  <div class="mobile-release-phone__device">
+    <div class="mobile-release-phone__screen">
+      
+      <video muted="" loop="" playsinline="" controls="" preload="none" poster="/assets/motion-folder-and-story.webp" aria-label="Tapping the Cooking folder: the screen slides over and the folder&#39;s stories fade in from the top, one row after the next. Then tapping the first story: its site, title, byline, tags, photo, and story buttons arrive in order">
+        <source src="/assets/motion-folder-and-story.mp4" type="video/mp4" />
+        <img src="/assets/motion-folder-and-story.webp" alt="Tapping the Cooking folder: the screen slides over and the folder&#39;s stories fade in from the top, one row after the next. Then tapping the first story: its site, title, byline, tags, photo, and story buttons arrive in order" />
+      </video>
+      
+    </div>
+  </div>
+</figure>
+
+<h3 id="one-row-after-the-next">One row after the next</h3>
+
+<p>Open a folder and its stories come in from the top, one after the next. Open a story and its site, title, byline, tags, and text arrive in order, followed by the story buttons. The list you’re leaving fades out as it looked, and menus, dialogs, and theme changes get the same treatment.</p>
+
+<p>It stays out of your way. Each row fades in quickly, scrolling finishes anything still animating, and things already on screen don’t move again.</p>
+
+<h3 id="reduce-motion">Reduce motion</h3>
+
+<p>If you’d rather have less of it, turn on <strong>Reduce motion</strong> under Appearance in Preferences, on the web, iOS, Mac, and Android. Nothing slides, but things still fade in. NewsBlur also follows your device’s own Reduce Motion setting.</p>
+
+<p><img src="/assets/reduce-motion.webp" alt="The Reduce motion setting under Appearance in Preferences on the web, on iOS, and on Android, each described as Keep fades, without movement" style="width: 90%;margin: 24px auto;display: block;" /></p>
+
+<h3 id="a-new-frame-for-the-mac">A new frame for the Mac</h3>
+
+<p>The Mac app now has one translucent sidebar and toolbar around a rounded reading area, and new windows open with all three panes.</p>
+
+<p><img src="/assets/mac-17-reader-frame.webp" alt="The NewsBlur Mac app with a translucent sidebar and toolbar around the story list and the reader, showing the Cooking folder" style="width: 100%;margin: 24px auto;display: block;" /></p>
+
+<h3 id="a-few-fixes">A few fixes</h3>
+
+<ul>
+  <li>On iPhone, marking stories older than a number of days now updates the list on screen.</li>
+  <li>On iPad, the Ask AI and sharing composers stay above the keyboard in landscape.</li>
+  <li>On iPhone and Android phones, the Grid and List switch in Discover sits next to search, so the category tags get the whole row.</li>
+  <li>On iOS, stories load more smoothly in the Gray theme.</li>
+  <li>On Android, read titles are lighter so they’re easier to tell apart from unread ones, and article headlines wrap in balanced lines.</li>
+  <li>On Android, stories that arrive after you mark a folder as read no longer show up already read.</li>
+  <li>On Android tablets, settings dialogs keep what you’d chosen when you rotate the screen.</li>
+</ul>
+
+<h3 id="availability">Availability</h3>
+
+<p>NewsBlur 17 is available now on the <a href="https://apps.apple.com/app/newsblur/id463981119">App Store</a> and <a href="https://play.google.com/store/apps/details?id=com.newsblur">Google Play</a>. If something moves in a way that bothers you, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><category term="ios" /><category term="android" /><category term="macos" /><summary type="html"><![CDATA[NewsBlur 17 is out for iPhone, iPad, Mac, and Android, and the same work is live on the web. Feeds, folders, and stories now move into place as they load, in the order you read them.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/motion-folder-and-story.jpg" /><media:content medium="image" url="https://blog.newsblur.com/assets/motion-folder-and-story.jpg" xmlns:media="http://search.yahoo.com/mrss/" /></entry></feed>
