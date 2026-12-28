@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "Timeless Reads: enduring essays from across the web"
-description: "Browse thousands of evergreen essays in NewsBlur across 25 topics, with semantic search and a feed that learns what holds your attention."
+description: "Browse over 10,000 evergreen essays from nearly 3,000 sites in NewsBlur across 25 topics, with semantic search and a feed that learns what holds your attention."
 date: 2026-12-26 09:00:00 -0800
 tags: ["web", "ios", "android", "macos"]
 image: /assets/timeless-reads-hero.png
@@ -10,13 +10,13 @@ feature_pages: [discover]
 
 Most of what moves through an RSS reader is tied to today. That is great for keeping up with the news and your favorite blogs, but sometimes you just want something good to read that wasn't written this morning. Some of the best essays on the web are five, ten, or twenty years old, sitting quietly on personal sites and small magazines that you only stumble across when someone happens to link to them.
 
-I saw <a href="https://readforever.sdan.io/">ReadForever</a> a little while ago and liked the idea of a stream of enduring essays that adapts to what you actually read. So NewsBlur now has **Timeless Reads**, a new top level folder right below Good Reads with thousands of essays from across the web, organized into 25 topics and ready to read, save, share, train, or listen to like any other story in NewsBlur.
+I saw <a href="https://readforever.sdan.io/">ReadForever</a> a little while ago and liked the idea of a stream of enduring essays that adapts to what you actually read. So NewsBlur now has **Timeless Reads**, a new top level folder right below Good Reads with 10,122 essays from 2,909 sites across the web, organized into 25 topics and ready to read, save, share, train, or listen to like any other story in NewsBlur.
 
-<img src="/assets/timeless-reads-hero.png" alt="Timeless Reads open in the NewsBlur web reader in the Light theme, showing the expanded sidebar with Deep Dives, Personal Essays, Short Reads, and 25 colored topics on the left, the filter bar and essay list in the middle, and Henrik Karlsson's essay on Escaping Flatland open on the right" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
+<img src="/assets/timeless-reads-hero.png" alt="Timeless Reads open in the NewsBlur web reader in the Light theme, showing the expanded sidebar with tinted squircle icons and live counts for Deep Dives (5,403), Personal Essays (4,777), Short Reads (3,754), and 25 topics on the left, the filter bar and essay list in the middle, and Henrik Karlsson's essay on Escaping Flatland open on the right" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
 
 ### Where the essays come from
 
-Timeless Reads pulls from three places: the public essay index at <a href="https://flaneur.sdan.io/">Flaneur</a>, NewsBlur's own archive of millions of stories that readers have saved again and again over the years, and outbound links shared across those essays.
+Timeless Reads starts with 10,122 essays across 2,909 blogs, personal sites, and magazines, pulled from three places: 6,432 from NewsBlur's own archive of stories that readers have saved again and again over the years, 3,368 from the public essay index at <a href="https://flaneur.sdan.io/">Flaneur</a>, and 322 followed from outbound links shared across those essays.
 
 NewsBlur fetches each essay straight from its original publisher, finds its RSS feed when the site has one so you can subscribe to the writer in a click, and recovers the original publication date from the feed or the article itself. Every essay is then tagged with a one sentence summary, a main topic, subtopics, and a reading time.
 
@@ -36,7 +36,7 @@ In **For You**, NewsBlur adjusts the stream as you go. Explicit votes and tag cl
 
 Open **Themes & Tags** in the filter bar to boost or mute topics directly, or type in any custom interest of your own.
 
-<img src="/assets/timeless-reads-filter-bar.png" alt="The Timeless Reads filter bar with the Themes drawer expanded, showing urban planning, Design & Craft, and Cities & Architecture boosted in green alongside starter topic pills and a box to add a custom theme" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
+<img src="/assets/timeless-reads-filter-bar.png" alt="The Timeless Reads filter bar with the Themes drawer expanded, showing urban planning, Design & Craft, and Cities & Architecture boosted in green with thumbs up, Games muted in red with strikethrough and thumbs down, alongside starter topic tags and a box to add a custom theme" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
 
 ### Search by idea
 
@@ -84,7 +84,10 @@ Here are nine I tried.
 
 Timeless Reads works in the iPhone, iPad, Mac, and Android apps with the same 25 topics, filter bar, search, and More or Less like this controls, plus an iOS home screen widget. Your read history, votes, and boosted topics sync across every device.
 
-<!-- SCREENSHOT: Side-by-side iPhone and Android captures of Timeless Reads (720px wide each, using {% include mobile-release-phone.html image="/assets/timeless-reads-iphone.png" %} and {% include mobile-release-phone.html image="/assets/android-timeless-reads.png" %}) showing the 25-topic sidebar or an open essay with the summary band and topic tags in Light theme -->
+<div style="display: flex;flex-wrap: wrap;gap: 16px;justify-content: center;">
+{% include mobile-release-phone.html image="/assets/timeless-reads-iphone.png" alt="Timeless Reads on an iPhone in the Light theme, showing the Search by description box, For You, Top Saved, Shuffle, Unread, and reading length filters above classic essays including Details That Make Interfaces Feel Better and Good conversations have lots of doorknobs" %}
+{% include mobile-release-phone.html image="/assets/android-timeless-reads.png" alt="An open Timeless Reads essay on Android in the Light theme, showing The hardest working font in Manhattan on Aresluna with the Design & Craft icon in the header, the summary band, reading time and save count, More like this and Less like this buttons, and clickable topic tags at the bottom" %}
+</div>
 
 You can also turn on a **Timeless Reads** section inside your Daily Briefing preferences if you want a couple of evergreen essays mixed into your daily digest, or hide the folder in Preferences if you'd rather keep your sidebar focused on your own subscriptions.
 

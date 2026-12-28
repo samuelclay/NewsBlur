@@ -3379,6 +3379,11 @@ def load_river_stories__redis(request):
                     readable=cache_feed_ids,
                 )
             elif feed_ids:
+                # apps/reader/views.py: Scope Redis river pagination cache by active date range on
+                # Dashboard so a date-filtered module cannot collide with an unfiltered module.
+                dashboard_cache_prefix = "dashboard:" if on_dashboard else ""
+                if on_dashboard and (date_filter_start or date_filter_end):
+                    dashboard_cache_prefix = f"dashboard:{date_filter_start or ''}:{date_filter_end or ''}:"
                 params = {
                     "user_id": user.pk,
                     "feed_ids": feed_ids,
@@ -3389,7 +3394,7 @@ def load_river_stories__redis(request):
                     "read_filter": read_filter,
                     "usersubs": usersubs,
                     "cutoff_date": user.profile.unread_cutoff,
-                    "cache_prefix": "dashboard:" if on_dashboard else "",
+                    "cache_prefix": dashboard_cache_prefix,
                     "date_filter_start": date_filter_start_utc,
                     "date_filter_end": date_filter_end_utc,
                     "use_lazy_merge": user.pk in RIVER_SLOWDOWN_USERS,

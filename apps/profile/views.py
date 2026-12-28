@@ -409,6 +409,27 @@ STYLE_VIEW_SETTING_AREAS = {
 }
 
 
+DASHBOARD_DATE_FILTER_PRESETS = frozenset({"1d", "1w", "1m", "1y"})
+
+
+def _normalize_dashboard_date_filter_value(raw_value):
+    # apps/profile/views.py: accept rolling presets (1d/1w/1m/1y), YYYY-MM-DD dates, or empty string to clear.
+    if raw_value is None:
+        return None
+    val = str(raw_value).strip()
+    if val == "":
+        return ""
+    if val in DASHBOARD_DATE_FILTER_PRESETS:
+        return val
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", val):
+        try:
+            datetime.datetime.strptime(val, "%Y-%m-%d")
+            return val
+        except ValueError:
+            return None
+    return None
+
+
 @ajax_login_required
 @require_POST
 @json.json_view
@@ -455,20 +476,44 @@ def set_view_setting(request):
         val = request.POST.get(post_key)
         if val:
             setting[short_key] = val
+    dashboard_date_requested = False
+    dashboard_date_updates = {}
+    for post_key, short_key in (
+        ("feed_dashboard_date_filter_start_setting", "dfs"),
+        ("feed_dashboard_date_filter_end_setting", "dfe"),
+    ):
+        if post_key in request.POST:
+            dashboard_date_requested = True
+            normalized = _normalize_dashboard_date_filter_value(request.POST.get(post_key))
+            if normalized == "":
+                dashboard_date_updates[short_key] = ""
+            elif normalized and request.user.profile.is_archive:
+                dashboard_date_updates[short_key] = normalized
 
     if team_key:
-        # views.py: which relevance groups a person keeps collapsed is theirs, on a team site or team folder too, so
-        # it is kept with their own setting for the place, under the team's, and a request that sets only that
-        # leaves the team's setting alone.
-        if setting or relevance_collapsed is None:
+        # views.py: which relevance groups a person keeps collapsed and their personal Dashboard date filter
+        # stay theirs on a team site or team folder too, kept in their own setting under the team's so a request
+        # changing only those leaves the team's setting alone and can clear date filters cleanly.
+        if setting or (relevance_collapsed is None and not dashboard_date_requested):
             team_views.save(team_key, setting, request.user)
-        if relevance_collapsed is not None:
+        if relevance_collapsed is not None or dashboard_date_updates:
             own_setting = team_views.own(view_settings, feed_id)
-            own_setting["t"] = relevance_collapsed
+            if relevance_collapsed is not None:
+                own_setting["t"] = relevance_collapsed
+            for short_key, val in dashboard_date_updates.items():
+                if val == "":
+                    own_setting.pop(short_key, None)
+                else:
+                    own_setting[short_key] = val
             view_settings[feed_id] = own_setting
             request.user.profile.view_settings = json.encode(view_settings)
             request.user.profile.save()
     else:
+        for short_key, val in dashboard_date_updates.items():
+            if val == "":
+                setting.pop(short_key, None)
+            else:
+                setting[short_key] = val
         if relevance_collapsed is not None:
             setting["t"] = relevance_collapsed
         view_settings[feed_id] = setting

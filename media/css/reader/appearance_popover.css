@@ -825,6 +825,58 @@ body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-activ
     background-color: rgba(0, 0, 0, 0.1);
 }
 
+/* appearance_popover.css: subtle notice shown in Story style popover when no story body is open */
+.NB-appearance-no-story-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: var(--ap-surface-soft);
+    border: 1px solid var(--ap-rule);
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--ap-meta);
+}
+
+.NB-appearance-no-story-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.NB-appearance-no-story-text .NB-appearance-icon {
+    width: 13px;
+    height: 13px;
+    opacity: 0.7;
+    flex: none;
+}
+
+.NB-appearance-no-story-link {
+    flex: none;
+    border: none;
+    background: transparent;
+    padding: 2px 6px;
+    margin: -2px -6px -2px 0;
+    border-radius: 5px;
+    font: 600 11px/1.2 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    color: var(--ap-active);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 110ms ease, transform 90ms ease;
+}
+
+.NB-appearance-no-story-link:hover {
+    background: var(--ap-active-soft);
+}
+
+.NB-appearance-no-story-link:active {
+    transform: scale(0.96);
+}
+
 /* Dark and gray themes. */
 .NB-dark .NB-appearance,
 .NB-dark .NB-appearance-heading {

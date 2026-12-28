@@ -1380,8 +1380,6 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             page: page,
             order: this.view_setting(feed_id, 'order'),
             read_filter: this.view_setting(feed_id, 'read_filter'),
-            date_filter_start: options.date_filter_start,
-            date_filter_end: options.date_filter_end,
             query: options.query,
             limit: 5,
             infrequent: false,
@@ -1389,6 +1387,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             dashboard: true,
             on_dashboard: true
         }, options);
+        if (!options.date_filter_start) delete options.date_filter_start;
+        if (!options.date_filter_end) delete options.date_filter_end;
         // assetmodel.js: a module in relevance order pages its own snapshot, with the sites it asked for first on every
         // page, since the snapshot is bound to them (common/relevance_order.js page_params).
         var relevance = this.relevance_page_request(feed_id, options.order, page <= 1, dashboard_stories);
@@ -2631,6 +2631,86 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             this.make_request('/profile/set_view_setting', params, callback, null);
             return true;
         }
+    },
+
+    // assetmodel.js: Per-module Dashboard date filters stored in view_settings[feed_id] as dfs/dfe.
+    // Rolling preset tokens (1d/1w/1m/1y) resolve fresh each day; YYYY-MM-DD strings stay pinned.
+    DASHBOARD_DATE_PRESET_DAYS: {
+        '1d': 1,
+        '1w': 7,
+        '1m': 30,
+        '1y': 365
+    },
+
+    resolve_date_filter_value: function (val) {
+        if (!val) return '';
+        var days = this.DASHBOARD_DATE_PRESET_DAYS[val];
+        if (days) {
+            var past_date = new Date(new Date().getTime() - days * 24 * 60 * 60 * 1000);
+            return past_date.toISOString().split('T')[0];
+        }
+        return /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : '';
+    },
+
+    dashboard_date_filter: function (feed_id) {
+        if (!NEWSBLUR.Globals || !NEWSBLUR.Globals.is_archive) {
+            return { start: '', end: '', resolved_start: '', resolved_end: '', label: '' };
+        }
+        var settings = NEWSBLUR.Preferences && NEWSBLUR.Preferences.view_settings &&
+            NEWSBLUR.Preferences.view_settings[feed_id + ''];
+        var raw_start = (settings && _.isObject(settings) && settings.dfs) || '';
+        var raw_end = (settings && _.isObject(settings) && settings.dfe) || '';
+        var resolved_start = this.resolve_date_filter_value(raw_start);
+        var resolved_end = this.resolve_date_filter_value(raw_end);
+        var label = '';
+
+        if (resolved_start && resolved_end) {
+            label = (this.DASHBOARD_DATE_PRESET_DAYS[raw_start] ? raw_start : resolved_start) +
+                ' \u2013 ' +
+                (this.DASHBOARD_DATE_PRESET_DAYS[raw_end] ? raw_end : resolved_end);
+        } else if (resolved_start) {
+            label = this.DASHBOARD_DATE_PRESET_DAYS[raw_start] ?
+                interpolate(gettext("Past %(range)s"), { range: raw_start }, true) :
+                '\u2265 ' + resolved_start;
+        } else if (resolved_end) {
+            label = this.DASHBOARD_DATE_PRESET_DAYS[raw_end] ?
+                '>' + raw_end :
+                '\u2264 ' + resolved_end;
+        }
+
+        return {
+            start: raw_start,
+            end: raw_end,
+            resolved_start: resolved_start,
+            resolved_end: resolved_end,
+            label: label
+        };
+    },
+
+    set_dashboard_date_filter: function (feed_id, start, end, callback) {
+        var key = feed_id + '';
+        var view_settings = _.clone(NEWSBLUR.Preferences.view_settings[key]) || {};
+        if (_.isString(view_settings)) {
+            view_settings = { 'view': view_settings };
+        }
+        var next_start = start || '';
+        var next_end = end || '';
+        if (next_start) {
+            view_settings.dfs = next_start;
+        } else {
+            delete view_settings.dfs;
+        }
+        if (next_end) {
+            view_settings.dfe = next_end;
+        } else {
+            delete view_settings.dfe;
+        }
+        NEWSBLUR.Preferences.view_settings[key] = view_settings;
+        this.make_request('/profile/set_view_setting', {
+            feed_id: key,
+            feed_dashboard_date_filter_start_setting: next_start,
+            feed_dashboard_date_filter_end_setting: next_end
+        }, callback, null);
     },
 
     // assetmodel.js: the phone's layout menu (views/mobile_layout_popover.js) picks list, page or

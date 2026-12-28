@@ -1160,6 +1160,15 @@ body.NB-dark:where(.NB-gray) {
     --nb-language-muted: #8b8b8b;
 }
 
+/* graymode.css: neutralize slate surfaces inside the Compact Inspector filter popover (views/feed_options_popover.js). */
+.NB-dark:where(.NB-gray) .NB-filter-popover {
+    --fp-bg: var(--nb-dark-surface, #363636);
+    --fp-surface: var(--nb-dark-raised, #424242);
+    --fp-well: var(--nb-dark-canvas, #2b2b2b);
+    --fp-faint: #8c8c8c;
+    --fp-thumb: #555555;
+}
+
 /* ========================== */
 /* = keyboard_shortcuts.css = */
 /* ========================== */

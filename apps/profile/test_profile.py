@@ -4397,6 +4397,71 @@ class Test_ClearViewSetting(TestCase):
         self.assertNotIn("sd", all_data["view_settings"]["river:Cooking"])
         self.assertEqual(all_data["view_settings"]["river:Cooking"]["l"], "grid")
 
+    def test_set_and_clear_dashboard_date_filter_view_settings(self):
+        # Non-archive users cannot persist dashboard date filters via set_view_setting.
+        self.profile.is_archive = False
+        self.profile.save()
+        resp = self.client.post(
+            "/profile/set_view_setting",
+            {
+                "feed_id": "river:",
+                "feed_order_setting": "newest",
+                "feed_dashboard_date_filter_start_setting": "1w",
+                "feed_dashboard_date_filter_end_setting": "2025-06-01",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = json.decode(resp.content)
+        self.assertEqual(data["view_settings"]["river:"]["o"], "newest")
+        self.assertNotIn("dfs", data["view_settings"]["river:"])
+        self.assertNotIn("dfe", data["view_settings"]["river:"])
+
+        # Archive users can persist rolling presets (1d/1w/1m/1y) and exact YYYY-MM-DD dates, while invalid values are ignored.
+        self.profile.refresh_from_db()
+        self.profile.is_archive = True
+        self.profile.save()
+        resp = self.client.post(
+            "/profile/set_view_setting",
+            {
+                "feed_id": "river:",
+                "feed_dashboard_date_filter_start_setting": "2025-99-99",
+                "feed_dashboard_date_filter_end_setting": "1y",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = json.decode(resp.content)
+        self.assertNotIn("dfs", data["view_settings"]["river:"])
+        self.assertEqual(data["view_settings"]["river:"]["dfe"], "1y")
+
+        resp = self.client.post(
+            "/profile/set_view_setting",
+            {
+                "feed_id": "river:",
+                "feed_dashboard_date_filter_start_setting": "2025-01-15",
+                "feed_dashboard_date_filter_end_setting": "",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = json.decode(resp.content)
+        self.assertEqual(data["view_settings"]["river:"]["dfs"], "2025-01-15")
+        self.assertNotIn("dfe", data["view_settings"]["river:"])
+        self.assertEqual(data["view_settings"]["river:"]["o"], "newest")
+
+        # Clearing remains permitted even if archive expires.
+        self.profile.refresh_from_db()
+        self.profile.is_archive = False
+        self.profile.save()
+        resp = self.client.post(
+            "/profile/set_view_setting",
+            {
+                "feed_id": "river:",
+                "feed_dashboard_date_filter_start_setting": "",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = json.decode(resp.content)
+        self.assertNotIn("dfs", data["view_settings"]["river:"])
+
     def test_clear_view_setting_layout_feed_only_clears_target_feed(self):
         # Without feed_id, layout_feed must be a safe no-op so it can never wipe all feed layouts.
         noop = self.client.post(
