@@ -445,6 +445,7 @@ function load_appearance_env(overrides = {}) {
 
     return {
         Appearance: context.NEWSBLUR.Appearance,
+        assets: context.NEWSBLUR.assets,
         reader,
         preferences,
         body_classes,
@@ -468,90 +469,80 @@ function make_story({ selected, has_inline_detail = false, has_inline_text = fal
     };
 }
 
-test('taskbar Style routes to the active titles layout when no story is expanded inline', () => {
-    const env = load_appearance_env();
+test('taskbar Style always routes to Story (detail) across all layouts and shows a subtle banner when no story is open', () => {
+    const env = load_appearance_env({ reader: { flags: { splash_page_frontmost: false } } });
     assert.equal(typeof env.Appearance.taskbar_area, 'function', 'Appearance.taskbar_area must exist');
+    assert.equal(typeof env.Appearance.has_open_story, 'function', 'Appearance.has_open_story must exist');
 
-    env.reader.story_layout = 'grid';
-    env.reader.active_story = null;
-    assert.equal(env.Appearance.taskbar_area(), 'grid');
-
-    env.reader.story_layout = 'magazine';
-    assert.equal(env.Appearance.taskbar_area(), 'magazine');
-
-    env.reader.story_layout = 'list';
-    assert.equal(env.Appearance.taskbar_area(), 'titles');
-
-    // A previously opened story that was collapsed stays assigned to reader.active_story with selected=false.
-    env.reader.story_layout = 'grid';
-    env.reader.active_story = make_story({ selected: false, has_inline_detail: false });
-    assert.equal(env.Appearance.taskbar_area(), 'grid');
-});
-
-test('taskbar Style routes to Story in Split/Full or when a story is expanded inline', () => {
-    const env = load_appearance_env();
-    assert.equal(typeof env.Appearance.taskbar_area, 'function', 'Appearance.taskbar_area must exist');
-
-    for (const layout of ['split', 'full']) {
+    for (const layout of ['full', 'split', 'list', 'magazine', 'grid']) {
         env.reader.story_layout = layout;
         env.reader.active_story = null;
-        assert.equal(env.Appearance.taskbar_area(), 'detail');
-    }
+        assert.equal(env.Appearance.taskbar_area(), 'detail', `${layout} with no active story`);
 
-    for (const layout of ['list', 'magazine', 'grid']) {
-        env.reader.story_layout = layout;
+        env.reader.active_story = make_story({ selected: false, has_inline_detail: false });
+        assert.equal(env.Appearance.taskbar_area(), 'detail', `${layout} with collapsed story`);
+
         env.reader.active_story = make_story({ selected: true, has_inline_detail: true });
         assert.equal(env.Appearance.taskbar_area(), 'detail', `${layout} with inline detail`);
 
         env.reader.active_story = make_story({ selected: true, has_inline_text: true });
         assert.equal(env.Appearance.taskbar_area(), 'detail', `${layout} with inline text view`);
     }
+
+    // has_open_story reflects whether a story body is visible to preview Story styles live.
+    env.reader.active_feed = 'river:Tech';
+    env.assets.stories = { length: 5 };
+    env.reader.story_layout = 'list';
+    env.reader.active_story = null;
+    assert.equal(env.Appearance.has_open_story(), false, 'List with no expanded story has no open story');
+    const switched = [];
+    const banner_list = env.Appearance.make_no_story_banner({ switch_area: (a) => switched.push(a) });
+    assert.ok(banner_list.className.includes('NB-appearance-no-story-banner'));
+    const link_btn = banner_list.children.find((c) => c && c.className && c.className.includes('NB-appearance-no-story-link'));
+    assert.ok(link_btn, 'List view banner includes quick switch button to Style List');
+
+    env.reader.active_story = make_story({ selected: true, has_inline_detail: true });
+    assert.equal(env.Appearance.has_open_story(), true, 'List with expanded inline story has an open story');
+
+    env.reader.story_layout = 'split';
+    env.reader.active_story = null;
+    assert.equal(env.Appearance.has_open_story(), true, 'Split with loaded stories has stories visible');
+    env.reader.flags.splash_page_frontmost = true;
+    assert.equal(env.Appearance.has_open_story(), false, 'Dashboard has no open story');
 });
 
-test('taskbar Style pill displays the active view preset and open_taskbar_menu opens the matching popover anchored to the taskbar', () => {
+test('taskbar Style pill displays the Story preset and open_taskbar_menu always opens StoryOptionsPopover anchored to the taskbar', () => {
     const env = load_appearance_env();
     env.Appearance.choose_preset('detail', 'longform');
     env.Appearance.choose_preset('grid', 'poster');
     env.Appearance.choose_preset('magazine', 'broadsheet');
     const grid_preset = env.Appearance.current_preset('grid');
-    const mag_preset = env.Appearance.current_preset('magazine');
     const detail_preset = env.Appearance.current_preset('detail');
-    assert.ok(grid_preset && mag_preset && detail_preset);
+    assert.ok(grid_preset && detail_preset);
     assert.notEqual(grid_preset.label, detail_preset.label);
-    assert.notEqual(mag_preset.label, detail_preset.label);
 
     env.reader.story_layout = 'grid';
     env.reader.active_story = null;
     env.Appearance.label_triggers();
     assert.equal(env.taskbar_el.layout_text, 'Grid');
     assert.ok(env.taskbar_el.layout_icon_class.includes('NB-appearance-layout-icon-grid'));
-    assert.equal(env.taskbar_el.value_text, grid_preset.label);
+    assert.equal(env.taskbar_el.value_text, detail_preset.label);
 
     assert.equal(typeof env.Appearance.open_taskbar_menu, 'function', 'Appearance.open_taskbar_menu must exist');
     env.Appearance.open_taskbar_menu(env.taskbar_el);
     assert.equal(env.created_popovers.length, 1);
-    assert.equal(env.created_popovers[0].kind, 'AppearancePopover');
-    assert.equal(env.created_popovers[0].opts.area, 'grid');
+    assert.equal(env.created_popovers[0].kind, 'StoryOptionsPopover');
     assert.equal(env.created_popovers[0].opts.anchor, env.taskbar_el);
     assert.equal(env.created_popovers[0].opts.offset.left, -166, 'right-aligned taskbar popover tracks anchor width');
 
-    env.reader.story_layout = 'magazine';
+    env.reader.story_layout = 'list';
     env.Appearance.label_triggers();
-    assert.equal(env.taskbar_el.layout_text, 'Magazine');
-    assert.ok(env.taskbar_el.layout_icon_class.includes('NB-appearance-layout-icon-magazine'));
-    assert.equal(env.taskbar_el.value_text, mag_preset.label);
-    env.Appearance.open_taskbar_menu(env.taskbar_el);
-    assert.equal(env.created_popovers[1].kind, 'AppearancePopover');
-    assert.equal(env.created_popovers[1].opts.area, 'magazine');
-
-    // Expanding a story inline switches both label and popover back to Story (detail), keeping the active layout icon/name.
-    env.reader.active_story = make_story({ selected: true, has_inline_detail: true });
-    env.Appearance.label_triggers();
-    assert.equal(env.taskbar_el.layout_text, 'Magazine');
+    assert.equal(env.taskbar_el.layout_text, 'List');
+    assert.ok(env.taskbar_el.layout_icon_class.includes('NB-appearance-layout-icon-list'));
     assert.equal(env.taskbar_el.value_text, detail_preset.label);
     env.Appearance.open_taskbar_menu(env.taskbar_el);
-    assert.equal(env.created_popovers[2].kind, 'StoryOptionsPopover');
-    assert.equal(env.created_popovers[2].opts.anchor, env.taskbar_el);
+    assert.equal(env.created_popovers[1].kind, 'StoryOptionsPopover');
+    assert.equal(env.created_popovers[1].opts.anchor, env.taskbar_el);
 });
 
 test('desktop View switcher includes Full with NewsBlur layout icons and parallel H4 scope bar (revert + promote)', () => {
