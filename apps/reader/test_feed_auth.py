@@ -10,7 +10,8 @@ from django.utils import timezone
 from mongoengine.context_managers import switch_db
 from sentry_sdk.integrations.django import DjangoIntegration
 
-from apps.reader.models import FeedCredential, UserSubscription, UserSubscriptionFolders
+from apps.notifications.models import MUserClassifierNotification, MUserFeedNotification
+from apps.reader.models import FeedCredential, MCustomFeedIcon, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed, MFetchHistory, MStarredStory, MStory, merge_feeds
 from apps.search.models import MUserSearch
 from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FetchFeed
@@ -156,6 +157,50 @@ class Test_FeedAuth(TransactionTestCase):
         self.assertEqual(json.loads(folders.folders), [{"Books": [private.feed_id]}])
         self.assertEqual(other.subscriptions.get().feed_id, public.pk)
         self.assertEqual(FetchFeed(private.feed_id, {}).fetch()[0], FEED_OK)
+
+    def test_signing_in_moves_only_the_readers_notifications_and_icon(self):
+        public = Feed.objects.create(feed_address=self.collection)
+        other = User.objects.create_user("io")
+        for reader in (self.user, other):
+            UserSubscription.objects.create(user=reader, feed=public)
+            MUserFeedNotification.objects.create(user_id=reader.pk, feed_id=public.pk, is_web=True)
+            MUserClassifierNotification.objects.create(
+                user_id=reader.pk,
+                feed_id=public.pk,
+                classifier_type="title",
+                classifier_value="Mars",
+                is_web=True,
+            )
+            MCustomFeedIcon.save_feed_icon(reader.pk, public.pk, "emoji", "🚀")
+
+        self.required_header = ("Authorization", "Bearer valid")
+        private_id = self.save_login(public, "valid", self.collection)["new_feed_id"]
+        for reader, expected in ((self.user, private_id), (other, public.pk)):
+            for model in (MUserFeedNotification, MUserClassifierNotification, MCustomFeedIcon):
+                with self.subTest(reader=reader.username, model=model.__name__):
+                    self.assertEqual(model.objects.get(user_id=reader.pk).feed_id, expected)
+
+    def test_signing_in_merges_alert_channels_when_already_subscribed_privately(self):
+        self.required_header = ("Authorization", "Bearer valid")
+        private_id = self.add(feed_auth_type="bearer", feed_auth_secret="valid")["feed"]["id"]
+        public = Feed.objects.create(feed_address=self.collection)
+        UserSubscription.objects.create(user=self.user, feed=public)
+        for feed_id, channel in ((private_id, "is_web"), (public.pk, "is_email")):
+            MUserClassifierNotification.objects.create(
+                user_id=self.user.pk,
+                feed_id=feed_id,
+                classifier_type="title",
+                classifier_value="Mars",
+                **{channel: True},
+            )
+        MCustomFeedIcon.save_feed_icon(self.user.pk, private_id, "emoji", "🌙")
+        MCustomFeedIcon.save_feed_icon(self.user.pk, public.pk, "emoji", "🚀")
+
+        self.assertEqual(self.save_login(public, "valid", self.collection)["new_feed_id"], private_id)
+        alert = MUserClassifierNotification.objects.get(user_id=self.user.pk)
+        self.assertEqual(alert.feed_id, private_id)
+        self.assertCountEqual(alert.notification_types, ["web", "email"])
+        self.assertEqual(MCustomFeedIcon.objects.get(user_id=self.user.pk).icon_data, "🌙")
 
     def test_refresh_uses_the_publishers_xml_charset_but_converts_json_feed_as_utf8(self):
         title = "Łódź"

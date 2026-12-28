@@ -1,6 +1,7 @@
 """Per-subscription authentication for private HTTPS feeds."""
 
 import base64
+import datetime
 import json
 import re
 from io import BytesIO
@@ -193,6 +194,20 @@ def decrypt_credentials(access, feed):
     return payload
 
 
+def _move_feed_settings(user_id, old_feed_id, new_feed_id):
+    from apps.notifications.models import MUserClassifierNotification, MUserFeedNotification
+    from apps.reader.models import MCustomFeedIcon
+
+    MUserFeedNotification.switch_feed(new_feed_id, old_feed_id, user_id=user_id)
+    MUserClassifierNotification.switch_feed(new_feed_id, old_feed_id, user_id=user_id)
+    icon = MCustomFeedIcon.get_feed_icon(user_id, old_feed_id)
+    if icon:
+        if MCustomFeedIcon.get_feed_icon(user_id, new_feed_id):
+            icon.delete()
+        else:
+            icon.update(set__feed_id=new_feed_id, set__updated_at=datetime.datetime.now())
+
+
 def subscribe(user, url, credentials, active, existing=None):
     from apps.reader.models import FeedCredential, UserSubscription
     from apps.rss_feeds.models import Feed
@@ -244,6 +259,7 @@ def subscribe(user, url, credentials, active, existing=None):
             if subscription.feed_id != feed.pk:
                 subscription.switch_feed(feed, existing.feed)
                 subscription = UserSubscription.objects.get(user=user, feed=feed)
+                _move_feed_settings(user.pk, existing.feed_id, feed.pk)
             new = False
         fields = {"type", "secret"}
         if credentials["type"] == "basic":
