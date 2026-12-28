@@ -1,0 +1,35 @@
+---
+- name: Create the systemd drop-in directory for the native node exporter
+  file:
+    path: /etc/systemd/system/prometheus-node-exporter.service.d
+    state: directory
+    mode: "0755"
+
+# systemd can ignore IPAddressDeny in access.conf without BPF. Check the
+# ingress filter before each start because the forum has no host firewall.
+- name: Limit node exporter to localhost and the Prometheus server
+  copy:
+    dest: /etc/systemd/system/prometheus-node-exporter.service.d/access.conf
+    mode: "0644"
+    content: |
+      [Service]
+      IPAddressDeny=any
+      IPAddressAllow=localhost
+      IPAddressAllow={{ hostvars['hdb-metrics'].ansible_host }}/32
+      ExecStartPre=+/bin/sh -ec '/usr/sbin/bpftool cgroup show /sys/fs/cgroup/system.slice/%n | /usr/bin/grep -qw sd_fw_ingress'
+  register: exporter_access
+
+- name: Install the native node exporter without starting it
+  apt:
+    name: prometheus-node-exporter
+    install_recommends: no
+    policy_rc_d: 101
+  register: exporter_package
+
+- name: Start the node exporter with its access controls
+  when: not (ansible_check_mode and exporter_package.changed)
+  systemd:
+    name: prometheus-node-exporter
+    enabled: yes
+    daemon_reload: yes
+    state: "{{ 'restarted' if exporter_access.changed or exporter_package.changed else 'started' }}"

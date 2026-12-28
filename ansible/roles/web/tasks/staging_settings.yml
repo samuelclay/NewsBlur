@@ -1,0 +1,22 @@
+---
+# staging_settings.yml: staging's own lines in local_settings.py. web/tasks/main.yml imports it after it copies
+# the settings file over, and staging_services.yml imports it on every staging deploy, so neither a setup run
+# nor a deploy leaves hstaging without them.
+
+- name: Send staging's reorganization runs to staging's own queue
+  blockinfile:
+    path: /srv/newsblur/newsblur_web/local_settings.py
+    marker: "# {mark} STAGING REORGANIZE QUEUE"
+    block: |
+      # ansible/roles/web/tasks/staging_settings.yml: read by the task-staging worker that
+      # ansible/roles/web/tasks/staging_services.yml starts.
+      REORGANIZE_QUEUE = "staging_reorganize"
+
+- name: Send staging's Describe searches to staging's own queue
+  blockinfile:
+    path: /srv/newsblur/newsblur_web/local_settings.py
+    marker: "# {mark} STAGING DESCRIBE QUEUE"
+    block: |
+      # ansible/roles/web/tasks/staging_settings.yml: read by the task-staging worker that
+      # ansible/roles/web/tasks/staging_services.yml starts.
+      DESCRIBE_SEARCH_QUEUE = "staging_describe"

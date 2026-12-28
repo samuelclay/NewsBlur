@@ -45,8 +45,10 @@ import Foundation
             
             if localRiverId.hasPrefix("feed:") {
                 feedId = localRiverId.deletingPrefix("feed:")
+            } else if isHighlightsRiverId(localRiverId) {
+                feedId = "saved-highlights"
             } else if localRiverId.hasPrefix("starred:") {
-                feedId = localRiverId.replacingOccurrences(of: "starred:", with: "saved:")
+                feedId = "saved:" + localRiverId.deletingPrefix("starred:")
             } else if appDelegate.isSocialFeed(localRiverId) || appDelegate.isSavedFeed(localRiverId) {
                 feedId = localRiverId
             } else {
@@ -61,9 +63,17 @@ import Foundation
                 folderId = "river_global"
             } else if localRiverId == "river:blurblogs" {
                 folderId = "river_blurblogs"
+            } else if localRiverId == "trending:well_read" {
+                folderId = "trending:well_read"
+            } else if localRiverId == "trending:long_reads" {
+                folderId = "trending:long_reads"
+            } else if localRiverId == "trending:good_reads" {
+                folderId = "trending:good_reads"
+            } else if localRiverId == "trending:timeless_reads" {
+                folderId = "trending:timeless_reads"
             } else if localRiverId.hasPrefix("river:") {
                 folderId = localRiverId.deletingPrefix("river:")
-            } else if localRiverId.hasPrefix("starred:") {
+            } else if localRiverId == "starred-highlights" || localRiverId == "starred" || localRiverId.hasPrefix("starred:") {
                 folderId = "saved_stories"
             } else if let parentFolder = appDelegate.parentFolders(forFeed: feedId).first as? String {
                 folderId = parentFolder
@@ -118,29 +128,59 @@ import Foundation
     
     var baseName: String {
         if isFolder {
-            return folder?.name ?? "Loading..."
+            return folder?.name ?? NBLocalization.text("Loading...")
+        } else if feedIdWithoutSearch == "saved-highlights" {
+            return NBLocalization.text("Highlights")
         } else {
-            return feed?.name ?? "Loading..."
+            return feed?.name ?? NBLocalization.text("Loading...")
         }
     }
     
+    private func isHighlightsRiverId(_ id: String) -> Bool {
+        if id == "starred-highlights" {
+            return true
+        }
+        return id == "starred:highlights" && NewsBlurAppDelegate.shared?.dictSavedStoryTags?["saved:highlights"] == nil
+    }
+
     var name: String {
         if let searchQuery {
-            return "\"\(searchQuery)\" in \(baseName)"
+            // DashList.swift words the search and list names as complete translated phrases.
+            return String(format: NBLocalization.text("\"%1$@\" in %2$@"), searchQuery, baseName)
+        } else if feedIdWithoutSearch == "saved-highlights" {
+            return String(format: NBLocalization.text("Saved Stories — %@"), NBLocalization.text("Highlights"))
         } else if let feedId, riverId.hasPrefix("starred:") {
-            return "Saved Stories — \(feedId.deletingPrefix("saved:"))"
+            return String(format: NBLocalization.text("Saved Stories — %@"), feedId.deletingPrefix("saved:"))
         } else if baseName == "global" {
-            return "Global Shared Stories"
+            return NBLocalization.text("Global Shared Stories")
+        } else if folderId == "trending:well_read" {
+            return NBLocalization.text("Widely Read Stories")
+        } else if folderId == "trending:long_reads" {
+            return NBLocalization.text("Long Reads")
+        } else if folderId == "trending:good_reads" {
+            return NBLocalization.text("Good Reads")
+        } else if folderId == "trending:timeless_reads" {
+            return NBLocalization.text("Timeless Reads")
         } else {
             return baseName
         }
     }
     
     var image: UIImage? {
-        if riverId.hasPrefix("starred:") {
+        if feedIdWithoutSearch == "saved-highlights" {
+            return UIImage(named: "highlights")
+        } else if riverId.hasPrefix("starred:") {
             return UIImage(named: "tag")
         } else if riverId == "river:global" {
             return UIImage(named: "global-shares")
+        } else if folderId == "trending:well_read" {
+            return UIImage(named: "trending-well-read")
+        } else if folderId == "trending:long_reads" {
+            return UIImage(named: "trending-long-reads")
+        } else if folderId == "trending:good_reads" {
+            return UIImage(systemName: "star.fill")
+        } else if TimelessReadsStore.isTimelessFolder(folderId) {
+            return TimelessReadsStore.folderIcon(for: folderId)
         } else if isFolder {
             return folder?.image ?? UIImage(named: "folder-open")
         } else {
@@ -193,7 +233,7 @@ import Foundation
     }
     
     func load() {
-        if let feedId {
+        if let feedId = feedIdWithoutSearch ?? feedId {
             feeds = [Feed(id: feedId)]
         } else {
             folder = Folder(id: folderId)

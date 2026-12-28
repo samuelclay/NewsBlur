@@ -1,14 +1,15 @@
 """Story loading and search tools."""
 
 from newsblur_mcp.client import NewsBlurClient
-from newsblur_mcp.server import mcp, get_client
-from newsblur_mcp.transforms import transform_story, paginate, html_to_text
+from newsblur_mcp.server import get_client, mcp
 from newsblur_mcp.settings import DEFAULT_STORIES_PER_PAGE, MAX_STORIES_PER_PAGE
+from newsblur_mcp.transforms import html_to_text, paginate, transform_story
 
 
 async def _get_stories(
     client: NewsBlurClient,
     feed_ids: list[int] | None = None,
+    feed_id: int | None = None,
     folder: str | None = None,
     read_filter: str = "unread",
     include_hidden: bool = False,
@@ -20,8 +21,13 @@ async def _get_stories(
     """Load stories from feeds, folders, or all subscriptions."""
     limit = min(limit, MAX_STORIES_PER_PAGE)
 
-    resolved_feed_ids = feed_ids
-    if folder and not feed_ids:
+    resolved_feed_ids = list(feed_ids or [])
+    if feed_id and feed_id not in resolved_feed_ids:
+        resolved_feed_ids.append(feed_id)
+    if not resolved_feed_ids:
+        resolved_feed_ids = None
+
+    if folder and not resolved_feed_ids:
         feeds_resp = await client.get_feeds()
         flat_folders = feeds_resp.get("flat_folders", {})
         resolved_feed_ids = flat_folders.get(folder, [])
@@ -50,6 +56,7 @@ async def _get_stories(
 @mcp.tool()
 async def newsblur_get_stories(
     feed_ids: list[int] | None = None,
+    feed_id: int | None = None,
     folder: str | None = None,
     read_filter: str = "unread",
     include_hidden: bool = False,
@@ -65,12 +72,10 @@ async def newsblur_get_stories(
 
     Args:
         feed_ids: Specific feed IDs to load stories from. Omit for all feeds.
+        feed_id: Single feed ID. Alias for feed_ids.
         folder: Folder name to load all stories from (e.g. "Tech").
-        read_filter: Filter stories by read/intelligence state. Options:
-            "unread" (default) - only unread stories,
-            "all" - include already-read stories,
-            "focus" - only stories with positive intelligence scores,
-            "starred" - only saved/starred stories.
+        read_filter: "unread" (default), "all", "focus" (positive intelligence
+            scores only), or "starred" (saved stories only).
         include_hidden: Include stories scored negatively by classifiers (default: False).
         query: Full-text search query to filter stories.
         order: Sort order - "newest" or "oldest".
@@ -79,7 +84,9 @@ async def newsblur_get_stories(
     """
     client = get_client()
     try:
-        return await _get_stories(client, feed_ids, folder, read_filter, include_hidden, query, order, page, limit)
+        return await _get_stories(
+            client, feed_ids, feed_id, folder, read_filter, include_hidden, query, order, page, limit
+        )
     finally:
         await client.close()
 
@@ -107,7 +114,13 @@ async def _get_saved_stories(
 
     if page == 1:
         counts_resp = await client.get("/reader/starred_counts")
-        result["tags"] = counts_resp.get("starred_counts", [])
+        # Only surface named tags: the raw starred_counts also carry one row per
+        # feed (with feed_address URLs), which bloats responses without helping agents.
+        result["tags"] = [
+            {"tag": c["tag"], "count": c.get("count", 0)}
+            for c in counts_resp.get("starred_counts", [])
+            if c.get("tag")
+        ]
 
     return result
 
@@ -190,24 +203,30 @@ async def newsblur_get_read_stories(
     """Browse your reading history -- stories you've already read.
 
     Use this to find a story you read recently but can't quite remember.
-    Describe what you recall and use the query parameter, or browse
-    chronologically. Combine with feed or folder filters to narrow scope.
+    Note: query search only covers your ~1000 most recent reads; for older
+    pages try newsblur_search_archive or newsblur_search_stories.
 
     Args:
         feed_ids: Limit to stories from specific feed IDs.
         folder: Limit to stories from feeds in this folder (e.g. "Tech").
-        query: Full-text search within read stories (premium feature).
+        query: Full-text search within recent read stories (premium feature).
         order: Sort order - "newest" (default) or "oldest".
         page: Page number for pagination (starts at 1).
         limit: Stories per page (default 12, max 50).
-        date_filter_start: Start date for date range filter (YYYY-MM-DD, Archive tier).
-        date_filter_end: End date for date range filter (YYYY-MM-DD, Archive tier).
+        date_filter_start / date_filter_end: Date range (YYYY-MM-DD, Archive tier).
     """
     client = get_client()
     try:
         return await _get_read_stories(
-            client, feed_ids, folder, query, order, page, limit,
-            date_filter_start, date_filter_end,
+            client,
+            feed_ids,
+            folder,
+            query,
+            order,
+            page,
+            limit,
+            date_filter_start,
+            date_filter_end,
         )
     finally:
         await client.close()
@@ -327,7 +346,9 @@ async def newsblur_get_infrequent_stories(
     """
     client = get_client()
     try:
-        return await _get_infrequent_stories(client, stories_per_month, read_filter, include_hidden, order, page, limit)
+        return await _get_infrequent_stories(
+            client, stories_per_month, read_filter, include_hidden, order, page, limit
+        )
     finally:
         await client.close()
 

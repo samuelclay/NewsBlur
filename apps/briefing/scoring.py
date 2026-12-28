@@ -13,9 +13,14 @@ from apps.analyzer.models import (
     MClassifierFeed,
     MClassifierTag,
     MClassifierTitle,
+    ScopedClassifiers,
     compute_story_score,
 )
-from apps.briefing.models import DEFAULT_SECTION_ORDER, DEFAULT_SECTIONS
+from apps.briefing.models import (
+    DEFAULT_SECTION_ORDER,
+    DEFAULT_SECTIONS,
+    GLOBAL_SECTION_KEYS,
+)
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import MStory
 from utils import log as logging
@@ -77,16 +82,6 @@ def select_briefing_stories(
         sub.feed_id: sub.feed.average_stories_per_month or 0 for sub in user_subs if sub.feed
     }
 
-    if read_filter == "focus":
-        positive_feed_ids = set(
-            cf.feed_id for cf in MClassifierFeed.objects(user_id=user_id) if cf.feed_id and cf.score > 0
-        )
-        if positive_feed_ids:
-            feed_ids = [fid for fid in feed_ids if fid in positive_feed_ids]
-            logging.debug(
-                " ---> Briefing scoring: focus mode, %s feeds with positive classifiers" % len(feed_ids)
-            )
-
     if story_sources and story_sources.startswith("folder:"):
         folder_name = story_sources[len("folder:") :]
         try:
@@ -121,6 +116,18 @@ def select_briefing_stories(
 
     if not feed_ids:
         return []
+
+    if read_filter == "focus":
+        positive_feed_ids = set(
+            cf.feed_id for cf in MClassifierFeed.objects(user_id=user_id) if cf.feed_id and cf.score > 0
+        )
+        # scoring.py: Only narrow Focus when a liked site is active in the selected source.
+        focused_feed_ids = [fid for fid in feed_ids if fid in positive_feed_ids]
+        if focused_feed_ids:
+            feed_ids = focused_feed_ids
+            logging.debug(
+                " ---> Briefing scoring: focus mode, %s feeds with positive classifiers" % len(feed_ids)
+            )
 
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
     period_start_ts = time.mktime(period_start.timetuple())
@@ -176,15 +183,21 @@ def select_briefing_stories(
     max_trending_count = max(trending_count_map.values()) if trending_count_map else 1
     max_feed_opens = max(feed_opens_map.values()) if feed_opens_map else 1
 
+    # scoring.py: Bucket classifiers by (scope, feed_id) once so the per-story
+    # scoring loop only walks classifiers that apply to that story's feed.
+    # Heavy users can have 100k+ classifiers and the naive per-story loop was
+    # eating the entire 110s soft_time_limit (Sentry TASK-317).
+    # classifier_feeds is matched by feed_id directly in apply_classifier_feeds,
+    # so it doesn't go through the ScopedClassifiers path.
     classifier_feeds = list(MClassifierFeed.objects(user_id=user_id))
-    classifier_authors = list(MClassifierAuthor.objects(user_id=user_id))
-    classifier_tags = list(MClassifierTag.objects(user_id=user_id))
-    classifier_titles = list(MClassifierTitle.objects(user_id=user_id))
+    classifier_authors = ScopedClassifiers(list(MClassifierAuthor.objects(user_id=user_id)))
+    classifier_tags = ScopedClassifiers(list(MClassifierTag.objects(user_id=user_id)))
+    classifier_titles = ScopedClassifiers(list(MClassifierTitle.objects(user_id=user_id)))
 
     feed_title_map = {}
     for sub in user_subs:
         if sub.feed:
-            feed_title_map[sub.feed_id] = sub.feed.feed_title
+            feed_title_map[sub.feed_id] = sub.user_title or sub.feed.feed_title
 
     stories_by_hash = {}
     for batch_start in range(0, len(candidate_hashes), 100):
@@ -230,6 +243,7 @@ def select_briefing_stories(
         # Intelligence score (10%): user's trained classifiers, weighted by match type
         intelligence_score = 0.0
         classifier_matches = []
+        raw_score = 0
         if story:
             story_dict = {
                 "story_feed_id": story.story_feed_id,
@@ -283,14 +297,18 @@ def select_briefing_stories(
                 "trending_norm": trending_norm,
                 "infrequent_boost": infrequent_boost,
                 "classifier_matches": classifier_matches,
+                "raw_classifier_score": raw_score,
                 "feed_id": feed_id,
             }
         )
 
     scored.sort(key=lambda x: x["score"], reverse=True)
 
-    # Filter out stories with negative intelligence scores (user hid them)
-    scored = [s for s in scored if s["score"] >= 0]
+    # scoring.py: Hard-exclude super-disliked stories (raw classifier score <= -2)
+    # regardless of trending or affinity signals — matches river/feed behavior where
+    # a super-downvote hides the story. Regular dislikes (-1) only soft-penalize via
+    # intelligence_score so a strongly-trending story can still surface.
+    scored = [s for s in scored if s["raw_classifier_score"] > -2 and s["score"] >= 0]
 
     unread_scored = [s for s in scored if not s["is_read"]]
     if not include_read and len(unread_scored) >= 3:
@@ -475,6 +493,135 @@ def select_briefing_stories(
     return result
 
 
+def fetch_stories_by_hash(story_hashes):
+    """Batch-fetch MStory documents by hash, falling back to MTimelessStory projections.
+
+    apps/briefing/scoring.py: Shared by global selection, summary generation, icon embedding,
+    and briefing views so Timeless-only essays are resolved consistently across the pipeline.
+    """
+    if not story_hashes:
+        return {}
+    stories_by_hash = {
+        story.story_hash: story for story in MStory.objects(story_hash__in=story_hashes).order_by()
+    }
+    missing_hashes = [h for h in story_hashes if h not in stories_by_hash]
+    if missing_hashes:
+        from apps.timeless.models import MTimelessStory
+
+        for ts in MTimelessStory.objects(story_hash__in=missing_hashes, is_active=True):
+            stories_by_hash[ts.story_hash] = ts.as_mstory()
+    return stories_by_hash
+
+
+def select_global_section_stories(
+    user_id,
+    active_sections=None,
+    exclude_hashes=None,
+    stories_per_section=3,
+    section_order=None,
+):
+    """
+    Select stories for the global briefing sections — the site-wide curated rivers
+    (Widely Read, Long Reads, Good Reads, Global Shared Stories) — as opposed to
+    the personal sections scored from the user's own subscriptions.
+
+    These stories are additive: they do not count against the user's story_count
+    budget. Each enabled global section contributes up to stories_per_section
+    unread stories, deduped against exclude_hashes (previous briefings and this
+    briefing's personal picks) and against the other global sections, with
+    dedupe priority following the user's section order.
+
+    Returns a list of dicts shaped like select_briefing_stories results:
+        story_hash, score, is_read, category, content_word_count, classifier_matches
+    """
+    # scoring.py: Import here — rtrending imports this module's _estimate_word_count
+    # inside a method, so a top-level import would be a circular-import hazard.
+    from apps.social.rglobal import RGlobalSharedStory
+    from apps.statistics.rtrending import RTrendingStory
+    from apps.timeless.models import MTimelessStory
+
+    fetchers = {
+        "widely_read": RTrendingStory.get_well_read_story_hashes,
+        "long_reads": RTrendingStory.get_long_read_story_hashes,
+        "good_reads": RTrendingStory.get_good_read_story_hashes,
+        "timeless_reads": MTimelessStory.get_briefing_story_hashes,
+        "global_shared": RGlobalSharedStory.get_story_hashes,
+    }
+
+    effective_sections = active_sections or DEFAULT_SECTIONS
+    order = section_order or DEFAULT_SECTION_ORDER
+    ordered_keys = [k for k in order if k in GLOBAL_SECTION_KEYS]
+    ordered_keys += [k for k in GLOBAL_SECTION_KEYS if k not in ordered_keys]
+
+    seen_hashes = set(exclude_hashes or [])
+    selected = []
+    for section_key in ordered_keys:
+        if not effective_sections.get(section_key, True):
+            continue
+        fetcher = fetchers.get(section_key)
+        if not fetcher:
+            continue
+
+        # scoring.py: Overfetch so dedupe against previous briefings and the other
+        # global sections still leaves enough stories to fill the section.
+        try:
+            story_hashes = fetcher(
+                offset=0,
+                limit=stories_per_section * 4,
+                order="newest",
+                read_filter="unread",
+                user_id=user_id,
+            )
+        except redis.RedisError as e:
+            logging.debug(" ---> Briefing scoring: global section %s fetch failed: %s" % (section_key, e))
+            continue
+
+        picked = 0
+        for story_hash in story_hashes:
+            if picked >= stories_per_section:
+                break
+            if story_hash in seen_hashes:
+                continue
+            seen_hashes.add(story_hash)
+            selected.append({"story_hash": story_hash, "category": section_key})
+            picked += 1
+
+    if not selected:
+        return []
+
+    # scoring.py: Batch-fetch the selected stories once for word counts, and drop
+    # any hash whose story has been purged from Mongo since the Redis list was built.
+    selected_hashes = [s["story_hash"] for s in selected]
+    stories_by_hash = fetch_stories_by_hash(selected_hashes)
+
+    results = []
+    for s in selected:
+        story = stories_by_hash.get(s["story_hash"])
+        if not story:
+            continue
+        results.append(
+            {
+                "story_hash": s["story_hash"],
+                "score": 0.0,
+                "is_read": False,
+                "category": s["category"],
+                "content_word_count": _estimate_word_count(story),
+                "classifier_matches": [],
+            }
+        )
+
+    logging.debug(
+        " ---> Briefing scoring: %s global section stories for user %s (%s)"
+        % (
+            len(results),
+            user_id,
+            ", ".join(sorted({s["category"] for s in results})) or "none",
+        )
+    )
+
+    return results
+
+
 def _find_clustered_stories(candidates, stories_by_hash, user_feed_ids=None):
     """Find stories in pre-computed clusters and categorize as widely_covered.
 
@@ -531,13 +678,16 @@ def _get_classifier_matches(
             feed_title = feed_title_map.get(cf.feed_id, "")
             if feed_title:
                 matches.append("feed:%s" % feed_title)
-    for ca in classifier_authors:
+    # scoring.py: Use the per-feed bucket so this loop matches the O(k) shape
+    # of the score computation above. Classifier lists are ScopedClassifiers
+    # constructed in select_briefing_stories.
+    for ca in classifier_authors.for_feed(story.story_feed_id):
         if ca.author and ca.score > 0 and story.story_author_name and ca.author in story.story_author_name:
             matches.append("author:%s" % ca.author)
-    for ct in classifier_tags:
+    for ct in classifier_tags.for_feed(story.story_feed_id):
         if ct.tag and ct.score > 0 and ct.tag in (story.story_tags or []):
             matches.append("tag:%s" % ct.tag)
-    for cti in classifier_titles:
+    for cti in classifier_titles.for_feed(story.story_feed_id):
         if cti.title and cti.score > 0 and cti.title.lower() in (story.story_title or "").lower():
             matches.append("title:%s" % cti.title)
     return matches

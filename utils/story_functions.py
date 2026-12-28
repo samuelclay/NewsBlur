@@ -23,8 +23,10 @@ import dateutil
 import feedparser
 import lxml.etree
 import lxml.html
+from django.utils import formats, translation
 from django.utils.dateformat import DateFormat
 from django.utils.html import strip_tags as strip_tags_django
+from django.utils.translation import gettext, ngettext
 from lxml.etree import ParserError, SerialisationError, XMLSyntaxError
 from lxml.html.clean import Cleaner
 from lxml.html.diff import fixup_ins_del_tags, htmldiff_tokens, tokenize
@@ -38,6 +40,7 @@ COMMENTS_RE = re.compile(r"\<!--.*?--\>")
 _IMG_SRC_RE = re.compile(r'<img[^>]+src=["\']([^"\']+)["\']', re.IGNORECASE)
 _CDN_PROXY_HOSTS = {"i0.wp.com", "i1.wp.com", "i2.wp.com", "i3.wp.com"}
 _SIZE_PREFIX_RE = re.compile(r"^[lsm]-")
+_IMAGE_MEDIA_EXTENSIONS = (".avif", ".gif", ".jpeg", ".jpg", ".png", ".webp")
 
 
 def _normalize_image_url_for_dedup(url):
@@ -99,6 +102,36 @@ def _image_url_matches_content(media_url, story_content):
     return False
 
 
+def _media_url_looks_like_image(media_url):
+    if not media_url:
+        return False
+
+    try:
+        path = urllib.parse.urlparse(media_url).path
+    except Exception:
+        path = media_url
+
+    return urllib.parse.unquote(path).lower().endswith(_IMAGE_MEDIA_EXTENSIONS)
+
+
+def _story_thumbnail(entry):
+    """Use one Media RSS thumbnail for a story with no artwork or embedded player."""
+    thumbnails = entry.get("media_thumbnail")
+    if not thumbnails or re.search(
+        r"<(?:img|picture|audio|video|iframe|embed|object)\b", entry["story_content"], re.I
+    ):
+        return None
+    for thumbnail in thumbnails[:15]:
+        url = (thumbnail.get("url") or "").strip()
+        try:
+            parsed = urllib.parse.urlsplit(url)
+            if parsed.scheme in ("http", "https") and parsed.hostname:
+                return url
+        except ValueError:
+            continue
+    return None
+
+
 def midnight_today(now=None):
     if not now:
         now = datetime.datetime.now()
@@ -115,17 +148,34 @@ def beginning_of_this_month():
     return datetime.datetime.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
+def uses_english_dates():
+    """utils/story_functions.py keeps NewsBlur's English date style; other languages use Django's locale formats."""
+    return (translation.get_language() or "en").startswith("en")
+
+
+def localized_date(date, english_format):
+    if uses_english_dates():
+        return date.strftime(english_format)
+    return formats.date_format(date, "DATE_FORMAT", use_l10n=True)
+
+
 def format_story_link_date__short(date, now=None):
     if not now:
         now = datetime.datetime.now()
     date = date.replace(tzinfo=None)
     midnight = midnight_today(now)
+    english = uses_english_dates()
+    time = (
+        date.strftime("%I:%M%p").lstrip("0").lower() if english else formats.time_format(date, use_l10n=True)
+    )
     if date >= midnight:
-        return date.strftime("%I:%M%p").lstrip("0").lower()
+        return time
     elif date >= midnight_yesterday(midnight):
-        return "Yesterday, " + date.strftime("%I:%M%p").lstrip("0").lower()
-    else:
-        return date.strftime("%d %b %Y, ") + date.strftime("%I:%M%p").lstrip("0").lower()
+        return gettext("Yesterday, %(time)s") % {"time": time}
+    if english:
+        return "%s, %s" % (date.strftime("%d %b %Y"), time)
+    day = formats.date_format(date, "SHORT_DATE_FORMAT", use_l10n=True)
+    return gettext("%(date)s, %(time)s") % {"date": day, "time": time}
 
 
 def format_story_link_date__long(date, now=None):
@@ -133,35 +183,43 @@ def format_story_link_date__long(date, now=None):
         now = datetime.datetime.now()
     date = date.replace(tzinfo=None)
     midnight = midnight_today(now)
-    parsed_date = DateFormat(date)
 
+    if uses_english_dates():
+        parsed_date = DateFormat(date)
+        if date >= midnight:
+            return "Today, " + parsed_date.format("F jS ") + date.strftime("%I:%M%p").lstrip("0").lower()
+        elif date >= midnight_yesterday(midnight):
+            return "Yesterday, " + parsed_date.format("F jS g:ia").replace(".", "")
+        elif date >= beginning_of_this_month():
+            return parsed_date.format("l, F jS g:ia").replace(".", "")
+        else:
+            return parsed_date.format("l, F jS, Y g:ia").replace(".", "")
+
+    # utils/story_functions.py uses the full DATE_FORMAT because some locales' month-day format
+    # has the wrong grammatical case (Russian "2 Октябрь" instead of "2 октября").
+    values = {
+        "date": formats.date_format(date, "DATE_FORMAT", use_l10n=True),
+        "time": formats.time_format(date, use_l10n=True),
+        "weekday": formats.date_format(date, "l", use_l10n=True),
+    }
     if date >= midnight:
-        return "Today, " + parsed_date.format("F jS ") + date.strftime("%I:%M%p").lstrip("0").lower()
+        return gettext("Today, %(date)s %(time)s") % values
     elif date >= midnight_yesterday(midnight):
-        return "Yesterday, " + parsed_date.format("F jS g:ia").replace(".", "")
-    elif date >= beginning_of_this_month():
-        return parsed_date.format("l, F jS g:ia").replace(".", "")
-    else:
-        return parsed_date.format("l, F jS, Y g:ia").replace(".", "")
+        return gettext("Yesterday, %(date)s %(time)s") % values
+    return gettext("%(weekday)s, %(date)s %(time)s") % values
 
 
 def relative_date(d):
     diff = datetime.datetime.utcnow() - d
     s = diff.seconds
-    if diff.days == 1:
-        return "1 day ago"
-    elif diff.days > 1:
-        return "{} days ago".format(diff.days)
+    if diff.days >= 1:
+        return ngettext("%(count)d day ago", "%(count)d days ago", diff.days) % {"count": diff.days}
     elif s < 60:
-        return "just now"
-    elif s < 120:
-        return "1 minute ago"
+        return gettext("just now")
     elif s < 3600:
-        return "{} minutes ago".format(s // 60)
-    elif s < 7200:
-        return "1 hour ago"
+        return ngettext("%(count)d minute ago", "%(count)d minutes ago", s // 60) % {"count": s // 60}
     else:
-        return "{} hours ago".format(s // 3600)
+        return ngettext("%(count)d hour ago", "%(count)d hours ago", s // 3600) % {"count": s // 3600}
 
 
 def _extract_date_tuples(date):
@@ -175,10 +233,20 @@ def _extract_date_tuples(date):
 
 
 def extract_story_date(entry):
+    published = entry.get("published")
+    if isinstance(published, datetime.datetime):
+        # Already extracted by an earlier pass over this entry (a retried archive page);
+        # parsing it as a string would fail over to now and lose the real date.
+        return published
     # Do not switch to published_parsed or every story will be dated the fetch time
     publish_date = entry.get("g_parsed") or entry.get("updated_parsed")
     if publish_date:
-        publish_date = datetime.datetime(*publish_date[:6])
+        try:
+            publish_date = datetime.datetime(*publish_date[:6])
+        except (ValueError, TypeError, OverflowError):
+            # Garbage feed dates (year 0, month 13) can't build a datetime, so fall
+            # through to the published string below and then to now().
+            publish_date = None
 
     if not publish_date and entry.get("published"):
         try:
@@ -209,6 +277,8 @@ EMBEDDABLE_IFRAME_DOMAINS = [
     "open.spotify.com",
     "bandcamp.com",
 ]
+FACEBOOK_EMBED_HOSTS = {"facebook.com", "www.facebook.com", "m.facebook.com"}
+FACEBOOK_EMBED_PATHS = {"/plugins/post.php", "/plugins/video.php"}
 
 
 def strip_non_embeddable_iframes(content):
@@ -228,10 +298,13 @@ def strip_non_embeddable_iframes(content):
             return ""
         src = src_match.group(1)
         try:
-            domain = urllib.parse.urlparse(src).hostname or ""
+            parsed = urllib.parse.urlparse(src)
         except Exception:
             return ""
+        domain = parsed.hostname or ""
         if any(domain == d or domain.endswith("." + d) for d in EMBEDDABLE_IFRAME_DOMAINS):
+            return iframe_html
+        if domain in FACEBOOK_EMBED_HOSTS and parsed.path in FACEBOOK_EMBED_PATHS:
             return iframe_html
         return ""
 
@@ -257,7 +330,17 @@ def pre_process_story(entry, encoding):
     if not summary and "summary_detail" in entry:
         summary = entry["summary_detail"].get("value", "")
     if entry.get("content"):
-        content = entry["content"][0].get("value", "")
+        # Some feeds (e.g. Ghost-published 404media) emit a media:description
+        # alongside content:encoded, which feedparser merges into entry.content.
+        # Prefer text/html so we don't drop the real article body for a short
+        # plain-text caption; fall back to the longest value if no html exists.
+        html_items = [c for c in entry["content"] if c.get("type") == "text/html"]
+        chosen = (
+            max(html_items, key=lambda c: len(c.get("value", "") or ""))
+            if html_items
+            else max(entry["content"], key=lambda c: len(c.get("value", "") or ""))
+        )
+        content = chosen.get("value", "") or ""
     if len(content) > len(summary):
         entry["story_content"] = content.strip()
     else:
@@ -276,9 +359,14 @@ def pre_process_story(entry, encoding):
             pass
 
     # Add each media enclosure as a Download link
-    for media_content in chain(entry.get("media_content", [])[:15], entry.get("links", [])[:15]):
+    for media_content, is_media_content in chain(
+        ((media, True) for media in entry.get("media_content", [])[:15]),
+        ((link, False) for link in entry.get("links", [])[:15]),
+    ):
         media_url = media_content.get("url", media_content.get("href", ""))
         media_type = media_content.get("type", media_content.get("medium", ""))
+        if not media_type and is_media_content and _media_url_looks_like_image(media_url):
+            media_type = "image"
         if media_url and media_type and media_url not in entry["story_content"]:
             media_type_name = media_type.split("/")[0]
             if "audio" in media_type and media_url:
@@ -316,6 +404,11 @@ def pre_process_story(entry, encoding):
                 "media_type": media_type_name,
                 "media_url": media_url,
             }
+
+    # Run after enclosures so full-size media takes precedence over its thumbnail.
+    thumbnail = _story_thumbnail(entry)
+    if thumbnail:
+        entry["story_content"] += f'<br><br><img src="{html.escape(thumbnail)}" />'
 
     entry["guid"] = entry.get("guid") or entry.get("id") or entry.get("link") or str(entry.get("published"))
 
@@ -386,8 +479,40 @@ def fix_responsive_embeds(content):
     return re.sub(r"(<div\b[^>]*>)(.*?)</div>", fix_wrapper, content, flags=re.IGNORECASE | re.DOTALL)
 
 
+def restore_instagram_data_attributes(content):
+    """Restore data-instgrm-permalink on Instagram embed blockquotes.
+
+    feedparser's sanitizer strips data-* attributes, which removes the
+    data-instgrm-permalink that Instagram's embeds.js needs to render the embed.
+    This reconstructs it from the <a href> inside each blockquote.
+    """
+    if "instagram-media" not in content:
+        return content
+
+    def add_permalink(match):
+        tag = match.group(0)
+        if "data-instgrm-permalink" in tag:
+            return tag
+        inner_end = match.end()
+        blockquote_end = content.find("</blockquote>", match.start())
+        if blockquote_end == -1:
+            return tag
+        block_content = content[match.start() : blockquote_end]
+        href_match = re.search(r'href="(https://www\.instagram\.com/(?:reel|p)/[^"]+)"', block_content)
+        if href_match:
+            url = href_match.group(1)
+            return tag.replace(
+                'class="instagram-media"',
+                f'class="instagram-media" data-instgrm-permalink="{url}" data-instgrm-version="14"',
+            )
+        return tag
+
+    return re.sub(r'<blockquote[^>]*class="instagram-media"[^>]*>', add_permalink, content)
+
+
 def attach_media_scripts(content):
     if "instagram-media" in content and "<script" not in content:
+        content = restore_instagram_data_attributes(content)
         content += '<script async defer src="https://platform.instagram.com/en_US/embeds.js"></script><script>(function(){if(window.instgrm)window.instgrm.Embeds.process()})()</script>'
     if "twitter-tweet" in content and "<script" not in content:
         content += '<script id="twitter-wjs" type="text/javascript" async defer src="https://platform.twitter.com/widgets.js"></script>'
@@ -396,10 +521,191 @@ def attach_media_scripts(content):
     return content
 
 
-def strip_tags(html):
-    if not html:
+_LEADING_BLOCKQUOTE_RE = re.compile(r"^<blockquote>(.*?)</blockquote>\s*(.*)", re.DOTALL)
+
+
+def strip_tags(text):
+    if not text:
         return ""
-    return strip_tags_django(html)
+    return strip_tags_django(text)
+
+
+def strip_tags_preserve_blockquote(text):
+    if not text:
+        return ""
+    # Extract blockquote, strip tags from the rest, then reassemble
+    match = _LEADING_BLOCKQUOTE_RE.match(text)
+    if match:
+        quote_text = strip_tags_django(match.group(1))
+        rest = strip_tags_django(match.group(2))
+        result = "<blockquote>" + quote_text + "</blockquote>"
+        if rest:
+            result += "\n" + rest
+        return result
+    return strip_tags_django(text)
+
+
+def extract_quote_from_comments(comments):
+    """utils/story_functions.py: split a leading <blockquote> from shared-story comments into
+    (plain_quote, remaining_comments)."""
+    if not comments:
+        return "", ""
+    match = _LEADING_BLOCKQUOTE_RE.match(comments)
+    if not match:
+        return "", comments
+    quote_text = html.unescape(strip_tags_django(match.group(1))).strip()
+    return quote_text, match.group(2)
+
+
+def extract_shared_quote(quote=None, comments=None):
+    """utils/story_functions.py: prefer plain-text MSharedStory.quote and fall back to any
+    leading <blockquote> stored in comments for pre-existing shares."""
+    if quote is not None:
+        return quote.strip()
+    extracted, _ = extract_quote_from_comments(comments or "")
+    return extracted
+
+
+def combine_quote_and_comments(comments="", quote=None):
+    """utils/story_functions.py: normalize (quote, comments) for MSharedStory storage, keeping
+    both a clean plain-text quote and an HTML-escaped leading <blockquote> inside comments so
+    existing clients, Blurblogs, and RSS feeds render the quote safely without stripping
+    plain-text angle brackets such as Vec<String> or <div>."""
+    extracted_quote, body = extract_quote_from_comments(comments or "")
+    if quote is None:
+        clean_quote = extracted_quote
+    else:
+        clean_quote = quote.strip()
+
+    clean_body = strip_tags_django(body).strip() if body else ""
+    if clean_quote:
+        escaped_quote = html.escape(clean_quote, quote=False)
+        combined = "<blockquote>%s</blockquote>" % escaped_quote
+        if clean_body:
+            combined += "\n" + clean_body
+        return clean_quote, combined
+    return "", clean_body
+
+
+# utils/story_functions.py: Tumblr's RSS wraps every reblog in another blockquote, each one
+# introduced by <p><a class="tumblr_blog">name</a>:</p>. The helpers below unwrap that nest.
+_TUMBLR_PERMALINK_RES = (
+    re.compile(r"^https?://(?:www\.)?tumblr\.com/(?:blog/(?:view/)?)?([A-Za-z0-9_-]+)/\d+", re.IGNORECASE),
+    re.compile(r"^https?://([A-Za-z0-9_-]+)\.tumblr\.com(?:/|$)", re.IGNORECASE),
+)
+_TUMBLR_MEDIA_XPATH = "descendant-or-self::*[self::img or self::video or self::audio or self::iframe]"
+
+
+def _tumblr_reblog_author(element):
+    """utils/story_functions.py: the name link of a Tumblr reblog header, which is a <p>
+    holding only <a class="tumblr_blog">name</a> and a colon, directly followed by the
+    <blockquote> it introduces. Returns None for anything else."""
+    if element is None or element.tag != "p" or len(element) != 1:
+        return None
+    link = element[0]
+    if link.tag != "a" or "tumblr_blog" not in (link.get("class") or "").split():
+        return None
+    if (element.text or "").strip() or (link.tail or "").strip() not in ("", ":"):
+        return None
+    blockquote = element.getnext()
+    if blockquote is None or blockquote.tag != "blockquote" or (element.tail or "").strip():
+        return None
+    return link
+
+
+def _tumblr_reblog_posts(header, author):
+    """utils/story_functions.py: walk one reblog header and its blockquote into a list of
+    (author link, leading text, elements), oldest post first. A nested header that opens
+    the blockquote is the earlier part of the chain. Whatever follows it is this author's
+    own post, including any blockquote the author wrote."""
+    blockquote = header.getnext()
+    children = list(blockquote)
+    earlier_posts = []
+    leading_text = blockquote.text or ""
+    if children and not leading_text.strip():
+        nested_author = _tumblr_reblog_author(children[0])
+        if nested_author is not None:
+            earlier_posts = _tumblr_reblog_posts(children[0], nested_author)
+            leading_text = children[1].tail or ""
+            children = children[2:]
+    return earlier_posts + [(author, leading_text, children)]
+
+
+def _tumblr_post_html(author_html, leading_text, elements):
+    """utils/story_functions.py: one post of the flat thread, under its author's name."""
+    parts = ['<div class="NB-tumblr-reblog">']
+    if author_html:
+        parts.append('<p class="NB-tumblr-reblog-author">%s</p>' % author_html)
+    parts.append(html.escape(leading_text, quote=False))
+    parts.extend(lxml.html.tostring(element, encoding="unicode") for element in elements)
+    parts.append("</div>")
+    return "".join(parts)
+
+
+def flatten_tumblr_reblogs(story_content, story_permalink=None):
+    """utils/story_functions.py: turn a Tumblr reblog chain from nested blockquotes into a
+    flat thread, oldest post first, each post under its author's name with a rule between
+    posts. A long chain is otherwise indented until it is one character wide
+    on a phone. Content with no reblog chain comes back exactly as it went in.
+    """
+    if not story_content or "tumblr_blog" not in story_content:
+        return story_content
+
+    try:
+        root = lxml.html.fragment_fromstring(story_content, create_parent="div")
+    except (ParserError, XMLSyntaxError, ValueError):
+        return story_content
+
+    header = None
+    author = None
+    for child in root:
+        author = _tumblr_reblog_author(child)
+        if author is not None:
+            header = child
+            break
+    if header is None:
+        return story_content
+
+    blockquote = header.getnext()
+    posts = [
+        (lxml.html.tostring(link, encoding="unicode", with_tail=False), leading_text, elements)
+        for link, leading_text, elements in _tumblr_reblog_posts(header, author)
+    ]
+
+    # Whatever follows the outermost blockquote was added by the blog whose feed this is.
+    # Tumblr leaves that blog's name out of the content, so it comes from the permalink.
+    own_text = blockquote.tail or ""
+    own_elements = list(blockquote.itersiblings())
+    has_own_post = bool(own_text.strip()) or any(
+        element.text_content().strip() or element.xpath(_TUMBLR_MEDIA_XPATH) for element in own_elements
+    )
+    if has_own_post:
+        own_author_html = ""
+        for permalink_re in _TUMBLR_PERMALINK_RES:
+            match = permalink_re.match(story_permalink or "")
+            if match and match.group(1).lower() != "www":
+                blog_name = html.escape(match.group(1))
+                own_author_html = '<a class="tumblr_blog" href="https://%s.tumblr.com/">%s</a>' % (
+                    blog_name,
+                    blog_name,
+                )
+                break
+        posts.append((own_author_html, own_text, own_elements))
+
+    # Tumblr hoists a video or audio player above the chain. It stays there.
+    before = [html.escape(root.text or "", quote=False)]
+    before.extend(
+        lxml.html.tostring(element, encoding="unicode") for element in header.itersiblings(preceding=True)
+    )
+    before[1:] = reversed(before[1:])
+
+    thread = '<hr class="NB-tumblr-reblog-divider">'.join(_tumblr_post_html(*post) for post in posts)
+    trailing = (
+        ""
+        if has_own_post
+        else own_text + "".join(lxml.html.tostring(element, encoding="unicode") for element in own_elements)
+    )
+    return "".join(before) + thread + trailing
 
 
 def html_to_text(html_content):

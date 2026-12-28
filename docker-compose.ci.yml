@@ -4,6 +4,10 @@
 
 
 services:
+  haproxy:
+    # Tests run inside Docker and don't need docker-compose.yml's host ports, which can be busy on CI.
+    ports: !reset []
+
   newsblur_db_mongo:
     command: 'mongod --port 29019 --wiredTigerCacheSizeGB 0.25 --wiredTigerEngineConfigString="checkpoint=(wait=60),file_manager=(close_idle_time=0)"'
 
@@ -11,7 +15,6 @@ services:
     environment:
       - discovery.type=single-node
       - "ES_JAVA_OPTS=-Xms384m -Xmx384m"
-      - "CLI_JAVA_OPTS="
       - cluster.routing.allocation.disk.threshold_enabled=false
       - xpack.security.enabled=false
       - bootstrap.memory_lock=false

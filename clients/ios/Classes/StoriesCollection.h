@@ -55,6 +55,7 @@
 @property (nonatomic, readwrite) BOOL isSocialRiverView;
 @property (nonatomic, readwrite) BOOL isDailyBriefing;
 @property (nonatomic, readwrite) BOOL isSavedView;
+@property (nonatomic, readwrite) BOOL isHighlightsView;
 @property (nonatomic, readwrite) BOOL isReadView;
 @property (nonatomic, readwrite) BOOL isWidgetView;
 @property (nonatomic, readwrite) BOOL showHiddenStories;
@@ -63,20 +64,24 @@
 @property (nonatomic, readonly) BOOL isDashboardOrFromDashboardStory;
 @property (nonatomic, readonly) BOOL isEverything;
 @property (nonatomic, readonly) BOOL isInfrequent;
+@property (nonatomic, readonly) BOOL isTrending;
 @property (nonatomic, readonly) BOOL isRiverOrSocial;
 @property (nonatomic, readonly) BOOL isCustomFolder;
 @property (nonatomic, readonly) BOOL isCustomFolderOrFeed;
+@property (nonatomic, readonly) BOOL canMarkStoriesRead;
 @property (nonatomic) NSString *searchQuery;
 @property (nonatomic) NSString *savedSearchQuery;
 
 @property (nonatomic, readonly) NSString *activeFeedIdStr;
 @property (nonatomic, readonly) NSString *activeOrder;
 @property (nonatomic, readonly) NSString *activeReadFilter;
+@property (nonatomic, copy) NSString *readFilterOverride;
+@property (nonatomic, copy) NSString *notificationStoryHash;
+@property (nonatomic, copy) NSDictionary *notificationStory;
 @property (nonatomic, readonly) NSString *activeStoryTitlesPosition;
 @property (nonatomic, readonly) NSString *activeStoryView;
 @property (nonatomic, readonly) NSString *orderKey;
 @property (nonatomic, readonly) NSString *readFilterKey;
-@property (nonatomic, readonly) NSString *markReadFilterKey;
 @property (nonatomic, readonly) NSString *storyTitlesPositionKey;
 @property (nonatomic, readonly) NSString *storyViewKey;
 
@@ -84,6 +89,9 @@
 - (void)transferStoriesFromCollection:(StoriesCollection *)fromCollection;
 
 - (BOOL)isStoryUnread:(NSDictionary *)story;
+- (NSInteger)loadedStoryUnreadStateForHash:(NSString *)storyHash;
+- (NSDictionary *)activeFeedStoryWithHash:(NSString *)storyHash;
++ (dispatch_queue_t)readStateDatabaseQueue;
 - (void)calculateStoryLocations;
 - (NSInteger)indexOfNextUnreadStory;
 - (NSInteger)locationOfNextUnreadStory;
@@ -96,8 +104,10 @@
 - (NSInteger)locationOfStoryId:(id)storyId;
 
 - (void)setStories:(NSArray *)activeFeedStoriesValue;
+- (void)replaceStoriesKeepingReadState:(NSArray *)stories;
 - (void)setFeedUserProfiles:(NSArray *)activeFeedUserProfilesValue;
 - (void)addStories:(NSArray *)stories;
+- (NSInteger)insertRealtimeStories:(NSArray *)stories;
 - (void)addFeedUserProfiles:(NSArray *)activeFeedUserProfilesValue;
 - (void)pushReadStory:(id)storyId;
 - (id)popReadStory;
@@ -116,6 +126,7 @@
 
 - (NSDictionary *)markStory:(NSDictionary *)story asSaved:(BOOL)saved;
 - (NSDictionary *)markStory:(NSDictionary *)story asSaved:(BOOL)saved forceUpdate:(BOOL)forceUpdate;
+- (NSDictionary *)updateStoryHighlights:(NSArray<NSString *> *)highlights forStory:(NSDictionary *)story;
 - (void)toggleStorySaved;
 - (BOOL)toggleStorySaved:(NSDictionary *)story;
 - (void)syncStoryAsSaved:(NSDictionary *)story;

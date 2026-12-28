@@ -9,20 +9,24 @@ classifiers.
 import datetime
 import re
 import threading
+import unicodedata
 from collections import defaultdict
+from contextlib import contextmanager
 
 import mongoengine as mongo
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.mail import EmailMultiAlternatives
-from django.db import models
+from django.db import models, transaction
 from django.template.loader import render_to_string
+from mongoengine.errors import NotUniqueError
+from pymongo import ReadPreference
 
 from apps.analyzer.tasks import EmailPopularityQuery
 from apps.rss_feeds.models import Feed
 from utils import log as logging
-from utils.ai_functions import classify_stories_with_ai, classify_stories_with_vision
+from utils.story_functions import strip_tags
 
 # Regex timeout in seconds to prevent ReDoS attacks
 REGEX_TIMEOUT = 0.1  # 100ms
@@ -265,11 +269,12 @@ class MClassifierText(mongo.Document):
 
 
 class MClassifierAuthor(mongo.Document):
-    user_id = mongo.IntField(unique_with=("feed_id", "social_user_id", "author"))
+    user_id = mongo.IntField()
     feed_id = mongo.IntField()
     social_user_id = mongo.IntField()
     author = mongo.StringField(max_length=255)
     score = mongo.IntField()
+    is_regex = mongo.BooleanField(default=False)
     scope = mongo.StringField(default="feed", choices=("feed", "folder", "global"))
     folder_name = mongo.StringField(default="")
     creation_date = mongo.DateTimeField()
@@ -281,6 +286,7 @@ class MClassifierAuthor(mongo.Document):
             "feed_id",
             ("user_id", "social_user_id"),
             "social_user_id",
+            "is_regex",
             "scope",
             ("user_id", "scope", "folder_name"),
         ],
@@ -290,7 +296,15 @@ class MClassifierAuthor(mongo.Document):
 
     def __str__(self):
         user = User.objects.get(pk=self.user_id)
-        return "%s - %s/%s: (%s) %s" % (user, self.feed_id, self.social_user_id, self.score, self.author[:30])
+        regex_indicator = " [regex]" if self.is_regex else ""
+        return "%s - %s/%s: (%s) %s%s" % (
+            user,
+            self.feed_id,
+            self.social_user_id,
+            self.score,
+            self.author[:30],
+            regex_indicator,
+        )
 
 
 class MClassifierTag(mongo.Document):
@@ -322,6 +336,40 @@ class MClassifierTag(mongo.Document):
         return "%s - %s/%s: (%s) %s" % (user, self.feed_id, self.social_user_id, self.score, self.tag[:30])
 
 
+class MClassifierHiddenText(mongo.Document):
+    """A Hide Text pattern: text removed from story bodies, never a story score.
+
+    models.py: Shaped like MClassifierText (text, is_regex, scope, score) so the
+    shared helpers save_classifier_score, move_classifier and the folder rename in
+    apps/reader/views.py treat it like any other scoped rule. score is always 1
+    while the rule exists; apps/analyzer/hidden_text.py does the removing.
+    """
+
+    user_id = mongo.IntField()
+    feed_id = mongo.IntField()
+    social_user_id = mongo.IntField()
+    text = mongo.StringField(max_length=255)
+    score = mongo.IntField()
+    is_regex = mongo.BooleanField(default=False)
+    scope = mongo.StringField(default="feed", choices=("feed", "folder", "global"))
+    folder_name = mongo.StringField(default="")
+    creation_date = mongo.DateTimeField(default=datetime.datetime.now)
+
+    meta = {
+        "collection": "classifier_hidden_text",
+        "indexes": [
+            ("user_id", "feed_id"),
+            ("user_id", "scope", "folder_name"),
+        ],
+        "allow_inheritance": False,
+        "strict": False,
+    }
+
+    def __str__(self):
+        regex_indicator = " [regex]" if self.is_regex else ""
+        return "%s - %s: %s%s" % (self.user_id, self.feed_id, self.text[:30], regex_indicator)
+
+
 class MClassifierFeed(mongo.Document):
     user_id = mongo.IntField(unique_with=("feed_id", "social_user_id"))
     feed_id = mongo.IntField()
@@ -343,6 +391,120 @@ class MClassifierFeed(mongo.Document):
         else:
             feed = User.objects.get(pk=self.social_user_id)
         return "%s - %s/%s: (%s) %s" % (user, self.feed_id, self.social_user_id, self.score, feed)
+
+
+@contextmanager
+def classifier_write_lock(user_id):
+    """Serialize training edits across app servers, including first saves where no Mongo row exists."""
+    with transaction.atomic():
+        User.objects.select_for_update().only("pk").get(pk=user_id)
+        yield
+
+
+def matching_classifiers(model, identity):
+    # Older Mongo documents lack fields now supplied by the trainer in views.py.
+    # Include the missing representation only when looking for that field's default.
+    defaults = {
+        "feed_id": 0,
+        "social_user_id": 0,
+        "scope": "feed",
+        "folder_name": "",
+        "is_regex": False,
+        "folder_id": "",
+        "include_images": False,
+    }
+    lookup = identity.copy()
+    for field, default in defaults.items():
+        if field in model._fields and lookup.get(field, default) == default:
+            lookup.pop(field, None)
+            lookup[field + "__in"] = [default, None]
+    return model.objects(**lookup).read_preference(ReadPreference.PRIMARY)
+
+
+def save_classifier_score(model, identity, score):
+    """Apply an explicit trainer choice to every representation of the same rule."""
+    with classifier_write_lock(identity["user_id"]):
+        matches = matching_classifiers(model, identity)
+        if score == 0:
+            matches.delete()
+            return
+
+        # The feed scorer in apps/reader/models.py requires explicit numeric IDs. Prefer the copy
+        # with both IDs already set so normalizing the keeper cannot collide with its own duplicate.
+        ids = list(matches.order_by("-feed_id", "-social_user_id", "id").scalar("id"))
+        if not ids:
+            model.objects.create(**identity, score=score)
+            return
+
+        model.objects(id=ids[0]).update_one(
+            set__feed_id=identity["feed_id"], set__social_user_id=identity["social_user_id"], set__score=score
+        )
+        if len(ids) > 1:
+            model.objects(id__in=ids[1:]).delete()
+
+
+def move_classifier(classifier, location, destination):
+    """Move a rule under the caller's classifier_write_lock, keeping any existing destination rule."""
+    if getattr(classifier, location) == destination:
+        return
+    model = type(classifier)
+    identity = {
+        field: getattr(classifier, field)
+        for field in (
+            "user_id",
+            "feed_id",
+            "social_user_id",
+            "title",
+            "text",
+            "url",
+            "tag",
+            "author",
+            "scope",
+            "folder_name",
+            "is_regex",
+            "prompt",
+            "folder_id",
+            "include_images",
+        )
+        if field in model._fields
+    }
+    if "social_user_id" in identity:
+        identity["social_user_id"] = classifier.social_user_id or 0
+    identity[location] = destination
+    if matching_classifiers(model, identity).only("id").first():
+        if isinstance(classifier, MClassifierPrompt):
+            MClassifierPrompt.invalidate_cache(classifier.user_id, str(classifier.pk))
+        classifier.delete()
+        return
+
+    setattr(classifier, location, destination)
+    if "social_user_id" in identity:
+        classifier.social_user_id = identity["social_user_id"]
+    try:
+        classifier.save()
+    except NotUniqueError:
+        # A narrower legacy Mongo index can reject two distinct rules (e.g. plain and regex authors).
+        # Leave the source rule intact rather than deleting a different preference in models.py.
+        logging.info(
+            " ---> Could not move %s %s due to a conflicting unique index" % (model.__name__, classifier.pk)
+        )
+
+
+def move_feed_classifiers(user_id, old_feed_id, new_feed_id):
+    with classifier_write_lock(user_id):
+        for model in (
+            MClassifierAuthor,
+            MClassifierFeed,
+            MClassifierTag,
+            MClassifierText,
+            MClassifierTitle,
+            MClassifierHiddenText,
+        ):
+            rules = model.objects(user_id=user_id, feed_id=old_feed_id).read_preference(
+                ReadPreference.PRIMARY
+            )
+            for rule in rules:
+                move_classifier(rule, "feed_id", new_feed_id)
 
 
 def classifier_matches_story_feed(classifier, story_feed_id, folder_feed_ids=None):
@@ -369,6 +531,98 @@ def classifier_matches_story_feed(classifier, story_feed_id, folder_feed_ids=Non
     return classifier.feed_id == story_feed_id
 
 
+def load_folder_feed_ids(user_id):
+    """Map each of the user's folder paths to the set of feed_ids filed directly in it.
+
+    models.py: The same flatten_folders() map the story views build for folder-scoped
+    classifiers, so a folder only covers the sites filed directly in it, not the sites in
+    its subfolders ("Tech" does not cover a site in "Tech - Swift"). Returns {} when the
+    user has no folders yet.
+    """
+    from apps.reader.models import UserSubscriptionFolders
+
+    try:
+        usf = UserSubscriptionFolders.objects.get(user_id=user_id)
+    except UserSubscriptionFolders.DoesNotExist:
+        return {}
+    return {name: set(fids) for name, fids in usf.flatten_folders().items()}
+
+
+class ScopedClassifiers:
+    """Pre-bucketed classifier collection for fast per-story scoring.
+
+    models.py: Per-story scoring calls classifier_matches_story_feed once per
+    (story, classifier) pair. For users with tens of thousands of classifiers
+    (trained over years) this becomes the dominant cost — mongoengine field
+    access via __get__ on `scope` and `feed_id` multiplies into hundreds of
+    millions of dereferences and breaches the briefing soft_time_limit. See
+    Sentry TASK-317.
+
+    Bucketing classifiers by (scope, feed_id) once turns per-story scoring
+    into O(k) where k is the number of classifiers that apply to that story's
+    feed, instead of O(N_total).
+
+    Folder-scoped classifiers require folder_feed_ids; passing None drops them,
+    matching classifier_matches_story_feed's contract.
+    """
+
+    def __init__(self, classifiers, folder_feed_ids=None):
+        self._globals = []
+        self._by_feed = {}
+        for c in classifiers:
+            scope = getattr(c, "scope", "feed")
+            if scope == "global":
+                self._globals.append(c)
+            elif scope == "folder":
+                if folder_feed_ids is None:
+                    continue
+                folder = getattr(c, "folder_name", "")
+                for fid in folder_feed_ids.get(folder, ()):
+                    self._by_feed.setdefault(fid, []).append(c)
+            else:
+                self._by_feed.setdefault(c.feed_id, []).append(c)
+
+    def for_feed(self, story_feed_id):
+        per_feed = self._by_feed.get(story_feed_id)
+        if not per_feed:
+            return self._globals
+        if not self._globals:
+            return per_feed
+        return per_feed + self._globals
+
+    def __iter__(self):
+        # Backwards compat for callers that iterate without a feed context.
+        # Tracks id() so a classifier referenced under multiple feed buckets
+        # (folder scope) is yielded once.
+        yielded = set()
+        for c in self._globals:
+            yielded.add(id(c))
+            yield c
+        for bucket in self._by_feed.values():
+            for c in bucket:
+                key = id(c)
+                if key not in yielded:
+                    yielded.add(key)
+                    yield c
+
+    def __len__(self):
+        return sum(1 for _ in self)
+
+    def __bool__(self):
+        return bool(self._globals) or bool(self._by_feed)
+
+
+def _applicable_classifiers(classifiers, story_feed_id, folder_feed_ids):
+    """Return classifiers applicable to this story's feed.
+
+    models.py: Fast path when caller passed a ScopedClassifiers index. Falls
+    back to the flat-list scope check so existing callers keep working.
+    """
+    if isinstance(classifiers, ScopedClassifiers):
+        return classifiers.for_feed(story_feed_id)
+    return [c for c in classifiers if classifier_matches_story_feed(c, story_feed_id, folder_feed_ids)]
+
+
 def compute_story_score(
     story,
     classifier_titles,
@@ -390,6 +644,11 @@ def compute_story_score(
     intelligence = {
         "feed": apply_classifier_feeds(classifier_feeds, story["story_feed_id"]),
         "author": apply_classifier_authors(classifier_authors, story, folder_feed_ids=folder_feed_ids),
+        "author_regex": (
+            apply_classifier_author_regex(classifier_authors, story, folder_feed_ids=folder_feed_ids)
+            if user_is_pro
+            else 0
+        ),
         "tags": apply_classifier_tags(classifier_tags, story, folder_feed_ids=folder_feed_ids),
         "title": apply_classifier_titles(classifier_titles, story, folder_feed_ids=folder_feed_ids),
         "title_regex": (
@@ -419,34 +678,31 @@ def compute_story_score(
 
     score = 0
 
-    # If we have a prompt score, it takes priority
-    if "prompt" in intelligence and intelligence["prompt"] != 0:
-        return intelligence["prompt"]
-
-    # Otherwise use the traditional classifier logic
-    score_max = max(
+    # models.py: Scoring order. The AI prompt is a classifier like any other: a
+    # matching focus prompt is a +1 like, a matching hidden prompt is a -1 dislike,
+    # and a prompt that didn't match is 0 and changes nothing. A manual Hide (-2)
+    # beats everything, then the strongest like, then the strongest dislike, then
+    # the feed classifier. Mirrored in apps/reader/models.py
+    # UserSubscription.score_story and
+    # media/js/newsblur/reader/reader_utils.js compute_story_score.
+    classifier_scores = [
         intelligence["title"],
         intelligence["title_regex"],
         intelligence["author"],
+        intelligence["author_regex"],
         intelligence["tags"],
         intelligence["text"],
         intelligence["text_regex"],
         intelligence["url"],
         intelligence["url_regex"],
-    )
-    score_min = min(
-        intelligence["title"],
-        intelligence["title_regex"],
-        intelligence["author"],
-        intelligence["tags"],
-        intelligence["text"],
-        intelligence["text_regex"],
-        intelligence["url"],
-        intelligence["url_regex"],
-    )
+        intelligence.get("prompt") or 0,
+    ]
+    score_max = max(classifier_scores)
+    score_min = min(classifier_scores)
     if score_min <= -2:
-        score = score_min  # super downvote beats any positive
-    elif score_max > 0:
+        return score_min  # a Hide beats any like; keep -2 so clients can tell it from a -1 dislike
+
+    if score_max > 0:
         score = score_max
     elif score_min < 0:
         score = score_min
@@ -455,6 +711,29 @@ def compute_story_score(
         score = intelligence["feed"]
 
     return score
+
+
+def _is_unicode_word_character(character):
+    return character == "_" or character.isalnum() or unicodedata.category(character).startswith("M")
+
+
+def classifier_title_matches(story_title, classifier_title):
+    """Return whether a title classifier matches using classifier word-start semantics."""
+    if not story_title or not classifier_title:
+        return False
+
+    story_title_lower = story_title.lower()
+    classifier_title_lower = classifier_title.lower()
+    match_index = story_title_lower.find(classifier_title_lower)
+    classifier_starts_with_word = _is_unicode_word_character(classifier_title_lower[0])
+    while (
+        classifier_starts_with_word
+        and match_index > 0
+        and _is_unicode_word_character(story_title_lower[match_index - 1])
+    ):
+        match_index = story_title_lower.find(classifier_title_lower, match_index + 1)
+
+    return match_index >= 0
 
 
 def apply_classifier_titles(classifiers, story, folder_feed_ids=None):
@@ -474,18 +753,12 @@ def apply_classifier_titles(classifiers, story, folder_feed_ids=None):
     if not story_title:
         return score
 
-    story_title_lower = story_title.lower()
-
-    for classifier in classifiers:
-        if not classifier_matches_story_feed(classifier, story["story_feed_id"], folder_feed_ids):
-            continue
-
+    for classifier in _applicable_classifiers(classifiers, story["story_feed_id"], folder_feed_ids):
         # Skip regex classifiers - they're handled by apply_classifier_regex
         if getattr(classifier, "is_regex", False):
             continue
 
-        # Standard substring matching (case-insensitive)
-        if classifier.title.lower() in story_title_lower:
+        if classifier_title_matches(story_title, classifier.title):
             if classifier.score <= -2:
                 return classifier.score  # super downvote beats everything
             if classifier.score > 0:
@@ -513,16 +786,22 @@ def apply_classifier_texts(classifiers, story, folder_feed_ids=None):
     if not story_content:
         return score
 
-    story_content_lower = story_content.lower()
+    # apps/analyzer/models.py: Check applicable non-regex classifiers before stripping HTML so
+    # feeds with no matching text classifiers skip HTMLParser over long essays entirely.
+    applicable = [
+        classifier
+        for classifier in _applicable_classifiers(classifiers, story["story_feed_id"], folder_feed_ids)
+        if not getattr(classifier, "is_regex", False)
+    ]
+    if not applicable:
+        return score
 
-    for classifier in classifiers:
-        if not classifier_matches_story_feed(classifier, story["story_feed_id"], folder_feed_ids):
-            continue
+    # Strip HTML tags so classifiers match visible text, not raw HTML.
+    # Users train on rendered text, so tags like <em>/<a> inside a phrase
+    # must not break substring matching.
+    story_content_lower = strip_tags(story_content).lower()
 
-        # Skip regex classifiers - they're handled by apply_classifier_regex
-        if getattr(classifier, "is_regex", False):
-            continue
-
+    for classifier in applicable:
         # Standard substring matching (case-insensitive)
         if classifier.text.lower() in story_content_lower:
             if classifier.score <= -2:
@@ -552,10 +831,7 @@ def apply_classifier_title_regex(classifiers, story, folder_feed_ids=None):
     if not story_title:
         return score
 
-    for classifier in classifiers:
-        if not classifier_matches_story_feed(classifier, story["story_feed_id"], folder_feed_ids):
-            continue
-
+    for classifier in _applicable_classifiers(classifiers, story["story_feed_id"], folder_feed_ids):
         if not getattr(classifier, "is_regex", False):
             continue
 
@@ -587,13 +863,20 @@ def apply_classifier_text_regex(classifiers, story, folder_feed_ids=None):
     if not story_content:
         return score
 
-    for classifier in classifiers:
-        if not classifier_matches_story_feed(classifier, story["story_feed_id"], folder_feed_ids):
-            continue
+    # apps/analyzer/models.py: Check applicable regex classifiers before stripping HTML so
+    # feeds without text regex classifiers skip HTMLParser over full story bodies.
+    applicable = [
+        classifier
+        for classifier in _applicable_classifiers(classifiers, story["story_feed_id"], folder_feed_ids)
+        if getattr(classifier, "is_regex", False)
+    ]
+    if not applicable:
+        return score
 
-        if not getattr(classifier, "is_regex", False):
-            continue
+    # Strip HTML tags so regex matches visible text, not raw HTML
+    story_content = strip_tags(story_content)
 
+    for classifier in applicable:
         if safe_regex_match(classifier.text, story_content):
             if classifier.score <= -2:
                 return classifier.score
@@ -628,10 +911,7 @@ def apply_classifier_urls(classifiers, story, user_is_premium=False, folder_feed
 
     story_url_lower = story_url.lower()
 
-    for classifier in classifiers:
-        if not classifier_matches_story_feed(classifier, story["story_feed_id"], folder_feed_ids):
-            continue
-
+    for classifier in _applicable_classifiers(classifiers, story["story_feed_id"], folder_feed_ids):
         # Skip regex classifiers - they're handled by apply_classifier_url_regex
         if getattr(classifier, "is_regex", False):
             continue
@@ -665,10 +945,7 @@ def apply_classifier_url_regex(classifiers, story, folder_feed_ids=None):
     if not story_url:
         return score
 
-    for classifier in classifiers:
-        if not classifier_matches_story_feed(classifier, story["story_feed_id"], folder_feed_ids):
-            continue
-
+    for classifier in _applicable_classifiers(classifiers, story["story_feed_id"], folder_feed_ids):
         if not getattr(classifier, "is_regex", False):
             continue
 
@@ -685,8 +962,9 @@ def apply_classifier_url_regex(classifiers, story, folder_feed_ids=None):
 
 def apply_classifier_authors(classifiers, story, folder_feed_ids=None):
     score = 0
-    for classifier in classifiers:
-        if not classifier_matches_story_feed(classifier, story["story_feed_id"], folder_feed_ids):
+    for classifier in _applicable_classifiers(classifiers, story["story_feed_id"], folder_feed_ids):
+        # Skip regex classifiers - they're handled by apply_classifier_author_regex
+        if getattr(classifier, "is_regex", False):
             continue
         if story.get("story_authors") and classifier.author == story.get("story_authors"):
             # print 'Authors: %s -- %s' % (classifier.author, story['story_authors'])
@@ -699,11 +977,41 @@ def apply_classifier_authors(classifiers, story, folder_feed_ids=None):
     return score
 
 
+def apply_classifier_author_regex(classifiers, story, folder_feed_ids=None):
+    """
+    Apply author regex classifiers to a story. Matches story_authors string.
+
+    Args:
+        classifiers: List of MClassifierAuthor objects with is_regex=True
+        story: Story dict with 'story_feed_id' and 'story_authors'
+        folder_feed_ids: Dict mapping folder_name -> set of feed_ids for folder-scoped classifiers
+
+    Returns:
+        Score (1 for like, -2 for super downvote, -1 for dislike, 0 for neutral)
+    """
+    score = 0
+    story_authors = story.get("story_authors", "") or ""
+    if not story_authors:
+        return score
+
+    for classifier in _applicable_classifiers(classifiers, story["story_feed_id"], folder_feed_ids):
+        if not getattr(classifier, "is_regex", False):
+            continue
+
+        if safe_regex_match(classifier.author, story_authors):
+            if classifier.score <= -2:
+                return classifier.score
+            if classifier.score > 0:
+                score = classifier.score
+            elif classifier.score < 0 and score <= 0:
+                score = classifier.score
+
+    return score
+
+
 def apply_classifier_tags(classifiers, story, folder_feed_ids=None):
     score = 0
-    for classifier in classifiers:
-        if not classifier_matches_story_feed(classifier, story["story_feed_id"], folder_feed_ids):
-            continue
+    for classifier in _applicable_classifiers(classifiers, story["story_feed_id"], folder_feed_ids):
         if story["story_tags"] and classifier.tag in story["story_tags"]:
             # print 'Tags: (%s-%s) %s -- %s' % (classifier.tag in story['story_tags'], classifier.score, classifier.tag, story['story_tags'])
             if classifier.score <= -2:
@@ -740,7 +1048,7 @@ class MClassifierPrompt(mongo.Document):
     folder_id = mongo.StringField(default="")  # Empty string means applies to feed level
     prompt = mongo.StringField()
     classifier_type = mongo.StringField(choices=["focus", "hidden"])
-    include_images = mongo.BooleanField(default=False)  # When True, send story images to VLM
+    include_images = mongo.BooleanField(default=False)  # When True, the filter judges story images
     creation_date = mongo.DateTimeField(default=datetime.datetime.now)
 
     meta = {
@@ -752,10 +1060,72 @@ class MClassifierPrompt(mongo.Document):
     CACHE_KEY_PREFIX = "AIC"
     CACHE_TTL_DEFAULT = settings.DAYS_OF_UNREAD * 24 * 60 * 60  # 30 days in seconds
 
+    @classmethod
+    def set_training(cls, user_id, feed_id, prompt, include_images, classifier_type, folder_id=""):
+        identity = dict(
+            user_id=user_id,
+            feed_id=feed_id,
+            folder_id=folder_id,
+            prompt=prompt,
+            include_images=include_images,
+        )
+        with classifier_write_lock(user_id):
+            matches = list(matching_classifiers(cls, identity).order_by("id"))
+            if classifier_type is not None:
+                if not matches:
+                    cls.objects.create(**identity, classifier_type=classifier_type)
+                    return
+                keeper = matches.pop(0)
+                if keeper.classifier_type != classifier_type:
+                    keeper.update(set__classifier_type=classifier_type)
+                    cls.invalidate_cache(user_id, str(keeper.pk))
+            cls._delete_training_rules(matches)
+
+    @classmethod
+    def delete_training_by_id(cls, user_id, prompt_id):
+        with classifier_write_lock(user_id):
+            rule = cls.objects.read_preference(ReadPreference.PRIMARY).get(id=prompt_id, user_id=user_id)
+            identity = dict(
+                user_id=user_id,
+                feed_id=rule.feed_id,
+                folder_id=rule.folder_id,
+                prompt=rule.prompt,
+                include_images=rule.include_images,
+            )
+            cls._delete_training_rules(matching_classifiers(cls, identity))
+
+    @classmethod
+    def _delete_training_rules(cls, rules):
+        for rule in rules:
+            cls.invalidate_cache(rule.user_id, str(rule.pk))
+            rule.delete()
+
     def __str__(self):
         user = User.objects.get(pk=self.user_id)
         target = f"Feed: {self.feed_id}" if self.feed_id else f"Folder: {self.folder_id}"
         return f"{user} - {target}: ({self.classifier_type}) {self.prompt[:50]}..."
+
+    @property
+    def is_folder_scoped(self):
+        return not self.feed_id and bool(self.folder_id)
+
+    def applies_to_feed(self, feed_id, folder_feed_ids=None):
+        """Whether this prompt covers stories from the given feed.
+
+        models.py: A non-zero feed_id scopes the prompt to that one feed. feed_id=0 with a
+        folder_id scopes it to the sites filed in that folder, checked against
+        folder_feed_ids ({folder path: set(feed_ids)}, see load_folder_feed_ids), the same
+        rule classifier_matches_story_feed applies to folder-scoped title, author, tag,
+        text and url classifiers. feed_id=0 with no folder_id is global. Without a folder
+        map a folder prompt covers nothing, so it can never run or score by accident.
+        """
+        if self.feed_id:
+            return self.feed_id == feed_id
+        if self.folder_id:
+            if not folder_feed_ids:
+                return False
+            return feed_id in folder_feed_ids.get(self.folder_id, ())
+        return True
 
     @classmethod
     def _cache_key(cls, user_id, prompt_id, feed_id):
@@ -799,61 +1169,110 @@ class MClassifierPrompt(mongo.Document):
             logging.debug("~BR~FK~SBRedis unavailable for AI classifier cache write")
 
     @classmethod
-    def invalidate_cache(cls, user_id, prompt_id):
-        """Delete all cached scores for a prompt across all feeds."""
+    def invalidate_cache(cls, user_id, prompt_id, feed_ids=None):
+        """Delete cached scores for a prompt across the user's feeds.
+
+        Builds the exact keys rather than scanning for them. SCAN with MATCH
+        walks the entire keyspace no matter how few keys can match, and this
+        Redis holds millions of keys, so the old scan never reached the handful
+        of keys it was looking for: stale verdicts survived, and every prompt
+        delete spent a web request grinding through the keyspace.
+        """
+        if feed_ids is None:
+            from apps.reader.models import UserSubscription
+
+            feed_ids = set(UserSubscription.objects.filter(user_id=user_id).values_list("feed_id", flat=True))
+            # A global prompt caches under each feed it ran against, which the
+            # subscriptions above cover. A feed-scoped prompt may point at a feed
+            # the user has since unsubscribed from, so add its own feed as well.
+            try:
+                prompt = cls.objects.filter(id=prompt_id).first()
+            except (mongo.errors.ValidationError, ValueError):
+                prompt = None
+            if prompt and prompt.feed_id:
+                feed_ids.add(prompt.feed_id)
+
+        keys = [cls._cache_key(user_id, prompt_id, feed_id) for feed_id in set(feed_ids)]
+        if not keys:
+            return
+
         try:
             r = redis.Redis(connection_pool=settings.REDIS_POOL)
-            pattern = f"{cls.CACHE_KEY_PREFIX}:{user_id}:{prompt_id}:*"
-            cursor = 0
-            while True:
-                cursor, keys = r.scan(cursor, match=pattern, count=100)
-                if keys:
-                    r.delete(*keys)
-                if cursor == 0:
-                    break
+            r.delete(*keys)
         except redis.ConnectionError:
             pass
 
     @classmethod
-    def get_prompts_for_user(cls, user_id, feed_ids=None, folder_ids=None):
+    def feed_has_prompt_subscribers(cls, feed_id):
+        """Quick check: which of this feed's subscribers have prompt classifiers that could apply?
+
+        models.py: A prompt on this feed, or any global or folder prompt (feed_id=0), makes
+        a user a candidate, and only the feed's active subscribers count, the same active
+        filter count_unreads_for_subscribers in utils/feed_fetcher.py scores with, so a
+        muted feed isn't classified either. Every user with a feed_id=0 prompt used to come
+        back for every feed, so each fetch anywhere on NewsBlur ran their prompts against
+        feeds they don't subscribe to. Anyone can save AI filters, but they only run on plans
+        with monthly AI credits (every Premium tier sets is_premium) or with usage billing
+        (apps/analyzer/ai_credits.py), so other accounts aren't candidates.
+
+        Returns set of user_ids with applicable prompts, or empty set.
         """
-        Get all applicable prompt classifiers for a user and specific feeds/folders.
+        from django.db.models import Q
+
+        from apps.analyzer import ai_credits
+        from apps.reader.models import UserSubscription
+
+        feed_users = set(cls.objects.filter(feed_id=feed_id).distinct("user_id"))
+        global_users = set(cls.objects.filter(feed_id=0).distinct("user_id"))
+        candidate_user_ids = feed_users | global_users
+        if not candidate_user_ids:
+            return set()
+        subscribers = UserSubscription.objects.filter(
+            feed_id=feed_id, active=True, user_id__in=candidate_user_ids
+        )
+        if not ai_credits.is_unlimited():
+            subscribers = subscribers.filter(
+                Q(user__profile__is_premium=True) | Q(user__profile__is_usage_billing=True)
+            )
+        return set(subscribers.values_list("user_id", flat=True))
+
+    @classmethod
+    def get_prompts_by_feed(cls, user_id, feed_ids, folder_feed_ids=None):
+        """Map each feed to the user's prompt classifiers that apply to it.
+
+        models.py: One query fetches the prompts scoped to these feeds plus every feed_id=0
+        prompt, then applies_to_feed() decides which ones cover each feed. Folder prompts
+        are saved with feed_id=0 too, so without that check a prompt scoped to one folder
+        ran, billed and scored on every feed the user reads.
 
         Args:
             user_id: The ID of the user
-            feed_ids: Optional list of feed IDs to filter by
-            folder_ids: Optional list of folder IDs to filter by
+            feed_ids: Feed IDs to resolve prompts for
+            folder_feed_ids: The user's {folder path: set(feed_ids)} map if the caller
+                already has it. When None and a folder prompt turns up, the map is loaded
+                once here. Users without folder prompts never pay for that lookup.
 
         Returns:
-            Dictionary with feed_id/folder_id keys and lists of prompts as values
+            {feed_id: [prompts]} for feeds with at least one applicable prompt. Global and
+            folder prompts come before the feed's own prompts, so a feed prompt's verdict
+            is applied last.
         """
-        params = {"user_id": user_id}
+        feed_ids = [int(feed_id) for feed_id in feed_ids]
+        if not feed_ids:
+            return {}
+        prompts = list(cls.objects.filter(user_id=user_id, feed_id__in=feed_ids + [0]))
+        if not prompts:
+            return {}
 
-        # Get feed-specific prompts
-        feed_prompts = {}
-        if feed_ids:
-            params["feed_id__in"] = feed_ids + [0]  # Include feed-specific and global prompts
-            feed_classifiers = list(cls.objects.filter(**params))
+        if folder_feed_ids is None and any(prompt.is_folder_scoped for prompt in prompts):
+            folder_feed_ids = load_folder_feed_ids(user_id)
 
-            # Group by feed_id
-            for prompt in feed_classifiers:
-                if prompt.feed_id not in feed_prompts:
-                    feed_prompts[prompt.feed_id] = []
-                feed_prompts[prompt.feed_id].append(prompt)
-
-        # Get folder-specific prompts
-        folder_prompts = {}
-        if folder_ids:
-            params["folder_id__in"] = folder_ids + [""]  # Include folder-specific and global prompts
-            folder_classifiers = list(cls.objects.filter(**params))
-
-            # Group by folder_id
-            for prompt in folder_classifiers:
-                if prompt.folder_id not in folder_prompts:
-                    folder_prompts[prompt.folder_id] = []
-                folder_prompts[prompt.folder_id].append(prompt)
-
-        return {"feed_prompts": feed_prompts, "folder_prompts": folder_prompts}
+        prompts_by_feed = {}
+        for feed_id in feed_ids:
+            applicable = [prompt for prompt in prompts if prompt.applies_to_feed(feed_id, folder_feed_ids)]
+            if applicable:
+                prompts_by_feed[feed_id] = sorted(applicable, key=lambda prompt: bool(prompt.feed_id))
+        return prompts_by_feed
 
     @classmethod
     def _compute_feed_ttl(cls, user_id, feed_id):
@@ -870,16 +1289,21 @@ class MClassifierPrompt(mongo.Document):
         return cls.CACHE_TTL_DEFAULT
 
     @classmethod
-    def classify_stories(cls, user_id, stories, feed_ids=None, folder_ids=None):
+    def classify_stories(cls, user_id, stories, feed_ids=None, folder_feed_ids=None):
         """
         Apply AI-based classification to a list of stories based on user's prompts.
         Uses Redis caching so each story is only classified once per prompt.
 
+        Called at FeedFetch time for each subscriber with prompt classifiers,
+        so stories are always from a single feed.
+
         Args:
             user_id: The ID of the user
             stories: List of story dictionaries
-            feed_ids: Optional list of feed IDs the stories belong to
-            folder_ids: Optional list of folder IDs the stories belong to
+            feed_ids: Optional list of feed IDs to classify stories for. Defaults to
+                every feed the stories come from.
+            folder_feed_ids: Optional {folder path: set(feed_ids)} map for the user, see
+                get_prompts_by_feed. Loaded on demand when a folder prompt needs it.
 
         Returns:
             Dictionary mapping story_hashes to scores (1 for focus, 0 for neutral, -1 for hidden)
@@ -887,127 +1311,96 @@ class MClassifierPrompt(mongo.Document):
         if not stories:
             return {}
 
-        # Check if user has usage billing set up
+        # AI filters run while the month's AI credits last, or past them with usage billing.
+        from apps.analyzer import ai_credits
         from apps.profile.models import Profile
 
         try:
             profile = Profile.objects.get(user_id=user_id)
-            if not profile.can_use_ai_classifiers:
-                return {}
-            if profile.is_usage_limit_reached:
-                logging.user(
-                    profile.user, "~BR~FRAI classifier spending limit reached, skipping classification"
-                )
-                return {}
         except Profile.DoesNotExist:
             return {}
-
-        # Ensure stories have story_id set (views use story_hash as the ID)
-        for story in stories:
-            if "story_id" not in story:
-                story["story_id"] = story["story_hash"]
+        if not ai_credits.can_run(profile):
+            return {}
 
         # Group stories by feed_id for efficient classification
         stories_by_feed = defaultdict(list)
         for story in stories:
             stories_by_feed[story["story_feed_id"]].append(story)
 
-        # Get all applicable prompts
-        prompts = cls.get_prompts_for_user(user_id, feed_ids=feed_ids, folder_ids=folder_ids)
-        feed_prompts = prompts["feed_prompts"]
-        folder_prompts = prompts["folder_prompts"]
+        # Only the prompts that cover each feed run: the feed's own prompts, global
+        # prompts, and folder prompts whose folder holds the feed.
+        if feed_ids is None:
+            feed_ids = list(stories_by_feed.keys())
+        prompts_by_feed = cls.get_prompts_by_feed(user_id, feed_ids, folder_feed_ids=folder_feed_ids)
 
         # Final classifications keyed by story_hash
         classifications = {story["story_hash"]: 0 for story in stories}
 
-        # Apply feed-specific prompts
         for feed_id, feed_stories in stories_by_feed.items():
+            feed_prompts = prompts_by_feed.get(feed_id)
+            if not feed_prompts:
+                continue
             ttl_seconds = cls._compute_feed_ttl(user_id, feed_id)
-
-            # Apply global prompts (feed_id=0)
-            if 0 in feed_prompts:
-                for prompt in feed_prompts[0]:
-                    results = cls._run_classifier(
-                        prompt, feed_stories, user_id=user_id, feed_id=feed_id, ttl_seconds=ttl_seconds
-                    )
-                    cls._update_classifications(classifications, results, prompt.classifier_type)
-
-            # Apply feed-specific prompts
-            if feed_id in feed_prompts:
-                for prompt in feed_prompts[feed_id]:
-                    results = cls._run_classifier(
-                        prompt, feed_stories, user_id=user_id, feed_id=feed_id, ttl_seconds=ttl_seconds
-                    )
-                    cls._update_classifications(classifications, results, prompt.classifier_type)
-
-        # Apply folder-specific prompts if we have folder_ids
-        if folder_ids and folder_prompts:
-            for folder_id in folder_ids:
-                if folder_id in folder_prompts:
-                    folder_stories = []
-                    for feed_id, feed_stories in stories_by_feed.items():
-                        folder_stories.extend(feed_stories)
-
-                    for prompt in folder_prompts[folder_id]:
-                        # For folder prompts, classify per-feed for correct cache keys
-                        for feed_id, feed_stories in stories_by_feed.items():
-                            ttl_seconds = cls._compute_feed_ttl(user_id, feed_id)
-                            results = cls._run_classifier(
-                                prompt,
-                                feed_stories,
-                                user_id=user_id,
-                                feed_id=feed_id,
-                                ttl_seconds=ttl_seconds,
-                            )
-                            cls._update_classifications(classifications, results, prompt.classifier_type)
+            results = cls._run_classifiers(
+                feed_prompts, feed_stories, user_id=user_id, feed_id=feed_id, ttl_seconds=ttl_seconds
+            )
+            for prompt in feed_prompts:
+                cls._update_classifications(classifications, results[str(prompt.id)], prompt.classifier_type)
 
         return classifications
 
     @classmethod
-    def _run_classifier(cls, prompt, stories, user_id=None, feed_id=None, ttl_seconds=None):
-        """Route to text-only or vision classifier, with Redis caching.
+    def _run_classifiers(cls, prompts, stories, user_id=None, feed_id=None, ttl_seconds=None):
+        """Score one feed's stories against every prompt that covers it, with Redis caching.
 
-        For each story, checks the cache first. Only uncached stories
-        are sent to the LLM. New results are written back to cache.
+        models.py: Cached verdicts are read first. Every prompt with an uncached story then
+        goes to Jev together (apps/analyzer/jev.py), since one request answers every prompt
+        about every story for about the cost of reading the stories once. Only the verdicts
+        that were missing are written back.
+
+        Returns {prompt_id: {story_hash: score}} with a score for every story: 1 for a
+        focus match, -1 for a hidden match, 0 otherwise.
         """
-        prompt_id = str(prompt.id)
+        from apps.analyzer import jev
+
         story_hashes = [s["story_hash"] for s in stories]
-
-        # Check cache
         cached = {}
-        if user_id and feed_id:
-            cached = cls.get_cached_scores(user_id, prompt_id, feed_id, story_hashes)
+        uncached = {}
+        for prompt in prompts:
+            prompt_id = str(prompt.id)
+            cached[prompt_id] = {}
+            if user_id and feed_id:
+                cached[prompt_id] = cls.get_cached_scores(user_id, prompt_id, feed_id, story_hashes)
+            missing = [sh for sh in story_hashes if sh not in cached[prompt_id]]
+            if missing:
+                uncached[prompt_id] = set(missing)
 
-        # Find uncached stories
-        uncached_stories = [s for s in stories if s["story_hash"] not in cached]
-
-        # Classify uncached stories via LLM
         new_results = {}
-        if uncached_stories:
-            if prompt.include_images:
-                new_results = classify_stories_with_vision(prompt, uncached_stories, user_id=user_id)
-            else:
-                new_results = classify_stories_with_ai(prompt, uncached_stories, user_id=user_id)
+        if uncached:
+            uncached_prompts = [prompt for prompt in prompts if str(prompt.id) in uncached]
+            uncached_hashes = set().union(*uncached.values())
+            uncached_stories = [s for s in stories if s["story_hash"] in uncached_hashes]
+            new_results = jev.classify_stories(uncached_prompts, uncached_stories, user_id=user_id)
 
-            # Write new results to cache keyed by story_hash
-            if user_id and feed_id and new_results:
-                cache_scores = {}
-                for s in uncached_stories:
-                    score = new_results.get(s["story_id"], 0)
-                    cache_scores[s["story_hash"]] = score
-                cls.set_cached_scores(user_id, prompt_id, feed_id, cache_scores, ttl_seconds)
+            for prompt_id, missing in uncached.items():
+                # A story Jev didn't answer, because its request failed, stays uncached
+                # rather than cached as a "not a match" it never got. Only stories new to
+                # a fetch are classified, so the notification pass for that same update
+                # (apps/notifications/models.py) is the one other ask.
+                scores = {sh: score for sh, score in new_results.get(prompt_id, {}).items() if sh in missing}
+                if len(scores) < len(missing):
+                    logging.debug(
+                        "~BR~FKAI classifier left ~SB%s~SN stories unscored for prompt %s"
+                        % (len(missing) - len(scores), prompt_id)
+                    )
+                if user_id and feed_id and scores:
+                    cls.set_cached_scores(user_id, prompt_id, feed_id, scores, ttl_seconds)
 
-        # Merge cached + new results, keyed by story_hash
         all_results = {}
-        for s in stories:
-            sh = s["story_hash"]
-            if sh in cached:
-                all_results[sh] = cached[sh]
-            elif s["story_id"] in new_results:
-                all_results[sh] = new_results[s["story_id"]]
-            else:
-                all_results[sh] = 0
-
+        for prompt in prompts:
+            prompt_id = str(prompt.id)
+            fresh = new_results.get(prompt_id, {})
+            all_results[prompt_id] = {sh: cached[prompt_id].get(sh, fresh.get(sh, 0)) for sh in story_hashes}
         return all_results
 
     @classmethod
@@ -1024,13 +1417,14 @@ class MClassifierPrompt(mongo.Document):
             Updated classifications dictionary
         """
         for story_id, result in results.items():
-            # Any non-zero result means the AI matched the prompt.
-            # The classifier_type determines the polarity of the score.
-            if result != 0:
-                if classifier_type == "focus":
-                    classifications[story_id] = 1
-                elif classifier_type == "hidden":
-                    classifications[story_id] = -1
+            # The AI returns 1 (Focus/match), 0 (Neutral), or -1 (Hidden/anti-match).
+            # Use the AI's polarity directly: Focus classifiers use 1 for matches,
+            # Hidden classifiers use -1 for matches. Ignore results that don't
+            # align with the classifier's intent (e.g., AI returns -1 for a focus classifier).
+            if classifier_type == "focus" and result == 1:
+                classifications[story_id] = 1
+            elif classifier_type == "hidden" and result == -1:
+                classifications[story_id] = -1
 
         return classifications
 
@@ -1081,6 +1475,8 @@ def get_classifiers_for_user(
     classifier_texts=None,
     classifier_urls=None,
     folder_feed_ids=None,
+    classifier_hidden_texts=None,
+    classifier_prompts=None,
 ):
     params = dict(user_id=user.pk)
     if isinstance(feed_id, list):
@@ -1106,6 +1502,14 @@ def get_classifiers_for_user(
         if not social_user_id and feed_id:
             params["social_user_id"] = 0
         classifier_feeds = list(MClassifierFeed.objects(**params))
+    if classifier_hidden_texts is None:
+        # apps/social/views.py asks for a blurblog without a feed. Hide Text has no
+        # blurblog scope, so don't send the account's entire pattern list to that trainer.
+        classifier_hidden_texts = (
+            hidden_text_classifiers_for_feed(user.pk, feed_id, folder_feed_ids)
+            if user.profile.is_archive and (feed_id or not social_user_id)
+            else []
+        )
 
     # Filter scoped classifiers to only those applicable to the current feed.
     # Without this, folder-scoped classifiers bleed into other folders for
@@ -1163,6 +1567,15 @@ def get_classifiers_for_user(
         else:
             urls_dict[u.url] = u.score
 
+    # Build authors dict - only non-regex patterns
+    authors_dict = {}
+    author_regex_dict = {}
+    for a in classifier_authors:
+        if getattr(a, "is_regex", False):
+            author_regex_dict[a.author] = a.score
+        else:
+            authors_dict[a.author] = a.score
+
     # Build scope metadata for UI display
     def _scope_info(classifier):
         scope = getattr(classifier, "scope", "feed")
@@ -1197,21 +1610,53 @@ def get_classifiers_for_user(
             tags_scope[t.tag] = info
 
     # Fetch prompt classifiers for this user/feed, split into content vs image dicts
-    prompt_params = {"user_id": user.pk}
-    if feed_id and not isinstance(feed_id, list):
-        prompt_params["feed_id"] = feed_id
+    # Include both feed-specific and folder-level (feed_id=0) prompts
     prompts_dict = {}
     image_prompts_dict = {}
-    for p in MClassifierPrompt.objects.filter(**prompt_params):
+    prompts_scope = {}
+    image_prompts_scope = {}
+    if classifier_prompts is not None:
+        prompts = classifier_prompts
+    elif feed_id and not isinstance(feed_id, list):
+        prompts = MClassifierPrompt.objects.filter(user_id=user.pk, feed_id__in=[feed_id, 0])
+    else:
+        prompts = MClassifierPrompt.objects.filter(user_id=user.pk)
+    for p in prompts:
         score = 1 if p.classifier_type == "focus" else -1
+        # Derive scope from the prompt's feed_id/folder_id: a non-zero feed_id is
+        # feed-scoped (the default, no entry needed), feed_id=0 with a folder_id
+        # is folder-scoped, and feed_id=0 with no folder_id is global.
+        if p.feed_id:
+            scope_info = None
+        elif p.folder_id:
+            scope_info = {"scope": "folder", "folder_name": p.folder_id}
+        else:
+            scope_info = {"scope": "global", "folder_name": ""}
         if p.include_images:
             image_prompts_dict[p.prompt] = score
+            if scope_info:
+                image_prompts_scope[p.prompt] = scope_info
         else:
             prompts_dict[p.prompt] = score
+            if scope_info:
+                prompts_scope[p.prompt] = scope_info
+
+    hidden_texts_dict = {}
+    hidden_text_regex_dict = {}
+    hidden_texts_scope = {}
+    for h in classifier_hidden_texts:
+        if h.is_regex:
+            hidden_text_regex_dict[h.text] = 1
+        else:
+            hidden_texts_dict[h.text] = 1
+        info = _scope_info(h)
+        if info:
+            hidden_texts_scope[h.text] = info
 
     payload = {
         "feeds": dict(feeds),
-        "authors": dict([(a.author, a.score) for a in classifier_authors]),
+        "authors": authors_dict,
+        "author_regex": author_regex_dict,
         "titles": titles_dict,
         "title_regex": title_regex_dict,
         "tags": dict([(t.tag, t.score) for t in classifier_tags]),
@@ -1226,9 +1671,31 @@ def get_classifiers_for_user(
         "tags_scope": tags_scope,
         "prompts": prompts_dict,
         "image_prompts": image_prompts_dict,
+        "prompts_scope": prompts_scope,
+        "image_prompts_scope": image_prompts_scope,
+        "hidden_texts": hidden_texts_dict,
+        "hidden_text_regex": hidden_text_regex_dict,
+        "hidden_texts_scope": hidden_texts_scope,
     }
 
     return payload
+
+
+def hidden_text_classifiers_for_feed(user_id, feed_id, folder_feed_ids=None):
+    """The Hide Text patterns that apply to feed_id: its own plus folder and global ones.
+
+    models.py: feed_id may be a list (every pattern for any of them) or None (all of the
+    user's patterns), matching how get_classifiers_for_user reads its other classifiers.
+    """
+    classifiers = list(MClassifierHiddenText.objects(user_id=user_id))
+    if not feed_id:
+        return classifiers
+    if folder_feed_ids is None and any(c.scope == "folder" for c in classifiers):
+        folder_feed_ids = load_folder_feed_ids(user_id)
+    feed_ids = [int(f) for f in feed_id] if isinstance(feed_id, list) else [int(feed_id)]
+    return [
+        c for c in classifiers if any(classifier_matches_story_feed(c, f, folder_feed_ids) for f in feed_ids)
+    ]
 
 
 def sort_classifiers_by_feed(
@@ -1241,6 +1708,7 @@ def sort_classifiers_by_feed(
     classifier_texts=None,
     classifier_urls=None,
     folder_feed_ids=None,
+    hidden_text_filters=None,
 ):
     def sort_by_feed(classifiers):
         """Sort classifiers by feed_id, distributing global/folder classifiers to all relevant feeds."""
@@ -1272,6 +1740,17 @@ def sort_classifiers_by_feed(
         classifier_texts = sort_by_feed(classifier_texts)
         classifier_urls = sort_by_feed(classifier_urls)
 
+        # apps/analyzer/models.py: Load prompt classifiers once for all feed_ids + global/folder (0)
+        # instead of firing an MClassifierPrompt Mongo query per feed inside get_classifiers_for_user.
+        all_prompts = list(
+            MClassifierPrompt.objects.filter(user_id=user.pk, feed_id__in=list(feed_ids) + [0])
+        )
+        shared_prompts = [p for p in all_prompts if p.feed_id == 0]
+        prompts_by_feed = defaultdict(list)
+        for p in all_prompts:
+            if p.feed_id:
+                prompts_by_feed[p.feed_id].append(p)
+
         for feed_id in feed_ids:
             classifiers[feed_id] = get_classifiers_for_user(
                 user,
@@ -1282,6 +1761,14 @@ def sort_classifiers_by_feed(
                 classifier_tags=classifier_tags[feed_id],
                 classifier_texts=classifier_texts[feed_id],
                 classifier_urls=classifier_urls[feed_id],
+                # HiddenTextFilters (apps/analyzer/hidden_text.py) already placed folder and global
+                # patterns on each feed, which sort_by_feed can't without the folder map.
+                classifier_hidden_texts=(
+                    hidden_text_filters.classifiers_for_feed(feed_id)
+                    if hidden_text_filters is not None
+                    else []
+                ),
+                classifier_prompts=shared_prompts + prompts_by_feed[feed_id],
             )
 
     return classifiers

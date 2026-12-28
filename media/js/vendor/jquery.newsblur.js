@@ -254,6 +254,14 @@ NEWSBLUR.log = function(msg) {
                     return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/all-shares.svg';
                 if (feed_id == 'river:global')
                     return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/global-shares.svg';
+                if (feed_id == 'trending:well_read')
+                    return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/blaze.svg';
+                if (feed_id == 'trending:long_reads')
+                    return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/moon.svg';
+                if (feed_id == 'trending:good_reads')
+                    return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/star.svg';
+                if (feed_id == 'trending:timeless_reads' || _.string.startsWith(feed_id, 'timeless:'))
+                    return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/compass.svg';
                 if (_.string.startsWith(feed_id, 'river:')) {
                     var folder_title = feed_id.substring('river:'.length);
                     var folder_icon = NEWSBLUR.assets && NEWSBLUR.assets.get_folder_icon(folder_title);
@@ -277,6 +285,11 @@ NEWSBLUR.log = function(msg) {
                         'classifier_match': 'train.svg',
                         'follow_up': 'boomerang.svg',
                         'widely_covered': 'growth-rocket-gray.svg',
+                        'widely_read': 'blaze.svg',
+                        'long_reads': 'moon.svg',
+                        'good_reads': 'star.svg',
+                        'timeless_reads': 'compass.svg',
+                        'global_shared': 'global-shares.svg',
                         'custom_1': 'prompt.svg',
                         'custom_2': 'prompt.svg',
                         'custom_3': 'prompt.svg',
@@ -287,12 +300,23 @@ NEWSBLUR.log = function(msg) {
                     var icon = BRIEFING_SECTION_ICONS[section_key] || 'briefing.svg';
                     return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/' + icon;
                 }
-                if (_.string.startsWith(feed_id, 'starred:'))
+                if (feed_id == 'starred-highlights')
+                    return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/highlights.svg';
+                if (_.string.startsWith(feed_id, 'starred:')) {
+                    if (feed_id == 'starred:highlights' && NEWSBLUR.assets && !NEWSBLUR.assets.starred_feeds.get('starred:highlights')) {
+                        return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/highlights.svg';
+                    }
                     return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/tag.svg';
+                }
                 if (_.string.startsWith(feed_id, 'feed:'))
                     return $.favicon(parseInt(feed_id.replace('feed:', ''), 10));
                 if (_.string.startsWith(feed_id, 'social:'))
                     return $.favicon(NEWSBLUR.assets.get_feed(feed_id));
+                // jquery.newsblur.js: A string is an id, never a model, so an id without an icon of
+                // its own gets a stand-in and stays out of the model code below.
+                if (_.string.startsWith(feed, 'search:'))
+                    return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/search.svg';
+                return empty_icon;
             }
             
             // Feed is a model - check for briefing section or custom feed icon first
@@ -323,8 +347,11 @@ NEWSBLUR.log = function(msg) {
                 return NEWSBLUR.URLs.favicon.replace('{id}', feed.id);
             if (feed.get('favicon_url'))
                 return feed.get('favicon_url');
-            if (feed.is_starred())
+            if (feed.is_starred()) {
+                if (feed.get('is_highlights'))
+                    return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/highlights.svg';
                 return NEWSBLUR.Globals.MEDIA_URL + '/img/icons/nouns/tag.svg';
+            }
             if (feed.get('is_newsletter'))
                 return NEWSBLUR.Globals.MEDIA_URL + '/img/icons/nouns/email.svg';
 
@@ -414,8 +441,33 @@ NEWSBLUR.log = function(msg) {
             return $.make('img', image_attrs);
         },
 
+        TIMELESS_THEME_PILL_SLUGS: {
+            'deep-dives': true, 'personal-essays': true, 'short-reads': true,
+            'ai': true, 'computing': true, 'internet': true, 'philosophy': true,
+            'psychology': true, 'life': true, 'religion': true, 'society': true,
+            'politics': true, 'economics': true, 'education': true, 'business': true,
+            'math': true, 'space': true, 'biology': true, 'climate': true,
+            'health': true, 'engineering': true, 'food': true, 'cities': true,
+            'design': true, 'arts': true, 'games': true, 'writing': true, 'history': true
+        },
+
         favicon_el: function (feed, options) {
             options = options || {};
+            if (_.isString(feed) && _.string.startsWith(feed, 'timeless:')) {
+                var timeless_slug = feed.substring('timeless:'.length).toLowerCase();
+                if ($.TIMELESS_THEME_PILL_SLUGS[timeless_slug]) {
+                    var pill_class = (options.image_class || 'feed_favicon') + ' NB-timeless-theme-pill NB-timeless-header-pill';
+                    var pill_attrs = {
+                        className: pill_class,
+                        'data-slug': timeless_slug,
+                        'aria-hidden': 'true'
+                    };
+                    if (options.role) pill_attrs.role = options.role;
+                    return $.make('span', pill_attrs, [
+                        $.make('span', { className: 'NB-timeless-theme-glyph' })
+                    ]);
+                }
+            }
             var icon_url = $.favicon(feed);
             if (!icon_url) return null;
 

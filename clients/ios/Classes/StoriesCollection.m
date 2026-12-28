@@ -14,11 +14,39 @@
 #import "Utilities.h"
 #import "NewsBlur-Swift.h"
 
+#import <stdatomic.h>
+
+static _Atomic uint64_t NBStoriesDefaultsGeneration = 1;
+
+static void NBRegisterStoriesDefaultsObserver(void) {
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        [[NSNotificationCenter defaultCenter] addObserverForName:NSUserDefaultsDidChangeNotification
+                                                          object:[NSUserDefaults standardUserDefaults]
+                                                           queue:nil
+                                                      usingBlock:^(__unused NSNotification *note) {
+            atomic_fetch_add_explicit(&NBStoriesDefaultsGeneration, 1, memory_order_release);
+        }];
+    });
+}
+
 @interface StoriesCollection ()
 
 @property (nonatomic, strong) NSMutableDictionary *recentlyReadHashes;
+@property (nonatomic, assign) uint64_t cachedTitlesPositionGeneration;
+@property (nonatomic, assign) BOOL cachedTitlesPositionIsDashboard;
+@property (nonatomic, assign) BOOL cachedTitlesPositionIsRiver;
+@property (nonatomic, copy) NSString *cachedTitlesPositionFolder;
+@property (nonatomic, strong) id cachedTitlesPositionFeedId;
+@property (nonatomic, copy) NSString *cachedTitlesPositionValue;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *storyIndexByHash;
+@property (nonatomic, weak) NSArray *storyIndexByHashSource;
+@property (nonatomic, assign) NSUInteger storyIndexByHashCount;
 
 - (BOOL)isClusterMarkReadEnabledForStory:(NSDictionary *)story;
+- (NSInteger)indexOfActiveFeedStoryWithHash:(NSString *)storyHash;
+- (void)markStoryRead:(NSString *)storyId feedId:(id)feedId fallbackStory:(NSDictionary *)fallbackStory;
+- (void)markStoryUnread:(NSString *)storyId feedId:(id)feedId fallbackStory:(NSDictionary *)fallbackStory;
 
 @end
 
@@ -46,6 +74,7 @@
 @synthesize isSocialRiverView;
 @synthesize isDailyBriefing;
 @synthesize isSavedView;
+@synthesize isHighlightsView;
 @synthesize isReadView;
 @synthesize inSearch;
 @synthesize searchQuery;
@@ -61,11 +90,45 @@
     return self;
 }
 
+- (NSDictionary *)activeFeed {
+    @synchronized (self) {
+        return activeFeed;
+    }
+}
+
+- (void)setActiveFeed:(NSDictionary *)newActiveFeed {
+    @synchronized (self) {
+        activeFeed = newActiveFeed;
+    }
+    [ReaderAppearance updateActiveScopeQuietlyFromCollection:self];
+}
+
+- (NSString *)activeFolder {
+    @synchronized (self) {
+        return activeFolder;
+    }
+}
+
+- (void)setActiveFolder:(NSString *)newActiveFolder {
+    @synchronized (self) {
+        activeFolder = newActiveFolder;
+    }
+    [ReaderAppearance updateActiveScopeQuietlyFromCollection:self];
+}
+
+- (void)setActiveSavedStoryTag:(NSString *)newActiveSavedStoryTag {
+    activeSavedStoryTag = newActiveSavedStoryTag;
+    [ReaderAppearance updateActiveScopeQuietlyFromCollection:self];
+}
+
 - (void)reset {
+    self.notificationStoryHash = nil;
+    self.notificationStory = nil;
     [self setStories:nil];
     [self setFeedUserProfiles:nil];
 
     self.feedPage = 1;
+    self.readFilterOverride = nil;
     self.activeFeed = nil;
     self.activeSavedStoryTag = nil;
     self.activeFolder = nil;
@@ -77,8 +140,10 @@
     self.isSocialRiverView = NO;
     self.isDailyBriefing = NO;
     self.isSavedView = NO;
+    self.isHighlightsView = NO;
     self.isReadView = NO;
     self.isWidgetView = NO;
+    [ReaderAppearance updateActiveScopeQuietlyFromCollection:self];
 }
 
 - (void)transferStoriesFromCollection:(StoriesCollection *)fromCollection {
@@ -90,6 +155,7 @@
     self.inSearch = fromCollection.inSearch;
     self.searchQuery = fromCollection.searchQuery;
     self.savedSearchQuery = fromCollection.savedSearchQuery;
+    [ReaderAppearance updateActiveScopeQuietlyFromCollection:self];
 }
 
 - (BOOL)isDashboard {
@@ -108,6 +174,10 @@
     return [activeFolder isEqualToString:@"infrequent"];
 }
 
+- (BOOL)isTrending {
+    return [activeFolder hasPrefix:@"trending:"];
+}
+
 - (BOOL)isRiverOrSocial {
     return self.isRiverView || self.isSavedView || self.isReadView || self.isWidgetView || self.isSocialView || self.isSocialRiverView;
 }
@@ -116,11 +186,16 @@
     return self.isRiverView &&
     !self.isEverything &&
     !self.isInfrequent &&
+    !self.isTrending &&
     !self.isDailyBriefing &&
     !self.isSavedView &&
     !self.isReadView &&
     !self.isSocialView &&
     !self.isWidgetView;
+}
+
+- (BOOL)canMarkStoriesRead {
+    return ![self.activeFolder isEqualToString:@"saved_stories"];
 }
 
 - (BOOL)isCustomFolderOrFeed {
@@ -130,6 +205,7 @@
 #pragma mark - Story Traversal
 
 - (BOOL)isStoryUnread:(NSDictionary *)story {
+    if ([story[@"_nb_provisional_read_state"] boolValue]) return [story[@"read_status"] intValue] == 0;
     BOOL readStatusUnread = [[story objectForKey:@"read_status"] intValue] == 0;
     BOOL storyHashUnread = [[appDelegate.unreadStoryHashes
                              objectForKey:[story objectForKey:@"story_hash"]] boolValue];
@@ -277,6 +353,11 @@
 }
 
 - (NSString *)activeReadFilter {
+    // StoriesCollection.m keeps notification visits inclusive without changing the saved feed preference.
+    if (self.readFilterOverride) {
+        return self.readFilterOverride;
+    }
+
     if (self.appDelegate.isSavedStoriesIntelligenceMode) {
         return @"starred";
     }
@@ -306,17 +387,47 @@
 }
 
 - (NSString *)activeStoryTitlesPosition {
-    NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
-    NSString *positionPrefDefault = [userPreferences stringForKey:@"story_titles_position"];
-    NSString *positionPref = [userPreferences stringForKey:[self storyTitlesPositionKey]];
-    
-    if (positionPref) {
-        return positionPref;
-    } else if (positionPrefDefault) {
-        return positionPrefDefault;
-    } else {
-        return @"titles_on_left";
+    // StoriesCollection.m caches the resolved layout position per source until UserDefaults or source changes,
+    // avoiding per-frame string formatting and UserDefaults lookups from isLegacyTable during scrolling.
+    NBRegisterStoriesDefaultsObserver();
+    uint64_t generation = atomic_load_explicit(&NBStoriesDefaultsGeneration, memory_order_acquire);
+    BOOL dashboard = self.isDashboard;
+    BOOL river = self.isRiverView;
+    NSString *folder = river ? self.activeFolder : nil;
+    id feedId = (!dashboard && !river) ? [self.activeFeed objectForKey:@"id"] : nil;
+
+    BOOL sameFolder = (folder == self.cachedTitlesPositionFolder) ||
+                      (folder && [folder isEqualToString:self.cachedTitlesPositionFolder]);
+    BOOL sameFeed = (feedId == self.cachedTitlesPositionFeedId) ||
+                    (feedId && [feedId isEqual:self.cachedTitlesPositionFeedId]);
+
+    if (self.cachedTitlesPositionValue != nil &&
+        self.cachedTitlesPositionGeneration == generation &&
+        self.cachedTitlesPositionIsDashboard == dashboard &&
+        self.cachedTitlesPositionIsRiver == river &&
+        sameFolder &&
+        sameFeed) {
+        return self.cachedTitlesPositionValue;
     }
+
+    NSString *positionKey = [self storyTitlesPositionKey];
+    NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
+    NSString *positionPref = [userPreferences stringForKey:positionKey];
+    NSString *resolved = positionPref;
+    if (!resolved) {
+        resolved = [userPreferences stringForKey:@"story_titles_position"] ?: @"titles_on_left";
+    }
+
+    uint64_t latestGeneration = atomic_load_explicit(&NBStoriesDefaultsGeneration, memory_order_acquire);
+    if (latestGeneration == generation) {
+        self.cachedTitlesPositionGeneration = generation;
+        self.cachedTitlesPositionIsDashboard = dashboard;
+        self.cachedTitlesPositionIsRiver = river;
+        self.cachedTitlesPositionFolder = folder;
+        self.cachedTitlesPositionFeedId = feedId;
+        self.cachedTitlesPositionValue = resolved;
+    }
+    return resolved;
 }
 
 - (NSString *)activeStoryView {
@@ -343,19 +454,6 @@
         return [NSString stringWithFormat:@"%@folder:%@:read_filter", self.isDashboardOrFromDashboardStory ? @"dashboard:" : @"", self.activeFolder];
     } else {
         return [NSString stringWithFormat:@"%@%@:read_filter", self.isDashboardOrFromDashboardStory ? @"dashboard:" : @"", [self.activeFeed objectForKey:@"id"]];
-    }
-}
-
-- (NSString *)markReadFilterKey {
-    NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
-    BOOL shouldOverride = [userPreferences boolForKey:@"override_mark_read_filter"];
-    
-    if (!shouldOverride) {
-        return @"default_mark_read_filter";
-    } else if (self.isRiverView) {
-        return [NSString stringWithFormat:@"folder:%@:mark_read_filter", self.activeFolder];
-    } else {
-        return [NSString stringWithFormat:@"%@:mark_read_filter", [self.activeFeed objectForKey:@"id"]];
     }
 }
 
@@ -389,8 +487,18 @@
             return @"NewsBlur Dashboard";
         } else if ([activeFolder isEqualToString:@"infrequent"]) {
             return @"Infrequent Site Stories";
+        } else if ([activeFolder isEqualToString:@"trending:well_read"]) {
+            return @"Widely Read Stories";
+        } else if ([activeFolder isEqualToString:@"trending:long_reads"]) {
+            return @"Long Reads";
+        } else if ([activeFolder isEqualToString:@"trending:good_reads"]) {
+            return @"Good Reads";
+        } else if ([TimelessReadsStore isTimelessFolder:activeFolder]) {
+            return [TimelessReadsStore folderTitleFor:activeFolder];
         } else if ([activeFolder isEqualToString:@"daily_briefing"]) {
             return @"Daily Briefing";
+        } else if (isSavedView && isHighlightsView) {
+            return [NBLocalization text:@"Highlights"];
         } else if (isSavedView && activeSavedStoryTag) {
             return activeSavedStoryTag;
         } else if ([activeFolder isEqualToString:@"widget_stories"]) {
@@ -405,25 +513,115 @@
             return activeFolder;
         }
     } else {
-        return [activeFeed objectForKey:@"feed_title"];
+        return [activeFeed objectForKey:@"feed_title"]
+            ?: (isSavedView ? (isHighlightsView ? [NBLocalization text:@"Highlights"] : activeSavedStoryTag) : nil);
     }
 }
 
 #pragma mark - Story Management
+
+- (NSArray *)storiesByIncludingNotificationStory:(NSArray *)stories {
+    NSDictionary *target = self.notificationStory;
+    if (!stories || !target || !self.readFilterOverride ||
+        ![target[@"story_hash"] isEqualToString:self.notificationStoryHash]) return stories;
+
+    if (self.isTrending) {
+        // StoriesCollection.m preserves the server's ranking when the article is still on the list.
+        for (NSDictionary *story in stories) {
+            if ([story[@"story_hash"] isEqualToString:target[@"story_hash"]]) return stories;
+        }
+        return [stories arrayByAddingObject:target];
+    }
+
+    // StoriesCollection.m retains one exact lookup beyond the loaded pages, without changing their page numbers.
+    BOOL hasCurrentTarget = NO;
+    for (NSDictionary *story in self.activeFeedStories) {
+        if ([story[@"story_hash"] isEqualToString:target[@"story_hash"]]) {
+            target = story;
+            hasCurrentTarget = YES;
+            break;
+        }
+    }
+    NSMutableArray *merged = [NSMutableArray arrayWithCapacity:stories.count + 1];
+    for (NSDictionary *story in stories) {
+        if ([story[@"story_hash"] isEqualToString:target[@"story_hash"]]) {
+            if (!hasCurrentTarget) target = story;
+        } else {
+            [merged addObject:story];
+        }
+    }
+    BOOL oldestFirst = [self.activeOrder isEqualToString:@"oldest"];
+    double timestamp = [target[@"story_timestamp"] doubleValue];
+    NSUInteger insertion = merged.count;
+    for (NSUInteger index = 0; index < merged.count; index++) {
+        double otherTimestamp = [merged[index][@"story_timestamp"] doubleValue];
+        if (oldestFirst ? timestamp < otherTimestamp : timestamp > otherTimestamp) {
+            insertion = index;
+            break;
+        }
+    }
+    [merged insertObject:target atIndex:insertion];
+    return merged;
+}
 
 - (void)addStories:(NSArray *)stories {
     if (self.activeFeedStories == nil) {
         NSLog(@"addStories: activeFeedStories was nil!");
         self.activeFeedStories = [NSMutableArray array];
     }
-    self.activeFeedStories = [self.activeFeedStories arrayByAddingObjectsFromArray:stories];
+    self.activeFeedStories = [self storiesByIncludingNotificationStory:[self.activeFeedStories arrayByAddingObjectsFromArray:stories]];
     self.storyCount = (int)[self.activeFeedStories count];
     [self calculateStoryLocations];
     self.storyLocationsCount = (int)[self.activeFeedStoryLocations count];
 }
 
+// StoriesCollection.m puts stories that arrived over the socket (RealtimeUpdates.swift) at the top of a newest-first
+// list and at the end of an oldest-first one, in the list's order among themselves, whatever their dates: a story
+// published days ago but fetched just now still arrives where the reader is looking. The list stays out of date
+// order until it loads again; a later page skips stories already listed (FeedDetailObjCViewController.m).
+- (NSInteger)insertRealtimeStories:(NSArray *)stories {
+    NSMutableArray *merged = [NSMutableArray arrayWithArray:self.activeFeedStories ?: @[]];
+    NSMutableSet *listedHashes = [NSMutableSet setWithCapacity:merged.count];
+    for (NSDictionary *story in merged) {
+        if (story[@"story_hash"]) [listedHashes addObject:story[@"story_hash"]];
+    }
+    BOOL oldestFirst = [self.activeOrder isEqualToString:@"oldest"];
+    NSMutableArray *arriving = [NSMutableArray array];
+    for (NSDictionary *story in stories) {
+        NSString *storyHash = story[@"story_hash"];
+        if (![storyHash isKindOfClass:[NSString class]] || [listedHashes containsObject:storyHash]) continue;
+        [arriving addObject:story];
+        [listedHashes addObject:storyHash];
+    }
+    if (!arriving.count) return 0;
+    [arriving sortWithOptions:NSSortStable usingComparator:^NSComparisonResult(NSDictionary *first, NSDictionary *second) {
+        double firstTimestamp = [first[@"story_timestamp"] doubleValue];
+        double secondTimestamp = [second[@"story_timestamp"] doubleValue];
+        if (firstTimestamp == secondTimestamp) return NSOrderedSame;
+        BOOL firstLeads = oldestFirst ? firstTimestamp < secondTimestamp : firstTimestamp > secondTimestamp;
+        return firstLeads ? NSOrderedAscending : NSOrderedDescending;
+    }];
+    if (oldestFirst) {
+        [merged addObjectsFromArray:arriving];
+    } else {
+        [merged insertObjects:arriving atIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(0, arriving.count)]];
+    }
+    self.activeFeedStories = merged;
+    self.storyCount = (int)merged.count;
+    [self calculateStoryLocations];
+    return arriving.count;
+}
+
+// StoriesCollection.m takes NewStoriesNewestPage.swift's list without starting the list over: unlike setStories:, it
+// keeps the stories read this session and adds no notification story.
+- (void)replaceStoriesKeepingReadState:(NSArray *)stories {
+    self.activeFeedStories = stories;
+    self.storyCount = (int)stories.count;
+    [self calculateStoryLocations];
+}
+
 - (void)setStories:(NSArray *)activeFeedStoriesValue {
-    self.activeFeedStories = activeFeedStoriesValue;
+    self.activeFeedStories = [self storiesByIncludingNotificationStory:activeFeedStoriesValue];
     self.storyCount = (int)[self.activeFeedStories count];
     appDelegate.recentlyReadFeeds = [NSMutableSet set];
     [self calculateStoryLocations];
@@ -576,19 +774,102 @@
 }
 
 - (void)markStoryRead:(NSDictionary *)story {
-    [self markStoryRead:[story objectForKey:@"story_hash"] feedId:[story objectForKey:@"story_feed_id"]];
+    [self markStoryRead:[story objectForKey:@"story_hash"]
+                 feedId:[story objectForKey:@"story_feed_id"]
+          fallbackStory:story];
 }
 
 - (void)markStoryRead:(NSString *)storyId feedId:(id)feedId {
-    NSString *feedIdStr = [NSString stringWithFormat:@"%@",feedId];
-    NSDictionary *feed = [appDelegate getFeed:feedIdStr];
-    NSDictionary *story = nil;
-    for (NSDictionary *s in self.activeFeedStories) {
-        if ([[s objectForKey:@"story_hash"] isEqualToString:storyId]) {
-            story = s;
-            break;
+    NSDictionary *retainedStory = [[appDelegate.activeStory objectForKey:@"story_hash"] isEqualToString:storyId] ?
+        appDelegate.activeStory : nil;
+    [self markStoryRead:storyId feedId:feedId fallbackStory:retainedStory];
+}
+
+- (void)rebuildStoryIndexByHashForStories:(NSArray *)stories {
+    NSMutableDictionary<NSString *, NSNumber *> *indexMap = [NSMutableDictionary dictionaryWithCapacity:stories.count];
+    NSUInteger count = stories.count;
+    for (NSUInteger i = 0; i < count; i++) {
+        NSDictionary *thisStory = [stories objectAtIndex:i];
+        id candidate = [thisStory objectForKey:@"story_hash"];
+        // StoriesCollection.m formats nil hashes as "(null)" to retain stringWithFormat:@"%@" replacement semantics.
+        NSString *key = [candidate isKindOfClass:[NSString class]] ?
+            candidate : (candidate ? [NSString stringWithFormat:@"%@", candidate] : @"(null)");
+        // StoriesCollection.m keeps the first occurrence for duplicate hashes.
+        if (indexMap[key] == nil) {
+            indexMap[key] = @(i);
         }
     }
+    self.storyIndexByHash = indexMap;
+    self.storyIndexByHashSource = stories;
+    self.storyIndexByHashCount = count;
+}
+
+- (NSInteger)indexOfActiveFeedStoryWithHash:(NSString *)storyHash {
+    if (!storyHash) return NSNotFound;
+    NSArray *stories = self.activeFeedStories;
+    NSUInteger count = stories.count;
+    if (!count) return NSNotFound;
+    if (self.storyIndexByHash == nil ||
+        self.storyIndexByHashSource != stories ||
+        self.storyIndexByHashCount != count) {
+        [self rebuildStoryIndexByHashForStories:stories];
+    }
+    NSNumber *cachedIndex = self.storyIndexByHash[storyHash];
+    if (cachedIndex != nil) {
+        NSUInteger idx = cachedIndex.unsignedIntegerValue;
+        if (idx < count) {
+            id candidate = [[stories objectAtIndex:idx] objectForKey:@"story_hash"];
+            NSString *candidateStr = [candidate isKindOfClass:[NSString class]] ?
+                candidate : (candidate ? [NSString stringWithFormat:@"%@", candidate] : @"(null)");
+            if ([storyHash isEqualToString:candidateStr]) {
+                return (NSInteger)idx;
+            }
+        }
+        [self rebuildStoryIndexByHashForStories:stories];
+        NSNumber *rebuilt = self.storyIndexByHash[storyHash];
+        return rebuilt != nil ? rebuilt.integerValue : NSNotFound;
+    }
+    return NSNotFound;
+}
+
+- (NSDictionary *)activeFeedStoryWithHash:(NSString *)storyHash {
+    NSInteger index = [self indexOfActiveFeedStoryWithHash:storyHash];
+    return index != NSNotFound ? [self.activeFeedStories objectAtIndex:(NSUInteger)index] : nil;
+}
+
+// StoriesCollection.m serializes read and unread SQLite writes across local actions and realtime updates
+// so a delayed unread_hashes delete can never overtake a later unread insert.
++ (dispatch_queue_t)readStateDatabaseQueue {
+    static dispatch_queue_t queue = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        dispatch_queue_attr_t attr = dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL,
+                                                                            QOS_CLASS_DEFAULT,
+                                                                            0);
+        queue = dispatch_queue_create("com.newsblur.read-state-db", attr);
+    });
+    return queue;
+}
+
+// StoriesCollection.m lets RealtimeUpdates.swift check read state without bridging NSDictionary elements to Swift.
+- (NSInteger)loadedStoryUnreadStateForHash:(NSString *)storyHash {
+    if (!storyHash.length) return -1;
+    NSDictionary *story = [self activeFeedStoryWithHash:storyHash];
+    if (!story) {
+        NSDictionary *active = appDelegate.activeStory;
+        if ([[active objectForKey:@"story_hash"] isEqualToString:storyHash]) {
+            story = active;
+        }
+    }
+    if (!story) return -1;
+    return [self isStoryUnread:story] ? 1 : 0;
+}
+
+- (void)markStoryRead:(NSString *)storyId feedId:(id)feedId fallbackStory:(NSDictionary *)fallbackStory {
+    NSString *feedIdStr = [feedId isKindOfClass:[NSString class]] ? feedId : [NSString stringWithFormat:@"%@", feedId];
+    NSDictionary *feed = [appDelegate getFeed:feedIdStr];
+    // StoriesCollection.m keeps the retained reader's story available while Duo browses another source.
+    NSDictionary *story = [self activeFeedStoryWithHash:storyId] ?: fallbackStory;
     [self markStoryRead:story feed:feed];
     
     NSArray *otherFriendShares = [story objectForKey:@"shared_by_friends"];
@@ -608,9 +889,14 @@
 }
 
 - (void)markStoryRead:(NSDictionary *)story feed:(NSDictionary *)feed {
+    NSString *storyHash = [story objectForKey:@"story_hash"];
+    if (!storyHash.length) return;
+    NSInteger storyIndex = [self indexOfActiveFeedStoryWithHash:storyHash];
+    BOOL storyIsInActiveFeed = storyIndex != NSNotFound;
     NSString *feedIdStr;
     if (feed) {
-        feedIdStr = [NSString stringWithFormat:@"%@", [feed objectForKey:@"id"]];
+        id rawFeedId = [feed objectForKey:@"id"];
+        feedIdStr = [rawFeedId isKindOfClass:[NSString class]] ? rawFeedId : [NSString stringWithFormat:@"%@", rawFeedId];
     } else {
         feedIdStr = @"0";
     }
@@ -633,16 +919,33 @@
         appDelegate.activeStory = newStory;
     }
 
-    // make the story as read in self.activeFeedStories
-    NSString *newStoryIdStr = [NSString stringWithFormat:@"%@", [newStory valueForKey:@"story_hash"]];
-    [self replaceStory:newStory withId:newStoryIdStr];
+    // make the story as read in self.activeFeedStories (copying the array preserves prior snapshots for readers/tests).
+    if (storyIsInActiveFeed) {
+        NSMutableArray *newActiveFeedStories = [self.activeFeedStories mutableCopy];
+        [newActiveFeedStories replaceObjectAtIndex:(NSUInteger)storyIndex withObject:newStory];
+        self.activeFeedStories = newActiveFeedStories;
+        self.storyIndexByHashSource = newActiveFeedStories;
+        self.storyIndexByHashCount = newActiveFeedStories.count;
+    }
+    if (appDelegate.activeUsername.length) {
+        [StoryFirstPageCache.shared recordStory:newStory fields:@[@"read_status"] account:appDelegate.activeUsername host:appDelegate.url];
+        if ([self isClusterMarkReadEnabledForStory:story]) {
+            for (NSDictionary *child in newStory[@"cluster_stories"]) {
+                [StoryFirstPageCache.shared recordStory:child fields:@[@"read_status"] account:appDelegate.activeUsername host:appDelegate.url];
+            }
+        }
+    }
 
+
+    // StoriesCollection.m also tracks explicit reads for stories whose feed metadata or counts are missing.
+    appDelegate.recentlyReadStories[storyHash] = @YES;
+    [appDelegate.unreadStoryHashes removeObjectForKey:storyHash];
     id storyFeedId = [newStory objectForKey:@"story_feed_id"];
 
     // If not a feed, then don't bother updating local feed
     if (!feed || !storyFeedId) return;
     
-    self.visibleUnreadCount -= 1;
+    if (storyIsInActiveFeed) self.visibleUnreadCount -= 1;
     if (![appDelegate.recentlyReadFeeds containsObject:storyFeedId]) {
         [appDelegate.recentlyReadFeeds addObject:storyFeedId];
     }
@@ -663,12 +966,11 @@
         }
         [appDelegate.dictUnreadCounts setObject:newUnreadCounts forKey:feedIdStr];
         
-        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT,
-                                                 (unsigned long)NULL), ^(void) {
+        dispatch_async([StoriesCollection readStateDatabaseQueue], ^(void) {
             [self.appDelegate.database inTransaction:^(FMDatabase *db, BOOL *rollback) {
                 NSString *storyHash = [newStory objectForKey:@"story_hash"];
                 [db executeUpdate:@"UPDATE stories SET story_json = ? WHERE story_hash = ?",
-                 [newStory JSONRepresentation],
+                 [[StoryFirstPageCache publicStory:newStory] JSONRepresentation],
                  storyHash];
                 [db executeUpdate:@"DELETE FROM unread_hashes WHERE story_hash = ?",
                  storyHash];
@@ -679,10 +981,6 @@
                  feedIdStr];
             }];
         });
-        
-        [appDelegate.recentlyReadStories setObject:[NSNumber numberWithBool:YES]
-                                            forKey:[story objectForKey:@"story_hash"]];
-        [appDelegate.unreadStoryHashes removeObjectForKey:[story objectForKey:@"story_hash"]];
     }
     [appDelegate finishMarkAsRead:story];
 }
@@ -696,33 +994,40 @@
 }
 
 - (void)replaceStory:(NSDictionary *)newStory withId:(NSString *)newStoryIdStr {
-    NSMutableArray *newActiveFeedStories = [self.activeFeedStories mutableCopy];
-    for (int i = 0; i < [newActiveFeedStories count]; i++) {
-        NSMutableArray *thisStory = [[newActiveFeedStories objectAtIndex:i] mutableCopy];
-        NSString *thisStoryIdStr = [NSString stringWithFormat:@"%@", [thisStory valueForKey:@"story_hash"]];
-        if ([newStoryIdStr isEqualToString:thisStoryIdStr]) {
-            [newActiveFeedStories replaceObjectAtIndex:i withObject:newStory];
-            break;
-        }
+    NSInteger index = [self indexOfActiveFeedStoryWithHash:newStoryIdStr];
+    if (index == NSNotFound) {
+        return;
     }
+    NSMutableArray *newActiveFeedStories = [self.activeFeedStories mutableCopy];
+    [newActiveFeedStories replaceObjectAtIndex:(NSUInteger)index withObject:newStory];
     self.activeFeedStories = newActiveFeedStories;
+    id replacementHash = [newStory objectForKey:@"story_hash"];
+    NSString *replacementStr = [replacementHash isKindOfClass:[NSString class]] ?
+        replacementHash : (replacementHash ? [NSString stringWithFormat:@"%@", replacementHash] : @"(null)");
+    if ([newStoryIdStr isEqualToString:replacementStr]) {
+        self.storyIndexByHashSource = newActiveFeedStories;
+        self.storyIndexByHashCount = newActiveFeedStories.count;
+    } else {
+        self.storyIndexByHash = nil;
+    }
 }
 
 - (void)markStoryUnread:(NSDictionary *)story {
     [self markStoryUnread:[story objectForKey:@"story_hash"]
-                   feedId:[story objectForKey:@"story_feed_id"]];
+                   feedId:[story objectForKey:@"story_feed_id"]
+            fallbackStory:story];
 }
 
 - (void)markStoryUnread:(NSString *)storyId feedId:(id)feedId {
+    NSDictionary *retainedStory = [[appDelegate.activeStory objectForKey:@"story_hash"] isEqualToString:storyId] ?
+        appDelegate.activeStory : nil;
+    [self markStoryUnread:storyId feedId:feedId fallbackStory:retainedStory];
+}
+
+- (void)markStoryUnread:(NSString *)storyId feedId:(id)feedId fallbackStory:(NSDictionary *)fallbackStory {
     NSString *feedIdStr = [NSString stringWithFormat:@"%@",feedId];
     NSDictionary *feed = [appDelegate getFeed:feedIdStr];
-    NSDictionary *story = nil;
-    for (NSDictionary *s in self.activeFeedStories) {
-        if ([[s objectForKey:@"story_hash"] isEqualToString:storyId]) {
-            story = s;
-            break;
-        }
-    }
+    NSDictionary *story = [self activeFeedStoryWithHash:storyId] ?: fallbackStory;
     [self markStoryUnread:story feed:feed];
     
     NSArray *otherFriendShares = [story objectForKey:@"shared_by_friends"];
@@ -742,6 +1047,9 @@
 }
 
 - (void)markStoryUnread:(NSDictionary *)story feed:(NSDictionary *)feed {
+    NSString *storyHash = [story objectForKey:@"story_hash"];
+    if (!storyHash.length) return;
+    BOOL storyIsInActiveFeed = [self activeFeedStoryWithHash:storyHash] != nil;
     NSString *feedIdStr = [NSString stringWithFormat:@"%@", [feed objectForKey:@"id"]];
     if (!feed) {
         feedIdStr = @"0";
@@ -757,12 +1065,15 @@
     
     // make the story as read in self.activeFeedStories
     NSString *newStoryIdStr = [NSString stringWithFormat:@"%@", [newStory valueForKey:@"story_hash"]];
-    [self replaceStory:newStory withId:newStoryIdStr];
+    if (storyIsInActiveFeed) [self replaceStory:newStory withId:newStoryIdStr];
+    if (appDelegate.activeUsername.length) [StoryFirstPageCache.shared recordStory:newStory fields:@[@"read_status"] account:appDelegate.activeUsername host:appDelegate.url];
 
+
+    [appDelegate.recentlyReadStories removeObjectForKey:storyHash];
     // If not a feed, then don't bother updating local feed.
     if (!feed) return;
     
-    self.visibleUnreadCount += 1;
+    if (storyIsInActiveFeed) self.visibleUnreadCount += 1;
     //    if ([self.recentlyReadFeeds containsObject:[newStory objectForKey:@"story_feed_id"]]) {
     [appDelegate.recentlyReadFeeds removeObject:[newStory objectForKey:@"story_feed_id"]];
     //    }
@@ -783,12 +1094,11 @@
     if (newUnreadCounts) {
         [appDelegate.dictUnreadCounts setObject:newUnreadCounts forKey:feedIdStr];
 
-        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT,
-                                                 (unsigned long)NULL), ^(void) {
+        dispatch_async([StoriesCollection readStateDatabaseQueue], ^(void) {
             [self.appDelegate.database inTransaction:^(FMDatabase *db, BOOL *rollback) {
                 NSString *storyHash = [newStory objectForKey:@"story_hash"];
                 [db executeUpdate:@"UPDATE stories SET story_json = ? WHERE story_hash = ?",
-                 [newStory JSONRepresentation],
+                 [[StoryFirstPageCache publicStory:newStory] JSONRepresentation],
                  storyHash];
                 [db executeUpdate:@"INSERT INTO unread_hashes "
                  "(story_hash, story_feed_id, story_timestamp) VALUES (?, ?, ?)",
@@ -800,8 +1110,6 @@
                  feedIdStr];
             }];
         });
-
-        [appDelegate.recentlyReadStories removeObjectForKey:[story objectForKey:@"story_hash"]];
     }
     [appDelegate finishMarkAsUnread:story];
 }
@@ -844,6 +1152,7 @@
         firstSaved = YES;
     } else if (!saved) {
         [newStory removeObjectForKey:@"starred_date"];
+        [newStory removeObjectForKey:@"highlights"];
         appDelegate.savedStoriesCount -= 1;
     }
     
@@ -870,8 +1179,29 @@
     // make the story as read in self.activeFeedStories
     NSString *newStoryIdStr = [NSString stringWithFormat:@"%@", [newStory valueForKey:@"story_hash"]];
     [self replaceStory:newStory withId:newStoryIdStr];
+    if (appDelegate.activeUsername.length) [StoryFirstPageCache.shared recordStory:newStory fields:@[@"starred", @"starred_date", @"user_tags", @"highlights"] account:appDelegate.activeUsername host:appDelegate.url];
+    id savedHash = [newStory objectForKey:@"story_hash"];
+    if ([savedHash isKindOfClass:[NSString class]]) {
+        [[TimelessReadsStore shared] recordSaved:saved forStoryHash:savedHash appDelegate:self.appDelegate];
+    }
+
     
     return newStory;
+}
+
+- (NSDictionary *)updateStoryHighlights:(NSArray<NSString *> *)highlights forStory:(NSDictionary *)story {
+    if (!story) return nil;
+    NSMutableArray<NSString *> *cleanHighlights = [NSMutableArray array];
+    for (id item in highlights) {
+        if ([item isKindOfClass:[NSString class]] && [(NSString *)item length] > 0) {
+            [cleanHighlights addObject:item];
+        }
+    }
+    NSMutableDictionary *updated = [story mutableCopy];
+    [updated setObject:cleanHighlights forKey:@"highlights"];
+    NSDictionary *savedStory = [self markStory:updated asSaved:YES forceUpdate:YES];
+    [self syncStoryAsSaved:savedStory];
+    return savedStory;
 }
 
 - (void)syncStoryAsSaved:(NSDictionary *)story {
@@ -884,6 +1214,15 @@
     for (NSString *userTag in [story objectForKey:@"user_tags"]) {
         [tags addObject:userTag];
     }
+    NSMutableArray *highlights = [NSMutableArray array];
+    id rawHighlights = [story objectForKey:@"highlights"];
+    if ([rawHighlights isKindOfClass:[NSArray class]]) {
+        for (id highlight in rawHighlights) {
+            if ([highlight isKindOfClass:[NSString class]] && [(NSString *)highlight length] > 0) {
+                [highlights addObject:highlight];
+            }
+        }
+    }
     
     if (storyHash == nil || storyFeedId == nil || tags == nil) {
         return;
@@ -892,6 +1231,13 @@
     [params setObject:storyHash forKey:@"story_id"];
     [params setObject:storyFeedId forKey:@"feed_id"];
     [params setObject:tags forKey:@"user_tags"];
+    if (highlights.count > 0) {
+        [params setObject:highlights forKey:@"highlights"];
+    }
+    id userNotes = [story objectForKey:@"user_notes"];
+    if ([userNotes isKindOfClass:[NSString class]] && [(NSString *)userNotes length] > 0) {
+        [params setObject:userNotes forKey:@"user_notes"];
+    }
     
     [self.appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         [self finishMarkAsSaved:responseObject withParams:params];
@@ -911,6 +1257,7 @@
     NSMutableDictionary *allFolders = [self.appDelegate.dictFolders mutableCopy];
     [allFolders setValue:savedStories forKey:@"saved_stories"];
     self.appDelegate.dictFolders = allFolders;
+    [self.appDelegate.feedsViewController reloadFeedTitlesTable];
 }
 
 - (void)syncStoryAsUnsaved:(NSDictionary *)story {

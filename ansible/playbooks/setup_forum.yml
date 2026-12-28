@@ -7,6 +7,36 @@
     update_apt_cache: yes
     motd_role: app
 
+  pre_tasks:
+    - name: Monitor standalone Discourse without managing its containers or networking
+      when: "'standalone_forums' in group_names"
+      block:
+        - import_tasks: roles/node-exporter/tasks/standalone.yml
+          become: yes
+          tags: [node-exporter, metrics]
+
+        # setup_forum.yml: this host has no Consul agent, so a Consul server registers the forum for it.
+        - name: Register the forum in Consul from a Consul server
+          become: yes
+          delegate_to: "{{ groups.consul | sort | first }}"
+          template:
+            src: ../roles/forum/templates/consul_service.standalone.json
+            dest: /etc/consul.d/forum.json
+          register: forum_service
+          tags: consul
+
+        - name: Reload that Consul server
+          become: yes
+          delegate_to: "{{ groups.consul | sort | first }}"
+          service:
+            name: consul
+            state: reloaded
+          when: forum_service.changed
+          tags: consul
+
+        - meta: end_host
+          tags: always
+
   roles:
     - { role: "base", tags: "base" }
     - { role: "ufw", tags: "ufw" }

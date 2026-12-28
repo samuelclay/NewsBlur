@@ -15,6 +15,7 @@
 
 @class MCSwipeTableViewCell;
 @class StoryTitlesHeaderBar;
+@class StoryFirstPageLoad;
 
 @interface FeedDetailObjCViewController : BaseViewController
 <UITableViewDelegate, UITableViewDataSource,
@@ -39,6 +40,7 @@
 @property (nonatomic) IBOutlet UIBarButtonItem * feedMarkReadButton;
 @property (nonatomic) IBOutlet UIBarButtonItem * feedsBarButton;
 @property (nonatomic) IBOutlet UIBarButtonItem * settingsBarButton;
+@property (nonatomic, strong, readonly) UIBarButtonItem *sidebarBarButton;
 @property (nonatomic) IBOutlet UIBarButtonItem * titleImageBarButton;
 @property (nonatomic, retain) StoriesCollection *storiesCollection;
 #if !TARGET_OS_MACCATALYST
@@ -48,6 +50,9 @@
 @property (nonatomic) IBOutlet UIView *messageView;
 @property (nonatomic) IBOutlet UILabel *messageLabel;
 @property (nonatomic, strong) id standardInteractivePopGestureDelegate;
+
+- (void)updateStoryTitleSwipePreference;
+- (void)updateDuoFullscreenSidebarGestures;
 //@property (nonatomic, readonly) NSIndexPath *selectedIndexPath;
 @property (nonatomic) CGFloat storyHeight;
 @property (nonatomic) NSIndexPath *swipingIndexPath;
@@ -64,6 +69,8 @@
 @property (nonatomic, readonly) BOOL isMarkReadManually;
 @property (nonatomic, readonly) BOOL isLegacyTable;
 
+- (BOOL)canPullToNextUnreadList;
+
 @property (nonatomic, readwrite) BOOL pageFetching;
 @property (nonatomic, readwrite) BOOL pageFinished;
 @property (nonatomic, readwrite) BOOL dashboardAwaitingFinish;
@@ -77,6 +84,8 @@
 @property (nonatomic, readwrite) NSUInteger fetchRequestId;
 @property (nonatomic, readwrite) NSInteger dashboardIndex;
 @property (nonatomic, readwrite) BOOL dashboardSingleMode;
+@property (nonatomic, strong, readonly) UIPanGestureRecognizer *feedListSwipeGesture;
+@property (nonatomic, strong, readonly) UIPanGestureRecognizer *fullScreenPopGesture;
 
 //- (void)changedStoryHeight:(CGFloat)storyHeight;
 - (void)loadingFeed;
@@ -88,13 +97,26 @@
 - (void)reloadWithSizing;
 - (void)doneDashboardChooseSite:(NSString *)riverId;
 - (void)resetFeedDetail;
+- (StoryFirstPageLoad *)prepareCachedFirstPage;
+- (void)beginExplicitFeedSelection;
+- (BOOL)isCurrentFirstPageLoad:(StoryFirstPageLoad *)load;
+- (BOOL)hasRetainedFirstPageStory;
+- (NSInteger)consumeRetainedFirstPageStoryInDirection:(NSInteger)direction;
+- (void)resetStoryImageSources;
 - (void)reloadStories;
 - (void)updateSidebarButtonForDisplayMode:(UISplitViewControllerDisplayMode)displayMode;
 - (void)fetchNextPage:(void(^)(void))callback;
 - (void)fetchFeedDetail:(int)page withCallback:(void(^)(void))callback;
+- (void)finishedLoadingFeed:(NSDictionary *)results feedPage:(NSInteger)feedPage feedId:(NSString *)sentFeedId;
 - (void)loadOfflineStories;
 - (void)fetchRiver;
 - (void)fetchRiverPage:(int)page withCallback:(void(^)(void))callback;
+- (NSString *)newestStoriesRequestURLForPage:(NSInteger)page;
+- (void)absorbStoryPageFeedsAndClassifiers:(NSDictionary *)results feedId:(NSString *)receivedFeedId;
+- (void)abandonPageInFlight;
+- (void)forgetFirstPageLoad;
+- (void)newStoriesRowDidChange;
+- (BOOL)isNewStoriesRowVisible;
 - (void)testForTryFeed;
 - (void)flashInfrequentStories;
 - (void)gotoFolder:(NSString *)folder feedID:(NSString *)feedID;
@@ -106,8 +128,14 @@
 //- (void)prepareLoadingCell:(UICollectionViewCell *)cell indexPath:(NSIndexPath *)indexPath;
 
 - (void)renderStories:(NSArray *)newStories;
+- (void)cacheImagesForStories:(NSArray *)stories;
 - (void)scrollViewDidScroll:(UIScrollView *)scroll;
+- (void)scrollViewWillBeginDragging:(UIScrollView *)scroll;
+- (void)scrollViewDidEndDragging:(UIScrollView *)scroll willDecelerate:(BOOL)decelerate;
+- (void)scrollViewDidEndDecelerating:(UIScrollView *)scroll;
 - (void)changeIntelligence:(NSInteger)newLevel;
+- (void)refreshVisibleReadStateForStoryLocations:(NSIndexSet *)locations;
+- (BOOL)refreshVisibleReadStateForStoryHash:(NSString *)storyHash;
 - (NSDictionary *)getStoryAtLocation:(NSInteger)storyLocation;
 - (NSInteger)storyLocationForIndexPath:(NSIndexPath *)indexPath;
 - (NSIndexPath *)indexPathForStoryLocation:(NSInteger)location;
@@ -135,12 +163,14 @@
 - (void)showUserProfile;
 - (void)changeActiveFeedDetailRow;
 - (IBAction)instafetchFeed;
+- (void)finishRefresh;
 - (void)changeActiveStoryTitleCellLayout;
 - (void)didSelectItemAtIndexPath:(NSIndexPath *)indexPath;
 - (void)loadFaviconsFromActiveFeed;
 - (void)markFeedsReadFromTimestamp:(NSInteger)cutoffTimestamp andOlder:(BOOL)older;
 - (void)cancelMarkStoryReadTimer;
 - (BOOL)markStoryReadIfNeeded:(NSDictionary *)story isScrolling:(BOOL)isScrolling;
+- (void)prepareStorySelectionAtLocation:(NSInteger)location;
 - (void)finishMarkAsSaved:(NSDictionary *)params;
 - (void)failedMarkAsSaved:(NSDictionary *)params;
 - (void)finishMarkAsUnsaved:(NSDictionary *)params;
@@ -159,7 +189,10 @@
 - (IBAction)doOpenDiscoverFromPill:(id)sender;
 - (IBAction)doActivateSearch:(id)sender;
 - (IBAction)doDeactivateSearch:(id)sender;
+- (void)reloadTimelessStories;
+- (void)clearTimelessSearchAndReload;
 - (void)deactivateSearch;
 - (void)updateStoryTitlesHeaderPillState;
+- (void)configureAdaptiveStoryToolbar;
 
 @end

@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import com.google.gson.annotations.SerializedName
 import com.newsblur.database.BlurDatabaseHelper
 import com.newsblur.database.DatabaseConstants
 import com.newsblur.domain.Classifier
@@ -17,6 +18,7 @@ import com.newsblur.service.NbSyncManager.UPDATE_INTEL
 import com.newsblur.service.NbSyncManager.UPDATE_METADATA
 import com.newsblur.service.NbSyncManager.UPDATE_SOCIAL
 import com.newsblur.service.NbSyncManager.UPDATE_STORY
+import com.newsblur.service.NbSyncManager.UPDATE_STORY_CONTENT
 import com.newsblur.service.SyncServiceState
 import com.newsblur.util.ReadingAction.Companion.toJson
 import java.io.Serializable
@@ -30,10 +32,11 @@ sealed interface ReadingAction : Serializable {
         val readTimesJson: String? = null,
         override val time: Long = System.currentTimeMillis(),
         override val tried: Int = 0,
+        var relatedStoryHashes: List<String>? = null,
     ) : ReadingAction
 
     data class ReportStoryReadTimes(
-        val readTimesJson: String,
+        @SerializedName("readTimesJson") val readTimesJson: String,
         override val time: Long = System.currentTimeMillis(),
         override val tried: Int = 0,
     ) : ReadingAction
@@ -74,7 +77,11 @@ sealed interface ReadingAction : Serializable {
         val commentReplyText: String? = null,
         override val time: Long = System.currentTimeMillis(),
         override val tried: Int = 0,
-    ) : ReadingAction
+    ) : ReadingAction {
+        // ReadingAction.kt extracts any leading <blockquote> from commentReplyText so offline-queued shares
+        // preserve quotes without a SQLite schema migration and cleared quotes still send quote="".
+        fun extractedQuote(): String = ShareQuoteHelper.extractQuoteAndComment(commentReplyText).first
+    }
 
     data class UnshareStory(
         val storyHash: String? = null,
@@ -172,6 +179,9 @@ sealed interface ReadingAction : Serializable {
         val feedId: String? = null,
         val classifier: Classifier? = null,
         val feedSet: FeedSet? = null,
+        // The story the trainer opened on, refreshed first after a Hide Text change. Null from
+        // the site trainer and in actions the previous release queued.
+        val storyHash: String? = null,
         override val time: Long = System.currentTimeMillis(),
         override val tried: Int = 0,
     ) : ReadingAction
@@ -232,6 +242,7 @@ sealed interface ReadingAction : Serializable {
                 RuntimeTypeAdapterFactory
                     .of(ReadingAction::class.java, "type")
                     .registerSubtype(MarkStoryRead::class.java, "MARK_READ_STORY")
+                    .registerSubtype(ReportStoryReadTimes::class.java, "REPORT_STORY_READ_TIMES")
                     .registerSubtype(MarkStoryUnread::class.java, "MARK_UNREAD_STORY")
                     .registerSubtype(MarkFeedRead::class.java, "MARK_READ_FEED")
                     .registerSubtype(SaveStory::class.java, "SAVE_STORY")
@@ -306,8 +317,14 @@ suspend fun ReadingAction.doRemote(
 
     when (this) {
         // MARK_READ (story)
-        is ReadingAction.MarkStoryRead ->
+        is ReadingAction.MarkStoryRead -> {
             result = storyApi.markStoryAsRead(storyHash, readTimesJson)
+            if (result != null && !result!!.isError) {
+                relatedStoryHashes = (relatedStoryHashes.orEmpty() + result!!.storyHashes.orEmpty() + storyHash).distinct()
+                syncServiceState.addRecountCandidates(dbHelper.applyStoryReadHashes(relatedStoryHashes!!, true, true, time))
+                impact = impact or UPDATE_STORY or UPDATE_METADATA
+            }
+        }
 
         is ReadingAction.ReportStoryReadTimes ->
             result = storyApi.submitReadTimes(readTimesJson)
@@ -326,7 +343,7 @@ suspend fun ReadingAction.doRemote(
             result = feedApi.markFeedsAsRead(feedSet, olderThan, newerThan)
 
         is ReadingAction.ShareStory -> {
-            val sr = storyApi.shareStory(storyId, feedId, commentReplyText, sourceUserId)
+            val sr = storyApi.shareStory(storyId, feedId, commentReplyText, sourceUserId, extractedQuote())
             applyStoriesResponse(sr)
         }
 
@@ -385,6 +402,9 @@ suspend fun ReadingAction.doRemote(
                 syncServiceState.resetFetchState(fs)
                 syncServiceState.addRecountCandidate(fs)
             }
+            if (result?.isError() == false && classifier?.changesHiddenText() == true) {
+                impact = impact or refreshHiddenText(storyHash, storyApi, dbHelper, stateFilter)
+            }
         }
 
         is ReadingAction.RenameFeed ->
@@ -397,6 +417,33 @@ suspend fun ReadingAction.doRemote(
 
     return result
 }
+
+/**
+ * The server removes Hide Text matches from the story bodies it sends (apps/analyzer/hidden_text.py),
+ * so after a pattern changes, the stories already loaded keep the old text until they're fetched
+ * again, like media/js/newsblur/common/assetmodel.js refresh_hidden_text: the trainer's story, then
+ * the rest of the open list, up to the 100 hashes /reader/river_stories takes. Their cached Text
+ * views go too, for ReadingItemViewModel.kt to fetch again. Returns the updates to send.
+ */
+private suspend fun refreshHiddenText(
+    storyHash: String?,
+    storyApi: StoryApi,
+    dbHelper: BlurDatabaseHelper,
+    stateFilter: StateFilter,
+): Int {
+    val hashes = (listOfNotNull(storyHash) + dbHelper.getReadingSessionStoryHashes()).distinct().take(HIDDEN_TEXT_REFRESH_LIMIT)
+    if (hashes.isEmpty()) return 0
+    val response = storyApi.getStoriesByHash(hashes)
+    if (response == null || response.isError()) {
+        Log.w(ReadingAction::class.java.simpleName, "couldn't refresh stories after a Hide Text change")
+        return 0
+    }
+    dbHelper.insertStories(response, stateFilter, false)
+    dbHelper.clearStoryText(hashes)
+    return UPDATE_STORY or UPDATE_STORY_CONTENT
+}
+
+private const val HIDDEN_TEXT_REFRESH_LIMIT = 100
 
 // TODO suspend
 fun ReadingAction.doLocal(
@@ -419,7 +466,7 @@ fun ReadingAction.doLocal(
     when (this) {
         // MARK_READ (story)
         is ReadingAction.MarkStoryRead -> {
-            dbHelper.setStoryReadState(storyHash, true)
+            dbHelper.applyStoryReadHashes(relatedStoryHashes.orEmpty() + storyHash, true, false, time)
             plus(UPDATE_METADATA)
             plus(UPDATE_STORY)
         }
@@ -428,22 +475,23 @@ fun ReadingAction.doLocal(
         }
 
         is ReadingAction.MarkStoryUnread -> {
-            dbHelper.setStoryReadState(storyHash, false)
+            dbHelper.applyStoryReadHashes(listOf(storyHash), false, false, time)
             plus(UPDATE_METADATA)
+            plus(UPDATE_STORY)
         }
 
         is ReadingAction.SaveStory -> {
-            dbHelper.setStoryStarred(storyHash, highlights, userTags, true)
+            dbHelper.setStoryStarred(storyHash, highlights, userTags, true, time)
             plus(UPDATE_METADATA)
         }
 
         is ReadingAction.UnsaveStory -> {
-            dbHelper.setStoryStarred(storyHash, emptyList(), emptyList(), false)
+            dbHelper.setStoryStarred(storyHash, emptyList(), emptyList(), false, time)
             plus(UPDATE_METADATA)
         }
 
         is ReadingAction.MarkFeedRead -> {
-            dbHelper.markStoriesRead(feedSet, olderThan, newerThan)
+            dbHelper.markStoriesRead(feedSet, olderThan, newerThan, time, isFollowup)
             dbHelper.updateLocalFeedCounts(feedSet)
             plus(UPDATE_METADATA)
             plus(UPDATE_STORY)

@@ -1,4 +1,4 @@
-from django.urls import re_path
+from django.urls import include, re_path
 
 from apps.reader import views
 
@@ -9,7 +9,9 @@ urlpatterns = [
     re_path(r"^welcome", views.welcome_req, name="welcome"),
     re_path(r"^logout", views.logout, name="welcome-logout"),
     re_path(r"^login", views.login, name="welcome-login"),
-    re_path(r"^autologin/(?P<username>\w+)/(?P<secret>\w+)/?", views.autologin, name="autologin"),
+    # Usernames can hold spaces and punctuation that \w+ won't match, which made
+    # reverse() raise NoReverseMatch while building autologin links for emails.
+    re_path(r"^autologin/(?P<username>[^/]+)/(?P<secret>\w+)/?", views.autologin, name="autologin"),
     re_path(r"^dev/autologin/?$", views.dev_autologin, name="dev-autologin-default"),
     re_path(r"^dev/autologin/(?P<username>\w+)/?$", views.dev_autologin, name="dev-autologin"),
     re_path(r"^signup", views.signup, name="welcome-signup"),
@@ -43,6 +45,7 @@ urlpatterns = [
         name="folder-rss-feed",
     ),
     re_path(r"^unread_story_hashes", views.unread_story_hashes, name="unread-story-hashes"),
+    re_path(r"^story_read_status/?$", views.story_read_status, name="story-read-status"),
     re_path(r"^starred_counts", views.starred_counts, name="starred-counts"),
     re_path(r"^rename_starred_tag", views.rename_starred_tag, name="rename-starred-tag"),
     re_path(r"^delete_starred_tag", views.delete_starred_tag, name="delete-starred-tag"),
@@ -79,6 +82,7 @@ urlpatterns = [
     re_path(r"^upload_folder_icon", views.upload_folder_icon, name="upload-folder-icon"),
     re_path(r"^save_feed_icon", views.save_feed_icon, name="save-feed-icon"),
     re_path(r"^upload_feed_icon", views.upload_feed_icon, name="upload-feed-icon"),
+    re_path(r"^add_feeds/?$", views.add_feeds, name="add-feeds"),
     re_path(r"^add_url", views.add_url),
     re_path(r"^add_folder", views.add_folder),
     re_path(r"^add_feature", views.add_feature, name="add-feature"),
@@ -98,11 +102,10 @@ urlpatterns = [
     re_path(r"^save_dashboard_river", views.save_dashboard_river, name="save-dashboard-river"),
     re_path(r"^remove_dashboard_river", views.remove_dashboard_river, name="remove-dashboard-river"),
     re_path(r"^trending_feeds", views.trending_feeds, name="trending-feeds"),
+    re_path(r"^trending_stories", views.load_trending_stories, name="load-trending-stories"),
     re_path(r"^print", views.print_story, name="print-story"),
     re_path(r"^save_feed_auto_mark_read", views.save_feed_auto_mark_read, name="save-feed-auto-mark-read"),
-    re_path(
-        r"^save_folder_auto_mark_read", views.save_folder_auto_mark_read, name="save-folder-auto-mark-read"
-    ),
+    re_path(r"^save_folder_auto_mark_read", views.save_folder_auto_mark_read, name="save-folder-auto-mark-read"),
     re_path(
         r"^get_auto_mark_read_settings", views.get_auto_mark_read_settings, name="get-auto-mark-read-settings"
     ),

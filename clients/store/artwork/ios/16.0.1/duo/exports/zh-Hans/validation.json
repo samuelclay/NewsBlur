@@ -1,0 +1,80 @@
+{
+  "language": "zh-Hans",
+  "checked_at": "2026-12-25T18:43:17Z",
+  "capture_format": "CoreGraphics/CoreText opaque PNG",
+  "note": "Technical validation does not establish visual approval or store persistence.",
+  "files": [
+    {
+      "path": "exports/zh-Hans/newsblur-16.0.1-zh-Hans-duo-inner-2853x2007-01.png",
+      "panel": 1,
+      "width": 2853,
+      "height": 2007,
+      "opaque": true,
+      "bytes": 1175507,
+      "sha256": "b595f2469bde65f9c8c49730f4ba5b718675ec5d4f7306581b3b3c4932dc84c8",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.9434,
+        "largest_tile_error": 1.5625,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "required",
+      "store_upload": "unverified"
+    },
+    {
+      "path": "exports/zh-Hans/newsblur-16.0.1-zh-Hans-duo-inner-2853x2007-02.png",
+      "panel": 2,
+      "width": 2853,
+      "height": 2007,
+      "opaque": true,
+      "bytes": 1192165,
+      "sha256": "46e1435dfad5b729bac0329c301ee033d6a91d2da9311cb9f1f18b65f734b2d9",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.897,
+        "largest_tile_error": 1.9167,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "required",
+      "store_upload": "unverified"
+    },
+    {
+      "path": "exports/zh-Hans/newsblur-16.0.1-zh-Hans-duo-inner-2853x2007-03.png",
+      "panel": 3,
+      "width": 2853,
+      "height": 2007,
+      "opaque": true,
+      "bytes": 1902190,
+      "sha256": "fb74ec2f4e25aefe6aaa6c9ce16a3a2c68280ba488d3079b66fe952580e2aa2e",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 1.0793,
+        "largest_tile_error": 2.4714,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "required",
+      "store_upload": "unverified"
+    },
+    {
+      "path": "exports/zh-Hans/newsblur-16.0.1-zh-Hans-duo-inner-2853x2007-04.png",
+      "panel": 4,
+      "width": 2853,
+      "height": 2007,
+      "opaque": true,
+      "bytes": 1165284,
+      "sha256": "be223860d6e0368468997104dc5c32b15fd1cf88528676f25181bfce80e92eb0",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.8696,
+        "largest_tile_error": 1.9167,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "required",
+      "store_upload": "unverified"
+    }
+  ]
+}

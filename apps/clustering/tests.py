@@ -1,11 +1,16 @@
 from django.test import TestCase
 
 from apps.clustering.models import (
+    CLUSTER_TIER_RELATED,
+    CLUSTER_TIER_TITLE,
+    SEMANTIC_MIN_OVERLAP_COEF,
     SEMANTIC_MIN_TITLE_INTERSECTION,
     _simple_stem,
+    cluster_mode_prefixes,
     find_title_clusters,
     merge_clusters,
     normalize_title,
+    tier_from_score,
     title_significant_words,
     title_words_excluding_feed,
 )
@@ -77,6 +82,35 @@ class Test_TitleSignificantWords(TestCase):
 
 
 class Test_FindTitleClusters(TestCase):
+    def test_independent_category_feeds_group_the_same_article(self):
+        stories = [
+            {
+                "story_hash": f"{feed_id}:a1b2c3",
+                "story_feed_id": feed_id,
+                "story_title": "City council approves the new library",
+                "story_permalink": "https://example.com/news/new-library",
+                "id": "publisher-article-35",
+            }
+            for feed_id in (101, 202)
+        ]
+        clusters = find_title_clusters(stories)
+        expected = {"101:a1b2c3", "202:a1b2c3"}
+        self.assertIn(expected, [set(group) for group in clusters.values()])
+        merged = merge_clusters(
+            clusters, {}, story_feed_map={s["story_hash"]: s["story_feed_id"] for s in stories}
+        )
+        self.assertIn(expected, [set(group) for group in merged.values()])
+
+        self.assertFalse(find_title_clusters(stories, original_feed_map={202: 101}))
+        for change in (
+            {"id": "another-article"},
+            {"story_permalink": "https://example.com/other"},
+            {"story_permalink": ""},
+            {"story_title": "Library opens after renovations"},
+        ):
+            with self.subTest(change=change):
+                self.assertFalse(find_title_clusters([stories[0], {**stories[1], **change}]))
+
     def test_aggregator_title_clusters(self):
         """The NYT/Techmeme case that motivated this fix."""
         stories = [
@@ -292,6 +326,124 @@ class Test_TitleWordsExcludingFeed(TestCase):
         self.assertEqual(words, expected)
 
 
+class Test_SingleCellGreedyCluster(TestCase):
+    """Regression for the single-cell research cluster reported on the forum.
+
+    Six unrelated scientific papers were bound into one cluster because they
+    all shared a handful of domain words like "single", "cell", "rna",
+    "sequencing". Tier 1 (title) correctly rejects every pair (max overlap
+    coefficient 0.36), so the cluster came entirely from Tier 2 semantic
+    matches passing the old intersection>=3 rule. With the tightened
+    thresholds (intersection>=4 AND overlap>=0.45), merge_clusters should
+    reject the false-positive semantic union.
+    """
+
+    def _scientific_stories(self):
+        return [
+            {
+                "story_hash": "11:a",
+                "story_feed_id": 1,
+                "story_title": (
+                    "Single-cell RNA-seq reveals trans-sialidase-like superfamily gene"
+                    " expression heterogeneity in Trypanosoma cruzi populations"
+                ),
+                "story_date": 1000,
+            },
+            {
+                "story_hash": "22:b",
+                "story_feed_id": 2,
+                "story_title": (
+                    "Locat: Joint enrichment and depletion testing identifies localized"
+                    " marker genes in single-cell transcriptomics"
+                ),
+                "story_date": 999,
+            },
+            {
+                "story_hash": "33:c",
+                "story_feed_id": 3,
+                "story_title": (
+                    "MitoChontrol: Adaptive mitochondrial filtering for robust single-cell"
+                    " RNA sequencing quality control"
+                ),
+                "story_date": 998,
+            },
+        ]
+
+    def test_tier1_finds_no_clusters(self):
+        """Tier 1 (title) must reject every pair — proves any cluster we see
+        in production came from Tier 2 semantic matching, not title fuzzy."""
+        clusters = find_title_clusters(self._scientific_stories())
+        self.assertEqual(clusters, {})
+
+    def test_tier2_merge_rejects_tightened_threshold(self):
+        """With the tightened intersection>=4 and overlap>=0.45 thresholds,
+        merge_clusters should NOT union these stories even if ES MLT hands
+        them over as a semantic cluster."""
+        stories = self._scientific_stories()
+        story_title_map = {s["story_hash"]: s["story_title"] for s in stories}
+        story_feed_map = {s["story_hash"]: s["story_feed_id"] for s in stories}
+
+        # Simulate ES more_like_this returning all three as a semantic match
+        semantic_clusters = {"11:a": ["11:a", "22:b", "33:c"]}
+
+        merged = merge_clusters(
+            {},  # no Tier 1 clusters — Tier 1 already rejected them above
+            semantic_clusters,
+            story_feed_map=story_feed_map,
+            story_title_map=story_title_map,
+        )
+
+        # No cluster should survive validation with the tightened floors.
+        for members in merged.values():
+            clustered_together = [h for h in ("11:a", "22:b", "33:c") if h in members]
+            self.assertLess(
+                len(clustered_together),
+                2,
+                "Tightened Tier 2 validation should reject single-cell false positives",
+            )
+
+    def test_semantic_thresholds_reflect_real_world(self):
+        """Pairwise overlap coefficients for the reported cluster should all
+        fall below SEMANTIC_MIN_OVERLAP_COEF. This pins the constant to the
+        behavior we actually want."""
+        stories = self._scientific_stories()
+        worst_coef = 0.0
+        for i in range(len(stories)):
+            for j in range(i + 1, len(stories)):
+                wa = title_significant_words(stories[i]["story_title"])
+                wb = title_significant_words(stories[j]["story_title"])
+                smaller = min(len(wa), len(wb))
+                if smaller:
+                    worst_coef = max(worst_coef, len(wa & wb) / smaller)
+        self.assertLess(worst_coef, SEMANTIC_MIN_OVERLAP_COEF)
+
+
+class Test_ClusterModePrefixes(TestCase):
+    def test_title_mode_uses_title_namespace(self):
+        key_prefix, zkey_prefix = cluster_mode_prefixes(CLUSTER_TIER_TITLE)
+        self.assertEqual(key_prefix, "sCLt")
+        self.assertEqual(zkey_prefix, "zCLt")
+
+    def test_related_mode_uses_merged_namespace(self):
+        key_prefix, zkey_prefix = cluster_mode_prefixes(CLUSTER_TIER_RELATED)
+        self.assertEqual(key_prefix, "sCL")
+        self.assertEqual(zkey_prefix, "zCL")
+
+    def test_unknown_mode_falls_back_to_related(self):
+        """Unrecognized/missing modes should default to the merged namespace
+        so the feature degrades gracefully when the preference is absent."""
+        key_prefix, zkey_prefix = cluster_mode_prefixes(None)
+        self.assertEqual(key_prefix, "sCL")
+        self.assertEqual(zkey_prefix, "zCL")
+
+    def test_tier_from_score(self):
+        self.assertEqual(tier_from_score(1), CLUSTER_TIER_TITLE)
+        self.assertEqual(tier_from_score(2), CLUSTER_TIER_RELATED)
+        # Legacy entries written before tier scoring get score 0; they should
+        # read back as related (the safer default).
+        self.assertEqual(tier_from_score(0), CLUSTER_TIER_RELATED)
+
+
 class Test_FeedTitleStripping(TestCase):
     def _smbc_stories(self):
         """SMBC-style stories: shared feed-name prefix, unique single-word suffix."""
@@ -502,3 +654,246 @@ class Test_NewAIToolFalsePositive(TestCase):
                     members,
                     "Font-rendering should not be in the same cluster as UK copyright",
                 )
+
+
+class Test_SameFeedClusterFolding(TestCase):
+    """A feed's own distinct stories must not be folded into each other.
+
+    Reproduces the NewsBlur 15 blog posts: the iOS and Android posts were
+    republished by two NewsBlur Forum feeds, and the semantic tier chained the
+    iOS and Android title clusters into one "Title + related" cluster. In the
+    blog's own feed view, apply_clustering_to_stories then removed the Android
+    post from the list and showed it underneath the iOS post as a Related
+    sibling, so the feed looked like it had deduplicated its own story.
+    """
+
+    IOS_TITLE = "NewsBlur 15 for iOS and Mac: faster story lists, a glass toolbar, and Add + Discover Sites"
+    ANDROID_TITLE = "NewsBlur 15 for Android: faster scrolling, a tablet layout, and Add + Discover Sites"
+
+    def setUp(self):
+        import redis
+        from django.conf import settings
+        from django.contrib.auth.models import User
+
+        from apps.reader.models import UserSubscription
+        from apps.rss_feeds.models import Feed
+
+        self.redis = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        self.user = User.objects.create_user(
+            username="clusterfold", password="testpass", email="fold@test.com"
+        )
+        self.blog = Feed.objects.create(
+            feed_address="http://blog.fold.example.com/feed.xml",
+            feed_link="http://blog.fold.example.com",
+            feed_title="The NewsBlur Blog",
+        )
+        self.forum_posts = Feed.objects.create(
+            feed_address="http://forum.fold.example.com/posts.rss",
+            feed_link="http://forum.fold.example.com",
+            feed_title="The NewsBlur Forum - Latest posts",
+        )
+        self.forum_topics = Feed.objects.create(
+            feed_address="http://forum.fold.example.com/latest.rss",
+            feed_link="http://forum.fold.example.com",
+            feed_title="The NewsBlur Forum - Latest topics",
+        )
+        for feed in (self.blog, self.forum_posts, self.forum_topics):
+            UserSubscription.objects.create(user=self.user, feed=feed, is_trained=False)
+        self.cluster_keys = []
+
+    def tearDown(self):
+        if self.cluster_keys:
+            self.redis.delete(*self.cluster_keys)
+
+    def story(self, feed, guid, title, score=0):
+        return {
+            "story_hash": "%s:%s" % (feed.pk, guid),
+            "story_feed_id": feed.pk,
+            "story_title": title,
+            "story_date": "2026-10-03 04:00",
+            "story_timestamp": "1790740800",
+            "story_authors": "",
+            "score": score,
+            "read_status": 0,
+        }
+
+    def store_cluster(self, cluster_id, members):
+        """Write one merged-namespace cluster the way store_clusters_to_redis does."""
+        skey_prefix, zkey_prefix = cluster_mode_prefixes(CLUSTER_TIER_RELATED)
+        zkey = "%s:%s" % (zkey_prefix, cluster_id)
+        self.redis.delete(zkey)
+        for story_hash in members:
+            skey = "%s:%s" % (skey_prefix, story_hash)
+            self.redis.set(skey, cluster_id, ex=600)
+            self.redis.zadd(zkey, {story_hash: 1})
+            self.cluster_keys.append(skey)
+        self.redis.expire(zkey, 600)
+        self.cluster_keys.append(zkey)
+
+    def test_feed_keeps_distinct_stories_chained_through_other_feeds(self):
+        from apps.clustering.models import apply_clustering_to_stories
+
+        ios_blog = self.story(self.blog, "f01d10", self.IOS_TITLE)
+        android_blog = self.story(self.blog, "f01d20", self.ANDROID_TITLE)
+        members = [
+            "%s:f01d21" % self.forum_posts.pk,
+            "%s:f01d11" % self.forum_posts.pk,
+            "%s:f01d12" % self.forum_topics.pk,
+            "%s:f01d22" % self.forum_topics.pk,
+            android_blog["story_hash"],
+            ios_blog["story_hash"],
+        ]
+        self.store_cluster(members[0], members)
+
+        result = apply_clustering_to_stories([ios_blog, android_blog], self.user)
+
+        rows = [s["story_hash"] for s in result]
+        self.assertIn(ios_blog["story_hash"], rows)
+        self.assertIn(
+            android_blog["story_hash"],
+            rows,
+            "The Android post is a different story from the same feed and must keep its own row",
+        )
+        under_ios = [s["story_hash"] for s in result[0].get("cluster_stories", [])]
+        self.assertNotIn(android_blog["story_hash"], under_ios)
+
+    def test_feed_still_folds_its_own_duplicate_headline(self):
+        from apps.clustering.models import apply_clustering_to_stories
+
+        original = self.story(self.blog, "d0b100", self.IOS_TITLE, score=1)
+        repost = self.story(self.blog, "d0b200", self.IOS_TITLE)
+        forum_copy = "%s:d0b300" % self.forum_posts.pk
+        self.store_cluster(forum_copy, [forum_copy, original["story_hash"], repost["story_hash"]])
+
+        result = apply_clustering_to_stories([original, repost], self.user)
+
+        rows = [s["story_hash"] for s in result]
+        self.assertEqual(rows, [original["story_hash"]])
+        under_original = [s["story_hash"] for s in result[0].get("cluster_stories", [])]
+        self.assertIn(repost["story_hash"], under_original)
+
+    def test_folded_story_keeps_its_matched_ai_prompts(self):
+        """A folded on-page story carries its prompt_classifiers, so the apps refreshing its score
+        after a classifier save also update or clear its AI pills (clients/ios StoryScoreRefresher.swift)."""
+        from apps.clustering.models import apply_clustering_to_stories
+
+        original = self.story(self.blog, "a1c100", self.IOS_TITLE, score=1)
+        original["prompt_classifiers"] = []
+        repost = self.story(self.blog, "a1c200", self.IOS_TITLE, score=1)
+        repost["prompt_classifiers"] = [
+            {"prompt": "Non-apple related news", "score": 1, "include_images": False}
+        ]
+        forum_copy = "%s:a1c300" % self.forum_posts.pk
+        self.store_cluster(forum_copy, [forum_copy, original["story_hash"], repost["story_hash"]])
+
+        result = apply_clustering_to_stories([original, repost], self.user)
+
+        members = {s["story_hash"]: s for s in result[0].get("cluster_stories", [])}
+        self.assertEqual(
+            members[repost["story_hash"]]["prompt_classifiers"],
+            [{"prompt": "Non-apple related news", "score": 1, "include_images": False}],
+        )
+
+    def test_hidden_text_stays_out_of_an_off_page_members_preview(self):
+        from datetime import datetime
+
+        from apps.analyzer.hidden_text import HiddenTextFilters
+        from apps.analyzer.models import MClassifierHiddenText
+        from apps.clustering.models import apply_clustering_to_stories
+        from apps.reader.models import UserSubscription
+        from apps.rss_feeds.models import MStory
+
+        # Off-page members only come from feeds the reader actively subscribes to.
+        UserSubscription.objects.filter(user=self.user, feed=self.forum_posts).update(active=True)
+        original = self.story(self.blog, "h1d100", self.IOS_TITLE, score=1)
+        member = MStory(
+            story_feed_id=self.forum_posts.pk,
+            story_guid="http://forum.fold.example.com/h1d200",
+            story_title=self.IOS_TITLE,
+            story_date=datetime.now(),
+            story_content="<p>Forum copy.</p><p>The post %s appeared first on The NewsBlur Blog.</p>"
+            % self.IOS_TITLE,
+            story_permalink="http://forum.fold.example.com/h1d200",
+        )
+        member.save()
+        self.addCleanup(member.delete)
+        self.store_cluster(original["story_hash"], [original["story_hash"], member.story_hash])
+        filters = HiddenTextFilters(
+            [MClassifierHiddenText(text="The post * appeared first on *", scope="global")]
+        )
+
+        result = apply_clustering_to_stories(
+            [original], self.user, include_expanded_data=True, hidden_text_filters=filters
+        )
+
+        previews = {s["story_hash"]: s["story_content"] for s in result[0]["cluster_stories"]}
+        self.assertIn("Forum copy.", previews[member.story_hash])
+        self.assertNotIn("appeared first on", previews[member.story_hash])
+
+    def test_new_category_copy_joins_existing_short_headline(self):
+        from apps.clustering.models import store_clusters_to_redis
+
+        members = [f"{feed.pk}:baba35" for feed in (self.blog, self.forum_posts, self.forum_topics)]
+        existing = members[0]
+        self.store_cluster(existing, members[:2])
+        self.cluster_keys.append(f"sCL:{members[2]}")
+        store_clusters_to_redis(
+            {existing: members},
+            candidate_cluster_map={h: existing for h in members[:2]},
+            story_title_map={h: "Election results" for h in members},
+            article_keys=dict.fromkeys(
+                members, ("article-35", "https://example.com/election", "election results")
+            ),
+        )
+        self.assertEqual(self.redis.get(f"sCL:{members[2]}"), self.redis.get(f"sCL:{existing}"))
+
+    def test_category_article_visible_in_river_and_briefing(self):
+        from datetime import datetime
+
+        from apps.clustering.models import apply_clustering_to_stories, attach_cluster_data_to_stories
+        from apps.reader.models import UserSubscription
+        from apps.rss_feeds.models import Feed, MStory
+
+        guid = "publisher-article-35"
+        link = "https://example.com/news/new-library"
+        UserSubscription.objects.filter(user=self.user).update(active=True)
+        copies = []
+        for feed in (self.blog, self.forum_posts):
+            record = MStory(
+                story_guid=guid,
+                story_feed_id=feed.pk,
+                story_date=datetime.now(),
+                story_title="City council approves the new library",
+                story_permalink=link,
+            ).save()
+            self.addCleanup(MStory.objects(story_hash=record.story_hash).delete)
+            copies.append(Feed.format_story(record))
+        first = copies[0]
+        hashes = [s["story_hash"] for s in copies]
+        self.store_cluster(hashes[0], hashes)
+
+        rows = apply_clustering_to_stories(copies, self.user)
+        self.assertEqual([s["story_hash"] for s in rows], hashes[:1])
+        self.assertEqual([s["story_hash"] for s in rows[0]["cluster_stories"]], hashes[1:])
+
+        curated = {k: v for k, v in first.items() if k != "cluster_stories"}
+        attach_cluster_data_to_stories([curated], self.user)
+        self.assertEqual([s["story_hash"] for s in curated["cluster_stories"]], hashes[1:])
+
+        # tests.py: A stale Redis cluster must stop folding once a source becomes a branch.
+        Feed.objects.filter(pk=self.forum_posts.pk).update(branch_from_feed=self.blog)
+        self.assertEqual([s["story_hash"] for s in apply_clustering_to_stories(copies, self.user)], hashes)
+
+    def test_river_still_folds_related_story_from_another_feed(self):
+        from apps.clustering.models import apply_clustering_to_stories
+
+        ios_blog = self.story(self.blog, "a11e10", self.IOS_TITLE, score=1)
+        android_forum = self.story(self.forum_posts, "a11e20", self.ANDROID_TITLE)
+        self.store_cluster(ios_blog["story_hash"], [ios_blog["story_hash"], android_forum["story_hash"]])
+
+        result = apply_clustering_to_stories([ios_blog, android_forum], self.user)
+
+        rows = [s["story_hash"] for s in result]
+        self.assertEqual(rows, [ios_blog["story_hash"]])
+        under_ios = {s["story_hash"]: s["cluster_tier"] for s in result[0].get("cluster_stories", [])}
+        self.assertEqual(under_ios.get(android_forum["story_hash"]), CLUSTER_TIER_RELATED)

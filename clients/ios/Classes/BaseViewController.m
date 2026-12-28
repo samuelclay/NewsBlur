@@ -2,6 +2,23 @@
 #import "NewsBlurAppDelegate.h"
 #import "NewsBlur-Swift.h"
 
+static BOOL NBHasKeyboardTextInput(UIView *view) {
+    if (view.isFirstResponder &&
+        ([view isKindOfClass:UITextField.class] || [view isKindOfClass:UITextView.class])) return YES;
+    for (UIView *child in view.subviews) {
+        if (NBHasKeyboardTextInput(child)) return YES;
+    }
+    return NO;
+}
+
+static BOOL NBReaderViewIsVisible(UIView *view, UIWindow *window) {
+    if (!window || view.window != window) return NO;
+    for (UIView *ancestor = view; ancestor; ancestor = ancestor.superview) {
+        if (ancestor.hidden || ancestor.alpha == 0) return NO;
+    }
+    return YES;
+}
+
 static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplitPreferredBehavior behavior) {
     switch (behavior) {
         case StorySplitPreferredBehaviorTile:
@@ -10,40 +27,6 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
             return UISplitViewControllerSplitBehaviorOverlay;
         default:
             return UISplitViewControllerSplitBehaviorDisplace;
-    }
-}
-
-static StorySplitPreferredDisplayMode NBDecisionDisplayModeFromSplitDisplayMode(UISplitViewControllerDisplayMode displayMode) {
-    switch (displayMode) {
-        case UISplitViewControllerDisplayModeOneBesideSecondary:
-            return StorySplitPreferredDisplayModeOneBesideSecondary;
-        case UISplitViewControllerDisplayModeOneOverSecondary:
-            return StorySplitPreferredDisplayModeOneOverSecondary;
-        case UISplitViewControllerDisplayModeTwoBesideSecondary:
-            return StorySplitPreferredDisplayModeTwoBesideSecondary;
-        case UISplitViewControllerDisplayModeTwoOverSecondary:
-            return StorySplitPreferredDisplayModeTwoOverSecondary;
-        case UISplitViewControllerDisplayModeTwoDisplaceSecondary:
-            return StorySplitPreferredDisplayModeTwoDisplaceSecondary;
-        default:
-            return StorySplitPreferredDisplayModeSecondaryOnly;
-    }
-}
-
-static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySplitPreferredDisplayMode displayMode) {
-    switch (displayMode) {
-        case StorySplitPreferredDisplayModeOneBesideSecondary:
-            return UISplitViewControllerDisplayModeOneBesideSecondary;
-        case StorySplitPreferredDisplayModeOneOverSecondary:
-            return UISplitViewControllerDisplayModeOneOverSecondary;
-        case StorySplitPreferredDisplayModeTwoBesideSecondary:
-            return UISplitViewControllerDisplayModeTwoBesideSecondary;
-        case StorySplitPreferredDisplayModeTwoOverSecondary:
-            return UISplitViewControllerDisplayModeTwoOverSecondary;
-        case StorySplitPreferredDisplayModeTwoDisplaceSecondary:
-            return UISplitViewControllerDisplayModeTwoDisplaceSecondary;
-        default:
-            return UISplitViewControllerDisplayModeSecondaryOnly;
     }
 }
 
@@ -75,6 +58,23 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 #pragma mark -
 #pragma mark View methods
 
+- (void)viewIsAppearing:(BOOL)animated {
+    [super viewIsAppearing:animated];
+    [ReaderMotion screen:self];
+}
+
+- (UIView *)readerToastHostView {
+    return self.view;
+}
+
+- (CGFloat)readerToastBottomOffset {
+    return 14.0;
+}
+
+- (UIColor *)readerToastAccentColor {
+    return nil;
+}
+
 - (void)informError:(id)error {
     [self informError:error details:nil statusCode:0];
 }
@@ -94,45 +94,57 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         return [self informError:@"The server barfed!"];
     } else {
         errorMessage = [error localizedDescription];
-        if ([error code] == 4 &&
+        if ([(NSError *)error code] == 4 &&
             [errorMessage rangeOfString:@"cancelled"].location != NSNotFound) {
             return;
         }
     }
-    
+
+    // BaseViewController.m presents reader errors in the unified 6F Top Band-Strip card (ReaderToastCardView.swift).
+    UIView *host = [self readerToastHostView];
+    if (!host) return;
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    [HUD setCustomView:[[UIImageView alloc]
-                        initWithImage:[UIImage imageNamed:@"warning.gif"]]];
-    [HUD setMode:MBProgressHUDModeCustomView];
-    if (details) {
-        [HUD setDetailsLabelText:details];
-    }
-    HUD.labelText = errorMessage;
-    [HUD hide:YES afterDelay:(details ? 3 : 1)];
-    
-    //    UIAlertView* alertView = [[UIAlertView alloc]
-    //                              initWithTitle:@"Error"
-    //                              message:localizedDescription delegate:nil
-    //                              cancelButtonTitle:@"OK"
-    //                              otherButtonTitles:nil];
-    //    [alertView show];
-    //    [alertView release];
+    [ReaderToastCardView showInView:host
+                              title:errorMessage ?: @""
+                           subtitle:details
+                              style:ReaderToastStyleError
+                        accentColor:nil
+                      cancelHandler:nil
+                 showsDismissButton:YES
+                   autoDismissAfter:(details ? 3.5 : 2.6)
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 - (void)informMessage:(NSString *)message {
+    // BaseViewController.m presents transient status messages in the 6F Top Band-Strip card (ReaderToastCardView.swift).
+    UIView *host = [self readerToastHostView];
+    if (!host) return;
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.mode = MBProgressHUDModeText;
-    HUD.labelText = message;
-    [HUD hide:YES afterDelay:.75];
+    [ReaderToastCardView showInView:host
+                              title:message ?: @""
+                           subtitle:nil
+                              style:ReaderToastStyleInfo
+                        accentColor:[self readerToastAccentColor]
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:1.6
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 - (void)informLoadingMessage:(NSString *)message {
+    // BaseViewController.m presents loading status messages in the 6F Top Band-Strip card (ReaderToastCardView.swift).
+    UIView *host = [self readerToastHostView];
+    if (!host) return;
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = message;
-    [HUD hide:YES afterDelay:2];
+    [ReaderToastCardView showInView:host
+                              title:message ?: @""
+                           subtitle:nil
+                              style:ReaderToastStyleLoading
+                        accentColor:[self readerToastAccentColor]
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:2.0
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 - (void)systemAppearanceDidChange:(BOOL)isDark {
@@ -142,7 +154,11 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 - (void)updateTheme {
     // Subclasses should override this, calling super, to update their nav bar, table, etc
     
+#if TARGET_OS_MACCATALYST
+    appDelegate.splitViewController.view.backgroundColor = UIColor.clearColor;
+#else
     appDelegate.splitViewController.view.backgroundColor = UIColorFromLightDarkRGB(0x555555, 0x777777);
+#endif
 }
 
 - (void)tableView:(UITableView *)tableView redisplayCellAtIndexPath:(NSIndexPath *)indexPath {
@@ -190,7 +206,9 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 - (void)addKeyCommandWithInput:(NSString *)input modifierFlags:(UIKeyModifierFlags)modifierFlags action:(SEL)action discoverabilityTitle:(NSString *)discoverabilityTitle wantPriority:(BOOL)wantPriority {
     UIKeyCommand *keyCommand = [UIKeyCommand keyCommandWithInput:input modifierFlags:modifierFlags action:action];
     if ([keyCommand respondsToSelector:@selector(discoverabilityTitle)] && [self respondsToSelector:@selector(addKeyCommand:)]) {
-        keyCommand.discoverabilityTitle = discoverabilityTitle;
+        // BaseViewController.m translates every shortcut title here; localization/manage.py extracts the
+        // discoverabilityTitle:@"..." literals passed by callers.
+        keyCommand.discoverabilityTitle = [NBLocalization text:discoverabilityTitle];
         if (@available(iOS 15.0, *)) {
             keyCommand.wantsPriorityOverSystemBehavior = wantPriority;
         }
@@ -209,12 +227,59 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 - (void) viewDidLoad {
     [super viewDidLoad];
 
-    BOOL isDark = [NewsBlurAppDelegate sharedAppDelegate].window.windowScene.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    // BaseViewController.m uses ThemeManager.m's system appearance so Mac Catalyst ignores pinned NSWindow.appearance.
+    BOOL isDark = [ThemeManager themeManager].isSystemDark;
 
     [[ThemeManager themeManager] addThemeGestureRecognizerToView:self.view];
     [[ThemeManager themeManager] systemAppearanceDidChange:isDark];
 
     [self addKeyCommandWithInput:@"/" modifierFlags:UIKeyModifierShift action:@selector(showKeyboardShortcuts:) discoverabilityTitle:@"Keyboard Shortcuts"];
+
+    // BaseViewController.m keeps reader shortcuts available when UIKit focuses another split-view pane.
+    if ([self isKindOfClass:FeedsObjCViewController.class] ||
+        [self isKindOfClass:FeedDetailObjCViewController.class] ||
+        [self isKindOfClass:DetailViewController.class]) {
+        if (![self isKindOfClass:FeedDetailObjCViewController.class]) {
+            [self addKeyCommandWithInput:UIKeyInputDownArrow modifierFlags:0 action:@selector(nextStory:) discoverabilityTitle:@"Next Story" wantPriority:YES];
+            [self addKeyCommandWithInput:UIKeyInputUpArrow modifierFlags:0 action:@selector(previousStory:) discoverabilityTitle:@"Previous Story" wantPriority:YES];
+        }
+        [self addKeyCommandWithInput:@"s" modifierFlags:0 action:@selector(saveStoryFromKeyboard:) discoverabilityTitle:@"Save/Unsave Story" wantPriority:YES];
+
+        // BaseViewController.m mirrors the reader's story shortcuts so the Mac story list doesn't beep at J or V (forum #13881).
+        [self addKeyCommandWithInput:@"j" modifierFlags:0 action:@selector(nextStory:) discoverabilityTitle:@"Next Story" wantPriority:YES];
+        [self addKeyCommandWithInput:@"k" modifierFlags:0 action:@selector(previousStory:) discoverabilityTitle:@"Previous Story" wantPriority:YES];
+        [self addReaderShortcutWithInput:@"n" modifierFlags:0 readerAction:@selector(doNextUnreadStory:) discoverabilityTitle:@"Next Unread Story"];
+        [self addReaderShortcutWithInput:@"u" modifierFlags:0 readerAction:@selector(toggleStoryUnread:) discoverabilityTitle:@"Toggle Read/Unread"];
+        [self addReaderShortcutWithInput:@"m" modifierFlags:0 readerAction:@selector(toggleStoryUnread:) discoverabilityTitle:@"Toggle Read/Unread"];
+        [self addReaderShortcutWithInput:@"o" modifierFlags:0 readerAction:@selector(showOriginalSubview:) discoverabilityTitle:@"Open in Browser"];
+        [self addReaderShortcutWithInput:@"v" modifierFlags:0 readerAction:@selector(showOriginalSubview:) discoverabilityTitle:@"Open in Browser"];
+        [self addReaderShortcutWithInput:@"t" modifierFlags:0 readerAction:@selector(openStoryTrainerFromKeyboard:) discoverabilityTitle:@"Open Story Trainer"];
+        [self addReaderShortcutWithInput:@"\r" modifierFlags:UIKeyModifierShift readerAction:@selector(toggleTextView:) discoverabilityTitle:@"Text View"];
+        [self addReaderShortcutWithInput:@" " modifierFlags:0 readerAction:@selector(scrollPageDown:) discoverabilityTitle:@"Page Down"];
+        [self addReaderShortcutWithInput:@" " modifierFlags:UIKeyModifierShift readerAction:@selector(scrollPageUp:) discoverabilityTitle:@"Page Up"];
+        [self addReaderShortcutWithInput:@"c" modifierFlags:0 readerAction:@selector(scrolltoComment) discoverabilityTitle:@"Scroll to Comments"];
+        [self addReaderShortcutWithInput:@"s" modifierFlags:UIKeyModifierShift readerAction:@selector(openShareDialog) discoverabilityTitle:@"Share This Story"];
+    }
+}
+
+- (void)addReaderShortcutWithInput:(NSString *)input modifierFlags:(UIKeyModifierFlags)modifierFlags readerAction:(SEL)readerAction discoverabilityTitle:(NSString *)discoverabilityTitle {
+    // BaseViewController.m carries the reader's selector in the command so performReaderShortcut: can forward it to the story pane.
+    UIKeyCommand *keyCommand = [UIKeyCommand commandWithTitle:@""
+                                                        image:nil
+                                                       action:@selector(performReaderShortcut:)
+                                                        input:input
+                                                modifierFlags:modifierFlags
+                                                 propertyList:NSStringFromSelector(readerAction)];
+    keyCommand.discoverabilityTitle = [NBLocalization text:discoverabilityTitle];
+    keyCommand.wantsPriorityOverSystemBehavior = YES;
+    [self addKeyCommand:keyCommand];
+}
+
+- (SEL)readerActionForShortcut:(id)sender {
+    if (![sender isKindOfClass:UIKeyCommand.class]) return NULL;
+    id propertyList = [(UIKeyCommand *)sender propertyList];
+    if (![propertyList isKindOfClass:NSString.class]) return NULL;
+    return NSSelectorFromString(propertyList);
 }
 
 - (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
@@ -229,7 +294,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
     [super traitCollectionDidChange:previousTraitCollection];
     
-    BOOL isDark = [NewsBlurAppDelegate sharedAppDelegate].window.windowScene.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    // BaseViewController.m uses ThemeManager.m's system appearance so Mac Catalyst ignores pinned NSWindow.appearance.
+    BOOL isDark = [ThemeManager themeManager].isSystemDark;
     
     [self systemAppearanceDidChange:isDark];
 }
@@ -305,8 +371,13 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (BOOL)isStoryShown {
-    BOOL pageShown = !appDelegate.storyPagesViewController.currentPage.view.isHidden;
-    BOOL hasStory = appDelegate.storyPagesViewController.currentPage.activeStoryId != nil;
+    StoryPagesViewController *pages = appDelegate.storyPagesViewController;
+    if (pages.isDuoPagedReaderActive) {
+        return pages.duoPagedReaderViewController.activeStoryController.activeStoryId != nil ||
+            appDelegate.activeStory != nil;
+    }
+    BOOL pageShown = !pages.currentPage.view.isHidden;
+    BOOL hasStory = pages.currentPage.activeStoryId != nil;
     
     return pageShown && hasStory;
 }
@@ -318,10 +389,47 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     [super buildMenuWithBuilder:builder];
 }
 
+- (BOOL)readerKeyboardContextAvailable {
+    // BaseViewController.m ignores cached readers after Back and leaves search fields and dialogs in charge of input.
+    UIWindow *window = self.viewIfLoaded.window;
+    if (self.presentingViewController || self.presentedViewController ||
+        self.navigationController.presentedViewController ||
+        appDelegate.splitViewController.presentedViewController ||
+        appDelegate.feedsNavigationController.presentedViewController || NBHasKeyboardTextInput(window)) return NO;
+    return NBReaderViewIsVisible(appDelegate.storyPagesViewController.viewIfLoaded, window) ||
+        NBReaderViewIsVisible(appDelegate.feedDetailViewController.viewIfLoaded, window);
+}
+
 - (BOOL)canPerformAction:(SEL)action withSender:(id)sender {
     [AppMenuHelper.shared prepareIfNeeded];
+
+    if (action == @selector(nextStory:) || action == @selector(previousStory:) ||
+        action == @selector(saveStoryFromKeyboard:)) {
+        if (![self readerKeyboardContextAvailable]) return NO;
+        if (action == @selector(saveStoryFromKeyboard:)) {
+            return self.isStoryShown && NBReaderViewIsVisible(appDelegate.storyPagesViewController.viewIfLoaded, self.viewIfLoaded.window);
+        }
+        return self.isStoryShown || (self.isFeedShown && appDelegate.storiesCollection.storyLocationsCount > 0);
+    }
     
-    if (action == @selector(chooseLayout:) || action == @selector(findInFeedDetail:)) {
+    if (action == @selector(performReaderShortcut:)) {
+        // BaseViewController.m enables a mirrored shortcut only when the open reader would accept it from its own pane.
+        StoryPagesViewController *reader = appDelegate.storyPagesViewController;
+        SEL readerAction = [self readerActionForShortcut:sender];
+        if (!readerAction || ![self readerKeyboardContextAvailable]) return NO;
+        BOOL storyOpen = self.isStoryShown && NBReaderViewIsVisible(reader.viewIfLoaded, self.viewIfLoaded.window);
+        // BaseViewController.m lets N open the first unread story from the list, the way J and the arrows open the first story.
+        BOOL opensFirstUnread = readerAction == @selector(doNextUnreadStory:) &&
+            self.isFeedShown && appDelegate.storiesCollection.storyLocationsCount > 0;
+        if (!storyOpen && !opensFirstUnread) return NO;
+        return [reader respondsToSelector:readerAction] && [reader canPerformAction:readerAction withSender:sender];
+    }
+
+    if (action == @selector(showStoryStyle:)) {
+        return self.isStoryShown;
+    }
+    if (action == @selector(chooseLayout:) || action == @selector(findInFeedDetail:) ||
+        action == @selector(showStoryTitlesStyle:)) {
         return self.isFeedShown;
     } else if (action == @selector(chooseTitle:) || action == @selector(choosePreview:)) {
         return self.isFeedShown && !self.isGrid;
@@ -341,6 +449,13 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     } else if (action == @selector(instaFetchFeed:) ||
                action == @selector(doMarkAllRead:)) {
         return self.isFeedShown && !self.isDashboard;
+    } else if (action == @selector(toggleListen:)) {
+        // BaseViewController.m offers Listen (Y) for the story on screen, but not while typing or in a dialog.
+        return self.isStoryShown && [self readerKeyboardContextAvailable];
+    } else if (action == @selector(toggleListenPlayback:)) {
+        return ListenStoryBridge.isPlayerActive || self.isStoryShown;
+    } else if (action == @selector(toggleListenQueue:)) {
+        return self.isStoryShown && [ListenStoryBridge offersQueueForStory:self.appDelegate.storyPagesViewController.currentPage.activeStory];
     } else if (action == @selector(showSendTo:) ||
                action == @selector(showTrain:) ||
                action == @selector(showShare:) ||
@@ -374,31 +489,19 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
         command.state = [command.propertyList isEqualToString:value];
     } else if (command.action == @selector(toggleSidebar:)) {
-        UISplitViewController *splitViewController = self.appDelegate.splitViewController;
-        UISplitViewControllerDisplayMode preferredDisplayMode = splitViewController.preferredDisplayMode;
-        BOOL isSidebarVisible = preferredDisplayMode == UISplitViewControllerDisplayModeOneBesideSecondary ||
-                               preferredDisplayMode == UISplitViewControllerDisplayModeOneOverSecondary ||
-                               preferredDisplayMode == UISplitViewControllerDisplayModeTwoBesideSecondary ||
-                               preferredDisplayMode == UISplitViewControllerDisplayModeTwoOverSecondary ||
-                               preferredDisplayMode == UISplitViewControllerDisplayModeTwoDisplaceSecondary;
-        command.title = isSidebarVisible ? @"Hide Sidebar" : @"Show Sidebar";
+        BOOL isSidebarVisible = !self.appDelegate.splitViewController.isFeedsListHidden;
+        command.title = isSidebarVisible ? [NBLocalization text:@"Hide Sidebar"] : [NBLocalization text:@"Show Sidebar"];
     } else if (command.action == @selector(chooseTitle:)) {
-        NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"story_list_preview_text_size"];
+        NSString *value = [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewTextKey];
         command.state = [command.propertyList isEqualToString:value];
     } else if (command.action == @selector(choosePreview:)) {
-        NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"story_list_preview_images_size"];
+        NSString *value = [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey];
         command.state = [command.propertyList isEqualToString:value];
     } else if (command.action == @selector(chooseGridColumns:)) {
-        NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"grid_columns"];
-        if (value == nil) {
-            value = @"auto";
-        }
+        NSString *value = [ReaderAppearance choiceForKey:@"sg_cols"];
         command.state = [command.propertyList isEqualToString:value];
     } else if (command.action == @selector(chooseGridHeight:)) {
-        NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"grid_height"];
-        if (value == nil) {
-            value = @"medium";
-        }
+        NSString *value = [ReaderAppearance choiceForKey:@"sg_height"];
         command.state = [command.propertyList isEqualToString:value];
     } else if (command.action == @selector(chooseFontSize:)) {
         NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"feed_list_font_size"];
@@ -417,39 +520,41 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
     } else if (command.action == @selector(openRenameSite:)) {
         if (appDelegate.storiesCollection.isRiverOrSocial) {
-            command.title = @"Rename Folder…";
+            command.title = [NBLocalization text:@"Rename Folder…"];
         } else {
-            command.title = @"Rename Site…";
+            command.title = [NBLocalization text:@"Rename Site…"];
         }
     } else if (command.action == @selector(deleteSite:)) {
         if (appDelegate.storiesCollection.isRiverOrSocial) {
-            command.title = @"Delete Folder…";
+            command.title = [NBLocalization text:@"Delete Folder…"];
         } else {
-            command.title = @"Delete Site…";
+            command.title = [NBLocalization text:@"Delete Site…"];
         }
+    } else if (command.action == @selector(toggleListen:)) {
+        command.title = [ListenStoryBridge menuTitleForStory:self.appDelegate.storyPagesViewController.currentPage.activeStory];
+    } else if (command.action == @selector(toggleListenQueue:)) {
+        NSDictionary *story = self.appDelegate.storyPagesViewController.currentPage.activeStory;
+        command.title = [ListenStoryBridge queueMenuTitleForStory:story];
+        command.image = [UIImage systemImageNamed:[ListenStoryBridge isQueued:story] ? @"text.badge.minus" : @"text.badge.plus"];
     } else if (command.action == @selector(toggleStorySaved:)) {
         BOOL isRead = [[self.appDelegate.activeStory objectForKey:@"starred"] boolValue];
         if (isRead) {
-            command.title = @"Unsave This Story";
+            command.title = [NBLocalization text:@"Unsave This Story"];
         } else {
-            command.title = @"Save This Story";
+            command.title = [NBLocalization text:@"Save This Story"];
         }
     } else if (command.action == @selector(toggleStoryUnread:)) {
         BOOL isRead = [[self.appDelegate.activeStory objectForKey:@"read_status"] boolValue];
         if (isRead) {
-            command.title = @"Mark as Unread";
+            command.title = [NBLocalization text:@"Mark as Unread"];
         } else {
-            command.title = @"Mark as Read";
+            command.title = [NBLocalization text:@"Mark as Read"];
         }
     } else if (command.action == @selector(chooseMarkRead:)) {
-        NSString *preferenceKey = self.appDelegate.storiesCollection.markReadFilterKey;
-        NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:preferenceKey];
-        
-        if (value == nil) {
-            preferenceKey = @"default_mark_read_filter";
-            value = [[NSUserDefaults standardUserDefaults] objectForKey:preferenceKey];
-        }
-        
+        BOOL isTimeless = [TimelessReadsStore isTimelessFolder:self.appDelegate.storiesCollection.activeFolder];
+        NSString *value = isTimeless
+            ? ([[NSUserDefaults standardUserDefaults] stringForKey:@"timeless_mark_read_filter"] ?: @"selection")
+            : [[NSUserDefaults standardUserDefaults] stringForKey:@"default_mark_read_filter"];
         command.state = [command.propertyList isEqualToString:value];
     }
 }
@@ -536,8 +641,12 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     UICommand *command = sender;
     NSString *string = command.propertyList;
     NSString *key = self.appDelegate.storiesCollection.storyTitlesPositionKey;
+    NSString *previous = [[NSUserDefaults standardUserDefaults] stringForKey:key];
     
     [[NSUserDefaults standardUserDefaults] setObject:string forKey:key];
+    [ReaderAppearance syncLayoutOverrideForActiveFeedPosition:string
+                                                 compactPhone:(self.appDelegate.detailViewController.isPhone && self.appDelegate.detailViewController.isPhoneOrCompact)
+                                             previousPosition:previous];
     
     [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
 }
@@ -573,7 +682,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     UICommand *command = sender;
     NSString *string = command.propertyList;
     
-    [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"story_list_preview_text_size"];
+    NSString *key = [ReaderAppearance activeLinearKeyForKey:ReaderAppearance.previewTextKey];
+    [ReaderAppearance setChoice:string forKey:key];
     
     [self.appDelegate resizePreviewSize];
 }
@@ -582,7 +692,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     UICommand *command = sender;
     NSString *string = command.propertyList;
     
-    [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"story_list_preview_images_size"];
+    NSString *key = [ReaderAppearance activeLinearKeyForKey:ReaderAppearance.previewImageKey];
+    [ReaderAppearance setChoice:string forKey:key];
     
     [self.appDelegate resizePreviewSize];
 }
@@ -590,28 +701,73 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 - (IBAction)chooseGridColumns:(id)sender {
     UICommand *command = sender;
     NSString *string = command.propertyList;
-    
-    [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"grid_columns"];
-    
-    [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
+
+    [ReaderAppearance setChoice:string forKey:@"sg_cols"];
 }
 
 - (IBAction)chooseGridHeight:(id)sender {
     UICommand *command = sender;
     NSString *string = command.propertyList;
-    
-    [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"grid_height"];
-    
-    [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
+
+    [ReaderAppearance setChoice:string forKey:@"sg_height"];
 }
 
 - (IBAction)chooseFontSize:(id)sender {
     UICommand *command = sender;
     NSString *string = command.propertyList;
     
+    // BaseViewController.m: the menu bar's size applies to both lists; the Style screen (ReaderAppearance.swift)
+    // sets the feed list, split story titles, and list story titles apart.
     [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"feed_list_font_size"];
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.titleFontSizeKey];
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.splitFontSizeKey];
     
     [self.appDelegate resizeFontSize];
+    [self.appDelegate.feedDetailViewController reloadWithSizing];
+}
+
+- (IBAction)showReaderStyle:(id)sender {
+    // BaseViewController.m: the Style screen opens on the part of the reader this window is showing.
+    ReaderAppearanceArea area = ReaderAppearanceAreaFeeds;
+    if (self.appDelegate.storyPagesViewController.view.window && self.appDelegate.activeStory) {
+        area = ReaderAppearanceAreaDetail;
+    } else if (self.appDelegate.feedDetailViewController.view.window) {
+        area = ReaderAppearance.activeTitlesArea;
+    }
+    [self presentStyleArea:area sender:nil];
+}
+
+// BaseViewController.m: opens the feed list, story titles, or story Style screen (ToolbarDelegate.swift & FeedsObjCViewController.m).
+- (IBAction)showFeedsStyle:(id)sender {
+#if TARGET_OS_MACCATALYST
+    if (self.appDelegate.feedsViewController.viewIfLoaded.window) {
+        [self.appDelegate.feedsViewController showFeedListStyle:sender];
+        return;
+    }
+#endif
+    [self presentStyleArea:ReaderAppearanceAreaFeeds sender:sender];
+}
+
+- (IBAction)showStoryTitlesStyle:(id)sender {
+    [self presentStyleArea:ReaderAppearance.activeTitlesArea sender:sender];
+}
+
+- (IBAction)showStoryStyle:(id)sender {
+    [self presentStyleArea:ReaderAppearanceAreaDetail sender:sender];
+}
+
+// A toolbar button gets a popover pointing at itself; a menu command has nothing to point at and gets a sheet.
+- (void)presentStyleArea:(ReaderAppearanceArea)area sender:(id)sender {
+    UIViewController *presenter = self.appDelegate.window.rootViewController;
+    while (presenter.presentedViewController) {
+        presenter = presenter.presentedViewController;
+    }
+    if ([sender conformsToProtocol:@protocol(UIPopoverPresentationControllerSourceItem)] &&
+        ![sender isKindOfClass:[UIBarButtonItem class]] && ![sender isKindOfClass:[UIView class]]) {
+        [ReaderAppearancePresenter presentArea:area fromViewController:presenter sourceItem:sender];
+        return;
+    }
+    [ReaderAppearancePresenter presentArea:area fromViewController:presenter sourceView:nil barButtonItem:nil];
 }
 
 - (IBAction)chooseSpacing:(id)sender {
@@ -619,6 +775,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSString *string = command.propertyList;
     
     [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"feed_list_spacing"];
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.titleSpacingKey];
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.splitSpacingKey];
     
     [self.appDelegate.feedsViewController reloadFeedTitlesTable];
     [self.appDelegate.feedDetailViewController reloadWithSizing];
@@ -636,6 +794,10 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (IBAction)toggleFeeds:(id)sender {
+    if (self.appDelegate.detailViewController.isDuoFullscreenReader) {
+        [self.appDelegate.detailViewController showDuoFullscreenFeeds:sender];
+        return;
+    }
     // If in temporary full-screen, exit it instead of normal sidebar toggle.
     if (self.appDelegate.detailViewController.isTemporaryFullScreen) {
         [self.appDelegate.detailViewController resetTemporaryFullScreenIfNeeded];
@@ -654,7 +816,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     
     NSLog(@"toggleSidebar: displayMode: %@; preferredDisplayMode: %@; splitBehavior: %@", @(splitViewController.displayMode), @(splitViewController.preferredDisplayMode), @(splitViewController.splitBehavior));  // log
 
-    NSString *behavior = [[NSUserDefaults standardUserDefaults] stringForKey:@"split_behavior"] ?: @"auto";
+    NSString *behavior = self.appDelegate.detailViewController.behaviorString;
     CGSize size = splitViewController.view.bounds.size;
     if (size.width <= 0) {
         size = UIScreen.mainScreen.bounds.size;
@@ -664,18 +826,21 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
                                                                                                width:size.width
                                                                                               height:size.height
                                                                                                isMac:self.isMac];
-    BOOL usesTiledSidebarLayout = [StorySplitBehaviorDecision usesTiledSidebarLayoutFor:behavior
-                                                                                  width:size.width
-                                                                                 height:size.height
-                                                                                  isMac:self.isMac];
-    StorySplitPreferredDisplayMode currentDisplayMode = NBDecisionDisplayModeFromSplitDisplayMode(splitViewController.displayMode);
-    StorySplitPreferredDisplayMode nextDisplayMode = [StorySplitBehaviorDecision sidebarDisplayModeForTiledLayout:usesTiledSidebarLayout
-                                                                                              currentDisplayMode:currentDisplayMode];
-
-    [UIView animateWithDuration:0.2 animations:^{
-        splitViewController.preferredSplitBehavior = NBSplitBehaviorFromDecision(preferredBehavior);
-        splitViewController.preferredDisplayMode = NBSplitDisplayModeFromDecision(nextDisplayMode);
-    }];
+    BOOL shouldShowFeeds = self.appDelegate.splitViewController.isFeedsListHidden;
+    if (shouldShowFeeds && self.appDelegate.detailViewController.isPhone &&
+        !self.appDelegate.detailViewController.isPhoneOrCompact &&
+        splitViewController.style == UISplitViewControllerStyleDoubleColumn) {
+        // BaseViewController.m shares DetailViewController.swift's supported native reveal with the Feeds title action.
+        [self.appDelegate.detailViewController showColumn:UISplitViewControllerColumnPrimary animated:YES];
+        return;
+    }
+    splitViewController.preferredSplitBehavior = NBSplitBehaviorFromDecision(preferredBehavior);
+    // BaseViewController.m lets UIKit choose a valid display mode for the actual split style and behavior.
+    if (shouldShowFeeds) {
+        [splitViewController showColumn:UISplitViewControllerColumnPrimary];
+    } else {
+        [splitViewController hideColumn:UISplitViewControllerColumnPrimary];
+    }
 }
 
 - (IBAction)hideStoryTitlesSidebar:(id)sender {
@@ -698,23 +863,23 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (IBAction)muteSite:(id)sender {
-    UIAlertController *alertController = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"Are you sure you wish to mute %@?", self.appDelegate.storiesCollection.activeTitle] message:nil preferredStyle:UIAlertControllerStyleAlert];
-    [alertController addAction:[UIAlertAction actionWithTitle: @"Mute Site" style:UIAlertActionStyleDestructive handler:^(UIAlertAction * action) {
+    UIAlertController *alertController = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:[NBLocalization text:@"Are you sure you wish to mute %@?"], self.appDelegate.storiesCollection.activeTitle] message:nil preferredStyle:UIAlertControllerStyleAlert];
+    [alertController addAction:[UIAlertAction actionWithTitle:[NBLocalization text:@"Mute Site"] style:UIAlertActionStyleDestructive handler:^(UIAlertAction * action) {
         [alertController dismissViewControllerAnimated:YES completion:nil];
         [self.appDelegate.feedDetailViewController muteSite];
     }]];
-    [alertController addAction:[UIAlertAction actionWithTitle:@"Cancel"
+    [alertController addAction:[UIAlertAction actionWithTitle:[NBLocalization text:@"Cancel"]
                                                         style:UIAlertActionStyleCancel handler:nil]];
     [self presentViewController:alertController animated:YES completion:nil];
 }
 
 - (IBAction)deleteSite:(id)sender {
-    UIAlertController *alertController = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"Are you sure you wish to delete %@?", self.appDelegate.storiesCollection.activeTitle] message:nil preferredStyle:UIAlertControllerStyleAlert];
-    [alertController addAction:[UIAlertAction actionWithTitle: @"Delete Site" style:UIAlertActionStyleDestructive handler:^(UIAlertAction * action) {
+    UIAlertController *alertController = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:[NBLocalization text:@"Are you sure you wish to delete %@?"], self.appDelegate.storiesCollection.activeTitle] message:nil preferredStyle:UIAlertControllerStyleAlert];
+    [alertController addAction:[UIAlertAction actionWithTitle:[NBLocalization text:@"Delete Site"] style:UIAlertActionStyleDestructive handler:^(UIAlertAction * action) {
         [alertController dismissViewControllerAnimated:YES completion:nil];
         [self.appDelegate.feedDetailViewController deleteSite];
     }]];
-    [alertController addAction:[UIAlertAction actionWithTitle:@"Cancel"
+    [alertController addAction:[UIAlertAction actionWithTitle:[NBLocalization text:@"Cancel"]
                                                         style:UIAlertActionStyleCancel handler:nil]];
     [self presentViewController:alertController animated:YES completion:nil];
 }
@@ -722,9 +887,10 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 - (IBAction)chooseMarkRead:(id)sender {
     UICommand *command = sender;
     NSString *string = command.propertyList;
-    NSString *preferenceKey = self.appDelegate.storiesCollection.markReadFilterKey;
-    
-    [[NSUserDefaults standardUserDefaults] setObject:string forKey:preferenceKey];
+    BOOL isTimeless = [TimelessReadsStore isTimelessFolder:self.appDelegate.storiesCollection.activeFolder];
+    NSString *prefKey = isTimeless ? @"timeless_mark_read_filter" : @"default_mark_read_filter";
+
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:prefKey];
 }
 
 - (IBAction)openTrainSite:(id)sender {
@@ -788,11 +954,34 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (IBAction)showTrain:(id)sender {
-    [self.appDelegate openTrainStory:self.appDelegate.storyPagesViewController.fontSettingsButton];
+    [self.appDelegate.storyPagesViewController openStoryTrainerFromKeyboard:sender];
 }
 
 - (IBAction)showShare:(id)sender {
     [self.appDelegate.storyPagesViewController.currentPage openShareDialog];
+}
+
+- (IBAction)toggleListen:(id)sender {
+    // BaseViewController.m starts or pauses reading the story on screen aloud (Listen/ListenPlayer.swift).
+    NSDictionary *story = self.appDelegate.storyPagesViewController.activeStoryForActions
+        ?: self.appDelegate.storyPagesViewController.currentPage.activeStory;
+    [ListenStoryBridge toggleListenForStory:story];
+}
+
+- (IBAction)toggleListenQueue:(id)sender {
+    // BaseViewController.m: the Story menu's Add to Up Next for the story on screen (Listen/ListenQueue.swift).
+    NSDictionary *story = self.appDelegate.storyPagesViewController.activeStoryForActions
+        ?: self.appDelegate.storyPagesViewController.currentPage.activeStory;
+    [ListenStoryBridge toggleQueueForStory:story];
+}
+
+- (IBAction)toggleListenPlayback:(id)sender {
+    // BaseViewController.m: the Mac toolbar's play/pause controls whatever is playing, else starts the story on screen.
+    if (ListenStoryBridge.isPlayerActive) {
+        [ListenStoryBridge togglePlayback];
+    } else {
+        [self toggleListen:sender];
+    }
 }
 
 - (IBAction)nextUnreadStory:(id)sender {
@@ -801,6 +990,16 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 
 - (IBAction)nextStory:(id)sender {
     [self.appDelegate.storyPagesViewController changeToNextPage:sender];
+}
+
+- (IBAction)saveStoryFromKeyboard:(id)sender {
+    [self.appDelegate.storyPagesViewController toggleStorySaved:sender];
+}
+
+- (IBAction)performReaderShortcut:(id)sender {
+    SEL readerAction = [self readerActionForShortcut:sender];
+    if (!readerAction) return;
+    [UIApplication.sharedApplication sendAction:readerAction to:self.appDelegate.storyPagesViewController from:sender forEvent:nil];
 }
 
 - (IBAction)previousStory:(id)sender {

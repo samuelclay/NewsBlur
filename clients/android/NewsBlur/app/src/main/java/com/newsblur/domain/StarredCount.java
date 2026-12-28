@@ -21,6 +21,9 @@ public class StarredCount {
 	@SerializedName("feed_id")
 	public String feedId;
 
+    @SerializedName("is_highlights")
+    public boolean isHighlights;
+
     // not vended via the API, but populated by us so we can sort
     public String feedTitle;
 
@@ -29,6 +32,7 @@ public class StarredCount {
 		values.put(DatabaseConstants.STARREDCOUNTS_COUNT, count);
 		values.put(DatabaseConstants.STARREDCOUNTS_TAG, tag);
 		values.put(DatabaseConstants.STARREDCOUNTS_FEEDID, feedId);
+        values.put(DatabaseConstants.STARREDCOUNTS_IS_HIGHLIGHTS, isHighlights ? 1 : 0);
 		return values;
 	}
 
@@ -40,6 +44,8 @@ public class StarredCount {
         sc.count = cursor.getInt(cursor.getColumnIndex(DatabaseConstants.STARREDCOUNTS_COUNT));
         sc.tag = cursor.getString(cursor.getColumnIndex(DatabaseConstants.STARREDCOUNTS_TAG));
         sc.feedId = cursor.getString(cursor.getColumnIndex(DatabaseConstants.STARREDCOUNTS_FEEDID));
+        int highlightsIndex = cursor.getColumnIndex(DatabaseConstants.STARREDCOUNTS_IS_HIGHLIGHTS);
+        sc.isHighlights = highlightsIndex >= 0 && cursor.getInt(highlightsIndex) > 0;
         return sc;
     }
 
@@ -51,7 +57,13 @@ public class StarredCount {
     public final static Comparator<StarredCount> StarredCountComparatorByTag = new Comparator<StarredCount>() {
         @Override
         public int compare(StarredCount sc1, StarredCount sc2) {
-            return String.CASE_INSENSITIVE_ORDER.compare(sc1.tag, sc2.tag);
+            // StarredCount.java: Always pin Highlights first under Saved Stories.
+            if (sc1.isHighlights != sc2.isHighlights) {
+                return sc1.isHighlights ? -1 : 1;
+            }
+            String tag1 = sc1.tag != null ? sc1.tag : "";
+            String tag2 = sc2.tag != null ? sc2.tag : "";
+            return String.CASE_INSENSITIVE_ORDER.compare(tag1, tag2);
         }
     };
 

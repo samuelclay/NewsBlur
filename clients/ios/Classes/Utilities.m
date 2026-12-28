@@ -1,3 +1,4 @@
+#import "NewsBlur-Swift.h"
 //
 //  Utilities.m
 //  NewsBlur
@@ -33,6 +34,160 @@ void drawLinearGradient(CGContextRef context, CGRect rect, CGColorRef startColor
 }
 
 @implementation Utilities
+
++ (BOOL)usesSystemVerticalBar:(UITraitCollection *)traits {
+    // Utilities.m keeps newer UIKit symbols out of Swift when building with an earlier SDK.
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        return traits.verticalBarEdge != UIVerticalBarEdgeUnspecified;
+    }
+#endif
+    return NO;
+}
+
++ (void)updateVerticalBarConfigurationForViewController:(UIViewController *)controller {
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        [controller setNeedsUpdateOfVerticalBarConfiguration];
+    }
+#endif
+}
+
++ (void)keepBarButtonInHorizontalBar:(UIBarButtonItem *)item {
+    // Utilities.m keeps the native leading title item out of Duo's side rail without requiring newer Swift SDK symbols.
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        item.axisBehavior = UIBarButtonItemAxisBehaviorHorizontalOnly;
+    }
+#endif
+}
+
++ (BOOL)divisionReservedRegionInView:(UIView *)view
+                               frame:(CGRect *)outFrame
+                            isActive:(BOOL *)outIsActive {
+    // Utilities.m bridges UIView.reservedRegions(ofKind: .division) so earlier SDKs and Mac Catalyst still build.
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        NSArray<UIViewReservedRegion *> *regions =
+            [view reservedRegionsOfKind:[UIViewReservedRegionKind divisionRegionKind]
+                                options:UIViewReservedRegionQueryOptionsIncludeInactive];
+        UIViewReservedRegion *selected = nil;
+        for (UIViewReservedRegion *region in regions) {
+            CGRect rect = region.frame;
+            if (CGRectIsNull(rect) || CGRectIsInfinite(rect)) continue;
+            if (rect.size.width <= 0 && rect.size.height <= 0) continue;
+            if (region.isActive) {
+                selected = region;
+                break;
+            }
+            if (!selected) {
+                selected = region;
+            }
+        }
+        if (selected) {
+            if (outFrame) *outFrame = selected.frame;
+            if (outIsActive) *outIsActive = selected.isActive;
+            return YES;
+        }
+    }
+#endif
+    if (outFrame) *outFrame = CGRectNull;
+    if (outIsActive) *outIsActive = NO;
+    return NO;
+}
+
++ (NSArray<NSValue *> *)occlusionReservedRegionsInView:(UIView *)view {
+    // Utilities.m bridges UIView.reservedRegions(ofKind: .occlusion) so earlier SDKs and Mac Catalyst still build.
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        NSArray<UIViewReservedRegion *> *regions =
+            [view reservedRegionsOfKind:[UIViewReservedRegionKind occlusionRegionKind]
+                                options:UIViewReservedRegionQueryOptionsNone];
+        NSMutableArray<NSValue *> *frames = [NSMutableArray arrayWithCapacity:regions.count];
+        for (UIViewReservedRegion *region in regions) {
+            CGRect rect = region.frame;
+            if (!region.isActive || CGRectIsNull(rect) || CGRectIsInfinite(rect)) continue;
+            if (rect.size.width <= 0 || rect.size.height <= 0) continue;
+            [frames addObject:[NSValue valueWithCGRect:rect]];
+        }
+        return [frames copy];
+    }
+#endif
+    return @[];
+}
+
++ (void)configureCompactHorizontalBarItem:(UIBarButtonItem *)item compact:(BOOL)compact {
+    // Utilities.m bridges iOS 26/27 horizontal bar compaction so earlier SDKs and Mac Catalyst still build.
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 260000
+    if (@available(iOS 26.0, *)) {
+        item.hidesSharedBackground = compact;
+    }
+#endif
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
+    if (@available(iOS 27.0, *)) {
+        item.paddingRemoved = compact;
+        item.visibilityPriority = compact
+            ? UIBarButtonItemVisibilityPriorityHigh
+            : UIBarButtonItemVisibilityPriorityStandard;
+    }
+#endif
+}
+
++ (nullable id<UIInteraction>)installHingeInteractionOnView:(UIView *)view
+                                                    handler:(void (^)(NBDuoHingeStatus status, CGFloat angleRadians, BOOL available))handler {
+    // Utilities.m bridges UIHingeInteraction so Duo posture logic stays in Swift while compiling cleanly on older SDKs.
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        UIHingeInteraction *interaction = [[UIHingeInteraction alloc] initWithUpdateHandler:^(UIHingeInteraction * _Nonnull _, UIHingeInteractionUpdate * _Nonnull update) {
+            UIHinge *hinge = update.hinge;
+            if (!hinge) {
+                handler(NBDuoHingeStatusUnknown, 0, NO);
+                return;
+            }
+            NBDuoHingeStatus mapped = NBDuoHingeStatusUnknown;
+            switch (hinge.status) {
+                case UIHingeStatusClosed:
+                    mapped = NBDuoHingeStatusClosed;
+                    break;
+                case UIHingeStatusPartiallyOpen:
+                    mapped = NBDuoHingeStatusPartiallyOpen;
+                    break;
+                case UIHingeStatusFullyOpen:
+                    mapped = NBDuoHingeStatusFullyOpen;
+                    break;
+                default:
+                    mapped = NBDuoHingeStatusUnknown;
+                    break;
+            }
+            handler(mapped, hinge.angle, YES);
+        }];
+        [view addInteraction:interaction];
+        return interaction;
+    }
+#endif
+    return nil;
+}
+
++ (dispatch_block_t)beginNavigationBarMinimization:(UINavigationItem *)item {
+    // Utilities.m returns an ownership-aware restore operation while keeping newer UIKit configuration types out of Swift.
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
+    if (@available(iOS 27.0, *)) {
+        UIBarMinimization *previous = [item.navigationBarMinimization copy];
+        UIBarMinimization *configuration = [previous copy];
+        configuration.minimizationBehavior = UIBarMinimizationBehaviorOnScrollDown;
+        configuration.safeAreaAdjustment = UIBarMinimizationSafeAreaAdjustmentEnabled;
+        configuration.restorationBehavior = UIBarMinimizationRestorationBehaviorAutomatic;
+        item.navigationBarMinimization = configuration;
+        UIBarMinimization *installed = item.navigationBarMinimization;
+        return [^{
+            if (item.navigationBarMinimization == installed) {
+                item.navigationBarMinimization = previous;
+            }
+        } copy];
+    }
+#endif
+    return ^{};
+}
 
 + (void)drawLinearGradientWithRect:(CGRect)rect startColor:(CGColorRef)startColor endColor:(CGColorRef)endColor {
     CGContextRef context = UIGraphicsGetCurrentContext(); 
@@ -157,7 +312,12 @@ void drawLinearGradient(CGContextRef context, CGRect rect, CGColorRef startColor
         otherFormatter.doesRelativeDateFormatting = YES;
     }
     
-    return [otherFormatter stringFromDate:date];
+    // Utilities.m writes a non-English interface's story dates in its language (NBLocalization.swift); English
+    // keeps the device-locale format it always had.
+    NSDateFormatter *interfaceFormatter = [NBLocalization interfaceDateFormatterWithDateStyle:NSDateFormatterLongStyle
+                                                                                   timeStyle:NSDateFormatterShortStyle
+                                                                                    relative:YES];
+    return [interfaceFormatter ?: otherFormatter stringFromDate:date];
     
     
     
@@ -233,10 +393,17 @@ void drawLinearGradient(CGContextRef context, CGRect rect, CGColorRef startColor
         otherFormatter.doesRelativeDateFormatting = YES;
     }
     
+    // Utilities.m writes a non-English interface's dates in its language (NBLocalization.swift).
     if ([calendar isDateInToday:date]) {
-        return [todayFormatter stringFromDate:date];
+        NSDateFormatter *interfaceFormatter = [NBLocalization interfaceDateFormatterWithDateStyle:NSDateFormatterNoStyle
+                                                                                       timeStyle:NSDateFormatterShortStyle
+                                                                                        relative:NO];
+        return [interfaceFormatter ?: todayFormatter stringFromDate:date];
     } else {
-        return [otherFormatter stringFromDate:date];
+        NSDateFormatter *interfaceFormatter = [NBLocalization interfaceDateFormatterWithDateStyle:NSDateFormatterMediumStyle
+                                                                                       timeStyle:NSDateFormatterShortStyle
+                                                                                        relative:YES];
+        return [interfaceFormatter ?: otherFormatter stringFromDate:date];
     }
     
     /*
@@ -297,22 +464,22 @@ void drawLinearGradient(CGContextRef context, CGRect rect, CGColorRef startColor
 
     NSInteger minutesAgo = MAX(1, (NSInteger)floor(secondsAgo / 60.0));
     if (minutesAgo < 60) {
-        return [NSString stringWithFormat:@"%ldm ago", (long)minutesAgo];
+        return [NSString stringWithFormat:[NBLocalization text:@"%ldm ago"], (long)minutesAgo];
     }
 
     NSInteger hoursAgo = MAX(1, (NSInteger)floor(secondsAgo / 3600.0));
     if (hoursAgo < 24) {
-        return [NSString stringWithFormat:@"%ldh ago", (long)hoursAgo];
+        return [NSString stringWithFormat:[NBLocalization text:@"%ldh ago"], (long)hoursAgo];
     }
 
     NSInteger daysAgo = MAX(1, (NSInteger)floor(secondsAgo / (3600.0 * 24.0)));
     if (daysAgo < 7) {
-        return [NSString stringWithFormat:@"%ldd ago", (long)daysAgo];
+        return [NSString stringWithFormat:[NBLocalization text:@"%ldd ago"], (long)daysAgo];
     }
 
     NSInteger weeksAgo = MAX(1, (NSInteger)floor(secondsAgo / (3600.0 * 24.0 * 7.0)));
     if (weeksAgo < 5) {
-        return [NSString stringWithFormat:@"%ldw ago", (long)weeksAgo];
+        return [NSString stringWithFormat:[NBLocalization text:@"%ldw ago"], (long)weeksAgo];
     }
 
     static NSDateFormatter *formatter = nil;
@@ -324,8 +491,12 @@ void drawLinearGradient(CGContextRef context, CGRect rect, CGColorRef startColor
     });
 
     NSDate *date = [NSDate dateWithTimeIntervalSince1970:(NSTimeInterval)timestamp];
+    // Utilities.m writes a non-English interface's cluster dates in its language (NBLocalization.swift).
+    NSDateFormatter *interfaceFormatter = [NBLocalization interfaceDateFormatterWithDateStyle:NSDateFormatterShortStyle
+                                                                                   timeStyle:NSDateFormatterNoStyle
+                                                                                    relative:NO];
 
-    return [formatter stringFromDate:date];
+    return [interfaceFormatter ?: formatter stringFromDate:date];
 }
 
 /*
@@ -368,3 +539,19 @@ static __weak id currentFirstResponder;
 }
 
 @end
+
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+/// Utilities.m opts out of Duo's vertical system bar during chrome-free 2-up reading on iOS 27.1+
+/// while keeping newer SDK symbols guarded out of older Xcode builds and Mac Catalyst.
+@implementation SplitViewController (DuoVerticalBar)
+
+- (nullable UIViewController *)childViewControllerForPreferredVerticalBarBehavior API_AVAILABLE(ios(27.1)) {
+    return nil;
+}
+
+- (UIVerticalBarBehavior)preferredVerticalBarBehavior API_AVAILABLE(ios(27.1)) {
+    return self.prefersDuoVerticalBarDisabled ? UIVerticalBarBehaviorDisabled : UIVerticalBarBehaviorAutomatic;
+}
+
+@end
+#endif

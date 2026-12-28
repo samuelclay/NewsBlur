@@ -29,6 +29,10 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
         return NEWSBLUR.assets.get_feed(this.get('story_feed_id'));
     },
 
+    has_persisted_hash: function () {
+        return /^[1-9]\d{0,9}:\w{6}$/.test(this.get('story_hash'));
+    },
+
     score: function () {
         if (NEWSBLUR.reader.flags['starred_view']) {
             return 2;
@@ -120,6 +124,121 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
         return highlights;
     },
 
+    // stories.js keeps NewsBlur's English date style; other languages use the browser's Intl formats.
+    uses_english_dates: function () {
+        return (document.documentElement.lang || 'en').indexOf('en') === 0;
+    },
+
+    localized_date_parts: function (date) {
+        // Latin digits match the server's dates and Inflector.commas counts.
+        var language = document.documentElement.lang + '-u-nu-latn';
+        // The locale's own clock convention applies unless the reader chose 24-hour time.
+        var hour12 = NEWSBLUR.assets.preference('dateformat') == "24" ? false : undefined;
+        return {
+            time: date.toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit', hour12: hour12 }),
+            short_date: date.toLocaleDateString(language, { day: 'numeric', month: 'short', year: 'numeric' }),
+            date: date.toLocaleDateString(language, { day: 'numeric', month: 'long', year: 'numeric' }),
+            weekday: date.toLocaleDateString(language, { weekday: 'long' })
+        };
+    },
+
+    _header_date_formatters: {},
+
+    // stories.js: reuse Intl formatters across stories by language and clock preference so
+    // rendering a feed of stories does not rebuild six locale formatters per story header.
+    header_date_formatters: function (language, hour12) {
+        var key = language + '|' + (hour12 === false ? '24' : 'locale');
+        var cached = this._header_date_formatters[key];
+        if (!cached) {
+            var relative = null;
+            try {
+                relative = new Intl.RelativeTimeFormat(language, { numeric: 'auto' });
+            } catch (e) {
+                relative = null;
+            }
+            var make_date_formatter = function (options) {
+                try {
+                    return new Intl.DateTimeFormat(language, options);
+                } catch (e) {
+                    return null;
+                }
+            };
+            cached = this._header_date_formatters[key] = {
+                relative: relative,
+                short_date: make_date_formatter({ day: 'numeric', month: 'short', year: 'numeric' }),
+                time: make_date_formatter({ hour: 'numeric', minute: '2-digit', hour12: hour12 }),
+                month: make_date_formatter({ month: 'short' }),
+                day: make_date_formatter({ day: 'numeric' }),
+                weekday: make_date_formatter({ weekday: 'short' })
+            };
+        }
+        return cached;
+    },
+
+    // stories.js: the other ways a story header can write its date (css/reader/story_detail/headers.css):
+    // a short date, how long ago, a sortable one, the time alone, and the parts of a calendar leaf.
+    header_dates: function () {
+        var date = new Date(parseInt(this.get('story_timestamp'), 10) * 1000);
+        var valid_date = !isNaN(date.getTime());
+        var language = (document.documentElement.lang || 'en') + '-u-nu-latn';
+        var hour12 = NEWSBLUR.assets.preference('dateformat') == "24" ? false : undefined;
+        var formatters = this.header_date_formatters(language, hour12);
+        var pad = function (number) { return (number < 10 ? '0' : '') + number; };
+        var seconds = Math.round((date.getTime() - Date.now()) / 1000);
+        var units = [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60]];
+        var unit = _.find(units, function (u) { return Math.abs(seconds) >= u[1]; }) || ['minute', 60];
+        var relative;
+        try {
+            if (!valid_date || !formatters.relative) throw new Error('unavailable');
+            relative = formatters.relative.format(Math.round(seconds / unit[1]), unit[0]);
+        } catch (e) {
+            relative = this.formatted_short_date();
+        }
+        var format_part = function (formatter, fallback) {
+            return valid_date && formatter ? formatter.format(date) : fallback();
+        };
+        return {
+            short_date: format_part(formatters.short_date, function () { return date.toLocaleDateString(language, { day: 'numeric', month: 'short', year: 'numeric' }); }),
+            relative: relative,
+            sortable: valid_date ? date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()) : '',
+            time: format_part(formatters.time, function () { return date.toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit', hour12: hour12 }); }),
+            month: format_part(formatters.month, function () { return date.toLocaleDateString(language, { month: 'short' }); }),
+            day: format_part(formatters.day, function () { return date.toLocaleDateString(language, { day: 'numeric' }); }),
+            weekday: format_part(formatters.weekday, function () { return date.toLocaleDateString(language, { weekday: 'short' }); })
+        };
+    },
+
+    // stories.js: minutes to read the story at 240 words a minute, never less than one; cached
+    // per story_content string and scanned without allocating temporary word arrays.
+    reading_minutes: function () {
+        var content = this.get('story_content') || '';
+        if (this._reading_minutes_content === content && this._reading_minutes) {
+            return this._reading_minutes;
+        }
+        var words = 0;
+        var in_word = false;
+        for (var i = 0; i < content.length; i++) {
+            var code = content.charCodeAt(i);
+            if (code === 60) {
+                var close = content.indexOf('>', i + 1);
+                if (close !== -1) {
+                    i = close;
+                    in_word = false;
+                    continue;
+                }
+            }
+            if (code === 32 || (code >= 9 && code <= 13) || (code >= 160 && /\s/.test(content.charAt(i)))) {
+                in_word = false;
+            } else if (!in_word) {
+                in_word = true;
+                words++;
+            }
+        }
+        this._reading_minutes_content = content;
+        this._reading_minutes = Math.max(1, Math.round(words / 240));
+        return this._reading_minutes;
+    },
+
     formatted_short_date: function () {
         var timestamp = this.get('story_timestamp');
         var dateformat = NEWSBLUR.assets.preference('dateformat');
@@ -139,6 +258,17 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
             return midnight_tomorrow(midnight, -1);
         };
         var midnight = midnight_today();
+        if (!this.uses_english_dates()) {
+            var parts = this.localized_date_parts(date);
+            if (date > midnight_tomorrow(midnight) && date < midnight_tomorrow(midnight, 2)) {
+                return interpolate(gettext("Tomorrow, %(time)s"), parts, true);
+            } else if (date > midnight && date <= midnight_tomorrow(midnight)) {
+                return parts.time;
+            } else if (date > midnight_yesterday(midnight) && date <= midnight) {
+                return interpolate(gettext("Yesterday, %(time)s"), parts, true);
+            }
+            return interpolate(gettext("%(date)s, %(time)s"), { date: parts.short_date, time: parts.time }, true);
+        }
         var time = date.format(dateformat == "24" ? "H:i" : "g:ia");
 
         if (date > midnight) {
@@ -185,6 +315,17 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
             return month;
         };
         var midnight = midnight_today();
+        if (!this.uses_english_dates()) {
+            var parts = this.localized_date_parts(date);
+            if (date > midnight_tomorrow(midnight) && date < midnight_tomorrow(midnight, 2)) {
+                return interpolate(gettext("Tomorrow, %(date)s %(time)s"), parts, true);
+            } else if (date > midnight && date <= midnight_tomorrow(midnight)) {
+                return interpolate(gettext("Today, %(date)s %(time)s"), parts, true);
+            } else if (date > midnight_yesterday(midnight) && date <= midnight) {
+                return interpolate(gettext("Yesterday, %(date)s %(time)s"), parts, true);
+            }
+            return interpolate(gettext("%(weekday)s, %(date)s %(time)s"), parts, true);
+        }
         var time = date.format(dateformat == "24" ? "H:i" : "g:ia");
         if (date > midnight) {
             if (date > midnight_tomorrow(midnight)) {
@@ -207,6 +348,14 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
 
     mark_read: function (options) {
         return NEWSBLUR.assets.stories.mark_read(this, options);
+    },
+
+    toggle_read_status: function () {
+        if (this.get('read_status')) {
+            NEWSBLUR.assets.stories.mark_unread(this);
+        } else {
+            this.mark_read({ skip_delay: true });
+        }
     },
 
     open_story_in_new_tab: function (background) {
@@ -280,7 +429,8 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
     toggle_starred: function (force_starred) {
         this.set('user_tags', this.existing_tags(), { silent: true });
 
-        if (!this.get('starred')) {
+        var saving = !this.get('starred');
+        if (saving) {
             NEWSBLUR.assets.starred_count += 1;
             this.set('starred', true);
         } else {
@@ -288,6 +438,15 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
             this.set('starred', false);
         }
         NEWSBLUR.reader.update_starred_count();
+        if (NEWSBLUR.ReaderToast) {
+            // stories.js confirms user save/unsave toggles in the unified 6F Top Band-Strip card.
+            NEWSBLUR.ReaderToast.show({
+                title: saving ? gettext('Saved') : gettext('Unsaved'),
+                style: saving ? 'saved' : 'info',
+                accent_color: NEWSBLUR.ReaderToast.feed_accent_color(this),
+                auto_dismiss_ms: 1500
+            });
+        }
     },
 
     update_highlights: function () {
@@ -420,15 +579,16 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
 
         var _mark_read = _.bind(function () {
             if (!delay || (delay && this.active_story.id == story.id)) {
-                var feed = NEWSBLUR.assets.get_feed(NEWSBLUR.reader.active_feed);
-                if (!feed) {
-                    feed = NEWSBLUR.assets.get_feed(story.get('story_feed_id'));
+                var previous;
+                if (options.skip_delay && !previously_read) {
+                    var hash = story.get('story_hash');
+                    previous = NEWSBLUR.reader.story_read_contexts([hash])[hash];
                 }
                 NEWSBLUR.assets.mark_story_hash_as_read(story, null, _.bind(function () {
                     this.store_failed_marked_read_story(story);
                 }, this));
 
-                this.update_read_count(story, { previously_read: previously_read });
+                this.update_read_count(story, { previously_read: previously_read, previous: previous });
             }
         }, this);
 
@@ -439,18 +599,34 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
         }
     },
 
-    mark_read_pubsub: function (story_hash) {
-        var story = this.get_by_story_hash(story_hash);
-        if (!story) return;
-        story.set('read_status', 1);
-        this.sync_briefing_read_status(story_hash, 1);
+    // stories.js: Adds stories that arrived over the socket (reader.js insert_realtime_new_stories) at the top of a
+    // newest-first list, or the end of an oldest-first one, where the new stories pill sits. They keep date order
+    // among themselves, but not next to the stories already listed: a story published days ago and fetched just now
+    // still arrives at the top, and takes its dated place the next time the list loads. The iOS and Android apps do
+    // the same. It leaves no_more_stories and paging alone: the server pages from the snapshot it took when the list
+    // opened, which never held these stories.
+    insert_realtime_stories: function (stories, oldest_first) {
+        var arriving = _.sortBy(_.reject(stories, function (attributes) {
+            return this.get_by_story_hash(attributes.story_hash);
+        }, this), function (attributes) {
+            return parseInt(attributes.story_timestamp, 10);
+        });
+        if (!oldest_first) arriving.reverse();
+        var start = oldest_first ? this.length : 0;
+        var inserted = _.map(arriving, function (attributes, offset) {
+            this.add(attributes, { at: start + offset, silent: true });
+            return this.at(start + offset);
+        }, this);
+        if (inserted.length) this.trigger('add', { added: inserted.length, inserted: inserted });
+        return inserted;
     },
 
-    mark_unread_pubsub: function (story_hash) {
+    set_story_read_status: function (story_hash, read_status, options, fallback_context) {
         var story = this.get_by_story_hash(story_hash);
         if (!story) return;
-        story.set('read_status', 0);
-        this.sync_briefing_read_status(story_hash, 0);
+        if (options && 'read_context' in options &&
+            options.read_context !== NEWSBLUR.assets.story_read_context(story, fallback_context)) return;
+        story.set('read_status', read_status, options);
     },
 
     // stories.js: Keep briefing_data in sync with read_status changes so
@@ -470,70 +646,74 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
         });
     },
 
-    mark_unread: function (story, options) {
-        options = options || {};
+    mark_unread: function (story) {
+        var feed = story.feed();
+        var story_hash = story.get('story_hash');
+        var counts = this.story_read_counts(story);
+        var previous = NEWSBLUR.reader.story_read_contexts([story_hash])[story_hash];
 
-        NEWSBLUR.assets.mark_story_as_unread(story.id, story.get('story_feed_id'), _.bind(function (read) {
-            this.update_read_count(story, { unread: true });
-            NEWSBLUR.assets.get_feed(story.get('story_feed_id')).force_update_counts();
-        }, this), _.bind(function (data) {
-            story.set('read_status', 1, { 'error_marking_unread': true, 'message': data.message });
-            this.update_read_count(story, { unread: false });
-            NEWSBLUR.assets.get_feed(story.get('story_feed_id')).force_update_counts();
-        }, this));
+        NEWSBLUR.reader.apply_story_read_status(story_hash, 0);
         story.set('read_status', 0);
+        NEWSBLUR.assets.mark_story_as_unread(story, _.bind(function () {
+            this.update_read_count(story, { unread: true, counts: counts, previous: previous });
+            if (feed) feed.force_update_counts();
+        }, this), _.bind(function (data, statuses, http_read, origin) {
+            var error = data && { error_marking_unread: true, message: data.message };
+            if (statuses) {
+                function apply(context, status) {
+                    var read = status == null ? http_read : status;
+                    var options = _.extend({ read_context: context }, read && error);
+                    NEWSBLUR.reader.apply_story_read_status(story_hash, read, options);
+                }
+                _.each(statuses, function (status, context) { apply(context, status); });
+                apply(null, http_read);
+            } else {
+                NEWSBLUR.reader.apply_story_read_status(story_hash, http_read, error);
+            }
+            if (!story.collection) {
+                var original_read = statuses && statuses[origin];
+                if (original_read == null) original_read = http_read;
+                story.set('read_status', original_read, original_read && error);
+            }
+            this.update_read_count(story, { counts: counts, statuses: statuses, http_read: http_read });
+            if (feed) feed.force_update_counts();
+        }, this));
+    },
+
+    // stories.js: Capture the badges changed by this click before navigation changes the active feed or score.
+    story_read_counts: function (story) {
+        var score = story.score();
+        var feed = story.feed();
+        var active = story.collection === NEWSBLUR.assets.stories ? NEWSBLUR.assets.get_feed(NEWSBLUR.reader.active_feed) : null;
+        if (story.collection && /^social:/.test(story.collection.read_context)) {
+            active = NEWSBLUR.assets.get_feed(story.collection.read_context);
+        }
+        return {
+            feed: feed,
+            field: score > 0 ? 'ps' : score < 0 ? 'ng' : 'nt',
+            feeds: _.uniq(_.compact([feed, active].concat(NEWSBLUR.assets.get_friend_feeds(story))))
+        };
     },
 
     update_read_count: function (story, options) {
         options = options || {};
-
         if (options.previously_read) return;
-
-        var active_feed = NEWSBLUR.assets.get_feed(NEWSBLUR.reader.active_feed);
-        var story_feed = NEWSBLUR.assets.get_feed(story.get('story_feed_id'));
-        var friend_feeds = NEWSBLUR.assets.get_friend_feeds(story);
-
-        if (!active_feed) {
-            // River of News does not have an active feed.
-            active_feed = story_feed;
-        } else if (active_feed && active_feed.is_feed() && active_feed.is_social()) {
-            friend_feeds = _.without(friend_feeds, active_feed);
+        var counts = options.counts || this.story_read_counts(story);
+        // stories.js: Each badge follows its subscription. Saved/Briefing status cannot undo an RSS count.
+        function badge_status(feed, statuses, fallback) {
+            if (!statuses) return fallback;
+            var status = statuses[feed.id];
+            if (feed === counts.feed) status = statuses.feed == null ? statuses.single_feed : statuses.feed;
+            return status == null ? fallback : status;
         }
-
-        if (story.score() > 0) {
-            var active_count = active_feed && Math.max(active_feed.get('ps') + (options.unread ? 1 : -1), 0);
-            var story_count = story_feed && Math.max(story_feed.get('ps') + (options.unread ? 1 : -1), 0);
-            if (active_feed) active_feed.set('ps', active_count, { instant: true });
-            if (story_feed) story_feed.set('ps', story_count, { instant: true });
-            _.each(friend_feeds, function (socialsub) {
-                var socialsub_count = Math.max(socialsub.get('ps') + (options.unread ? 1 : -1), 0);
-                socialsub.set('ps', socialsub_count, { instant: true });
-            });
-        } else if (story.score() == 0) {
-            var active_count = active_feed && Math.max(active_feed.get('nt') + (options.unread ? 1 : -1), 0);
-            var story_count = story_feed && Math.max(story_feed.get('nt') + (options.unread ? 1 : -1), 0);
-            if (active_feed) active_feed.set('nt', active_count, { instant: true });
-            if (story_feed) story_feed.set('nt', story_count, { instant: true });
-            _.each(friend_feeds, function (socialsub) {
-                var socialsub_count = Math.max(socialsub.get('nt') + (options.unread ? 1 : -1), 0);
-                socialsub.set('nt', socialsub_count, { instant: true });
-            });
-        } else if (story.score() < 0) {
-            var active_count = active_feed && Math.max(active_feed.get('ng') + (options.unread ? 1 : -1), 0);
-            var story_count = story_feed && Math.max(story_feed.get('ng') + (options.unread ? 1 : -1), 0);
-            if (active_feed) active_feed.set('ng', active_count, { instant: true });
-            if (story_feed) story_feed.set('ng', story_count, { instant: true });
-            _.each(friend_feeds, function (socialsub) {
-                var socialsub_count = Math.max(socialsub.get('ng') + (options.unread ? 1 : -1), 0);
-                socialsub.set('ng', socialsub_count, { instant: true });
-            });
-        }
-
-        // if ((unread_view == 'positive' && feed.get('ps') == 0) ||
-        //     (unread_view == 'neutral' && feed.get('ps') == 0 && feed.get('nt') == 0) ||
-        //     (unread_view == 'negative' && feed.get('ps') == 0 && feed.get('nt') == 0 && feed.get('ng') == 0)) {
-        //     story_unread_counter.fall();
-        // }
+        var read = options.http_read == null ? (options.unread ? 0 : 1) : options.http_read;
+        _.each(counts.feeds, function (feed) {
+            var before = badge_status(feed, options.previous, options.unread ? 1 : 0);
+            var after = badge_status(feed, options.statuses, read);
+            if (before !== after) {
+                feed.set(counts.field, Math.max(feed.get(counts.field) + before - after, 0), { instant: true });
+            }
+        });
     },
 
     store_failed_marked_read_story: function (story) {

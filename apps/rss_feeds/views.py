@@ -18,16 +18,12 @@ import requests
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.db import IntegrityError
-from django.http import (
-    Http404,
-    HttpResponse,
-    HttpResponseForbidden,
-    HttpResponseRedirect,
-)
+from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
+from django.utils.translation import gettext
 from django.views.decorators.http import condition
 
+from apps.analyzer.hidden_text import HiddenTextFilters
 from apps.analyzer.models import get_classifiers_for_user
 from apps.discover.views import IGNORE_AUTOCOMPLETE, TRENDING_CATEGORIES
 from apps.push.models import PushSubscription
@@ -41,9 +37,24 @@ from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import relative_timesince, relative_timeuntil
 from utils.ratelimit import ratelimit
+from utils.url_safety import BLOCKED_PRIVATE_URL_MESSAGE, UnsafeUrlError, validate_public_url
 from utils.user_functions import ajax_login_required, get_user
 from utils.view_functions import get_argument_or_404, is_true, required_params
 from vendor.timezones.utilities import localtime_for_timezone
+
+
+def normalize_feed_id(feed_id):
+    """Clients sometimes send the DOM element id ('feed:123') instead of the bare feed id."""
+    if not feed_id:
+        return None
+
+    feed_id = str(feed_id)
+    if feed_id.startswith("feed:"):
+        feed_id = feed_id[len("feed:") :]
+    if not feed_id.isdigit():
+        return None
+
+    return int(feed_id)
 
 
 @json.json_view
@@ -101,7 +112,7 @@ def feed_autocomplete(request):
     #     return dict(code=-1, message="Overloaded, no autocomplete results.", feeds=[], term=query)
 
     if not query:
-        return dict(code=-1, message="Specify a search 'term'.", feeds=[], term=query)
+        return dict(code=-1, message=gettext("Specify a search 'term'."), feeds=[], term=query)
 
     if "." in query:
         try:
@@ -314,6 +325,15 @@ def exception_retry(request):
     if not feed:
         raise Http404
 
+    from utils.twitter_fetcher import is_x_host, x_refresh_caller_check
+
+    is_x_feed = is_x_host(feed.feed_address)
+    x_caller_id = None
+    if is_x_feed:
+        x_error, x_caller_id = x_refresh_caller_check(request, feed)
+        if x_error:
+            return {"code": -1, "message": x_error}
+
     feed.schedule_feed_fetch_immediately()
     changed = False
     if feed.has_page_exception:
@@ -339,7 +359,10 @@ def exception_retry(request):
     if feed.fetched_once != original_fetched_once:
         feed.save(update_fields=["fetched_once"])
 
-    feed = feed.update(force=True, compute_scores=False, verbose=True)
+    update_kwargs = dict(force=True, compute_scores=False, verbose=True)
+    if is_x_feed:
+        update_kwargs["requesting_user_id"] = x_caller_id
+    feed = feed.update(**update_kwargs)
     feed = Feed.get_by_id(feed.pk)
 
     try:
@@ -357,15 +380,61 @@ def exception_retry(request):
     return {"code": 1, "feeds": feeds}
 
 
+def find_or_create_feed_for_branch(original_feed, feed_address, feed_link):
+    """The feed a reader leaving original_feed for this address and link moves onto, whether
+    this call created it (only then do the Change Feed Address views make it a branch), and
+    whether nothing holds the address at all, in which case the reader stays on
+    original_feed. A feed that already holds the address has readers of its own and is never
+    re-parented under the reader's feed (forum #13860). Feed.save folds a new row into a feed
+    another request created at this address meanwhile and leaves the instance without an id,
+    so the id is what says the row is ours (Feed.save handles the IntegrityError itself).
+    apps/rss_feeds/views.py
+    """
+    hash_address_and_link = Feed.generate_hash_address_and_link(feed_address, feed_link)
+    try:
+        return Feed.objects.get(hash_address_and_link=hash_address_and_link), False, False
+    except Feed.DoesNotExist:
+        pass
+    new_feed = Feed.objects.create(feed_address=feed_address, feed_link=feed_link)
+    if new_feed.pk is not None:
+        return new_feed, True, False
+    existing_feed = Feed.objects.filter(hash_address_and_link=hash_address_and_link).first()
+    if existing_feed:
+        return existing_feed, False, False
+    return original_feed, False, True
+
+
 @ajax_login_required
 @json.json_view
 def exception_change_feed_address(request):
-    feed_id = request.POST["feed_id"]
+    feed_id = normalize_feed_id(request.POST.get("feed_id"))
+    if not feed_id:
+        return {"code": -1, "message": gettext("Missing or invalid feed id.")}
+
     feed = get_object_or_404(Feed, pk=feed_id)
     original_feed = feed
     feed_address = request.POST["feed_address"]
     timezone = request.user.profile.timezone
     code = -1
+
+    try:
+        validate_public_url(feed_address)
+    except UnsafeUrlError:
+        return {"code": -1, "message": BLOCKED_PRIVATE_URL_MESSAGE}
+
+    from utils.twitter_fetcher import (
+        canonical_x_user_url,
+        extract_x_username,
+        is_x_user_address,
+        x_url_access_error,
+    )
+
+    x_error = x_url_access_error(request.user, feed_address)
+    if x_error:
+        return {"code": -1, "message": x_error}
+    x_username = extract_x_username(feed_address)
+    if x_username:
+        feed_address = canonical_x_user_url(x_username)
 
     if False and (feed.has_page_exception or feed.has_feed_exception):
         # Fix broken feed
@@ -394,19 +463,15 @@ def exception_change_feed_address(request):
         logging.user(
             request, "~FRBranching feed by address: ~SB%s~SN to ~SB%s" % (feed.feed_address, feed_address)
         )
-        try:
-            feed = Feed.objects.get(
-                hash_address_and_link=Feed.generate_hash_address_and_link(feed_address, feed.feed_link)
-            )
-        except Feed.DoesNotExist:
-            try:
-                feed = Feed.objects.create(feed_address=feed_address, feed_link=feed.feed_link)
-            except IntegrityError:
-                feed = Feed.objects.get(
-                    hash_address_and_link=Feed.generate_hash_address_and_link(feed_address, feed.feed_link)
-                )
-        code = 1
-        if feed.pk != original_feed.pk:
+        feed, created_branch, left_in_place = find_or_create_feed_for_branch(
+            original_feed, feed_address, feed.feed_link
+        )
+        code = -1 if left_in_place else 1
+        # Only a feed made here for this reader becomes a branch. A feed that already holds the
+        # address has readers of its own: re-parenting it under this one hid it from search and
+        # let it lose a merge to this feed, moving all of them (forum #13860). The reader is
+        # switched onto it below either way. apps/rss_feeds/views.py
+        if created_branch and feed.pk != original_feed.pk:
             try:
                 feed.branch_from_feed = original_feed.branch_from_feed or original_feed
             except Feed.DoesNotExist:
@@ -414,7 +479,10 @@ def exception_change_feed_address(request):
             feed.feed_address_locked = True
             feed = feed.save()
 
-    feed = feed.update()
+    if is_x_user_address(feed.feed_address):
+        feed = feed.update(requesting_user_id=request.user.pk, reader_requested=True)
+    else:
+        feed = feed.update()
     feed = Feed.get_by_id(feed.pk)
     try:
         usersub = UserSubscription.objects.get(user=request.user, feed=feed)
@@ -458,12 +526,20 @@ def exception_change_feed_address(request):
 @ajax_login_required
 @json.json_view
 def exception_change_feed_link(request):
-    feed_id = request.POST["feed_id"]
+    feed_id = normalize_feed_id(request.POST.get("feed_id"))
+    if not feed_id:
+        return {"code": -1, "message": gettext("Missing or invalid feed id.")}
+
     feed = get_object_or_404(Feed, pk=feed_id)
     original_feed = feed
     feed_link = request.POST["feed_link"]
     timezone = request.user.profile.timezone
     code = -1
+
+    try:
+        validate_public_url(feed_link)
+    except UnsafeUrlError:
+        return {"code": -1, "message": BLOCKED_PRIVATE_URL_MESSAGE}
 
     if False and (feed.has_page_exception or feed.has_feed_exception):
         # Fix broken feed
@@ -489,19 +565,13 @@ def exception_change_feed_link(request):
     else:
         # Branch good feed
         logging.user(request, "~FRBranching feed by link: ~SB%s~SN to ~SB%s" % (feed.feed_link, feed_link))
-        try:
-            feed = Feed.objects.get(
-                hash_address_and_link=Feed.generate_hash_address_and_link(feed.feed_address, feed_link)
-            )
-        except Feed.DoesNotExist:
-            try:
-                feed = Feed.objects.create(feed_address=feed.feed_address, feed_link=feed_link)
-            except IntegrityError:
-                feed = Feed.objects.get(
-                    hash_address_and_link=Feed.generate_hash_address_and_link(feed.feed_address, feed_link)
-                )
-        code = 1
-        if feed.pk != original_feed.pk:
+        feed, created_branch, left_in_place = find_or_create_feed_for_branch(
+            original_feed, feed.feed_address, feed_link
+        )
+        code = -1 if left_in_place else 1
+        # As in exception_change_feed_address: an existing feed at this link is never
+        # re-parented or locked, only switched to (forum #13860). apps/rss_feeds/views.py
+        if created_branch and feed.pk != original_feed.pk:
             try:
                 feed.branch_from_feed = original_feed.branch_from_feed or original_feed
             except Feed.DoesNotExist:
@@ -597,7 +667,7 @@ def original_text(request):
     debug = GET_POST.get("debug", False)
 
     if not story_hash and not story_id:
-        return {"code": -1, "message": "Missing story_hash.", "original_text": None, "failed": True}
+        return {"code": -1, "message": gettext("Missing story_hash."), "original_text": None, "failed": True}
 
     if story_hash:
         story, _ = MStory.find_story(story_hash=story_hash)
@@ -606,19 +676,36 @@ def original_text(request):
 
     if not story:
         logging.user(request, "~FYFetching ~FGoriginal~FY story text: ~FRstory not found")
-        return {"code": -1, "message": "Story not found.", "original_text": None, "failed": True}
+        return {"code": -1, "message": gettext("Story not found."), "original_text": None, "failed": True}
 
     original_text = story.fetch_original_text(force=force, request=request, debug=debug)
+    # A cached copy comes back from zlib as bytes (MStory.fetch_original_text), and the
+    # Hide Text patterns below match on str. Bytes that aren't UTF-8 are dropped, as the JSON
+    # encoder (utils/json_functions.py) did before.
+    if isinstance(original_text, bytes):
+        original_text = original_text.decode("utf-8", "ignore")
+    failed = not original_text or len(original_text) < 100
 
-    return {
+    # Hide Text patterns (apps/analyzer/hidden_text.py). show_hidden_text marks the text
+    # instead, for the clients' "Show hidden text" link.
+    original_text, has_hidden_text = HiddenTextFilters.for_user(request.user).apply_to_html(
+        original_text,
+        story.story_feed_id,
+        show_hidden_text=is_true(GET_POST.get("show_hidden_text", False)),
+    )
+
+    data = {
         "feed_id": story.story_feed_id,
         "story_hash": story.story_hash,
         "story_id": story.story_guid,
         "image_urls": story.image_urls,
         "secure_image_urls": Feed.secure_image_urls(story.image_urls),
         "original_text": original_text,
-        "failed": not original_text or len(original_text) < 100,
+        "failed": failed,
     }
+    if has_hidden_text:
+        data["has_hidden_text"] = True
+    return data
 
 
 @required_params("story_hash", method="GET")
@@ -647,9 +734,15 @@ def story_changes(request):
     story, _ = MStory.find_story(story_hash=story_hash)
     if not story:
         logging.user(request, "~FYFetching ~FGoriginal~FY story page: ~FRstory not found")
-        return {"code": -1, "message": "Story not found.", "original_page": None, "failed": True}
+        return {"code": -1, "message": gettext("Story not found."), "original_page": None, "failed": True}
 
-    return {"story": Feed.format_story(story, show_changes=show_changes)}
+    formatted_story = Feed.format_story(story, show_changes=show_changes)
+    # Hide Text patterns (apps/analyzer/hidden_text.py) stay applied while story changes
+    # are shown, unless the client asks to see the hidden text too.
+    HiddenTextFilters.for_user(request.user).apply_to_stories(
+        [formatted_story], show_hidden_text=is_true(request.GET.get("show_hidden_text", False))
+    )
+    return {"story": formatted_story}
 
 
 @ajax_login_required
@@ -670,7 +763,7 @@ def discover_feeds(request, feed_id=None):
         similar_feeds = Feed.find_similar_feeds(feed_ids=feed_ids, offset=offset, limit=limit)
         similar_feed_ids = [result["_source"]["feed_id"] for result in similar_feeds]
     else:
-        return {"code": -1, "message": "Missing feed_ids.", "discover_feeds": None, "failed": True}
+        return {"code": -1, "message": gettext("Missing feed_ids."), "discover_feeds": None, "failed": True}
 
     feeds = Feed.objects.filter(pk__in=similar_feed_ids)
     discover_feeds = defaultdict(dict)
@@ -692,7 +785,7 @@ def discover_stories(request, story_hash):
     offset = (page - 1) * limit
     story, _ = MStory.find_story(story_hash=story_hash)
     if not story:
-        return {"code": -1, "message": "Story not found.", "discover_stories": None, "failed": True}
+        return {"code": -1, "message": gettext("Story not found."), "discover_stories": None, "failed": True}
 
     user_search = MUserSearch.get_user(request.user.pk)
     user_search.touch_discover_date()

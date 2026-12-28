@@ -1,5 +1,7 @@
 package com.newsblur.compose
 
+import androidx.compose.ui.graphics.ColorFilter
+import android.content.Intent
 import android.graphics.Paint
 import android.graphics.RuntimeShader
 import android.net.Uri
@@ -95,9 +97,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.newsblur.R
+import com.newsblur.activity.ContactActivity
 import com.newsblur.design.LoginAuthPalette
+import com.newsblur.design.LoginAuthPalettes
 import com.newsblur.design.NbThemeVariant
-import com.newsblur.design.loginAuthPalette
+import com.newsblur.design.NbThemes
 import com.newsblur.viewModel.LoginRegisterViewModel
 import com.newsblur.viewModel.LoginRegisterViewModel.AuthMode
 import kotlinx.coroutines.delay
@@ -164,7 +168,7 @@ fun LoginScreen(
         } else {
             variant
         }
-    val palette = remember(resolvedVariant) { loginAuthPalette(resolvedVariant) }
+    val palette = remember(resolvedVariant) { LoginAuthPalettes.of(resolvedVariant) }
 
     val usernameFocusRequester = remember { FocusRequester() }
     val passwordFocusRequester = remember { FocusRequester() }
@@ -278,9 +282,9 @@ internal fun LoginScreenContent(
     passwordFocusRequester: FocusRequester? = null,
     emailFocusRequester: FocusRequester? = null,
     showShaderBackground: Boolean = true,
-) {
-    val context = LocalContext.current
-    val scrollState = rememberScrollState()
+    ) {
+        val context = LocalContext.current
+        val scrollState = rememberScrollState()
     val resolvedVariant =
         if (variant == NbThemeVariant.System && androidx.compose.foundation.isSystemInDarkTheme()) {
             NbThemeVariant.Dark
@@ -357,6 +361,10 @@ internal fun LoginScreenContent(
         ) {
             Spacer(Modifier.height(48.dp))
             Header(palette = palette)
+            TextButton(onClick = { context.startActivity(Intent(context, ContactActivity::class.java)) }) {
+                Text(stringResource(R.string.contact_us), color = palette.link, fontFamily = whitney)
+            }
+
             Spacer(Modifier.height(28.dp))
 
             FrostedPanel(
@@ -539,8 +547,60 @@ internal fun LoginScreenContent(
     }
 }
 
+object LoginScreenTestHarness {
+    @Composable
+    fun LightTheme(content: @Composable () -> Unit) {
+        NbThemes.Apply(variant = NbThemeVariant.Light, dynamic = false, content = content)
+    }
+
+    fun lightPalette(): LoginAuthPalette = LoginAuthPalettes.of(NbThemeVariant.Light)
+
+    @Composable
+    fun Content(
+        variant: NbThemeVariant,
+        palette: LoginAuthPalette,
+        uiState: LoginRegisterViewModel.UiState,
+        username: String,
+        password: String,
+        email: String,
+        customServerValue: String,
+        showCustomServerDialog: Boolean,
+        onUsernameChange: (String) -> Unit,
+        onPasswordChange: (String) -> Unit,
+        onEmailChange: (String) -> Unit,
+        onSelectMode: (AuthMode) -> Unit,
+        onSubmit: () -> Unit,
+        onOpenForgotPassword: () -> Unit,
+        onOpenCustomServerDialog: () -> Unit,
+        onDismissCustomServerDialog: () -> Unit,
+        onSaveCustomServer: (String) -> Unit,
+        showShaderBackground: Boolean = false,
+    ) {
+        LoginScreenContent(
+            variant = variant,
+            palette = palette,
+            uiState = uiState,
+            username = username,
+            password = password,
+            email = email,
+            customServerValue = customServerValue,
+            showCustomServerDialog = showCustomServerDialog,
+            onUsernameChange = onUsernameChange,
+            onPasswordChange = onPasswordChange,
+            onEmailChange = onEmailChange,
+            onSelectMode = onSelectMode,
+            onSubmit = onSubmit,
+            onOpenForgotPassword = onOpenForgotPassword,
+            onOpenCustomServerDialog = onOpenCustomServerDialog,
+            onDismissCustomServerDialog = onDismissCustomServerDialog,
+            onSaveCustomServer = onSaveCustomServer,
+            showShaderBackground = showShaderBackground,
+        )
+    }
+}
+
 @Composable
-private fun AndroidShaderBackground(
+internal fun AndroidShaderBackground(
     palette: LoginAuthPalette,
 ) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
@@ -587,31 +647,34 @@ private fun Header(palette: LoginAuthPalette) {
                 .padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(122.dp)
-                    .shadow(28.dp, CircleShape, ambientColor = palette.logoGlow, spotColor = palette.logoGlow)
-                    .clip(CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
+        // LoginScreen.kt: the mark and the lettering share one line, so the sign-in form sits higher.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(66.dp)
+                        .shadow(20.dp, CircleShape, ambientColor = palette.logoGlow, spotColor = palette.logoGlow)
+                        .clip(CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.logo),
+                    contentDescription = stringResource(R.string.description_login_logo),
+                    modifier = Modifier.size(64.dp),
+                    contentScale = ContentScale.Fit,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            // LoginScreen.kt: the name is the NewsBlur lettering (brand_type.xml), tinted to the title color.
             Image(
-                painter = painterResource(id = R.drawable.logo),
-                contentDescription = stringResource(R.string.description_login_logo),
-                modifier = Modifier.size(116.dp),
+                painter = painterResource(id = R.drawable.brand_type),
+                contentDescription = stringResource(R.string.newsblur),
+                modifier = Modifier.height(36.dp),
                 contentScale = ContentScale.Fit,
+                colorFilter = ColorFilter.tint(palette.title),
             )
         }
-
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = stringResource(R.string.newsblur),
-            color = palette.title,
-            fontFamily = gothamNarrow,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 38.sp,
-        )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.login_tagline),
             color = palette.tagline,
@@ -892,7 +955,7 @@ private fun CustomServerFooter(
 }
 
 @Composable
-private fun CustomServerDialog(
+internal fun CustomServerDialog(
     palette: LoginAuthPalette,
     initialValue: String,
     onDismiss: () -> Unit,

@@ -1,0 +1,84 @@
+{
+  "language": "en",
+  "checked_at": "2026-12-25T18:41:04Z",
+  "capture_format": "CoreGraphics/CoreText opaque PNG",
+  "note": "Technical validation does not establish visual approval or store persistence.",
+  "files": [
+    {
+      "path": "exports/en/2064x2752/panel-1.png",
+      "panel": 1,
+      "width": 2064,
+      "height": 2752,
+      "opaque": true,
+      "bytes": 2642975,
+      "sha256": "fa5ab484c45be567ab000542f2aadbdd56649c973bc29c833171c107be1573f6",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.4706,
+        "largest_tile_error": 0.668,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "passed",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:45:46Z"
+    },
+    {
+      "path": "exports/en/2064x2752/panel-2.png",
+      "panel": 2,
+      "width": 2064,
+      "height": 2752,
+      "opaque": true,
+      "bytes": 2279899,
+      "sha256": "fa2d8cf9163bc642ec44cf7e0d11d9245c5cb21948304de0b5b1e7b8ece76aa3",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.3468,
+        "largest_tile_error": 0.6667,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "passed",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:45:46Z"
+    },
+    {
+      "path": "exports/en/2064x2752/panel-3.png",
+      "panel": 3,
+      "width": 2064,
+      "height": 2752,
+      "opaque": true,
+      "bytes": 2948996,
+      "sha256": "aedf4b33c32729fdc0e16b3af9faff78d7197d68b29fd227e5476f949e418b58",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.3508,
+        "largest_tile_error": 0.5664,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "passed",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:45:46Z"
+    },
+    {
+      "path": "exports/en/2064x2752/panel-4.png",
+      "panel": 4,
+      "width": 2064,
+      "height": 2752,
+      "opaque": true,
+      "bytes": 1627275,
+      "sha256": "5d0feb8f31d37d959e32c3dd6eaa4124e64f669fe0811b1baa7934ac9d8e6df1",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.3584,
+        "largest_tile_error": 0.7018,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "passed",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:45:46Z"
+    }
+  ]
+}

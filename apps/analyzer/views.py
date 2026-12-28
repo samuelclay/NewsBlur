@@ -4,17 +4,23 @@ Handles saving classifier rules (by title, author, tag, feed, and AI prompt)
 and populating the trainer modal with current classifier state.
 """
 
+import datetime
+from types import SimpleNamespace
+
 import redis
 from django.conf import settings
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext, ngettext
 from django.views.decorators.http import require_POST
 from mongoengine.queryset import NotUniqueError
 
 from apps.analyzer.forms import PopularityQueryForm
+from apps.analyzer.hidden_text import compile_hidden_text_pattern
 from apps.analyzer.models import (
     SCOPED_CLASSIFIER_CLASSES,
     MClassifierAuthor,
     MClassifierFeed,
+    MClassifierHiddenText,
     MClassifierPrompt,
     MClassifierTag,
     MClassifierText,
@@ -22,31 +28,35 @@ from apps.analyzer.models import (
     MClassifierUrl,
     MPopularityQuery,
     get_classifiers_for_user,
+    save_classifier_score,
     validate_regex_pattern,
 )
 from apps.reader.models import UserSubscription
-from apps.rss_feeds.models import Feed
+from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSocialSubscription
+from apps.statistics.rtrending import RTrendingStory
 from utils import json_functions as json
 from utils import log as logging
+from utils.ratelimit import ratelimit
 from utils.user_functions import ajax_login_required, get_user
+from vendor.timezones.utilities import localtime_for_timezone
+
+# save_classifier's Hide Text keys: (is_regex, score). Score 0 removes the pattern. They
+# follow the like_<type> naming of the other classifiers so the trainers' generic save
+# code works for them, though a Hide Text pattern is only ever on or off.
+HIDDEN_TEXT_KEYS = {
+    "like_hidden_text": (False, 1),
+    "like_hidden_text_regex": (True, 1),
+    "remove_like_hidden_text": (False, 0),
+    "remove_like_hidden_text_regex": (True, 0),
+}
+# save_classifier keys that say where a classifier goes rather than what it is.
+SAVE_CONTEXT_KEYS = ("feed_id", "scope", "folder_name", "story_id")
 
 
-def index(requst):
-    pass
-
-
-def _get_recent_story_hashes(feed_id, hours=24):
-    """Get story hashes from the last N hours for a feed from Redis."""
-    import time
-
-    try:
-        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-        cutoff = int(time.time()) - hours * 60 * 60
-        hashes = r.zrangebyscore(f"zF:{feed_id}", cutoff, "+inf")
-        return [h.decode("utf-8") if isinstance(h, bytes) else h for h in hashes]
-    except redis.ConnectionError:
-        return []
+def index(request):
+    # /classifier/ has no page of its own, the trainer lives inside the reader.
+    return redirect("index")
 
 
 @require_POST
@@ -54,18 +64,28 @@ def _get_recent_story_hashes(feed_id, hours=24):
 @json.json_view
 def save_classifier(request):
     post = request.POST
-    feed_id = post["feed_id"]
+    feed_id = post.get("feed_id")
+    if not feed_id:
+        return dict(code=-1, message=gettext("Missing feed_id"))
     feed = None
     social_user_id = None
 
     # Scope controls: 'feed' (default), 'folder', or 'global'
     scope = post.get("scope", "feed")
 
+    # Feed ids arrive as either a numeric feed id or a 'social:<user id>' blurblog id,
+    # so reject anything else instead of blowing up on int().
     if feed_id.startswith("social:"):
-        social_user_id = int(feed_id.replace("social:", ""))
+        try:
+            social_user_id = int(feed_id.replace("social:", ""))
+        except ValueError:
+            return dict(code=-1, message="Invalid feed_id: %s" % feed_id)
         feed_id = None
     else:
-        feed_id = int(feed_id)
+        try:
+            feed_id = int(feed_id)
+        except ValueError:
+            return dict(code=-1, message="Invalid feed_id: %s" % feed_id)
         if feed_id:
             feed = get_object_or_404(Feed, pk=feed_id)
     code = 0
@@ -77,18 +97,32 @@ def save_classifier(request):
 
     # Archive gating for folder/global scope
     if scope != "feed" and not request.user.profile.is_archive:
-        return dict(code=-1, message="Premium Archive required for folder and global classifiers")
+        return dict(code=-1, message=gettext("Premium Archive required for folder and global classifiers"))
 
+    # Hide Text patterns can quote a private feed's text, so the log counts them instead.
+    logged_post = {
+        key: ("[%s hidden text]" % len(post.getlist(key)) if key in HIDDEN_TEXT_KEYS else post.getlist(key))
+        for key in post.keys()
+    }
     logging.user(
         request,
         "~FGSaving classifier: ~SB%s~SN (scope=%s%s) ~FW%s"
-        % (feed, scope, " folder=%s" % scope_folder_name if scope == "folder" else "", post),
+        % (feed, scope, " folder=%s" % scope_folder_name if scope == "folder" else "", logged_post),
+    )
+
+    # Hide Text patterns change what a story shows, not its score, so a save of only those
+    # skips the unread recount below. A save with no changes at all still marks the site
+    # trained, as it did before Hide Text.
+    only_hidden_text = any(key in HIDDEN_TEXT_KEYS for key in post.keys()) and all(
+        key in HIDDEN_TEXT_KEYS or key in SAVE_CONTEXT_KEYS for key in post.keys()
     )
 
     # Mark subscription as dirty, so unread counts can be recalculated
     usersub = None
     socialsub = None
-    if social_user_id:
+    if only_hidden_text:
+        pass
+    elif social_user_id:
         socialsub = MSocialSubscription.objects.get(
             user_id=request.user.pk, subscription_user_id=social_user_id
         )
@@ -122,6 +156,13 @@ def save_classifier(request):
         except UserSubscriptionFolders.DoesNotExist:
             pass
 
+    # Tag and author collections have unique indexes on (user_id, feed_id, social_user_id,
+    # value), and every global and folder classifier has feed_id 0, so one tag or author
+    # can only be trained in one of those scopes. MClassifierTag declares its index;
+    # the author index predates the current MClassifierAuthor model but still exists in
+    # production Mongo. Report the conflict instead of dropping the save.
+    scope_conflicts = []
+
     def _save_classifier(ClassifierCls, content_type):
         # Standard classifiers (non-regex)
         classifiers = {
@@ -132,8 +173,8 @@ def save_classifier(request):
             "remove_dislike_" + content_type: (0, False),
             "remove_super_dislike_" + content_type: (0, False),
         }
-        # Add regex classifier for title, text, and url types
-        if content_type in ("title", "text", "url"):
+        # Add regex classifier for title, text, url, and author types
+        if content_type in ("title", "text", "url", "author"):
             classifiers.update(
                 {
                     "like_" + content_type + "_regex": (1, True),
@@ -175,52 +216,17 @@ def save_classifier(request):
                     if content_type in ("author", "tag", "title", "text", "url"):
                         max_length = ClassifierCls._fields[content_type].max_length
                         classifier_dict.update({content_type: post_content[:max_length]})
-                        # Add is_regex for title, text, and url classifiers
-                        if content_type in ("title", "text", "url"):
+                        # Add is_regex for title, text, url, and author classifiers
+                        if content_type in ("title", "text", "url", "author"):
                             classifier_dict["is_regex"] = is_regex
                     elif content_type == "feed":
                         if not post_content.startswith("social:"):
                             classifier_dict["feed_id"] = post_content
                     try:
-                        classifier = ClassifierCls.objects.get(**classifier_dict)
-                    except ClassifierCls.DoesNotExist:
-                        # Fallback for old classifiers missing scope/is_regex/folder_name fields
-                        fallback_dict = {
-                            k: v
-                            for k, v in classifier_dict.items()
-                            if k not in ("scope", "folder_name", "is_regex")
-                        }
-                        if fallback_dict != classifier_dict:
-                            try:
-                                classifier = ClassifierCls.objects.get(**fallback_dict)
-                            except (ClassifierCls.DoesNotExist, ClassifierCls.MultipleObjectsReturned):
-                                classifier = None
-                        else:
-                            classifier = None
-                    except ClassifierCls.MultipleObjectsReturned:
-                        classifiers_found = ClassifierCls.objects.filter(**classifier_dict)
-                        if score == 0:
-                            for classifier in classifiers_found:
-                                classifier.delete()
-                        else:
-                            first_classifier = classifiers_found[0]
-                            first_classifier.score = score
-                            first_classifier.save()
-                            for dup in classifiers_found[1:]:
-                                dup.delete()
-                        continue
-                    if not classifier:
-                        if score != 0:
-                            try:
-                                classifier_dict.update(dict(score=score))
-                                classifier = ClassifierCls.objects.create(**classifier_dict)
-                            except NotUniqueError:
-                                continue
-                    elif score == 0:
-                        classifier.delete()
-                    elif classifier.score != score:
-                        classifier.score = score
-                        classifier.save()
+                        save_classifier_score(ClassifierCls, classifier_dict, score)
+                    except NotUniqueError:
+                        if use_scope:
+                            scope_conflicts.append(post_content)
 
     _save_classifier(MClassifierAuthor, "author")
     _save_classifier(MClassifierTag, "tag")
@@ -228,6 +234,39 @@ def save_classifier(request):
     _save_classifier(MClassifierText, "text")
     _save_classifier(MClassifierUrl, "url")
     _save_classifier(MClassifierFeed, "feed")
+
+    # Hide Text patterns (apps/analyzer/hidden_text.py) are Premium Archive, checked here
+    # like classifier scope. Regex patterns save like other regex classifiers and only
+    # apply for Premium Pro (HiddenTextFilters), so a lapsed Pro account can re-save them.
+    hidden_text_error = None
+    for key, (is_regex, score) in HIDDEN_TEXT_KEYS.items():
+        for pattern in post.getlist(key):
+            pattern = pattern.strip()
+            if not pattern:
+                continue
+            if score:
+                if not request.user.profile.is_archive:
+                    hidden_text_error = gettext("Hide Text requires Premium Archive")
+                    continue
+                if (
+                    len(pattern) > MClassifierHiddenText._fields["text"].max_length
+                    or compile_hidden_text_pattern(pattern, is_regex) is None
+                ):
+                    hidden_text_error = gettext('"%(pattern)s" can\'t be used to hide text.') % {
+                        "pattern": pattern
+                    }
+                    continue
+            identity = {
+                "user_id": request.user.pk,
+                "feed_id": 0 if scope != "feed" else (feed_id or 0),
+                "social_user_id": social_user_id or 0,
+                "text": pattern,
+                "is_regex": is_regex,
+            }
+            if scope != "feed":
+                identity["scope"] = scope
+                identity["folder_name"] = scope_folder_name if scope == "folder" else ""
+            save_classifier_score(MClassifierHiddenText, identity, score)
 
     # Handle AI prompt classifiers (content and image)
     # Content prompts: like_prompt / dislike_prompt (include_images=False)
@@ -250,53 +289,16 @@ def save_classifier(request):
                 if len(prompt_text) > 500:
                     continue
                 use_scope = scope != "feed"
-                lookup = {
-                    "user_id": request.user.pk,
-                    "feed_id": 0 if use_scope else (feed_id or 0),
-                    "folder_id": scope_folder_name if scope == "folder" else "",
-                    "prompt": prompt_text,
-                    "include_images": include_images,
-                }
-                try:
-                    classifier = MClassifierPrompt.objects.get(**lookup)
-                except MClassifierPrompt.DoesNotExist:
-                    classifier = None
-                except MClassifierPrompt.MultipleObjectsReturned:
-                    classifiers_found = MClassifierPrompt.objects.filter(**lookup)
-                    if classifier_type is None:
-                        for c in classifiers_found:
-                            c.delete()
-                    else:
-                        first = classifiers_found[0]
-                        first.classifier_type = classifier_type
-                        first.save()
-                        for dup in classifiers_found[1:]:
-                            dup.delete()
-                    continue
-                if not classifier:
-                    if classifier_type is not None:
-                        MClassifierPrompt.objects.create(
-                            user_id=request.user.pk,
-                            feed_id=0 if use_scope else (feed_id or 0),
-                            folder_id=scope_folder_name if scope == "folder" else "",
-                            prompt=prompt_text,
-                            classifier_type=classifier_type,
-                            include_images=include_images,
-                        )
-                elif classifier_type is None:
-                    classifier.delete()
-                elif classifier.classifier_type != classifier_type:
-                    classifier.classifier_type = classifier_type
-                    classifier.save()
+                MClassifierPrompt.set_training(
+                    user_id=request.user.pk,
+                    feed_id=0 if use_scope else (feed_id or 0),
+                    folder_id=scope_folder_name if scope == "folder" else "",
+                    prompt=prompt_text,
+                    include_images=include_images,
+                    classifier_type=classifier_type,
+                )
 
-    # Queue async classification for recent stories when a prompt classifier is added
-    has_new_prompt = any(opinion in post for opinion in prompt_opinions if "remove_" not in opinion)
-    if has_new_prompt and feed_id:
-        from apps.analyzer.tasks import ClassifyStoriesWithPrompt
-
-        recent_hashes = _get_recent_story_hashes(feed_id, hours=24)
-        if recent_hashes:
-            ClassifyStoriesWithPrompt.delay(request.user.pk, recent_hashes)
+    # Prompt classifiers only apply to new stories going forward (no backlog classification)
 
     # Update has_scoped_classifiers flag on profile
     if scope != "feed":
@@ -306,6 +308,26 @@ def save_classifier(request):
 
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     r.publish(request.user.username, "feed:%s" % feed_id)
+
+    story_id = post.get("story_id")
+    # Hiding a story's boilerplate isn't praise for the story, so Hide Text keys don't count.
+    has_positive_classifier = any(
+        key.startswith("like_") and key not in HIDDEN_TEXT_KEYS and post.getlist(key) for key in post.keys()
+    )
+    if story_id and feed_id and has_positive_classifier:
+        story, _ = MStory.find_story(story_feed_id=feed_id, story_id=story_id)
+        if story:
+            RTrendingStory.record_quality_action(story.story_hash, request.user.pk)
+
+    if hidden_text_error:
+        code = -1
+        message = hidden_text_error
+    if scope_conflicts:
+        code = -1
+        message = gettext(
+            '"%(value)s" is already trained for all sites or in another folder. '
+            "Change the scope on that classifier instead."
+        ) % {"value": scope_conflicts[0]}
 
     response = dict(code=code, message=message, payload=payload)
     return response
@@ -325,28 +347,25 @@ def save_prompt_classifier(request):
     prompt_id = post.get("prompt_id", "")
 
     if classifier_type not in ("focus", "hidden"):
-        return {"code": -1, "message": "Invalid classifier_type"}
+        return {"code": -1, "message": gettext("Invalid classifier_type")}
 
     if action == "delete" and prompt_id:
         try:
-            classifier = MClassifierPrompt.objects.get(id=prompt_id, user_id=request.user.pk)
-            classifier.delete()
-            MClassifierPrompt.invalidate_cache(request.user.pk, prompt_id)
+            MClassifierPrompt.delete_training_by_id(request.user.pk, prompt_id)
             logging.user(request, "~FGDeleted prompt classifier: ~SB%s" % prompt_id)
         except MClassifierPrompt.DoesNotExist:
-            return {"code": -1, "message": "Prompt classifier not found"}
+            return {"code": -1, "message": gettext("Prompt classifier not found")}
     elif action == "save" and prompt:
         if len(prompt) > 500:
-            return {"code": -1, "message": "Prompt too long (max 500 characters)"}
+            return {"code": -1, "message": gettext("Prompt too long (max 500 characters)")}
 
-        classifier = MClassifierPrompt(
+        MClassifierPrompt.set_training(
             user_id=request.user.pk,
             feed_id=feed_id,
             prompt=prompt,
             classifier_type=classifier_type,
             include_images=include_images,
         )
-        classifier.save()
         logging.user(
             request,
             "~FGSaved prompt classifier: ~SB%s~SN (type=%s, images=%s) ~FW%s"
@@ -362,15 +381,9 @@ def save_prompt_classifier(request):
             except UserSubscription.DoesNotExist:
                 pass
 
-        # Queue async classification for recent stories
-        if feed_id:
-            from apps.analyzer.tasks import ClassifyStoriesWithPrompt
-
-            recent_hashes = _get_recent_story_hashes(feed_id, hours=24)
-            if recent_hashes:
-                ClassifyStoriesWithPrompt.delay(request.user.pk, recent_hashes)
+        # Prompt classifiers only apply to new stories going forward (no backlog classification)
     else:
-        return {"code": -1, "message": "Missing prompt or prompt_id"}
+        return {"code": -1, "message": gettext("Missing prompt or prompt_id")}
 
     # Return current prompt classifiers for this feed
     prompts = MClassifierPrompt.objects.filter(user_id=request.user.pk, feed_id=feed_id)
@@ -387,137 +400,164 @@ def save_prompt_classifier(request):
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     r.publish(request.user.username, "feed:%s" % feed_id)
 
-    from apps.analyzer.vlm_usage import AIClassifierCostEstimator
+    return {
+        "code": 0,
+        "message": "OK",
+        "prompt_classifiers": prompt_list,
+    }
 
-    cost_estimate = {}
-    if request.user.profile.can_use_ai_classifiers:
-        estimator = AIClassifierCostEstimator(request.user)
-        cost_estimate = estimator.get_cost_estimate(feed_id=feed_id)
 
-    return {"code": 0, "message": "OK", "prompt_classifiers": prompt_list, "cost_estimate": cost_estimate}
+# views.py: How many of a story's images "Test on this story" judges. Each one is downloaded
+# before Jev sees it, and the whole test has to finish inside one web request: five images
+# download in one round (jev.IMAGE_FETCH_WORKERS) and go to Jev in one round of parallel
+# requests (jev.IMAGE_REQUEST_WORKERS).
+TEST_PROMPT_MAX_IMAGES = 5
+
+# views.py: Readers whose filters aren't running can try AI filters this many times a day, to
+# see whether a filter matches: free accounts, and plans whose monthly AI credits are used up
+# (apps/analyzer/ai_credits.py). Otherwise tests spend credits like the filters do.
+TEST_PROMPT_DAILY_LIMIT = 10
+
+
+def _test_prompt_count_key(user):
+    """Redis key counting today's prompt tests, where today is the reader's own day."""
+    today = localtime_for_timezone(datetime.datetime.now(), user.profile.timezone).date()
+    return "AIT:%s:%s" % (user.pk, today.isoformat())
 
 
 @require_POST
 @ajax_login_required
+@ratelimit(minutes=1, requests=20, use_path=True)
 @json.json_view
 def test_prompt_classifier(request):
-    """Test a prompt against a story using AI. Supports text-only or image (VLM) modes."""
-    import zlib
+    """Test an AI filter against one story with Jev, by its text or by each of its images.
 
-    from apps.rss_feeds.models import MStory
-    from utils.ai_functions import (
-        classify_stories_with_ai,
-        classify_stories_with_vision,
-    )
-
-    if not request.user.profile.can_use_ai_classifiers:
-        return {"code": -1, "message": "Usage billing required for AI classifiers"}
+    views.py: Open to every account. Anyone can write AI filters and see how they judge a
+    story; they only score stories while the reader has AI credits, which the trainer shows
+    next to them. Readers whose filters aren't running get TEST_PROMPT_DAILY_LIMIT tests a
+    day. A test reserves its slot before Jev is called, so simultaneous tests can't all slip
+    under the limit, and gives it back when it fails, so a failed request doesn't use one up.
+    """
+    from apps.analyzer import ai_credits, jev
 
     post = request.POST
     prompt_text = post.get("prompt", "").strip()
     story_hash = post.get("story_hash", "")
     include_images = post.get("include_images", "false") == "true"
+    # Test the direction the reader is editing, so a hidden filter is described and
+    # judged the way it will run.
+    classifier_type = "hidden" if post.get("classifier_type") == "hidden" else "focus"
 
     if not prompt_text:
-        return {"code": -1, "message": "Missing prompt"}
+        return {"code": -1, "message": gettext("Missing prompt")}
+    if len(prompt_text) > 500:
+        return {"code": -1, "message": gettext("Prompt too long (max 500 characters)")}
     if not story_hash:
-        return {"code": -1, "message": "Missing story_hash"}
+        return {"code": -1, "message": gettext("Missing story_hash")}
+    if not jev.is_configured():
+        return {
+            "code": -1,
+            "message": gettext("Natural language classifiers aren't available on this server"),
+        }
 
     try:
         story_db = MStory.objects.get(story_hash=story_hash)
     except MStory.DoesNotExist:
-        return {"code": -1, "message": "Story not found"}
+        return {"code": -1, "message": gettext("Story not found")}
 
-    # Build a temporary prompt-like object for the classifier
-    class TempPrompt:
-        pass
+    image_urls = (story_db.image_urls or [])[:TEST_PROMPT_MAX_IMAGES]
+    if include_images and not image_urls:
+        return {"code": -1, "message": gettext("Story has no images")}
 
-    temp_prompt = TempPrompt()
-    temp_prompt.prompt = prompt_text
+    counted = not ai_credits.can_run(request.user.profile)
+    if counted:
+        count_key = _test_prompt_count_key(request.user)
+        r = redis.Redis(connection_pool=settings.REDIS_POOL)
+        reserved = r.incr(count_key)
+        r.expire(count_key, 2 * 24 * 60 * 60)
+        if reserved > TEST_PROMPT_DAILY_LIMIT:
+            r.decr(count_key)
+            logging.user(request, "~FRAI filter test limit reached")
+            if request.user.profile.can_use_ai_classifiers:
+                message = ngettext(
+                    "You've used today's %(count)s free natural language classifier test. It resets at midnight, "
+                    "and your credits reset on the 1st.",
+                    "You've used today's %(count)s free natural language classifier tests. They reset at midnight, "
+                    "and your credits reset on the 1st.",
+                    TEST_PROMPT_DAILY_LIMIT,
+                )
+            else:
+                message = ngettext(
+                    "You've used today's %(count)s free natural language classifier test. It resets at midnight. "
+                    "Premium includes monthly credits that run your classifiers on every new story.",
+                    "You've used today's %(count)s free natural language classifier tests. They reset at midnight. "
+                    "Premium includes monthly credits that run your classifiers on every new story.",
+                    TEST_PROMPT_DAILY_LIMIT,
+                )
+            return {
+                "code": -1,
+                "test_limit_reached": True,
+                "message": message % {"count": TEST_PROMPT_DAILY_LIMIT},
+            }
 
-    if include_images:
-        # VLM mode: classify each image individually so the frontend
-        # can show per-image match/no-match labels.
-        image_urls = story_db.image_urls or []
-        if not image_urls:
-            return {"code": -1, "message": "Story has no images"}
+    test_filter = SimpleNamespace(
+        key="test", prompt=prompt_text, classifier_type=classifier_type, include_images=include_images
+    )
+    succeeded = False
+    try:
+        response = _run_prompt_test(request, test_filter, story_db, image_urls if include_images else None)
+        succeeded = response["code"] == 0
+    finally:
+        if counted and not succeeded:
+            r.decr(count_key)
+    return response
 
-        # Send each image as its own "story" so VLM returns per-image results
-        image_stories = []
-        for i, url in enumerate(image_urls):
-            image_stories.append(
-                {
-                    "story_id": "img_%d" % i,
-                    "story_title": "",
-                    "story_content": "",
-                    "image_urls": [url],
-                }
-            )
-        results = classify_stories_with_vision(temp_prompt, image_stories, user_id=request.user.pk)
 
-        # Build per-image results list (ordered by image index)
-        image_results = []
-        for i in range(len(image_urls)):
-            cls = results.get("img_%d" % i, 0)
-            image_results.append(1 if cls != 0 else 0)
+def _run_prompt_test(request, test_filter, story_db, image_urls):
+    """Judge one story's text, or each of its images when image_urls is given, with Jev."""
+    from apps.analyzer import jev
 
-        classification = 1 if any(r == 1 for r in image_results) else 0
+    if image_urls:
+        # Each image is judged as its own story, so the trainer can label every image.
+        image_stories = [
+            {"story_hash": "img_%d" % i, "image_urls": [url]} for i, url in enumerate(image_urls)
+        ]
+        scores = jev.classify_stories([test_filter], image_stories, user_id=request.user.pk).get("test", {})
+        if len(scores) < len(image_stories):
+            return {"code": -1, "message": gettext("Classification failed, please try again")}
+        image_results = [1 if scores["img_%d" % i] else 0 for i in range(len(image_stories))]
+        classification = 1 if any(image_results) else 0
     else:
-        # Text-only mode: classify based on title and content
-        story_content = story_db.story_content or ""
-        if story_db.story_content_z:
-            story_content = zlib.decompress(story_db.story_content_z).decode("utf-8")
-
         story_dict = {
-            "story_id": story_hash,
+            "story_hash": story_db.story_hash,
             "story_title": story_db.story_title or "",
-            "story_content": story_content,
+            "story_content": story_db.story_content_str or "",
         }
-        results = classify_stories_with_ai(temp_prompt, [story_dict], user_id=request.user.pk)
-
-    if not include_images:
-        classification = results.get(story_hash, 0)
-        classification = 1 if classification != 0 else 0
-
-    mode = "vision" if include_images else "text"
-
-    # Include cost estimate so frontend can show per-run cost
-    cost_estimate = {}
-    if request.user.profile.can_use_ai_classifiers:
-        from apps.analyzer.vlm_usage import AIClassifierCostEstimator
-
-        estimator = AIClassifierCostEstimator(request.user)
-        cost_estimate = estimator.get_cost_estimate(feed_id=int(request.POST.get("feed_id", 0)))
+        scores = jev.classify_stories([test_filter], [story_dict], user_id=request.user.pk).get("test", {})
+        if story_db.story_hash not in scores:
+            return {"code": -1, "message": gettext("Classification failed, please try again")}
+        classification = 1 if scores[story_db.story_hash] else 0
 
     logging.user(
         request,
-        "~FBTested %s prompt: ~SB%s~SN → %s ~FW%s" % (mode, story_hash, classification, prompt_text[:50]),
+        "~FBTested %s prompt: ~SB%s~SN → %s ~FW%s"
+        % ("image" if image_urls else "text", story_db.story_hash, classification, test_filter.prompt[:50]),
     )
 
-    resp = {"code": 0, "classification": classification, "cost_estimate": cost_estimate}
-    if include_images:
-        resp["image_results"] = image_results
-    return resp
-
-
-@ajax_login_required
-@json.json_view
-def get_ai_classifier_usage(request):
-    from apps.analyzer.vlm_usage import AIClassifierCostEstimator
-
-    if not request.user.profile.can_use_ai_classifiers:
-        return {"code": 0, "can_use_ai": False}
-
-    feed_id = int(request.GET.get("feed_id", 0) or request.POST.get("feed_id", 0))
-    estimator = AIClassifierCostEstimator(request.user)
-    cost_estimate = estimator.get_cost_estimate(feed_id=feed_id)
-
-    current_spend, limit, is_limit_reached = request.user.profile.get_usage_billing_spend()
-    cost_estimate["current_cycle_spend"] = round(current_spend, 2)
-    cost_estimate["usage_billing_limit"] = float(limit) if limit else None
-    cost_estimate["is_limit_reached"] = is_limit_reached
-
-    return {"code": 0, "can_use_ai": True, **cost_estimate}
+    response = {
+        "code": 0,
+        "classification": classification,
+        # The topic the filter was understood as, e.g. "sports" for "Hide anything about sports".
+        "description": jev.describe_filter(
+            test_filter.prompt,
+            test_filter.classifier_type,
+            include_images=test_filter.include_images,
+            user_id=request.user.pk,
+        ),
+    }
+    if image_urls:
+        response["image_results"] = image_results
+    return response
 
 
 @json.json_view
@@ -554,11 +594,11 @@ def save_all_classifiers(request):
     try:
         body = json.decode(request.body)
     except (ValueError, TypeError):
-        return {"code": -1, "message": "Invalid JSON"}
+        return {"code": -1, "message": gettext("Invalid JSON")}
 
     classifiers_by_feed = body.get("classifiers", {})
     if not classifiers_by_feed:
-        return {"code": 0, "message": "No classifiers to save"}
+        return {"code": 0, "message": gettext("No classifiers to save")}
 
     logging.user(request, "~FGBulk saving classifiers for ~SB%s~SN feeds" % len(classifiers_by_feed))
 
@@ -626,13 +666,16 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
     }
 
     # Types that support regex matching
-    regex_types = ("title", "text", "url")
+    regex_types = ("title", "text", "url", "author")
 
+    # Same opinions as save_classifier, so super-dislikes from Manage Training's site pills save
     classifiers_config = {
         "like_": 1,
         "dislike_": -1,
+        "super_dislike_": -2,
         "remove_like_": 0,
         "remove_dislike_": 0,
+        "remove_super_dislike_": 0,
     }
 
     for content_type, ClassifierCls in classifier_types.items():
@@ -682,46 +725,9 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
                                 continue
 
                     try:
-                        classifier = ClassifierCls.objects.get(**classifier_dict)
-                    except ClassifierCls.DoesNotExist:
-                        # Fallback for old classifiers missing scope/is_regex/folder_name fields
-                        fallback_dict = {
-                            k: v
-                            for k, v in classifier_dict.items()
-                            if k not in ("scope", "folder_name", "is_regex")
-                        }
-                        if fallback_dict != classifier_dict:
-                            try:
-                                classifier = ClassifierCls.objects.get(**fallback_dict)
-                            except (ClassifierCls.DoesNotExist, ClassifierCls.MultipleObjectsReturned):
-                                classifier = None
-                        else:
-                            classifier = None
-                    except ClassifierCls.MultipleObjectsReturned:
-                        classifiers = ClassifierCls.objects.filter(**classifier_dict)
-                        if score == 0:
-                            for classifier in classifiers:
-                                classifier.delete()
-                        else:
-                            first_classifier = classifiers[0]
-                            first_classifier.score = score
-                            first_classifier.save()
-                            for dup in classifiers[1:]:
-                                dup.delete()
+                        save_classifier_score(ClassifierCls, classifier_dict, score)
+                    except NotUniqueError:
                         continue
-
-                    if not classifier:
-                        if score != 0:
-                            try:
-                                classifier_dict["score"] = score
-                                ClassifierCls.objects.create(**classifier_dict)
-                            except NotUniqueError:
-                                pass
-                    elif score == 0:
-                        classifier.delete()
-                    elif classifier.score != score:
-                        classifier.score = score
-                        classifier.save()
 
     # Handle AI prompt classifiers (prompt = text-only, image_prompt = VLM)
     prompt_opinions = {
@@ -743,42 +749,13 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
         for prompt_text in values:
             if not prompt_text:
                 continue
-            lookup = {
-                "user_id": user_id,
-                "feed_id": feed_id or 0,
-                "prompt": prompt_text,
-                "include_images": include_images,
-            }
-            try:
-                classifier = MClassifierPrompt.objects.get(**lookup)
-            except MClassifierPrompt.DoesNotExist:
-                classifier = None
-            except MClassifierPrompt.MultipleObjectsReturned:
-                classifiers_found = MClassifierPrompt.objects.filter(**lookup)
-                if classifier_type is None:
-                    for c in classifiers_found:
-                        c.delete()
-                else:
-                    first = classifiers_found[0]
-                    first.classifier_type = classifier_type
-                    first.save()
-                    for dup in classifiers_found[1:]:
-                        dup.delete()
-                continue
-            if not classifier:
-                if classifier_type is not None:
-                    MClassifierPrompt.objects.create(
-                        user_id=user_id,
-                        feed_id=feed_id or 0,
-                        prompt=prompt_text,
-                        classifier_type=classifier_type,
-                        include_images=include_images,
-                    )
-            elif classifier_type is None:
-                classifier.delete()
-            elif classifier.classifier_type != classifier_type:
-                classifier.classifier_type = classifier_type
-                classifier.save()
+            MClassifierPrompt.set_training(
+                user_id=user_id,
+                feed_id=feed_id or 0,
+                prompt=prompt_text,
+                include_images=include_images,
+                classifier_type=classifier_type,
+            )
 
 
 def popularity_query(request):
@@ -823,3 +800,46 @@ def popularity_query(request):
     )
 
     return response
+
+
+@ajax_login_required
+@json.json_view
+def get_ai_classifier_usage(request):
+    """This month's usage credits, and about how many a month classifiers on a site spend.
+
+    views.py: The trainer shows the estimate next to each classifier section. usage_credits and
+    the *_usage_credits_per_month estimates are in credits (cents). ai_credits and the
+    *_credits_per_month estimates are in millicents for iOS and Android builds that count 1,000
+    credits to the cent. avg_cost_per_text, avg_cost_per_image, current_cycle_spend,
+    usage_billing_limit and is_limit_reached are for builds from before credits, which still
+    read them (apps/analyzer/ai_credits.py).
+    """
+    from apps.analyzer import ai_credits
+
+    profile = request.user.profile
+    credit_payloads = ai_credits.payloads(profile)
+    credits = credit_payloads["usage_credits"]
+    feed_id = int(request.GET.get("feed_id", 0) or request.POST.get("feed_id", 0) or 0)
+    stories_per_month = 0
+    if feed_id:
+        feed = Feed.get_by_id(feed_id)
+        stories_per_month = (feed and feed.stories_last_month) or 0
+    text_micro = ai_credits.estimate_monthly_microdollars(stories_per_month, False)
+    image_micro = ai_credits.estimate_monthly_microdollars(stories_per_month, True)
+
+    return {
+        "code": 0,
+        "can_use_ai": profile.can_use_ai_classifiers,
+        "usage_credits": credits,
+        "ai_credits": credit_payloads["ai_credits"],
+        "stories_per_month": stories_per_month,
+        "text_usage_credits_per_month": ai_credits.estimate_monthly_credits(stories_per_month, False),
+        "image_usage_credits_per_month": ai_credits.estimate_monthly_credits(stories_per_month, True),
+        "text_credits_per_month": text_micro // ai_credits.MICRODOLLARS_PER_MILLICENT,
+        "image_credits_per_month": image_micro // ai_credits.MICRODOLLARS_PER_MILLICENT,
+        "avg_cost_per_text": ai_credits.TEXT_STORY_MICRODOLLARS / 1_000_000,
+        "avg_cost_per_image": ai_credits.IMAGE_STORY_MICRODOLLARS / 1_000_000,
+        "current_cycle_spend": credits["overage_usd"],
+        "usage_billing_limit": credits["monthly_limit"],
+        "is_limit_reached": credits["pause_reason"] == "limit",
+    }

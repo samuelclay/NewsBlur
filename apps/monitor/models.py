@@ -22,7 +22,7 @@ class MLLMCost(mongo.Document):
 
     # Provider/Model identification
     provider = mongo.StringField(required=True)  # anthropic, openai, google, xai
-    model = mongo.StringField(required=True)  # claude-sonnet-4-5, gpt-5.2, etc.
+    model = mongo.StringField(required=True)  # claude-haiku-5-5, gpt-6-luna, etc.
 
     # Feature identification
     feature = mongo.StringField(
@@ -56,31 +56,6 @@ class MLLMCost(mongo.Document):
 
     def __str__(self):
         return f"LLMCost({self.feature}/{self.model}: ${self.cost_usd:.4f})"
-
-    @classmethod
-    def get_current_cycle_spend(cls, user_id):
-        """Get total classifier spend for a user in the current billing month.
-
-        Returns:
-            float: Total cost in USD for current month's classifier usage.
-        """
-        now = datetime.utcnow()
-        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-
-        pipeline = [
-            {
-                "$match": {
-                    "user_id": user_id,
-                    "feature": {"$in": ["story_classification", "vision_classification"]},
-                    "timestamp": {"$gte": month_start},
-                }
-            },
-            {"$group": {"_id": None, "total_cost": {"$sum": "$cost_usd"}}},
-        ]
-        result = list(cls._get_collection().aggregate(pipeline))
-        if result:
-            return result[0]["total_cost"]
-        return 0.0
 
     @classmethod
     def get_cost_summary(cls, feature=None, provider=None, model=None, days=1):

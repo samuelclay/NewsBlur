@@ -27,4 +27,6 @@ typedef NS_ENUM(NSUInteger, FeedChooserOperation)
 
 @property (nonatomic, strong) NSString *dashboardRiverId;
 
+- (NSString *)normalizedDashboardRiverId:(NSString *)riverId;
+
 @end

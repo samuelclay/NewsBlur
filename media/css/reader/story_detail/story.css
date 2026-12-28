@@ -1,0 +1,71 @@
+/* story_detail/story.css: the story's text. The typeface, size and line spacing are the reader's own
+ * (Story Typography in the Style menu), and where the story sits is their Story position, so this
+ * file only rounds images and offers the lede.
+ */
+
+body .NB-feed-story .NB-feed-story-content {
+    padding-top: calc(24px * var(--sd-pad-scale, 1));
+
+    & p {
+        margin-bottom: var(--sd-para-gap, 1.08em);
+    }
+
+    & img {
+        border-radius: 8px;
+    }
+}
+
+/* story_detail_view.js marks the first paragraph with prose, including feeds that use line breaks. */
+body.NB-sd-lede-on .NB-feed-story .NB-feed-story-content .NB-feed-story-lede {
+    font-size: 1.24em;
+    line-height: 1.45;
+    color: var(--sd-ink);
+}
+
+/* story_detail/story.css: Image size (views/appearance_popover.js sd_image_scale: 25, 50, 75, 100).
+ * Caps both max-width and max-height proportionally on story body images without upscaling small
+ * icons/badges, while disabling edge-to-edge wide bleed when scaled down. At 100% (default), existing
+ * reader.css image rules remain untouched. Header hero photos (.NB-feed-story-lead) are unaffected. */
+body.NB-sd-image_scale-75 {
+    --sd-image-max-width: 75%;
+    --sd-image-max-height: 60vh;
+}
+
+body.NB-sd-image_scale-50 {
+    --sd-image-max-width: 50%;
+    --sd-image-max-height: 42vh;
+}
+
+body.NB-sd-image_scale-25 {
+    --sd-image-max-width: 25%;
+    --sd-image-max-height: 24vh;
+}
+
+body:is(.NB-sd-image_scale-25, .NB-sd-image_scale-50, .NB-sd-image_scale-75)
+.NB-feed-story .NB-feed-story-content
+img:not(.NB-score-icon):not(.NB-small-image):not(.NB-briefing-inline-favicon):not(.NB-briefing-story-thumbnail-image) {
+    max-width: var(--sd-image-max-width) !important;
+    max-height: var(--sd-image-max-height) !important;
+    width: auto !important;
+    height: auto !important;
+}
+
+html body:is(.NB-sd-image_scale-25, .NB-sd-image_scale-50, .NB-sd-image_scale-75)
+.NB-feed-story .NB-feed-story-content
+img.NB-large-image.NB-large-image-widen {
+    max-width: var(--sd-image-max-width) !important;
+    max-height: var(--sd-image-max-height) !important;
+    width: auto !important;
+    height: auto !important;
+    margin-left: 0 !important;
+    margin-inline-start: 0 !important;
+}
+
+html body:is(.NB-sd-image_scale-25, .NB-sd-image_scale-50, .NB-sd-image_scale-75)
+.NB-feed-story .NB-feed-story-content
+img.NB-table-image.NB-large-image {
+    max-width: var(--sd-image-max-width) !important;
+    max-height: var(--sd-image-max-height) !important;
+    width: auto !important;
+    height: auto !important;
+}

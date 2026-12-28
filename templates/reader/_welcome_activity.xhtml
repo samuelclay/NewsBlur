@@ -1,0 +1,83 @@
+{% load i18n %}
+{# _welcome_activity.xhtml: Real-time Stats + B4 Editorial Ledger with golden What's New timeline spine, Forum category pills, and Maker card #}
+<section class="NB-wvb NB-wvb-single NB-wvb-4" data-wvb-root>
+    <div class="NB-wvb-inner">
+        <header class="NB-wvb-head">
+            <h2 class="NB-wvb-h2">{% trans "Real-time Stats" %}</h2>
+        </header>
+
+        <div class="NB-wvb-card NB-wvb-stats-card">
+            <div class="NB-wvb-card-kicker"><span class="NB-wvb-live-dot"></span> {% trans "Past day" %}</div>
+            <div class="NB-wvb-kpis">
+                {% for kpi in bottom_catalog.kpis %}
+                <div class="NB-wvb-kpi">
+                    <div class="NB-wvb-kpi-val">{{ kpi.value }}</div>
+                    <div class="NB-wvb-kpi-lbl">{{ kpi.label }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="NB-wvb-card-kicker NB-wvb-kicker-gap">{% trans "Past day by hour" %}</div>
+            <div class="NB-wvb-charts-row">
+                {% for ch in bottom_catalog.charts %}
+                <div class="NB-wvb-mini-chart">
+                    <div class="NB-wvb-mini-bars" role="img" aria-label="{{ ch.label }} past 24 hours">
+                        {% for bar in ch.bars %}
+                        <span class="NB-wvb-mini-bar {% if bar.active %}NB-is-active{% endif %}" style="height: {{ bar.pct }}%;"></span>
+                        {% endfor %}
+                    </div>
+                    <div class="NB-wvb-mini-val">{{ ch.value }}{% if ch.unit %}<small> {{ ch.unit }}</small>{% endif %}</div>
+                    <div class="NB-wvb-mini-lbl">{{ ch.label }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="NB-wvb-card-gap NB-wvb-sl NB-wvb-sl-4">
+            <div class="NB-wvb-sl-group">
+                <div class="NB-wvb-subhead">
+                    <span>{% trans "What’s New" %}</span>
+                    <a href="{{ bottom_catalog.blog_url }}" target="_blank" rel="noopener">{% trans "The Blog" %} &rarr;</a>
+                </div>
+                <ul class="NB-wvb-sl-list NB-wvb-sl-spine">
+                    {% for item in bottom_catalog.features|slice:":5" %}
+                    <li class="NB-wvb-sl-item {% if forloop.first %}NB-is-latest{% endif %}">
+                        <a href="{{ item.url|default:bottom_catalog.blog_url|escape }}" target="_blank" rel="noopener" class="NB-wvb-sl-row">
+                            <span class="NB-wvb-sl-node" aria-hidden="true"></span>
+                            <span class="NB-wvb-sl-text">{{ item.text|escape }}</span>
+                            <span class="NB-wvb-sl-meta">{{ item.short_date }}</span>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            {% if bottom_catalog.feedbacks %}
+            <div class="NB-wvb-sl-group NB-wvb-sl-group-gap">
+                <div class="NB-wvb-subhead">
+                    <span>{% trans "Community Forum" %}</span>
+                    <a href="{{ bottom_catalog.forum_url }}" target="_blank" rel="noopener">{% trans "All topics" %} &rarr;</a>
+                </div>
+                <ul class="NB-wvb-sl-list">
+                    {% for fb in bottom_catalog.feedbacks|slice:":5" %}
+                    <li class="NB-wvb-sl-item">
+                        <a href="{{ fb.url }}" target="_blank" rel="noopener" class="NB-wvb-sl-row">
+                            <span class="NB-wvb-forum-pill NB-fpill-{{ fb.style }}">{{ fb.short_style }}</span>
+                            <span class="NB-wvb-sl-text">{{ fb.subject }}</span>
+                            <span class="NB-wvb-sl-meta">{{ fb.short_age }}</span>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="NB-wvb7-maker">
+            <img src="{{ MEDIA_URL }}img/static/Samuel Clay.jpg" alt="Samuel Clay" class="NB-wvb7-avatar" width="52" height="52" />
+            <div class="NB-wvb7-maker-copy">
+                <strong>{% trans "Independent since 2009" %}</strong>
+                <p>{% trans "Built in San Francisco and Western Massachusetts by" %} <a href="https://x.com/samuelclay" target="_blank" rel="noopener">@samuelclay</a>. {% trans "No VC lock-in, no ads, and 100% open source." %}</p>
+            </div>
+        </div>
+    </div>
+</section>

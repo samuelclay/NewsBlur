@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_reader_style_tint.xml: the "tint" droplet glyph of the web's style menu
+     (media/js/newsblur/views/appearance_popover.js icon()), on the same 16 unit grid. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M8,2.2C8,2.2 3.5,7.2 3.5,10.1a4.5,4.5 0 0 0 9,0C12.5,7.2 8,2.2 8,2.2z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.45"
+        android:pathData="M8,3.6v10.8a3.8,3.8 0 0 0 3.8,-4.1C11.8,8 8,3.6 8,3.6z" />
+</vector>

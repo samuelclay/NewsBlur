@@ -11,6 +11,19 @@ import StoreKit
 
 ///Sidebar listing all of the feeds.
 class FeedsViewController: FeedsObjCViewController {
+    override func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
+        guard GesturePreferences.feedLongPressShowsMenu,
+              let folders = appDelegate.dictFoldersArray as? [String], folders.indices.contains(indexPath.section),
+              let feeds = appDelegate.dictFolders[folders[indexPath.section]] as? [Any], feeds.indices.contains(indexPath.row),
+              let cell = tableView.cellForRow(at: indexPath) else { return nil }
+        let feedID = String(describing: feeds[indexPath.row])
+        // FeedsViewController.swift never applies a subscription action to a saved-search alias.
+        guard !appDelegate.isSavedSearch(feedID) else { return nil }
+        let groups = feedActions(feedID: feedID, folder: folders[indexPath.section], source: cell)
+        guard !groups.isEmpty else { return nil }
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in RowActionMenus.menu(groups) }
+    }
+
     struct Keys {
         static let reviewDate = "datePromptedForReview"
         static let reviewVersion = "versionPromptedForReview"
@@ -121,8 +134,65 @@ class FeedsViewController: FeedsObjCViewController {
         return path as? String
     }
     
+    @objc func selectWidgetSource(_ source: String) -> Bool {
+        guard let folders = appDelegate.dictFoldersArray as? [String] else { return false }
+        let folder: String
+        var site: String?
+        if source.hasPrefix("feed:") {
+            let id = String(source.dropFirst("feed:".count))
+            let path = ClassifierFolderPath.serverPath(forFeed: id, appDelegate: appDelegate)
+            folder = folders.first { ClassifierFolderPath.serverPath(fromNative: $0) == path } ?? "everything"
+            site = id
+        } else if source.hasPrefix("folder:") {
+            let path = String(source.dropFirst("folder:".count))
+            guard let native = folders.first(where: { ClassifierFolderPath.serverPath(fromNative: $0) == path }) else { return false }
+            folder = native
+        } else {
+            guard ["all", "infrequent", "trending:well_read", "trending:long_reads", "trending:good_reads", "trending:timeless_reads"].contains(source) else { return false }
+            folder = source == "all" ? "everything" : source
+        }
+        guard let section = folders.firstIndex(of: folder) else { return false }
+        for ancestor in parentTitles(for: folder).reversed() { expandFolderIfNecessary(ancestor) }
+        if let site {
+            let ids = ClassifierFolderPath.feedIds(in: appDelegate.dictFolders[folder])
+            guard let row = ids.firstIndex(of: site) else { return false }
+            let hiddenBySearch = searchFeedIds.map { !$0.contains(site) } ?? false
+            let needsReload = hiddenBySearch || !isFeedVisible(site)
+            if hiddenBySearch {
+                searchFeedIds = nil
+                searchField?.text = nil
+            }
+            // FeedsViewController.swift keeps the selected row visible even when the widget opens its last unread story.
+            if stillVisibleFeeds == nil { stillVisibleFeeds = NSMutableDictionary() }
+            stillVisibleFeeds[site] = IndexPath(row: row, section: section)
+            if needsReload {
+                calculateFeedLocations()
+                reloadFeedTitlesTable()
+            }
+            selectFeed(site, inFolder: folder)
+        } else {
+            didSelectSectionHeader(withTag: section)
+            // Infrequent and trending sections in FeedsObjCViewController.m have a header and no feed rows.
+            if let table = feedTitlesTable, section < table.numberOfSections {
+                let header = table.rectForHeader(inSection: section)
+                if !header.isEmpty { table.scrollRectToVisible(header, animated: true) }
+            }
+        }
+        return true
+    }
+
     var dashboardTimer: Timer?
     
+    @objc func cancelPendingFeedListWorkForAccountChange() {
+        loadWorkItem?.cancel()
+        loadWorkItem = nil
+        reloadWorkItem?.cancel()
+        reloadWorkItem = nil
+        dashWorkItem?.cancel()
+        dashWorkItem = nil
+        clearDashboard()
+    }
+
     @objc func clearDashboard() {
         NSLog("🎛️ clearDashboard")
         
@@ -297,8 +367,24 @@ class FeedsViewController: FeedsObjCViewController {
     var reloadWorkItem: DispatchWorkItem?
     var lastFeedTitlesReloadTime: Date = .distantPast
 
+    private func shouldDeferFeedCountRefresh() -> Bool {
+        let titlesTable = appDelegate.feedDetailViewController?.storyTitlesTable
+        let titlesOnScreen = titlesTable?.window != nil
+        let readerOnScreen = titlesOnScreen || (appDelegate.storyPagesViewController?.viewIfLoaded?.window != nil)
+        let hiddenBehindReader = readerOnScreen && feedTitlesTable?.window == nil
+        let storyTitlesScrolling = titlesOnScreen && ((titlesTable?.isDragging ?? false) || (titlesTable?.isDecelerating ?? false))
+        return hiddenBehindReader || storyTitlesScrolling
+    }
+
     @objc func deferredReloadFeedTitlesTable() {
         reloadWorkItem?.cancel()
+
+        // FeedsViewController.swift skips off-screen (behind pushed reader views) and mid-scroll count repaints
+        // until the feed list appears or scrolling stops, while keeping detached unit-test fixtures responsive.
+        if shouldDeferFeedCountRefresh() {
+            needsDeferredFeedCountRefresh = true
+            return
+        }
 
         let throttleInterval: TimeInterval = 0.5
         let timeSinceLastReload = Date().timeIntervalSince(lastFeedTitlesReloadTime)
@@ -309,7 +395,13 @@ class FeedsViewController: FeedsObjCViewController {
                 return
             }
 
+            if self.shouldDeferFeedCountRefresh() {
+                self.needsDeferredFeedCountRefresh = true
+                return
+            }
+
             self.lastFeedTitlesReloadTime = Date()
+            self.needsDeferredFeedCountRefresh = false
             self.refreshFeedCounts()
         }
 
@@ -318,12 +410,27 @@ class FeedsViewController: FeedsObjCViewController {
     }
 
     @objc func refreshFeedCounts() {
+        refreshVisibleFeedCounts()
         refreshFolderCounts()
         refreshHeaderCounts()
     }
     
+    override func finishLoadingFeedList(withDict results: [AnyHashable: Any]!, finished: Bool) {
+        super.finishLoadingFeedList(withDict: results, finished: finished)
+
+        // FeedsViewController.swift offers the language dialog only after a network feed list, never the offline
+        // cache. FeedsObjCViewController.m syncs the account language right after this returns, so the check
+        // waits until the reader has rendered and an explicit account language has arrived.
+        guard finished, !isOffline else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            LanguageDialog.feedListDidLoad()
+        }
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // FeedsViewController.swift keeps Duo fullscreen sidebar state in sync after interactive back pops.
+        appDelegate.detailViewController?.syncDuoFullscreenSidebarTopController()
         
         appearCount += 1
         

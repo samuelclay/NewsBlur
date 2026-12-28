@@ -12,6 +12,20 @@ import SwiftUI
     @objc var isStoryTrainer = false
     
     @objc var isFeedLoaded = false
+
+    private struct RetainedStoryContext {
+        let storyHash: String
+        let feedID: String
+        let account: String?
+        let host: String?
+        let classifiers: AnyDictionary
+    }
+
+    private var retainedStoryContext: RetainedStoryContext?
+    private var retainedStoryCache: StoryCache?
+
+    /// TrainerAIPromptSection.swift's drafts and prompt tests for the site or story being trained.
+    lazy var aiPrompts = TrainerAIPromptModel()
     
     lazy var hostingController = makeHostingController()
     
@@ -20,7 +34,48 @@ import SwiftUI
     }
     
     var storyCache: StoryCache {
-        return appDelegate.feedDetailViewController.storyCache
+        guard isStoryTrainer else { return appDelegate.feedDetailViewController.storyCache }
+        if let retainedStoryCache { return retainedStoryCache }
+        let cache = StoryCache()
+        retainedStoryCache = cache
+        return cache
+    }
+
+    @objc func captureRetainedStoryContext() {
+        guard let story = appDelegate.activeStory,
+              let hash = story["story_hash"] as? String,
+              let rawFeedID = story["story_feed_id"],
+              let feedID = appDelegate.feedIdWithoutSearchQuery("\(rawFeedID)") else {
+            retainedStoryContext = nil
+            return
+        }
+
+        if let context = retainedStoryContext,
+           context.storyHash != hash || context.feedID != feedID ||
+            context.account != appDelegate.activeUsername || context.host != appDelegate.url {
+            retainedStoryContext = nil
+        }
+        guard let classifiers = appDelegate.storiesCollection.activeClassifiers[feedID] as? AnyDictionary else { return }
+        // TrainerViewController.swift captures only the article retained when fullscreen source browsing begins.
+        retainedStoryContext = RetainedStoryContext(storyHash: hash, feedID: feedID,
+                                                    account: appDelegate.activeUsername, host: appDelegate.url,
+                                                    classifiers: NSDictionary(dictionary: classifiers, copyItems: true) as! AnyDictionary)
+    }
+
+    @objc func resetForAccountChange() {
+        retainedStoryContext = nil
+        retainedStoryCache?.reloadForTraining(story: nil)
+        retainedStoryCache = nil
+        // TrainerAIPromptSection.swift's drafts, prompt tests and scope choices belong to the account that made them.
+        aiPrompts.resetForAccountChange()
+    }
+
+    @objc func restoreRetainedStoryClassifiers() {
+        captureRetainedStoryContext()
+        guard let context = retainedStoryContext,
+              appDelegate.storiesCollection.activeClassifiers[context.feedID] == nil else { return }
+        // NewsBlurAppDelegate.m's classifier actions read and update this feed-keyed map; preserve every browsed-feed entry.
+        appDelegate.storiesCollection.activeClassifiers[context.feedID] = context.classifiers
     }
     
     private func makeHostingController() -> UIHostingController<TrainerView> {
@@ -33,7 +88,7 @@ import SwiftUI
     
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .clear
+        view.backgroundColor = WindowLightSheetPalette.uiBackground
 
         addChild(hostingController)
         view.addSubview(hostingController.view)
@@ -50,20 +105,44 @@ import SwiftUI
 //        changedLayout()
     }
     
+    /// NewsBlurAppDelegate.m starts a new session once. reload() also runs on appearance and after saves.
+    @objc(beginStoryTrainingWithHiddenText:)
+    func beginStoryTraining(hiddenText: String?) {
+        isStoryTrainer = true
+        isFeedLoaded = true
+        let draft = (hiddenText ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        storyCache.hiddenTextPattern = String(draft.prefix(HiddenTextMatcher.maximumPatternLength))
+        storyCache.hiddenTextIsRegex = false
+        storyCache.startsWithHiddenText = !draft.isEmpty
+        reload()
+    }
+
+    func reloadTrainerContext() {
+        if isStoryTrainer {
+            restoreRetainedStoryClassifiers()
+            storyCache.reloadForTraining(story: appDelegate.activeStory as? AnyDictionary)
+        } else {
+            storyCache.reload()
+        }
+    }
+
     @objc func reload() {
+        reloadTrainerContext()
+        let cache = storyCache
+        let feed = cache.currentFeed ?? cache.selected?.feed
+        aiPrompts.prepare(feedId: feed?.id, storyHash: isStoryTrainer ? cache.selected?.hash : nil)
         let freshView = TrainerView(interaction: self, cache: storyCache)
         hostingController.rootView = freshView
-        storyCache.reload()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        let freshView = TrainerView(interaction: self, cache: storyCache)
-        hostingController.rootView = freshView
-        storyCache.reload()
+        reload()
     }
 }
 
 extension TrainerViewController: TrainerInteraction {
-    //TODO: 🚧
+    func dismissTrainer() {
+        dismiss(animated: true)
+    }
 }

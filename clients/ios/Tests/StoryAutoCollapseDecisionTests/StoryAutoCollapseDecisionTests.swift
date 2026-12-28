@@ -4,11 +4,36 @@ import XCTest
 @testable import StoryAutoCollapseDecision
 
 final class StoryAutoCollapseDecisionTests: XCTestCase {
-    func test_auto_in_portrait_prefers_displace_and_secondary_only() {
+    // StoryAutoCollapseDecisionTests.swift protects the Mac's three-pane default when the shared narrow-window breakpoint changes.
+    func test_mac_default_keeps_three_panes_in_narrow_and_portrait_windows() {
+        for size in [CGSize(width: 1000, height: 800), CGSize(width: 1200, height: 1400)] {
+            for preference: String? in [nil, "auto"] {
+                XCTAssertEqual(StorySplitBehaviorDecision.preferredBehavior(for: preference, width: size.width, height: size.height, isMac: true), .tile)
+                XCTAssertEqual(StorySplitBehaviorDecision.preferredDisplayMode(for: preference, width: size.width, height: size.height, isMac: true), .twoBesideSecondary)
+            }
+        }
+    }
+
+    // StoryAutoCollapseDecisionTests.swift prevents the Mac default from overriding a reader's explicit two- or one-pane choice.
+    func test_mac_keeps_explicit_two_and_one_pane_choices() {
+        for (preference, expected) in [("displace", StorySplitPreferredBehavior.displace), ("overlay", .overlay)] {
+            XCTAssertEqual(StorySplitBehaviorDecision.preferredBehavior(for: preference, width: 1400, height: 900, isMac: true), expected)
+            XCTAssertEqual(StorySplitBehaviorDecision.preferredDisplayMode(for: preference, width: 1400, height: 900, isMac: true), .secondaryOnly)
+        }
+    }
+
+    func test_narrow_auto_reader_reveals_feeds_as_overlay_without_shrinking_story() {
+        for size in [CGSize(width: 820, height: 1180), CGSize(width: 1032, height: 1376), CGSize(width: 900, height: 700)] {
+            XCTAssertEqual(StorySplitBehaviorDecision.preferredBehavior(for: "auto", width: size.width, height: size.height, isMac: false), .overlay)
+            XCTAssertEqual(StorySplitBehaviorDecision.preferredDisplayMode(for: "auto", width: size.width, height: size.height, isMac: false), .secondaryOnly)
+        }
+    }
+
+    func test_wide_auto_in_portrait_preserves_displace_and_secondary_only() {
         XCTAssertEqual(
             StorySplitBehaviorDecision.preferredBehavior(
                 for: "auto",
-                width: 1032,
+                width: 1200,
                 height: 1376,
                 isMac: false
             ),
@@ -17,12 +42,24 @@ final class StoryAutoCollapseDecisionTests: XCTestCase {
         XCTAssertEqual(
             StorySplitBehaviorDecision.preferredDisplayMode(
                 for: "auto",
-                width: 1032,
+                width: 1200,
                 height: 1376,
                 isMac: false
             ),
             .secondaryOnly
         )
+    }
+
+    func test_narrow_reader_preserves_explicit_sidebar_behavior() {
+        for (preference, behavior) in [("tile", StorySplitPreferredBehavior.tile),
+                                      ("displace", .displace), ("overlay", .overlay)] {
+            XCTAssertEqual(
+                StorySplitBehaviorDecision.preferredBehavior(
+                    for: preference, width: 820, height: 1180, isMac: false
+                ),
+                behavior
+            )
+        }
     }
 
     func test_auto_in_landscape_prefers_three_column_tiled_sidebar_layout() {
@@ -233,6 +270,30 @@ final class StoryAutoCollapseDecisionTests: XCTestCase {
                 for: NSURL(string: "https://www.newsblur.com/briefing?story=feed%3A1"),
                 isDailyBriefing: false
             )
+        )
+    }
+
+    func test_deferred_daily_briefing_navigation_keeps_briefing_folder_over_app_opening_folder() {
+        XCTAssertEqual(
+            DailyBriefingStartupDecision.startupFolder(
+                pendingStoryHash: DailyBriefingStartupDecision.pendingStoryHash(for: "feed:1"),
+                pendingFolder: "everything"
+            ),
+            "daily_briefing"
+        )
+    }
+
+    func test_deferred_daily_briefing_navigation_preserves_links_without_story_hash() {
+        XCTAssertEqual(
+            DailyBriefingStartupDecision.pendingStoryHash(for: nil),
+            ""
+        )
+        XCTAssertEqual(
+            DailyBriefingStartupDecision.startupFolder(
+                pendingStoryHash: DailyBriefingStartupDecision.pendingStoryHash(for: nil),
+                pendingFolder: "everything"
+            ),
+            "daily_briefing"
         )
     }
 
@@ -555,6 +616,69 @@ final class StoryAutoCollapseDecisionTests: XCTestCase {
         )
     }
 
+    func test_split_collapse_keeps_story_column_on_top() {
+        XCTAssertEqual(
+            SplitCollapseColumnDecision.topColumn(
+                hasFeed: true,
+                hasStory: true,
+                proposedTopColumn: .primary
+            ),
+            .secondary
+        )
+    }
+
+    func test_split_collapse_keeps_feed_detail_column_on_top() {
+        XCTAssertEqual(
+            SplitCollapseColumnDecision.topColumn(
+                hasFeed: true,
+                hasStory: false,
+                proposedTopColumn: .primary
+            ),
+            .secondary
+        )
+    }
+
+    func test_split_collapse_uses_primary_without_feed_or_story() {
+        XCTAssertEqual(
+            SplitCollapseColumnDecision.topColumn(
+                hasFeed: false,
+                hasStory: false,
+                proposedTopColumn: .secondary
+            ),
+            .primary
+        )
+    }
+
+    func test_compact_transition_preserves_controllers_for_story_context() {
+        XCTAssertFalse(
+            SplitCollapseColumnDecision.shouldResetControllers(
+                compactStateChanged: true,
+                hasFeed: true,
+                hasStory: true
+            )
+        )
+    }
+
+    func test_compact_transition_preserves_controllers_for_feed_context() {
+        XCTAssertFalse(
+            SplitCollapseColumnDecision.shouldResetControllers(
+                compactStateChanged: true,
+                hasFeed: true,
+                hasStory: false
+            )
+        )
+    }
+
+    func test_compact_transition_resets_controllers_without_navigation_context() {
+        XCTAssertTrue(
+            SplitCollapseColumnDecision.shouldResetControllers(
+                compactStateChanged: true,
+                hasFeed: false,
+                hasStory: false
+            )
+        )
+    }
+
     func test_native_display_mode_for_feeds_is_two_over_secondary() {
         XCTAssertEqual(
             FullscreenSidebarPresentationDecision.nativeDisplayMode(for: .feeds),
@@ -864,33 +988,37 @@ final class StoryAutoCollapseDecisionTests: XCTestCase {
         )
     }
 
-    func test_overlay_story_selection_disables_animation_while_sidebar_is_visible() {
-        XCTAssertFalse(
+    func test_overlay_story_selection_keeps_animation_while_sidebar_is_visible() {
+        XCTAssertTrue(
             StorySelectionAnimationDecision.shouldAnimateSelection(
                 isPhoneOrCompact: false,
                 usesNativeFullscreenSidebar: true,
-                presentation: .storyTitles
+                presentation: .storyTitles,
+                isMac: false
             )
         )
-        XCTAssertFalse(
+        XCTAssertTrue(
             StorySelectionAnimationDecision.shouldAnimateSelection(
                 isPhoneOrCompact: false,
                 usesNativeFullscreenSidebar: true,
-                presentation: .feeds
+                presentation: .feeds,
+                isMac: false
             )
         )
-        XCTAssertFalse(
+        XCTAssertTrue(
             StorySelectionAnimationDecision.shouldAnimateSelection(
                 isPhoneOrCompact: false,
                 usesNativeFullscreenSidebar: false,
-                presentation: .storyTitles
+                presentation: .storyTitles,
+                isMac: false
             )
         )
-        XCTAssertFalse(
+        XCTAssertTrue(
             StorySelectionAnimationDecision.shouldAnimateSelection(
                 isPhoneOrCompact: false,
                 usesNativeFullscreenSidebar: false,
-                presentation: .feeds
+                presentation: .feeds,
+                isMac: false
             )
         )
     }
@@ -900,14 +1028,16 @@ final class StoryAutoCollapseDecisionTests: XCTestCase {
             StorySelectionAnimationDecision.shouldAnimateSelection(
                 isPhoneOrCompact: false,
                 usesNativeFullscreenSidebar: false,
-                presentation: .fullscreen
+                presentation: .fullscreen,
+                isMac: false
             )
         )
         XCTAssertTrue(
             StorySelectionAnimationDecision.shouldAnimateSelection(
                 isPhoneOrCompact: false,
                 usesNativeFullscreenSidebar: true,
-                presentation: .fullscreen
+                presentation: .fullscreen,
+                isMac: false
             )
         )
     }
@@ -917,15 +1047,63 @@ final class StoryAutoCollapseDecisionTests: XCTestCase {
             StorySelectionAnimationDecision.shouldAnimateSelection(
                 isPhoneOrCompact: true,
                 usesNativeFullscreenSidebar: false,
-                presentation: .storyTitles
+                presentation: .storyTitles,
+                isMac: false
             )
         )
         XCTAssertTrue(
             StorySelectionAnimationDecision.shouldAnimateSelection(
                 isPhoneOrCompact: true,
                 usesNativeFullscreenSidebar: false,
-                presentation: .feeds
+                presentation: .feeds,
+                isMac: false
             )
+        )
+    }
+
+    func test_mac_story_selection_keeps_animation_even_if_sidebar_state_is_visible() {
+        XCTAssertTrue(
+            StorySelectionAnimationDecision.shouldAnimateSelection(
+                isPhoneOrCompact: false,
+                usesNativeFullscreenSidebar: false,
+                presentation: .storyTitles,
+                isMac: true
+            )
+        )
+        XCTAssertTrue(
+            StorySelectionAnimationDecision.shouldAnimateSelection(
+                isPhoneOrCompact: false,
+                usesNativeFullscreenSidebar: false,
+                presentation: .feeds,
+                isMac: true
+            )
+        )
+    }
+
+    func test_traverse_fade_ignores_toolbar_adjustment_before_user_scroll() {
+        let fadeDistance: CGFloat = 80.0
+
+        let adjustedForHiddenToolbar = StoryTraverseFadeDecision.accumulator(
+            currentAccumulator: 0,
+            deltaY: 44,
+            fadeDistance: fadeDistance,
+            isUserScroll: false
+        )
+        XCTAssertEqual(adjustedForHiddenToolbar, 0)
+
+        let afterFirstUserScroll = StoryTraverseFadeDecision.accumulator(
+            currentAccumulator: adjustedForHiddenToolbar,
+            deltaY: 20,
+            fadeDistance: fadeDistance,
+            isUserScroll: true
+        )
+        XCTAssertEqual(afterFirstUserScroll, 20)
+        XCTAssertEqual(
+            StoryTraverseFadeDecision.alpha(
+                accumulator: afterFirstUserScroll,
+                fadeDistance: fadeDistance
+            ),
+            0.75
         )
     }
 
@@ -1123,6 +1301,73 @@ final class StoryAutoCollapseDecisionTests: XCTestCase {
         )
     }
 
+    func test_first_page_refresh_still_syncs_the_current_story() {
+        XCTAssertTrue(
+            StoryRefreshPagingDecision.shouldSyncCurrentStoryAfterRefresh(feedPage: 1)
+        )
+    }
+
+    func test_paginated_refresh_keeps_the_visible_story_list_position() {
+        XCTAssertFalse(
+            StoryRefreshPagingDecision.shouldSyncCurrentStoryAfterRefresh(feedPage: 2)
+        )
+    }
+
+    func test_story_scroll_read_ignores_other_offscreen_cards() {
+        let frames = [
+            StoryCardFrame(id: "older", frame: CGRect(x: 0, y: -220, width: 320, height: 200)),
+            StoryCardFrame(id: "current", frame: CGRect(x: 0, y: 40, width: 320, height: 200)),
+        ]
+
+        XCTAssertFalse(
+            StoryScrollReadDecision.shouldMarkRead(storyID: "current", frames: frames)
+        )
+    }
+
+    func test_story_scroll_read_marks_the_matching_card_after_half_scroll() {
+        let frames = [
+            StoryCardFrame(id: "older", frame: CGRect(x: 0, y: 20, width: 320, height: 200)),
+            StoryCardFrame(id: "current", frame: CGRect(x: 0, y: -120, width: 320, height: 200)),
+        ]
+
+        XCTAssertTrue(
+            StoryScrollReadDecision.shouldMarkRead(storyID: "current", frames: frames)
+        )
+    }
+
+    func test_story_scroll_read_looks_up_the_matching_frame() {
+        let frames = [
+            StoryCardFrame(id: "other", frame: CGRect(x: 0, y: -50, width: 320, height: 100)),
+            StoryCardFrame(id: "current", frame: CGRect(x: 0, y: 80, width: 320, height: 180)),
+        ]
+
+        XCTAssertEqual(
+            StoryScrollReadDecision.frame(for: "current", in: frames),
+            CGRect(x: 0, y: 80, width: 320, height: 180)
+        )
+    }
+
+    func test_story_list_footer_row_scroll_read_advances_to_story_count() {
+        XCTAssertEqual(
+            FeedRowScrollReadDecision.targetStoryLocation(
+                rowStoryLocation: nil,
+                isDailyBriefing: false,
+                storyCount: 7
+            ),
+            NSNumber(value: 7)
+        )
+    }
+
+    func test_daily_briefing_missing_row_location_does_not_fake_footer_scroll_read() {
+        XCTAssertNil(
+            FeedRowScrollReadDecision.targetStoryLocation(
+                rowStoryLocation: nil,
+                isDailyBriefing: true,
+                storyCount: 7
+            )
+        )
+    }
+
     func test_auto_in_landscape_keeps_story_titles_visible() {
         XCTAssertFalse(
             StoryAutoCollapseDecision.shouldCollapse(
@@ -1284,6 +1529,21 @@ final class StoryAutoCollapseDecisionTests: XCTestCase {
         XCTAssertEqual(StoryClusterDisplayDecision.indicatorImageName(forScore: -1), "indicator-hidden")
         XCTAssertEqual(StoryClusterDisplayDecision.indicatorImageName(forScore: 1), "indicator-focus")
         XCTAssertEqual(StoryClusterDisplayDecision.indicatorImageName(forScore: 0), "indicator-unread")
+    }
+
+    func test_cluster_tier_defaults_to_related_when_missing() {
+        XCTAssertEqual(StoryClusterDisplayDecision.normalizedClusterTierValue(nil), "related")
+        XCTAssertEqual(StoryClusterDisplayDecision.clusterTierLabel(forValue: nil), "Related")
+    }
+
+    func test_cluster_tier_title_uses_match_label() {
+        XCTAssertEqual(StoryClusterDisplayDecision.normalizedClusterTierValue("title"), "title")
+        XCTAssertEqual(StoryClusterDisplayDecision.clusterTierLabel(forValue: "title"), "Match")
+    }
+
+    func test_cluster_tier_related_uses_related_label_for_unknown_values() {
+        XCTAssertEqual(StoryClusterDisplayDecision.normalizedClusterTierValue("semantic"), "related")
+        XCTAssertEqual(StoryClusterDisplayDecision.clusterTierLabel(forValue: "semantic"), "Related")
     }
 
     func test_visible_cluster_stories_exclude_unsubscribed_feeds() {

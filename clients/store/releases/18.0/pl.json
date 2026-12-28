@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "whats_new": "W nowym czytniku możesz osobno ustawić wygląd listy kanałów, tytułów i artykułów. Wypróbuj zwartą listę nagłówków i przestronną siatkę zdjęć. Wybierz domyślny styl dla wszystkich witryn i dostosuj go do poszczególnych kanałów.\n\nNa iPhonie i iPadzie możesz teraz kartkować artykuł zamiast przewijać tekst. Jeśli jest dość miejsca, zobaczysz dwie strony obok siebie.\n\nZaznacz fragment, aby go zacytować przy udostępnianiu artykułu. Z Premium znajdziesz artykuły z zaznaczeniami w sekcji „Zapisane artykuły”."
+  },
+  "macos": {
+    "whats_new": "W nowym czytniku możesz osobno ustawić wygląd listy kanałów, tytułów i artykułów. Wypróbuj zwartą listę nagłówków i przestronną siatkę zdjęć. Wybierz domyślny styl dla wszystkich witryn i dostosuj go do poszczególnych kanałów.\n\nNa Macu tekst i zdjęcia dopasowują się do szerokości okna, gdy je zwężasz.\n\nZaznacz fragment, aby go zacytować przy udostępnianiu artykułu. Z Premium znajdziesz artykuły z zaznaczeniami w sekcji „Zapisane artykuły”."
+  },
+  "android": {
+    "release_notes": "W nowym czytniku możesz osobno ustawić wygląd listy kanałów, tytułów i artykułów. Wypróbuj zwartą listę nagłówków i przestronną siatkę zdjęć. Wybierz domyślny styl dla wszystkich witryn i dostosuj go do poszczególnych kanałów. Zaznacz fragment, aby go zacytować przy udostępnianiu artykułu. Z Premium znajdziesz artykuły z zaznaczeniami w sekcji „Zapisane artykuły”."
+  }
+}

@@ -58,7 +58,7 @@ class FeedUtils(
                 try {
                     if (resetFirst) syncServiceState.resetReadingSession(dbHelper)
                     fs?.let { feedSet ->
-                        if (feedSet.isDailyBriefing) {
+                        if (feedSet.isDailyBriefing || feedSet.isTrending) {
                             return@let
                         }
                         synchronized(syncServiceState.pendingFeedMutex) {
@@ -118,6 +118,8 @@ class FeedUtils(
             Log.w(FeedUtils::class.java.name, "setStorySaved: storyHash is null")
             return
         }
+
+        TimelessReadsState.recordStorySaved(storyHash, saved)
 
         NBScope.executeAsyncTask(
             doInBackground = {
@@ -188,6 +190,7 @@ class FeedUtils(
         readTimesJson: String? = null,
         remoteMode: StoryReadRemoteMode = StoryReadRemoteMode.QUEUED,
     ) {
+        val actionTime = System.currentTimeMillis()
         try {
             // this shouldn't throw errors, but crash logs suggest something is racing it for DB resources.
             // capture logs in hopes of finding the correlated action
@@ -203,12 +206,13 @@ class FeedUtils(
         }
 
         // update unread state and unread counts in the local DB
-        val impactedFeeds = dbHelper.setStoryReadState(story, read)
-        syncUpdateStatus(UPDATE_STORY)
+        val readHashes = if (read) ClusterReadSelection.hashes(story, prefsRepo) else listOf(story.storyHash)
+        val impactedFeeds = dbHelper.applyStoryReadHashes(readHashes, read, true)
+        syncUpdateStatus(UPDATE_STORY or UPDATE_METADATA)
         syncServiceState.addRecountCandidates(impactedFeeds)
 
         if (read) {
-            syncStoryReadRemote(story.storyHash, readTimesJson, context, remoteMode)
+            syncStoryReadRemote(story.storyHash, readTimesJson, context, remoteMode, readHashes, actionTime)
         } else {
             dbHelper.enqueueAction(ReadingAction.MarkStoryUnread(story.storyHash))
             triggerSync(context)
@@ -248,13 +252,21 @@ class FeedUtils(
         readTimesJson: String?,
         context: Context,
         remoteMode: StoryReadRemoteMode,
+        readHashes: List<String>,
+        actionTime: Long,
     ) {
         when (remoteMode) {
-            StoryReadRemoteMode.QUEUED -> queueStoryReadForRetry(storyHash, readTimesJson, context)
+            StoryReadRemoteMode.QUEUED -> queueStoryReadForRetry(storyHash, readTimesJson, context, readHashes, actionTime)
             StoryReadRemoteMode.IMMEDIATE -> {
                 val response = storyApi.markStoryAsRead(storyHash, readTimesJson)
                 if (shouldQueueForRetry(response)) {
-                    queueStoryReadForRetry(storyHash, readTimesJson, context)
+                    queueStoryReadForRetry(storyHash, readTimesJson, context, readHashes, actionTime)
+                } else if (response != null && !response.isError) {
+                    val hashes = response.storyHashes?.toList().orEmpty()
+                    if (hashes.isNotEmpty()) {
+                        syncServiceState.addRecountCandidates(dbHelper.applyStoryReadHashes(hashes, true, true, actionTime))
+                        syncUpdateStatus(UPDATE_STORY or UPDATE_METADATA)
+                    }
                 }
             }
         }
@@ -267,8 +279,10 @@ class FeedUtils(
         storyHash: String,
         readTimesJson: String?,
         context: Context,
+        readHashes: List<String>,
+        actionTime: Long,
     ) {
-        dbHelper.enqueueAction(ReadingAction.MarkStoryRead(storyHash, readTimesJson))
+        dbHelper.enqueueAction(ReadingAction.MarkStoryRead(storyHash, readTimesJson, time = actionTime, relatedStoryHashes = readHashes))
         triggerSync(context)
     }
 
@@ -377,6 +391,8 @@ class FeedUtils(
     ) {
         feed.setNotifyUnread()
         updateFeedNotifications(context, feed)
+        // DeviceNotifications.kt: the feed stays silent until this device has notifications on too.
+        DeviceNotifications.turnOn(context, prefsRepo)
     }
 
     fun enableFocusNotifications(
@@ -385,6 +401,7 @@ class FeedUtils(
     ) {
         feed.setNotifyFocus()
         updateFeedNotifications(context, feed)
+        DeviceNotifications.turnOn(context, prefsRepo)
     }
 
     fun updateFeedNotifications(
@@ -419,9 +436,11 @@ class FeedUtils(
         feedId: String?,
         classifier: Classifier?,
         fs: FeedSet?,
+        // The story trainer's story, which a Hide Text change refetches first (util/ReadingAction.kt).
+        storyHash: String?,
         context: Context,
     ) {
-        val ra = ReadingAction.UpdateIntel(feedId, classifier, fs)
+        val ra = ReadingAction.UpdateIntel(feedId, classifier, fs, storyHash)
         doAction(ra, context)
     }
 
@@ -449,6 +468,23 @@ class FeedUtils(
         intent.putExtra(Intent.EXTRA_SUBJECT, story.title)
         intent.putExtra(Intent.EXTRA_TEXT, story.permalink)
         context.startActivity(Intent.createChooser(intent, "Send using"))
+    }
+
+    fun sendStoryQuote(
+        story: Story?,
+        quote: String,
+        context: Context,
+    ) {
+        val formatted = ShareQuoteHelper.formatSendQuoteText(quote, story?.title, story?.permalink)
+        if (formatted.isEmpty()) return
+        val intent = Intent(Intent.ACTION_SEND)
+        intent.type = "text/plain"
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (!story?.title.isNullOrEmpty()) {
+            intent.putExtra(Intent.EXTRA_SUBJECT, UIUtils.fromHtml(story!!.title).toString())
+        }
+        intent.putExtra(Intent.EXTRA_TEXT, formatted)
+        context.startActivity(Intent.createChooser(intent, context.getString(R.string.menu_send_to)))
     }
 
     fun sendStoryFull(
@@ -587,6 +623,8 @@ class FeedUtils(
 
     fun getStoryContent(hash: String?): String? = dbHelper.getStoryContent(hash)
 
+    fun getStoryThumbnailUrl(hash: String?): String? = dbHelper.getStoryThumbnailUrl(hash)
+
     /**
      * Because story objects have to join on the feeds table to get feed metadata, there are times
      * where standalone stories are missing this info and it must be re-fetched.  This is costly
@@ -595,6 +633,20 @@ class FeedUtils(
     fun getFeedTitle(feedId: String?): String? = dbHelper.getFeed(feedId)?.title ?: tryFeedStore.get()?.takeIf { it.feedId == feedId }?.title
 
     fun getFeed(feedId: String?): Feed? = dbHelper.getFeed(feedId) ?: tryFeedStore.get()?.takeIf { it.feedId == feedId }
+
+    // FeedUtils.kt resolves site links in batched SQLite queries for Terminal mixed-feed rows, falling back to tryFeedStore.
+    fun getFeedLinks(feedIds: Collection<String>): Map<String, String> {
+        if (feedIds.isEmpty()) return emptyMap()
+        val links = dbHelper.getFeedLinks(feedIds)
+        val tryFeed = tryFeedStore.get()
+        if (tryFeed == null || tryFeed.feedId !in feedIds || tryFeed.feedId in links) {
+            return links
+        }
+        val tryLink = tryFeed.feedLink?.takeIf { it.isNotEmpty() } ?: tryFeed.address.orEmpty()
+        return HashMap(links).apply { put(tryFeed.feedId, tryLink) }
+    }
+
+    fun getActiveFeedIds(): Set<String> = dbHelper.getAllActiveFeeds()
 
     fun openStatistics(
         context: Context?,

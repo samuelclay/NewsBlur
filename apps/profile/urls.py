@@ -1,8 +1,10 @@
-from django.urls import re_path
+from django.urls import include, re_path
 
 from apps.profile import views
+from apps.profile.language import language_preference
 
 urlpatterns = [
+    re_path(r"^language/?$", language_preference, name="language-preference"),
     re_path(r"^get_preferences?/?", views.get_preference),
     re_path(r"^set_preference/?", views.set_preference),
     re_path(r"^set_account_settings/?", views.set_account_settings),
@@ -21,8 +23,7 @@ urlpatterns = [
     re_path(
         r"^switch_paypal_subscription/?", views.switch_paypal_subscription, name="switch-paypal-subscription"
     ),
-    re_path(r"^is_premium_archive/?$", views.profile_is_premium_archive, name="profile-is-premium-archive"),
-    re_path(r"^is_premium/?$", views.profile_is_premium, name="profile-is-premium"),
+    re_path(r"^is_premium/?", views.profile_is_premium, name="profile-is-premium"),
     re_path(r"^activate_premium_trial/?", views.activate_premium_trial, name="activate-premium-trial"),
     # re_path(r'^paypal_ipn/?', include('paypal.standard.ipn.urls'), name='paypal-ipn'),
     re_path(r"^paypal_ipn/?", views.paypal_ipn, name="paypal-ipn"),
@@ -31,6 +32,8 @@ urlpatterns = [
     re_path(r"^stripe_checkout/?", views.stripe_checkout, name="stripe-checkout"),
     re_path(r"^setup_usage_billing/?", views.setup_usage_billing, name="setup-usage-billing"),
     re_path(r"^manage_usage_billing/?", views.manage_usage_billing, name="manage-usage-billing"),
+    re_path(r"^cancel_usage_billing/?", views.cancel_usage_billing, name="cancel-usage-billing"),
+    re_path(r"^usage_billing_app_return/?", views.usage_billing_app_return, name="usage-billing-app-return"),
     re_path(r"^usage_billing_history/?", views.usage_billing_history, name="usage-billing-history"),
     re_path(r"^save_usage_billing_limit/?", views.save_usage_billing_limit, name="save-usage-billing-limit"),
     re_path(r"^activities/?", views.load_activities, name="profile-activities"),
@@ -54,6 +57,13 @@ urlpatterns = [
     re_path(r"^count_classifiers/?", views.count_classifiers, name="profile-count-classifiers"),
     re_path(r"^delete_classifiers/?", views.delete_classifiers, name="profile-delete-classifiers"),
     re_path(r"^delete_all_sites/?", views.delete_all_sites, name="profile-delete-all-sites"),
+    re_path(
+        # Usernames can hold spaces and punctuation that \w+ won't match, which made
+        # reverse() raise NoReverseMatch while building unsubscribe links for emails.
+        r"^email_optout/(?P<username>[^/]+)/(?P<secret>\w+)/?$",
+        views.email_optout_token,
+        name="profile-email-optout-token",
+    ),
     re_path(r"^email_optout/?", views.email_optout, name="profile-email-optout"),
     re_path(r"^ios_subscription_status/?", views.ios_subscription_status, name="profile-ios-subscription-status"),
     re_path(r"^gift_checkout/?", views.gift_checkout, name="gift-checkout"),

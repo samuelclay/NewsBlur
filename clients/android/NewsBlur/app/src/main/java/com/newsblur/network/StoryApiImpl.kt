@@ -15,6 +15,7 @@ import com.newsblur.network.domain.UnreadStoryHashesResponse
 import com.newsblur.util.FeedSet
 import com.newsblur.util.ReadFilter
 import com.newsblur.util.StoryOrder
+import com.newsblur.util.TimelessReadsState
 import com.newsblur.widget.WidgetUtils
 import java.lang.Boolean
 import kotlin.IllegalStateException
@@ -26,6 +27,70 @@ class StoryApiImpl(
     private val gson: Gson,
     private val networkClient: NetworkClient,
 ) : StoryApi {
+    companion object {
+        private const val MAX_TIMELESS_UNREAD_CONTINUATIONS = 5
+    }
+
+    private fun buildTimelessStoryParams(
+        fs: FeedSet,
+        pageNumber: Int,
+        order: StoryOrder,
+        filter: ReadFilter,
+        scanOffsetOverride: Int?,
+    ): ValueMultimap {
+        val params = ValueMultimap()
+        val filters = TimelessReadsState.snapshotFilters(fs.timelessThemeSlug)
+        if (filters.theme.isNotEmpty()) {
+            params.put("theme", filters.theme)
+        }
+        if (filters.sort.isNotEmpty()) {
+            params.put("sort", filters.sort)
+        }
+        if (filters.readingTime.isNotEmpty() && filters.readingTime != "all") {
+            params.put("reading_time", filters.readingTime)
+        }
+        for (tag in filters.tags) {
+            params.put("tags[]", tag)
+        }
+        if (pageNumber > 1) {
+            for (hash in TimelessReadsState.snapshotLoadedHashes()) {
+                params.put("exclude_hashes[]", hash)
+            }
+        }
+        val effectiveScanOffset =
+            scanOffsetOverride ?: if (pageNumber > 1) TimelessReadsState.snapshotNextScanOffset() else 0
+        if (effectiveScanOffset > 0) {
+            params.put("scan_offset", effectiveScanOffset.toString())
+        }
+        params.put(APIConstants.PARAMETER_PAGE_NUMBER, pageNumber.toString())
+        params.put(APIConstants.PARAMETER_READ_FILTER, filter.parameterValue)
+        params.put(APIConstants.PARAMETER_ORDER, order.parameterValue)
+        // StoryApiImpl.kt: fs.searchQuery is the single canonical query synchronized across both
+        // TimelessFilterBar and ItemsList.checkSearchQuery(); never fall back to a cleared query.
+        val canonicalQuery = fs.searchQuery?.trim()
+        if (!canonicalQuery.isNullOrEmpty()) {
+            params.put(APIConstants.PARAMETER_QUERY, canonicalQuery)
+        }
+        return params
+    }
+    override suspend fun getTryFeedStories(
+        feedId: String,
+        order: StoryOrder,
+        filter: ReadFilter,
+        forceRefresh: kotlin.Boolean,
+    ): StoriesResponse? {
+        val path = if (forceRefresh) APIConstants.PATH_REFRESH_FEED else APIConstants.PATH_FEED_STORIES
+        val url = APIConstants.buildUrl(path).toUri().buildUpon().appendPath(feedId).build().toString()
+        val values = ValueMultimap().apply {
+            put(APIConstants.PARAMETER_PAGE_NUMBER, "1")
+            put(APIConstants.PARAMETER_INCLUDE_HIDDEN, APIConstants.VALUE_TRUE)
+            put(APIConstants.PARAMETER_READ_FILTER, filter.parameterValue)
+            put(APIConstants.PARAMETER_ORDER, order.parameterValue)
+            if (!forceRefresh) put("insta_fetch", APIConstants.VALUE_TRUE)
+        }
+        return networkClient.getCancellable(url, values).getResponse(gson, StoriesResponse::class.java)
+    }
+
     override suspend fun getStories(
         fs: FeedSet,
         pageNumber: Int,
@@ -82,6 +147,65 @@ class StoryApiImpl(
             uri = APIConstants.buildUrl(APIConstants.PATH_RIVER_STORIES).toUri()
             values.put(APIConstants.PARAMETER_INCLUDE_HIDDEN, APIConstants.VALUE_TRUE)
             values.put(APIConstants.PARAMETER_INFREQUENT, infrequentCutoff.toString())
+        } else if (fs.isTimelessReads) {
+            // StoryApiImpl.kt routes Timeless Reads directly to /timeless/stories with theme, sort, reading time, and tag filters.
+            // Follow bounded empty unread continuations (has_more=true + advancing next_scan_offset)
+            // before returning so SyncService.kt does not mark the feed set prematurely exhausted.
+            val requestGeneration = TimelessReadsState.currentAccountGeneration()
+            val timelessUrl = APIConstants.buildUrl(APIConstants.PATH_TIMELESS_STORIES)
+            if (pageNumber <= 1) {
+                TimelessReadsState.clearLoadedHashes()
+            }
+            var currentCursor = if (pageNumber > 1) TimelessReadsState.snapshotNextScanOffset() else 0
+            var response: APIResponse =
+                networkClient.get(
+                    timelessUrl,
+                    buildTimelessStoryParams(fs, pageNumber, order, filter, currentCursor),
+                )
+            if (TimelessReadsState.currentAccountGeneration() != requestGeneration) {
+                return null
+            }
+            var parsed =
+                TimelessReadsState.withStoriesResponseGeneration(requestGeneration) {
+                    response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
+                }
+            var continuations = 0
+            while (
+                TimelessReadsState.currentAccountGeneration() == requestGeneration &&
+                !response.isError &&
+                parsed != null &&
+                parsed.stories.isNullOrEmpty() &&
+                TimelessReadsState.snapshotHasMore() &&
+                continuations < MAX_TIMELESS_UNREAD_CONTINUATIONS
+            ) {
+                val nextCursor = TimelessReadsState.snapshotNextScanOffset()
+                if (nextCursor <= 0 || nextCursor == currentCursor) break
+                currentCursor = nextCursor
+                continuations++
+                response =
+                    networkClient.get(
+                        timelessUrl,
+                        buildTimelessStoryParams(fs, pageNumber, order, filter, currentCursor),
+                    )
+                if (TimelessReadsState.currentAccountGeneration() != requestGeneration) {
+                    return null
+                }
+                parsed =
+                    TimelessReadsState.withStoriesResponseGeneration(requestGeneration) {
+                        response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
+                    }
+            }
+            if (TimelessReadsState.currentAccountGeneration() != requestGeneration) {
+                return null
+            }
+            if (parsed?.stories != null) {
+                val hashes = parsed.stories.mapNotNull { it?.storyHash }
+                TimelessReadsState.recordLoadedHashes(pageNumber, hashes)
+            }
+            return parsed
+        } else if (fs.isTrending) {
+            uri = APIConstants.buildUrl(APIConstants.PATH_TRENDING_STORIES).toUri()
+            values.put(APIConstants.PARAMETER_TRENDING_TYPE, fs.trendingType)
         } else if (fs.isAllNormal) {
             uri = APIConstants.buildUrl(APIConstants.PATH_RIVER_STORIES).toUri()
             values.put(APIConstants.PARAMETER_INCLUDE_HIDDEN, APIConstants.VALUE_TRUE)
@@ -91,6 +215,9 @@ class StoryApiImpl(
             uri = APIConstants.buildUrl(APIConstants.PATH_READ_STORIES).toUri()
         } else if (fs.isAllSaved) {
             uri = APIConstants.buildUrl(APIConstants.PATH_STARRED_STORIES).toUri()
+        } else if (fs.isAllHighlights) {
+            uri = APIConstants.buildUrl(APIConstants.PATH_STARRED_STORIES).toUri()
+            values.put(APIConstants.PARAMETER_HIGHLIGHTS, APIConstants.VALUE_TRUE)
         } else if (fs.getSingleSavedTag() != null) {
             uri = APIConstants.buildUrl(APIConstants.PATH_STARRED_STORIES).toUri()
             values.put(APIConstants.PARAMETER_TAG, fs.getSingleSavedTag())
@@ -103,7 +230,7 @@ class StoryApiImpl(
 
         // request params common to most story sets
         values.put(APIConstants.PARAMETER_PAGE_NUMBER, pageNumber.toString())
-        if (!(fs.isAllRead || fs.isAllSaved || fs.isFilterSaved)) {
+        if (!(fs.isAllRead || fs.isAllSaved || fs.isAllHighlights || fs.isFilterSaved)) {
             values.put(APIConstants.PARAMETER_READ_FILTER, filter.parameterValue)
         }
         if (!fs.isAllRead) {
@@ -117,14 +244,70 @@ class StoryApiImpl(
         return response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
     }
 
+    override suspend fun getLatestStoriesForCatchUp(
+        fs: FeedSet,
+        filter: ReadFilter,
+        infrequentCutoff: Int,
+        limit: Int,
+    ): StoriesResponse? {
+        if (fs.searchQuery != null || fs.isFilterSaved || fs.isForWidget) return null
+        val values =
+            ValueMultimap().apply {
+                put(APIConstants.PARAMETER_PAGE_NUMBER, "1")
+                put(APIConstants.PARAMETER_ORDER, StoryOrder.NEWEST.parameterValue)
+                put(APIConstants.PARAMETER_READ_FILTER, filter.parameterValue)
+                put(APIConstants.PARAMETER_INCLUDE_HIDDEN, APIConstants.VALUE_TRUE)
+                put(APIConstants.PARAMETER_LIMIT, limit.toString())
+            }
+        val singleFeed = fs.getSingleFeed()
+        val multipleFeeds = fs.multipleFeeds
+        val response: APIResponse =
+            when {
+                singleFeed != null -> {
+                    // StoryApiImpl.kt uses /reader/feed/<id> for single feeds so both free and premium accounts work.
+                    val url =
+                        APIConstants
+                            .buildUrl(APIConstants.PATH_FEED_STORIES)
+                            .toUri()
+                            .buildUpon()
+                            .appendPath(singleFeed)
+                            .build()
+                            .toString()
+                    networkClient.get(url, values)
+                }
+
+                multipleFeeds != null -> {
+                    if (multipleFeeds.isEmpty()) return null
+                    for (feedId in multipleFeeds) values.put(APIConstants.PARAMETER_FEEDS, feedId)
+                    // StoryApiImpl.kt sets dashboard=true so apps/reader/views.py uses the dashboard cache prefix
+                    // instead of overwriting the open river's Redis pagination state.
+                    values.put("dashboard", APIConstants.VALUE_TRUE)
+                    val url = APIConstants.buildUrl(APIConstants.PATH_RIVER_STORIES)
+                    if (multipleFeeds.size > 100) networkClient.post(url, values) else networkClient.get(url, values)
+                }
+
+                fs.isAllNormal -> {
+                    // StoryApiImpl.kt omits f so apps/reader/views.py resolves all active subscriptions server-side.
+                    values.put("dashboard", APIConstants.VALUE_TRUE)
+                    val url = APIConstants.buildUrl(APIConstants.PATH_RIVER_STORIES)
+                    networkClient.get(url, values)
+                }
+
+                else -> return null
+            }
+        return response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
+    }
+
     override suspend fun getStoryText(
         feedId: String?,
         storyId: String,
+        showHiddenText: kotlin.Boolean,
     ): StoryTextResponse? {
         val values =
             ContentValues().apply {
                 put(APIConstants.PARAMETER_FEEDID, feedId)
                 put(APIConstants.PARAMETER_STORYID, storyId)
+                if (showHiddenText) put(APIConstants.PARAMETER_SHOW_HIDDEN_TEXT, APIConstants.VALUE_TRUE)
             }
         val urlString = APIConstants.buildUrl(APIConstants.PATH_STORY_TEXT)
         val response: APIResponse = networkClient.get(urlString, values)
@@ -138,11 +321,13 @@ class StoryApiImpl(
     override suspend fun getStoryChanges(
         storyHash: String?,
         showChanges: kotlin.Boolean,
+        showHiddenText: kotlin.Boolean,
     ): StoryChangesResponse? {
         val values =
             ContentValues().apply {
                 put(APIConstants.PARAMETER_STORY_HASH, storyHash)
                 put(APIConstants.PARAMETER_SHOW_CHANGES, if (showChanges) APIConstants.VALUE_TRUE else APIConstants.VALUE_FALSE)
+                put(APIConstants.PARAMETER_SHOW_HIDDEN_TEXT, if (showHiddenText) APIConstants.VALUE_TRUE else APIConstants.VALUE_FALSE)
             }
         val urlString = APIConstants.buildUrl(APIConstants.PATH_STORY_CHANGES)
         val response: APIResponse = networkClient.get(urlString, values)
@@ -169,15 +354,26 @@ class StoryApiImpl(
         return response.getResponse(gson, NewsBlurResponse::class.java)
     }
 
-    override suspend fun getUnreadStoryHashes(): UnreadStoryHashesResponse {
+    override suspend fun getUnreadStoryHashes(
+        feedIds: Collection<String>?,
+        cancellable: kotlin.Boolean,
+    ): UnreadStoryHashesResponse {
         val values =
             ValueMultimap().apply {
                 put(APIConstants.PARAMETER_INCLUDE_TIMESTAMPS, "1")
+                // StoryApiImpl.kt repeats feed_id, which apps/reader/views.py unread_story_hashes reads as a list.
+                feedIds?.forEach { put(APIConstants.PARAMETER_FEEDID, it) }
             }
         val urlString = APIConstants.buildUrl(APIConstants.PATH_UNREAD_HASHES)
-        val response: APIResponse = networkClient.get(urlString, values)
+        val response: APIResponse = get(urlString, values, cancellable)
         return response.getResponse(gson, UnreadStoryHashesResponse::class.java)
     }
+
+    private suspend fun get(
+        urlString: String,
+        values: ValueMultimap,
+        cancellable: kotlin.Boolean,
+    ): APIResponse = if (cancellable) networkClient.getCancellable(urlString, values) else networkClient.get(urlString, values)
 
     override suspend fun getStarredStoryHashes(): StarredStoryHashesResponse {
         val urlString = APIConstants.buildUrl(APIConstants.PATH_STARRED_STORY_HASHES)
@@ -185,7 +381,10 @@ class StoryApiImpl(
         return response.getResponse(gson, StarredStoryHashesResponse::class.java)
     }
 
-    override suspend fun getStoriesByHash(storyHashes: List<String>): StoriesResponse? {
+    override suspend fun getStoriesByHash(
+        storyHashes: List<String>,
+        cancellable: kotlin.Boolean,
+    ): StoriesResponse? {
         val values =
             ValueMultimap().apply {
                 for (hash in storyHashes) {
@@ -194,8 +393,11 @@ class StoryApiImpl(
                 put(APIConstants.PARAMETER_INCLUDE_HIDDEN, APIConstants.VALUE_TRUE)
             }
         val urlString = APIConstants.buildUrl(APIConstants.PATH_RIVER_STORIES)
-        val response: APIResponse = networkClient.get(urlString, values)
-        return response.getResponse(gson, StoriesResponse::class.java)
+        val response: APIResponse = get(urlString, values, cancellable)
+        return response.getResponse(gson, StoriesResponse::class.java)?.apply {
+            // StoryApiImpl.kt hash lookups return placeholder top-level unread flags from the server.
+            readStatusAuthoritative = false
+        }
     }
 
     override suspend fun markStoryAsRead(
@@ -277,18 +479,23 @@ class StoryApiImpl(
         feedId: String?,
         comment: String?,
         sourceUserId: String?,
+        quote: String?,
     ): StoriesResponse? {
         val values =
-            ContentValues().apply {
+            ValueMultimap().apply {
                 if (!comment.isNullOrEmpty()) {
                     put(APIConstants.PARAMETER_SHARE_COMMENT, comment)
+                }
+                if (quote != null) {
+                    // StoryApiImpl.kt sends quote="" explicitly when cleared so mark_story_as_shared clears any prior quote.
+                    put(APIConstants.PARAMETER_SHARE_QUOTE, quote)
                 }
                 if (!sourceUserId.isNullOrEmpty()) {
                     put(APIConstants.PARAMETER_SHARE_SOURCEID, sourceUserId)
                 }
 
-                put(APIConstants.PARAMETER_FEEDID, feedId)
-                put(APIConstants.PARAMETER_STORYID, storyId)
+                put(APIConstants.PARAMETER_FEEDID, feedId.orEmpty())
+                put(APIConstants.PARAMETER_STORYID, storyId.orEmpty())
             }
         val urlString = APIConstants.buildUrl(APIConstants.PATH_SHARE_STORY)
         val response: APIResponse = networkClient.post(urlString, values)

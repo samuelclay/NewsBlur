@@ -81,6 +81,7 @@ frontend public
     use_backend node_socket if { path_beg /v3/socket.io/ }
     use_backend node_favicons if { path_beg /rss_feeds/icon/ }
     use_backend node_text if { path_beg /rss_feeds/original_text_fetcher }
+    use_backend node_text if { path_beg /listen/stream/ }
     use_backend node_images if { hdr_end(host) -i imageproxy.newsblur.com }
     use_backend node_images if { hdr_end(host) -i imageproxy2.newsblur.com }
     use_backend node_page if { path_beg /original_page/ }
@@ -98,7 +99,8 @@ frontend public
     #use_backend self if { path_beg /munin/ }
     use_backend db_metrics if { hdr_end(host) -i metrics.newsblur.com }
     use_backend db_metrics_staging if { hdr_end(host) -i metrics-staging.newsblur.com }
-    use_backend consul_manager if { hdr_end(host) -i consul.newsblur.com }
+    # haproxy.consul.cfg.j2: never route to Consul. Its API has no login and accepts writes. Admins
+    # use utils/consul_ui.sh.
     use_backend nginx if mx_mode
 
     use_backend app_count if is_unread_count
@@ -107,6 +109,7 @@ frontend public
     use_backend app_refresh if is_dashboard
     use_backend app_refresh if is_original_text
     use_backend app_refresh if is_river is_automated_river
+    acl is_mcp path /mcp
     acl is_mcp path_beg /mcp/
     use_backend app_mcp if is_mcp
     use_backend app_django unless gunicorn_dead || nginx_dead
@@ -233,7 +236,11 @@ backend forum
     balance roundrobin
     default-server check inter 2000ms resolvers consul resolve-prefer ipv4 resolve-opts allow-dup-ip init-addr none
     {% for host in groups.forum %}
+    {% if host in groups.standalone_forums | default([]) %}
+        server {{host}} {{ hostvars[host].ansible_host }}:443 ssl verify required ca-file /etc/ssl/certs/ca-certificates.crt verifyhost forum.newsblur.com sni str(forum.newsblur.com) check-sni forum.newsblur.com
+    {% else %}
         server {{host}} {{host}}.node.nyc1.consul:80
+    {% endif %}
     {% endfor %}
 
 backend db_metrics
@@ -271,9 +278,9 @@ backend mongo
 backend mongo_analytics
     option httpchk GET /db_check/mongo_analytics
     default-server check inter 2000ms resolvers consul resolve-prefer ipv4 resolve-opts allow-dup-ip init-addr none
-    {% for host in groups.mongo_analytics %}
-        server {{host}} {{host}}.node.nyc1.consul:5579
-    {% endfor %}
+    {# Analytics mongo runs as a sidecar container; reach it via the
+       db-mongo-analytics Consul service rather than a node that no longer exists. #}
+    server hdb-mongo-analytics db-mongo-analytics.service.nyc1.consul:5579
 
 backend db_redis_user
     option httpchk GET /db_check/redis_user
@@ -311,16 +318,11 @@ backend db_elasticsearch
         server {{host}} {{host}}.node.nyc1.consul:5579
     {% endfor %}
 
-backend consul_manager
-    balance roundrobin
-    # option httpchk GET /_haproxychk
-    default-server check inter 2000ms resolvers consul resolve-prefer ipv4 resolve-opts allow-dup-ip init-addr none
-    server db-consul-manager consul-manager.service.nyc1.consul:8500
-
 backend app_mcp
     balance roundrobin
     option allbackups
-    http-request replace-path /mcp(.*)     \1
+    http-request replace-path /mcp$      /
+    http-request replace-path /mcp/(.*)  /\1
     timeout server 3600s
     timeout tunnel 3600s
     default-server check inter 2000ms fall 3 rise 2 resolvers consul resolve-prefer ipv4 resolve-opts allow-dup-ip init-addr none

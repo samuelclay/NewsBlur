@@ -1,14 +1,10 @@
 """Briefing views: manage user briefing feeds with customizable sections and notifications."""
 
-import datetime
 import re
-import zlib
 
 import redis
 from django.conf import settings
-from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth.models import User
-from django.utils.encoding import smart_str
+from django.utils.translation import gettext
 
 from apps.briefing.models import (
     BRIEFING_SECTION_DEFINITIONS,
@@ -21,7 +17,9 @@ from apps.briefing.models import (
 )
 from apps.briefing.summary import normalize_section_key
 from apps.notifications.models import MUserFeedNotification
+from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
+from apps.social.models import MSharedStory
 from utils import json_functions as json
 from utils import log as logging
 from utils.user_functions import ajax_login_required
@@ -53,8 +51,12 @@ def _build_section_order(prefs):
     """Build complete section_order list from prefs, falling back to default order."""
     custom_keys = ["custom_%d" % (i + 1) for i in range(len(prefs.custom_section_prompts or []))]
     if prefs.section_order:
-        # views.py: Return stored order, but ensure any new custom keys are appended
+        # views.py: Return stored order, but ensure built-in sections added after the
+        # order was saved (e.g. the global rivers) and any new custom keys are appended
         order = list(prefs.section_order)
+        for key in DEFAULT_SECTION_ORDER:
+            if key not in order:
+                order.append(key)
         for key in custom_keys:
             if key not in order:
                 order.append(key)
@@ -120,6 +122,17 @@ def load_briefing_stories(request):
         for h, is_read in zip(hash_list, results):
             if is_read:
                 read_hashes.add(h)
+        unread_candidates = [h for h in hash_list if h not in read_hashes]
+        if unread_candidates:
+            from apps.timeless.models import TIMELESS_READ_KEY_PREFIX
+
+            durable_key = f"{TIMELESS_READ_KEY_PREFIX}{user.pk}"
+            durable_pipe = r.pipeline()
+            for h in unread_candidates:
+                durable_pipe.sismember(durable_key, h)
+            for h, is_read in zip(unread_candidates, durable_pipe.execute()):
+                if is_read:
+                    read_hashes.add(h)
 
     briefing_list = []
     for briefing in briefings:
@@ -139,13 +152,20 @@ def load_briefing_stories(request):
 
         curated_stories = []
         if curated_hashes:
-            stories_db = MStory.objects(story_hash__in=curated_hashes).order_by()
-            stories_by_hash = {s.story_hash: s for s in stories_db}
+            from apps.briefing.scoring import fetch_stories_by_hash
 
-            feed_ids = set(s.story_feed_id for s in stories_db)
+            stories_by_hash = fetch_stories_by_hash(curated_hashes)
+
+            feed_ids = set(s.story_feed_id for s in stories_by_hash.values())
             feeds_by_id = {}
             for feed in Feed.objects.filter(pk__in=feed_ids).only("pk", "feed_title", "favicon_color"):
                 feeds_by_id[feed.pk] = feed
+            user_titles = dict(
+                UserSubscription.objects.filter(user=user, feed_id__in=feed_ids)
+                .exclude(user_title__isnull=True)
+                .exclude(user_title="")
+                .values_list("feed_id", "user_title")
+            )
 
             for story_hash in curated_hashes:
                 story = stories_by_hash.get(story_hash)
@@ -154,16 +174,20 @@ def load_briefing_stories(request):
                     story_dict["read_status"] = 1 if story_hash in read_hashes else 0
                     feed = feeds_by_id.get(story.story_feed_id)
                     if feed:
-                        story_dict["feed_title"] = feed.feed_title
+                        story_dict["feed_title"] = user_titles.get(feed.pk, feed.feed_title)
                         story_dict["favicon_color"] = feed.favicon_color
                         story_dict["feed_id"] = feed.pk
                     curated_stories.append(story_dict)
 
-        # views.py: Attach cluster data so the frontend can show cluster sources
+        # views.py: Attach cluster data so the frontend can show cluster sources.
+        # Read the user's cluster_mode preference so briefings show clusters
+        # from the same universe ("title" or "related") as the river.
         if curated_stories:
             from apps.clustering.models import attach_cluster_data_to_stories
 
-            attach_cluster_data_to_stories(curated_stories, user)
+            user_prefs = json.decode(user.profile.preferences or "{}")
+            cluster_mode = user_prefs.get("cluster_mode", "related")
+            attach_cluster_data_to_stories(curated_stories, user, cluster_mode=cluster_mode)
 
         # views.py: Normalize section keys to handle legacy data with incorrect keys
         normalized_curated_sections = _normalize_section_dict(briefing.curated_sections, merge_lists=True)
@@ -182,6 +206,27 @@ def load_briefing_stories(request):
             "section_summaries": normalized_section_summaries,
         }
         briefing_list.append(briefing_data)
+
+    # views.py: Attach friend/public shares and comments to every briefing story so
+    # the story detail view can render the social teaser. _story_to_dict only sets the
+    # denormalized share_count/comment_count; without the social arrays (shared_by_friends,
+    # friend_shares, friend_comments, ...) the client's comment renderer has counts but no
+    # data to back them. stories_with_comments_and_profiles mutates the dicts in place and
+    # returns the profiles the client needs to resolve those user_ids into avatars.
+    all_briefing_stories = []
+    for briefing_data in briefing_list:
+        if briefing_data.get("summary_story"):
+            all_briefing_stories.append(briefing_data["summary_story"])
+        all_briefing_stories.extend(briefing_data.get("curated_stories") or [])
+
+    user_profiles = []
+    if all_briefing_stories:
+        try:
+            all_briefing_stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(
+                all_briefing_stories, user.pk
+            )
+        except redis.ConnectionError:
+            logging.user(request, "~BR~FK~SBRedis is unavailable for briefing shared stories.")
 
     prefs = MBriefingPreferences.get_or_create(user.pk)
 
@@ -211,7 +256,14 @@ def load_briefing_stories(request):
         logging.user(
             request,
             "~FCLoading ~SB%s~SN briefing%s (~SB%s~SN, ~SB%s~SN stories, ~SB%s~SN model, page %s)"
-            % (len(briefing_list), "s" if len(briefing_list) != 1 else "", frequency, total_stories, model, page),
+            % (
+                len(briefing_list),
+                "s" if len(briefing_list) != 1 else "",
+                frequency,
+                total_stories,
+                model,
+                page,
+            ),
         )
 
     result = {
@@ -220,6 +272,7 @@ def load_briefing_stories(request):
         "briefing_feed_id": prefs.briefing_feed_id,
         "enabled": prefs.enabled,
         "section_definitions": section_definitions,
+        "user_profiles": user_profiles,
         "has_next_page": has_next_page,
         "page": page,
     }
@@ -230,6 +283,7 @@ def load_briefing_stories(request):
         from apps.ask_ai.providers import (
             DEFAULT_BRIEFING_MODEL,
             get_briefing_models_for_frontend,
+            resolve_briefing_model_key,
         )
 
         TIME_DISPLAY_MAP = {
@@ -254,7 +308,7 @@ def load_briefing_stories(request):
             "custom_section_prompts": prefs.custom_section_prompts or [],
             "notification_types": _get_briefing_notification_types(user.pk, prefs.briefing_feed_id),
             "briefing_feed_id": prefs.briefing_feed_id,
-            "briefing_model": prefs.briefing_model or DEFAULT_BRIEFING_MODEL,
+            "briefing_model": resolve_briefing_model_key(prefs.briefing_model) or DEFAULT_BRIEFING_MODEL,
             "briefing_models": get_briefing_models_for_frontend(),
         }
 
@@ -326,10 +380,11 @@ def briefing_preferences(request):
 
         briefing_model = request.POST.get("briefing_model")
         if briefing_model is not None:
-            from apps.ask_ai.providers import VALID_BRIEFING_MODELS
+            from apps.ask_ai.providers import resolve_briefing_model_key
 
-            if briefing_model in VALID_BRIEFING_MODELS:
-                prefs.briefing_model = briefing_model
+            resolved_model = resolve_briefing_model_key(briefing_model)
+            if resolved_model:
+                prefs.briefing_model = resolved_model
             elif briefing_model in ("", "default"):
                 prefs.briefing_model = None
 
@@ -393,6 +448,7 @@ def briefing_preferences(request):
     from apps.ask_ai.providers import (
         DEFAULT_BRIEFING_MODEL,
         get_briefing_models_for_frontend,
+        resolve_briefing_model_key,
     )
 
     folders = []
@@ -421,7 +477,7 @@ def briefing_preferences(request):
         "section_order": _build_section_order(prefs),
         "custom_section_prompts": prefs.custom_section_prompts or [],
         "notification_types": _get_briefing_notification_types(user.pk, prefs.briefing_feed_id),
-        "briefing_model": prefs.briefing_model or DEFAULT_BRIEFING_MODEL,
+        "briefing_model": resolve_briefing_model_key(prefs.briefing_model) or DEFAULT_BRIEFING_MODEL,
         "briefing_models": get_briefing_models_for_frontend(),
         "folders": folders,
     }
@@ -436,7 +492,7 @@ def generate_briefing(request):
     Triggers on-demand briefing generation with real-time progress via WebSocket.
     """
     if request.method != "POST":
-        return {"code": -1, "message": "POST required"}
+        return {"code": -1, "message": gettext("POST required")}
 
     from apps.briefing.tasks import GenerateUserBriefing
 
@@ -466,115 +522,11 @@ def generate_briefing(request):
     return {"status": "generating", "briefing_feed_id": feed.pk}
 
 
-@staff_member_required
-@ajax_login_required
-@json.json_view
-def load_all_briefings_admin(request):
-    """
-    GET /briefing/admin/all
-
-    Staff-only endpoint that returns all users' completed briefings for quality auditing.
-    Includes user profile data for each briefing so staff can review and manage accounts.
-    """
-    page = max(1, int(request.GET.get("page", 1)))
-    per_page = min(50, max(1, int(request.GET.get("per_page", 20))))
-    offset = (page - 1) * per_page
-
-    total_count = MBriefing.objects.filter(status="complete").count()
-    briefings = list(
-        MBriefing.objects.filter(status="complete").order_by("-briefing_date")[offset : offset + per_page]
-    )
-
-    user_ids = list(set(b.user_id for b in briefings))
-    story_hashes = [b.summary_story_hash for b in briefings if b.summary_story_hash]
-
-    # views.py: Batch-fetch user profiles from MSocialProfile for the profile badge
-    from apps.social.models import MSocialProfile
-
-    profiles_by_id = {}
-    for p in MSocialProfile.objects.filter(user_id__in=user_ids):
-        profiles_by_id[p.user_id] = {
-            "user_id": p.user_id,
-            "username": p.user.username if p.user else "[deleted]",
-            "photo_url": p.email_photo_url,
-            "location": p.location or "",
-            "website": p.website or "",
-            "bio": p.bio or "",
-            "shared_stories_count": p.shared_stories_count or 0,
-        }
-
-    # views.py: Fallback to Django User for users without social profiles
-    missing_ids = [uid for uid in user_ids if uid not in profiles_by_id]
-    if missing_ids:
-        for u in User.objects.filter(pk__in=missing_ids):
-            profiles_by_id[u.pk] = {
-                "user_id": u.pk,
-                "username": u.username,
-                "photo_url": "",
-                "location": "",
-                "website": "",
-                "bio": "",
-                "shared_stories_count": 0,
-            }
-
-    # views.py: Batch-fetch summary stories to extract the briefing HTML content
-    stories_by_hash = {}
-    if story_hashes:
-        for s in MStory.objects(story_hash__in=story_hashes):
-            stories_by_hash[s.story_hash] = s
-
-    entries = []
-    for b in briefings:
-        story = stories_by_hash.get(b.summary_story_hash)
-        summary_html = ""
-        summary_title = ""
-        if story:
-            d = _story_to_dict(story)
-            summary_html = d["story_content"]
-            summary_title = d["story_title"]
-
-        entries.append(
-            {
-                "briefing_id": str(b.id),
-                "briefing_date": (b.briefing_date.isoformat() + "Z") if b.briefing_date else None,
-                "frequency": b.frequency,
-                "user_profile": profiles_by_id.get(b.user_id, {"user_id": b.user_id, "username": "Unknown"}),
-                "summary_html": summary_html,
-                "summary_story_title": summary_title,
-                "curated_story_count": len(b.curated_story_hashes or []),
-            }
-        )
-
-    return {
-        "briefing_admin_entries": entries,
-        "has_next_page": (offset + per_page) < total_count,
-        "page": page,
-        "total_count": total_count,
-    }
-
-
 def _story_to_dict(story):
     """Convert an MStory to a serializable dict."""
-    content = story.story_content
-    if not content and story.story_content_z:
-        try:
-            content = smart_str(zlib.decompress(story.story_content_z))
-        except Exception:
-            content = ""
-
-    story_date = story.story_date or datetime.datetime.utcnow()
-
-    return {
-        "story_hash": story.story_hash,
-        "story_title": story.story_title,
-        "story_content": content,
-        "story_date": story_date.isoformat(),
-        "story_timestamp": story_date.strftime("%s"),
-        "story_authors": story.story_author_name or "",
-        "story_permalink": story.story_permalink,
-        "story_feed_id": story.story_feed_id,
-        "story_tags": story.story_tags or [],
-        "image_urls": story.image_urls or [],
-        "secure_image_urls": Feed.secure_image_urls(story.image_urls or []),
-        "id": story.story_guid or story.story_hash,
-    }
+    story_dict = Feed.format_story(story, story.story_feed_id)
+    story_date = story_dict.get("story_date")
+    if story_date:
+        story_dict["story_date"] = story_date.isoformat()
+    story_dict["id"] = story.story_guid or story.story_hash
+    return story_dict

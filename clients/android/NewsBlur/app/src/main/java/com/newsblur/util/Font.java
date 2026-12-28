@@ -61,9 +61,13 @@ public class Font {
         }
         builder.append("<style style=\"text/css\">");
         if (type == Type.OTF) {
-            builder.append("@font-face { font-family: 'SelectedFont'; src: url(\"file:///android_res/font/");
+            builder.append("@font-face { font-family: 'SelectedFont'; font-weight: 400; src: url(\"file:///android_res/font/");
             builder.append(resource);
             builder.append("\") }\n");
+            if (this == DEFAULT) {
+                builder.append("@font-face { font-family: 'SelectedFont'; font-weight: 500; src: url(\"file:///android_res/font/whitney_ssm_medium_bas.otf\") }\n");
+                builder.append("@font-face { font-family: 'SelectedFont'; font-weight: 700; src: url(\"file:///android_res/font/whitney_ssm_semi_bold_bas.otf\") }\n");
+            }
         }
         builder.append(String.format("body { font-size: %sem;", currentSize));
         if (type != Type.ANDROID_DEFAULT) {

@@ -58,3 +58,104 @@ enum ClassifierScope: String, CaseIterable {
         }
     }
 }
+
+struct ClassifierScopeInfo: Equatable {
+    let scope: ClassifierScope
+    let folderName: String
+
+    init(scope: ClassifierScope = .feed, folderName: String = "") {
+        self.scope = scope
+        self.folderName = folderName
+    }
+}
+
+/// ClassifierScope.swift names a folder scope by the full path apps/reader/models.py flatten_folders gives the folder
+/// ("Tech - Swift"), since apps/analyzer/models.py matches folder classifiers to sites by that path. NewsBlurAppDelegate.m
+/// keys its folders differently: FeedsObjCViewController.m fixFolderNames turns "Tech - Swift" into "Tech ▸ Swift", and
+/// FeedsViewController.swift addSubfolderFeeds lists every subfolder's sites under each of its parents too.
+enum ClassifierFolderPath {
+    static let nativeSeparator = " ▸ "
+    static let serverSeparator = " - "
+
+    /// The dictFolders keys in NewsBlurAppDelegate.m that hold sites but aren't folders a classifier can scope to.
+    /// "everything" is the server's " " folder of sites outside any folder.
+    private static let nonFolderKeys: Set<String> = [
+        "everything", "dashboard", "infrequent", "daily_briefing", "read_stories", "saved_searches", "saved_stories",
+        "river_global", "river_blurblogs", "widget_stories",
+    ]
+
+    static func isFolder(_ nativePath: String) -> Bool {
+        !nativePath.isEmpty && !nonFolderKeys.contains(nativePath) && !nativePath.hasPrefix("trending:")
+    }
+
+    /// "Tech ▸ Swift" becomes "Tech - Swift".
+    static func serverPath(fromNative nativePath: String) -> String {
+        nativePath.replacingOccurrences(of: nativeSeparator, with: serverSeparator)
+    }
+
+    /// The server path of the folder holding the site itself, or "" for a site outside any folder. A parent folder
+    /// also lists its subfolders' sites, so it only counts when none of its subfolders hold the site.
+    static func serverPath(forFeed feedId: String, folderOrder: [String], folders: [String: Any]) -> String {
+        let holding = folderOrder.filter { isFolder($0) && feedIds(in: folders[$0]).contains(feedId) }
+        let innermost = holding.first { folder in !holding.contains { $0.hasPrefix(folder + nativeSeparator) } }
+        return innermost.map(serverPath(fromNative:)) ?? ""
+    }
+
+    /// A dictFolders entry's site ids, which arrive as numbers or strings.
+    static func feedIds(in folder: Any?) -> [String] {
+        (folder as? [Any] ?? []).map { "\($0)" }
+    }
+}
+
+enum ClassifierScopeResolver {
+    static func overrideKey(type: String, name: String) -> String {
+        "\(type):\(name)"
+    }
+
+    static func effectiveScope(
+        overrides: [String: ClassifierScope],
+        type: String,
+        name: String,
+        default defaultScope: ClassifierScope
+    ) -> ClassifierScope {
+        overrides[overrideKey(type: type, name: name)] ?? defaultScope
+    }
+
+    /// apps/analyzer/models.py get_classifiers_for_user files a regex's scope with its plain classifiers' scopes.
+    static func metadataKey(for classifierKey: String) -> String {
+        switch classifierKey {
+        case "titles", "title_regex":
+            return "titles_scope"
+        case "texts", "text_regex":
+            return "texts_scope"
+        case "urls", "url_regex":
+            return "urls_scope"
+        case "authors", "author_regex":
+            return "authors_scope"
+        case "tags":
+            return "tags_scope"
+        case "hidden_texts", "hidden_text_regex":
+            return "hidden_texts_scope"
+        default:
+            return "\(classifierKey)_scope"
+        }
+    }
+
+    static func resolveInfo(
+        from classifiers: [AnyHashable: Any]?,
+        classifierKey: String,
+        name: String
+    ) -> ClassifierScopeInfo {
+        guard let metadata = classifiers?[metadataKey(for: classifierKey)] as? [AnyHashable: Any],
+              let info = metadata[name] as? [AnyHashable: Any],
+              let rawScope = info["scope"] as? String,
+              let scope = ClassifierScope(rawValue: rawScope) else {
+            return ClassifierScopeInfo()
+        }
+
+        return ClassifierScopeInfo(
+            scope: scope,
+            folderName: info["folder_name"] as? String ?? ""
+        )
+    }
+}

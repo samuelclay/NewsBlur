@@ -2,6 +2,8 @@ package com.newsblur.fragment
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.util.Log
 import android.view.LayoutInflater
@@ -15,12 +17,15 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.imageview.ShapeableImageView
 import com.newsblur.R
 import com.newsblur.activity.Profile
+import com.newsblur.design.ReaderSheetPalette
 import com.newsblur.domain.Comment
 import com.newsblur.domain.Story
 import com.newsblur.domain.UserDetails
 import com.newsblur.service.NbSyncManager.UPDATE_SOCIAL
 import com.newsblur.util.FeedUtils.Companion.triggerSync
 import com.newsblur.util.ImageLoader
+import com.newsblur.util.PrefConstants
+import com.newsblur.util.ShareQuoteHelper
 import com.newsblur.util.UIUtils
 import com.newsblur.util.ViewUtils
 import com.newsblur.util.executeAsyncTask
@@ -65,6 +70,7 @@ class SetupCommentSectionTask(
 
     private fun doInBackground() {
         if (context == null || story == null || story.id.isNullOrEmpty()) return
+        val theme = fragment.prefsRepo.getResolvedTheme(context)
         comments.addAll(fragment.dbHelper.getComments(story.id!!))
 
         // users by whom we saw non-pseudo comments
@@ -83,13 +89,13 @@ class SetupCommentSectionTask(
                 continue
             }
             val commentView = inflater.inflate(R.layout.include_comment, null)
-            val commentText = commentView.findViewById<View>(R.id.comment_text) as TextView
-            commentText.text = UIUtils.fromHtml(comment.commentText)
+            commentView.tag = comment.userId
+            bindCommentTextAndQuote(commentView, comment.commentText, theme)
             val commentImage = commentView.findViewById<View>(R.id.comment_user_image) as ShapeableImageView
             val commentSharedDate = commentView.findViewById<View>(R.id.comment_shareddate) as TextView
-            // TODO: this uses hard-coded "ago" values, which will be wrong when reading prefetched stories
+            // SetupCommentSectionTask.kt shows the server's relative age, which goes stale on prefetched stories.
             if (comment.sharedDate != null) {
-                commentSharedDate.text = comment.sharedDate + " ago"
+                commentSharedDate.text = context.getString(R.string.profile_time_ago, comment.sharedDate)
             }
             val favouriteContainer = commentView.findViewById<View>(R.id.comment_favourite_avatars) as FlowLayout
             val favouriteIcon = commentView.findViewById<View>(R.id.comment_favourite_icon) as ImageView
@@ -155,7 +161,7 @@ class SetupCommentSectionTask(
                 }
                 if (reply.shortDate != null) {
                     val replySharedDate = replyView.findViewById<View>(R.id.reply_shareddate) as TextView
-                    replySharedDate.text = reply.shortDate + " ago"
+                    replySharedDate.text = context.getString(R.string.profile_time_ago, reply.shortDate)
                 }
                 val editIcon = replyView.findViewById<View>(R.id.reply_edit_icon) as ImageView
                 if (TextUtils.equals(reply.userId, user.id)) {
@@ -209,6 +215,7 @@ class SetupCommentSectionTask(
             // for actual comments, also populate the upper icon bar
             if (!comment.isPseudo) {
                 val image = ViewUtils.createSharebarImage(context, commentUser.photoUrl, commentUser.userId, iconLoader)
+                image.tag = comment.userId
                 topCommentViews.add(image)
                 commentingUserIds.add(comment.userId)
             }
@@ -230,6 +237,7 @@ class SetupCommentSectionTask(
                 continue
             }
             val image = ViewUtils.createSharebarImage(context, user.photoUrl, user.userId, iconLoader)
+            image.tag = userId
             topShareViews.add(image)
         }
     }
@@ -269,51 +277,31 @@ class SetupCommentSectionTask(
             commentGrid.addView(image)
         }
         if (allCommentCount > 0) {
-            var countText = context.getString(R.string.friends_comments_count)
-            if (allCommentCount == 1) {
-                countText = countText.substring(0, countText.length - 1)
-            }
-            headerCommentTotal.text = String.format(countText, allCommentCount)
+            headerCommentTotal.text = context.resources.getQuantityString(R.plurals.friends_comments_count, allCommentCount, allCommentCount)
             headerCommentTotal.visibility = View.VISIBLE
         } else {
             headerCommentTotal.visibility = View.GONE
         }
         if (allShareCount > 0) {
-            var countText = context.getString(R.string.friends_shares_count)
-            if (allShareCount == 1) {
-                countText = countText.substring(0, countText.length - 1)
-            }
-            headerShareTotal.text = String.format(countText, allShareCount)
+            headerShareTotal.text = context.resources.getQuantityString(R.plurals.friends_shares_count, allShareCount, allShareCount)
             headerShareTotal.visibility = View.VISIBLE
         } else {
             headerShareTotal.visibility = View.GONE
         }
         if (publicCommentCount > 0) {
-            var commentCount = context.getString(R.string.public_comment_count)
-            if (publicCommentCount == 1) {
-                commentCount = commentCount.substring(0, commentCount.length - 1)
-            }
-            publicCommentTotal.text = String.format(commentCount, publicCommentCount)
+            publicCommentTotal.text = context.resources.getQuantityString(R.plurals.public_comment_count, publicCommentCount, publicCommentCount)
             view.findViewById<View>(R.id.reading_public_comment_header).visibility = View.VISIBLE
         } else {
             view.findViewById<View>(R.id.reading_public_comment_header).visibility = View.GONE
         }
         if (friendCommentCount > 0) {
-            var commentCount = context.getString(R.string.friends_comments_count)
-            if (friendCommentCount == 1) {
-                commentCount = commentCount.substring(0, commentCount.length - 1)
-            }
-            friendCommentTotal.text = String.format(commentCount, friendCommentCount)
+            friendCommentTotal.text = context.resources.getQuantityString(R.plurals.friends_comments_count, friendCommentCount, friendCommentCount)
             view.findViewById<View>(R.id.reading_friend_comment_header).visibility = View.VISIBLE
         } else {
             view.findViewById<View>(R.id.reading_friend_comment_header).visibility = View.GONE
         }
         if (friendShareCount > 0) {
-            var commentCount = context.getString(R.string.friends_shares_count)
-            if (friendShareCount == 1) {
-                commentCount = commentCount.substring(0, commentCount.length - 1)
-            }
-            friendShareTotal.text = String.format(commentCount, friendShareCount)
+            friendShareTotal.text = context.resources.getQuantityString(R.plurals.friends_shares_count, friendShareCount, friendShareCount)
             view.findViewById<View>(R.id.reading_friend_emptyshare_header).visibility = View.VISIBLE
         } else {
             view.findViewById<View>(R.id.reading_friend_emptyshare_header).visibility = View.GONE
@@ -343,6 +331,57 @@ class SetupCommentSectionTask(
             friendShareListContainer.addView(friendShareViews[i])
         }
         fragment.onSocialLoadFinished()
+    }
+
+    /**
+     * SetupCommentSectionTask.kt renders any leading `<blockquote>` with a crisp straight 3dp
+     * vertical left accent bar (never curved), subtle tinted card surface, and italic quote text
+     * across Light, Sepia, Dark, and Black themes.
+     */
+    private fun bindCommentTextAndQuote(
+        commentView: View,
+        rawCommentHtml: String?,
+        theme: PrefConstants.ThemeValue,
+    ) {
+        val commentText = commentView.findViewById<TextView>(R.id.comment_text)
+        val quoteContainer = commentView.findViewById<LinearLayout>(R.id.comment_quote_container)
+        val quoteAccentBar = commentView.findViewById<View>(R.id.comment_quote_accent_bar)
+        val quoteTextView = commentView.findViewById<TextView>(R.id.comment_quote_text)
+
+        val (quote, commentBody) = ShareQuoteHelper.extractQuoteAndComment(rawCommentHtml)
+        if (quote.isNotEmpty()) {
+            val density = commentView.resources.displayMetrics.density
+            val rightRadiusPx = 6f * density
+            val quoteBg =
+                GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    // Square left corners keep the 3dp vertical accent bar completely straight.
+                    cornerRadii = floatArrayOf(0f, 0f, rightRadiusPx, rightRadiusPx, rightRadiusPx, rightRadiusPx, 0f, 0f)
+                    setColor(ReaderSheetPalette.quoteBackgroundArgb(theme))
+                }
+            quoteContainer.background = quoteBg
+            quoteAccentBar.setBackgroundColor(ReaderSheetPalette.quoteAccentArgb(theme))
+            quoteTextView.text = quote
+            quoteTextView.setTextColor(ReaderSheetPalette.quoteTextArgb(theme))
+            quoteTextView.setTypeface(quoteTextView.typeface, Typeface.ITALIC)
+            quoteContainer.visibility = View.VISIBLE
+
+            val lp = quoteContainer.layoutParams as? LinearLayout.LayoutParams
+            if (commentBody.isNotEmpty()) {
+                lp?.bottomMargin = (6f * density).toInt()
+                commentText.text = UIUtils.fromHtml(commentBody)
+                commentText.visibility = View.VISIBLE
+            } else {
+                lp?.bottomMargin = 0
+                commentText.text = ""
+                commentText.visibility = View.GONE
+            }
+            if (lp != null) quoteContainer.layoutParams = lp
+        } else {
+            quoteContainer.visibility = View.GONE
+            commentText.visibility = View.VISIBLE
+            commentText.text = UIUtils.fromHtml(rawCommentHtml.orEmpty())
+        }
     }
 
     init {

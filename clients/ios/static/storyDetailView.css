@@ -52,39 +52,83 @@
     font-family: "Helvetica";
 }
 
+/* storyDetailView.css: declare real Book (400), Medium (500), and Bold (700) faces for every bundled
+ * family so WebKit never synthesizes faux bold on Gotham Narrow, Whitney, or Chronicle. */
 @font-face {
     font-family: "ChronicleSSm-Book";
     src: url("ChronicleSSm-Book.otf");
+    font-weight: 400;
+    font-style: normal;
+}
+@font-face {
+    font-family: "ChronicleSSm-Book";
+    src: url("ChronicleSSm-Medium.otf");
+    font-weight: 500;
+    font-style: normal;
+}
+@font-face {
+    font-family: "ChronicleSSm-Book";
+    src: url("ChronicleSSm-Bold.otf");
+    font-weight: 700;
+    font-style: normal;
 }
 
 @font-face {
     font-family: "GothamNarrow-Book";
     src: url("GothamNarrow-Book.otf");
+    font-weight: 400;
+    font-style: normal;
+}
+@font-face {
+    font-family: "GothamNarrow-Book";
+    src: url("GothamNarrow-Medium.otf");
+    font-weight: 500;
+    font-style: normal;
+}
+@font-face {
+    font-family: "GothamNarrow-Book";
+    src: url("GothamNarrow-Bold.otf");
+    font-weight: 700;
+    font-style: normal;
 }
 
 @font-face {
     font-family: "WhitneySSm-Book";
     src: url("WhitneySSm-Book-Bas.otf");
+    font-weight: 400;
+    font-style: normal;
+}
+@font-face {
+    font-family: "WhitneySSm-Book";
+    src: url("WhitneySSm-Medium-Bas.otf");
+    font-weight: 500;
+    font-style: normal;
+}
+@font-face {
+    font-family: "WhitneySSm-Book";
+    src: url("WhitneySSm-Bold-Bas.otf");
+    font-weight: 700;
+    font-style: normal;
 }
 
-/* Line spacing */
+/* Line spacing (composes with 5-step Story Detail Density --sd-body-lh-scale) */
 .NB-story {
-    line-height: 1.5em;
+    line-height: calc(var(--sd-line-spacing, 1.5) * var(--sd-body-lh-scale, 1) * 1em);
 }
 .NB-line-spacing-xs .NB-story {
-    line-height: 1.2em;
+    --sd-line-spacing: 1.2;
 }
 .NB-line-spacing-small .NB-story {
-    line-height: 1.35em;
+    --sd-line-spacing: 1.35;
 }
 .NB-line-spacing-medium .NB-story {
-    line-height: 1.5em;
+    --sd-line-spacing: 1.5;
 }
 .NB-line-spacing-large .NB-story {
-    line-height: 1.75em;
+    --sd-line-spacing: 1.75;
 }
 .NB-line-spacing-xl .NB-story {
-    line-height: 2.0em;
+    --sd-line-spacing: 2.0;
 }
 
 /**
@@ -92,7 +136,7 @@
  */
 
 .NB-mac .NB-header {
-    padding: 1em 30px;
+    padding: calc(15px * var(--sd-pad-scale, 1)) 30px calc(14px * var(--sd-pad-scale, 1));
 }
 
 .NB-mac .NB-header .NB-header-inner {
@@ -100,7 +144,7 @@
 }
 
 .NB-mac .NB-story {
-    padding: 20px 30px;
+    padding: calc(20px * var(--sd-pad-scale, 1)) 30px 20px;
 }
 
 .NB-mac .NB-share-inner-wrapper {
@@ -174,7 +218,7 @@
  */
 
 .NB-ipad-wide .NB-header {
-    padding: 1em 30px;
+    padding: calc(15px * var(--sd-pad-scale, 1)) 30px calc(14px * var(--sd-pad-scale, 1));
 }
 
 .NB-ipad-wide .NB-header .NB-header-inner {
@@ -182,7 +226,7 @@
 }
 
 .NB-ipad-wide .NB-story {
-    padding: 20px 30px;
+    padding: calc(20px * var(--sd-pad-scale, 1)) 30px 20px;
 }
 
 .NB-ipad-wide .NB-share-inner-wrapper {
@@ -247,17 +291,17 @@
 
 .NB-iphone-wide .NB-header,
 .NB-ipad-narrow .NB-header {
-    padding: 1em 30px;
+    padding: calc(15px * var(--sd-pad-scale, 1)) 30px calc(14px * var(--sd-pad-scale, 1));
 }
 
 .NB-iphone-wide .NB-story,
 .NB-ipad-narrow .NB-story {
-    padding: 20px 30px;
+    padding: calc(20px * var(--sd-pad-scale, 1)) 30px 20px;
 }
 
 .NB-iphone-wide .NB-share-inner-wrapper,
 .NB-ipad-narrow .NB-share-inner-wrapper {
-    padding: 0 30px;
+    padding: 0 30px 20px;
 }
 
 .NB-iphone-wide#story_pane .NB-story-comments-public-teaser,
@@ -305,11 +349,11 @@
  */
 
 .NB-iphone .NB-header {
-    padding: .8em 12px;
+    padding: calc(14px * var(--sd-pad-scale, 1)) 12px calc(12px * var(--sd-pad-scale, 1));
 }
 
 .NB-iphone .NB-story {
-    padding: 12px 12px 12px;
+    padding: calc(12px * var(--sd-pad-scale, 1)) 12px 12px;
 }
 
 .NB-iphone .NB-share-inner-wrapper {
@@ -345,6 +389,16 @@ body.NB-iphone {
     padding-bottom: calc(64px + constant(safe-area-inset-bottom));
 }
 
+/* storyDetailView.css removes bottom-toolbar reserves when the reader controls occupy the side rail. */
+#story_pane.NB-vertical-reader-toolbar {
+    padding-bottom: 16px;
+}
+
+#story_pane.NB-vertical-reader-toolbar .NB-share-wrapper,
+#story_pane.NB-vertical-reader-toolbar #NB-comments-wrapper {
+    margin-bottom: 0;
+}
+
 /** {*/
 /*    box-sizing: border-box;*/
 /*}*/
@@ -357,15 +411,17 @@ body.NB-iphone {
 .NB-story-title {
     clear: left;
     font-size: 1.2em;
-    margin: .2em 0 .4em;
+    margin: 0 0 calc(.4em * var(--sd-gap-scale, 1));
     color: #313330;
 }
 
+/* storyDetailView.css: match the exact heights of the native overlaid feed bars (10px single-feed, 25px river)
+ * so .NB-header top padding is the true visible gap between the bar and the story title. */
 .NB-non-river .NB-story-title {
-    padding-top: 9px;
+    padding-top: 10px;
 }
 .NB-river .NB-story-title {
-    padding-top: 20px;
+    padding-top: 25px;
 }
 
 .NB-story-title-positive {
@@ -426,6 +482,20 @@ body.NB-iphone {
     white-space: nowrap;
 }
 
+/* storyDetailView.css: "Show hidden text" beside the date, for a story the reader's Hide Text patterns took
+   text out of (StoryDetailObjCViewController.m hiddenTextToggleHTML). Inline rather than floated, so it follows
+   "Show Changes" when a story has both. The icon is media/img/icons/nouns/eye-slash.svg. */
+.NB-story-toggle-hidden-text {
+    display: inline;
+    padding-top: 1px;
+    padding-left: 20px;
+    color: #818776;
+    font-size: .8em;
+    white-space: nowrap;
+    background: transparent url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjOTU5NjhlIj48cGF0aCBkPSJNOTYuNjgsNTcuODdhNCw0LDAsMCwxLDIuMDgtNi42QTEzMC4xMywxMzAuMTMsMCwwLDEsMTI4LDQ4YzM0Ljg4LDAsNjYuNTcsMTMuMjYsOTEuNjYsMzguMzUsMTguODMsMTguODMsMjcuMywzNy42MiwyNy42NSwzOC40MWE4LDgsMCwwLDEsMCw2LjVjLS4zNS43OS04LjgyLDE5LjU3LTI3LjY1LDM4LjRxLTQuMjgsNC4yNi04Ljc5LDguMDdhNCw0LDAsMCwxLTUuNTUtLjM2Wk0yMTMuOTIsMjEwLjYyYTgsOCwwLDEsMS0xMS44NCwxMC43NkwxODAsMTk3LjEzQTEyNy4yMSwxMjcuMjEsMCwwLDEsMTI4LDIwOGMtMzQuODgsMC02Ni41Ny0xMy4yNi05MS42Ni0zOC4zNEMxNy41MSwxNTAuODMsOSwxMzIuMDUsOC42OSwxMzEuMjZhOCw4LDAsMCwxLDAtNi41QzksMTI0LDE3LjUxLDEwNS4xOCwzNi4zNCw4Ni4zNWExMzUsMTM1LDAsMCwxLDI1LTE5Ljc4TDQyLjA4LDQ1LjM4QTgsOCwwLDEsMSw1My45MiwzNC42MlptLTY1LjQ5LTQ4LjI1LTUyLjY5LTU4YTQwLDQwLDAsMCwwLDUyLjY5LDU4WiIvPjwvc3ZnPg==") no-repeat 0 center;
+    background-size: 15px;
+}
+
 /* URL Match Display */
 .NB-story-url-match {
     margin: 5px 0 6px;
@@ -477,6 +547,76 @@ body.NB-iphone {
     color: #A90103;
     font-weight: bold;
     font-style: normal;
+}
+
+/* AI Classifier Pills: storyDetailView.css mirrors the web's .NB-feed-story-ai-classifier in media/css/reader/reader.css */
+.NB-story-ai-classifiers {
+    margin: 6px 0 2px;
+    line-height: 0;
+}
+
+.NB-story-ai-classifier {
+    display: inline-block;
+    vertical-align: middle;
+    margin: 0 4px 4px 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    font-size: .75em;
+    font-weight: normal;
+    line-height: 1.3em;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    border-color: rgba(255, 255, 255, .3) transparent rgba(0, 0, 0, .1);
+    background-color: rgba(0, 0, 0, .1);
+    color: #959B8B;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+}
+
+.NB-story-ai-classifier .NB-story-ai-classifier-label {
+    font-weight: bold;
+}
+
+.NB-story-ai-classifier.NB-score-1 {
+    background-color: #A3CA87;
+    color: white;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .3);
+}
+
+.NB-story-ai-classifier.NB-score--1 {
+    background-color: #D58586;
+    color: white;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .7);
+}
+
+.NB-story-ai-classifier.NB-score--2 {
+    background-color: #8B2020;
+    color: white;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .7);
+}
+
+.NB-story-ai-classifier.NB-score-1.pressed {
+    background-color: #34912E;
+}
+
+.NB-story-ai-classifier.NB-score--1.pressed,
+.NB-story-ai-classifier.NB-score--2.pressed {
+    background-color: #A90103;
+}
+
+@media (hover: hover) {
+    .NB-story-ai-classifier.NB-score-1:hover {
+        background-color: #34912E;
+    }
+
+    .NB-story-ai-classifier.NB-score--1:hover,
+    .NB-story-ai-classifier.NB-score--2:hover {
+        background-color: #A90103;
+    }
 }
 
 .NB-middot {
@@ -553,6 +693,12 @@ body.NB-iphone {
     display: none;
 }
 
+#NB-story .NB-starred-story-selection-highlight {
+    background-color: rgba(255, 235, 59, 0.60);
+    padding: 0 0.06em;
+    border-radius: 0.20em;
+}
+
 #NB-story .NB-classifier-highlight-positive {
     background-color: #d6f0d5;
     padding: 2px 5px;
@@ -564,6 +710,72 @@ body.NB-iphone {
     padding: 2px 5px;
     border-radius: 3px;
 }
+
+#NB-story .NB-classifier-highlight-super-negative {
+    background-color: #E8A0A0;
+    padding: 2px 5px;
+    border-radius: 3px;
+}
+
+/* Score icons (thumbs up/down) */
+.NB-score-icon {
+    width: 10px;
+    height: 10px;
+    vertical-align: middle;
+    margin-left: 4px;
+    margin-top: -2px;
+    display: inline;
+}
+.NB-score-icon-like {
+    filter: brightness(0) saturate(100%) invert(39%) sepia(96%) saturate(520%) hue-rotate(80deg) brightness(95%) contrast(87%) var(--sd-score-adjustment, brightness(1));
+}
+.NB-score-icon-dislike {
+    filter: brightness(0) saturate(100%) invert(12%) sepia(96%) saturate(5400%) hue-rotate(358deg) brightness(85%) contrast(120%) var(--sd-score-adjustment, brightness(1));
+}
+.NB-score-icon-super-dislike {
+    filter: brightness(0) saturate(100%) invert(8%) sepia(96%) saturate(5400%) hue-rotate(358deg) brightness(75%) contrast(120%) var(--sd-score-adjustment, brightness(1));
+}
+.NB-score-icon-double {
+    display: inline-block;
+    position: relative;
+    width: 16px;
+    height: 12px;
+    vertical-align: middle;
+    margin-left: 4px;
+}
+.NB-score-icon-double .NB-score-icon {
+    position: absolute;
+    margin-left: 0;
+}
+.NB-score-icon-double .NB-score-icon-super-dislike-back {
+    top: 0;
+    left: 0;
+    opacity: 0.5;
+}
+.NB-header .NB-score-icon-super-dislike-back {
+    opacity: 0.75;
+}
+.NB-score-icon-double .NB-score-icon:last-child {
+    top: 3px;
+    left: 4px;
+}
+
+/* Story body images default to display:none until loadImages() classifies them.
+   Inline classifier icons are injected after that pass, so they must opt out. */
+.NB-story img.NB-score-icon,
+.NB-story .NB-score-icon-double img.NB-score-icon {
+    display: inline-block !important;
+    width: 10px !important;
+    height: 10px !important;
+    max-width: none !important;
+    margin: 0 0 0 4px !important;
+    vertical-align: middle;
+}
+
+.NB-story .NB-score-icon-double img.NB-score-icon {
+    margin-left: 0 !important;
+}
+
 .NB-story-tag.pressed .NB-highlight,
 .NB-user-tag.pressed .NB-highlight,
 .NB-story-author.pressed .NB-highlight,
@@ -719,13 +931,30 @@ a:active {
     background-color: #F4F6F2;
 }
 
+/* storyDetailView.css: Tumblr reblog chains arrive as a flat thread from flatten_tumblr_reblogs
+   in utils/story_functions.py: one .NB-story .NB-tumblr-reblog per post under its author's name,
+   with a rule between posts. The gray is translucent so one rule serves every theme. */
+.NB-story .NB-tumblr-reblog-author {
+    font-weight: bold;
+    margin: 0 0 0.4em;
+}
+.NB-story hr.NB-tumblr-reblog-divider {
+    border: 0;
+    border-top: 1px solid rgba(128, 128, 128, 0.45);
+    height: 0;
+    margin: 1.2em 0;
+}
+
 div + p {
     margin: 20px 0px 20px 0;
 }
 
-.NB-story p,
 .NB-story div {
     margin: 0px 0px 20px 0;
+    clear: both;
+}
+.NB-story p {
+    margin: 0 0 var(--sd-para-gap, 1.08em) 0;
     clear: both;
 }
 .NB-story blockquote p:last-child {
@@ -923,6 +1152,13 @@ del {
     background-color: #f5c3c3
 }
 
+/* storyDetailView.css: Text a Hide Text pattern removed, shown again by "Show hidden text". Pink like a story
+   change, without the strikethrough, since it's revealed to be read. The theme stylesheets keep this too. */
+del.NB-hidden-text,
+.NB-story del.NB-hidden-text {
+    text-decoration: none;
+}
+
 /* Comments */
 
 #NB-comments-wrapper {
@@ -972,6 +1208,31 @@ del {
 
 #story_pane .NB-story-comment .NB-story-comment-content {
     float: none;
+}
+
+/* storyDetailView.css: editorial blockquote inside shared story comments — straight vertical left accent bar (never curved). */
+#story_pane .NB-story-comment .NB-story-comment-content blockquote {
+    margin: 5px 0 8px 0;
+    padding: 7px 11px 7px 12px;
+    border: none;
+    border-left: 3px solid #588B43;
+    border-radius: 0 6px 6px 0;
+    background-color: rgba(88, 139, 67, 0.08);
+    color: #4A4D47;
+    font-style: italic;
+    line-height: 1.45;
+}
+#story_pane .NB-story-comment .NB-story-comment-content blockquote:last-child {
+    margin-bottom: 2px;
+}
+#story_pane .NB-story-comment .NB-story-comment-content blockquote + br {
+    display: none;
+}
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-content blockquote {
+    border-left: none;
+    border-right: 3px solid #588B43;
+    border-radius: 6px 0 0 6px;
+    padding: 7px 12px 7px 11px;
 }
 
 .NB-story-comments-label {
@@ -1032,18 +1293,23 @@ a.NB-show-profile {
 .NB-share-inner-wrapper {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 8px 6px;
+    padding-bottom: 20px;
 }
 
 .NB-button.NB-share-button {
     float: none;
-    padding: 0px 0px 20px 0px;
+    padding: 0;
     margin: 0;
     display: block;
-    flex: 1;
-    min-width: 0;
+    /* storyDetailView.css wraps action buttons cleanly with at most 4 per row and never truncates labels with ellipses. */
+    flex: 1 0 calc(25% - 5px);
+    min-width: max-content;
+    max-width: 100%;
+    height: auto;
 }
 .NB-button.NB-train-button {
     float: none;
@@ -1057,10 +1323,21 @@ a.NB-show-profile {
     float: none;
     margin: 0;
 }
-
-.NB-button.NB-read-button {
+.NB-button.NB-listen-button {
+    float: none;
     margin: 0;
-    width: 100%;
+}
+/* storyDetailView.css gives a Listen button carrying its "30s preview" pill more of a shared row. */
+.NB-button.NB-listen-button.NB-listen-has-pill {
+    flex-grow: 1.8;
+}
+.NB-button.NB-share-button div {
+    overflow: visible;
+}
+.NB-button.NB-share-button .NB-sideoption-text {
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
 }
 
 .NB-button a {
@@ -1104,7 +1381,7 @@ a.NB-show-profile {
 .NB-button.NB-share-button div {
     height: auto;
     background: rgba(0, 0, 0, 0.04);
-    color: rgba(0, 0, 0, 0.4);
+    color: rgba(0, 0, 0, 0.6);
     text-shadow: none;
     border: 0.5px solid rgba(0, 0, 0, 0.1);
     border-radius: 6px;
@@ -1129,7 +1406,7 @@ a.NB-show-profile {
 
 .NB-button.NB-share-button:active div,
 .NB-button.NB-share-button.NB-button-active div {
-    color: rgba(0, 0, 0, 0.5);
+    color: rgba(0, 0, 0, 0.7);
     background: rgba(0, 0, 0, 0.08);
     text-shadow: none;
 }
@@ -1142,9 +1419,12 @@ a.NB-show-profile {
 }
 
 .NB-button.NB-share-button div {
-    padding: 6px 0px;
+    padding: 6px 10px;
     border-radius: 6px;
     text-align: center;
+    justify-content: center;
+    gap: 6px;
+    box-sizing: border-box;
 }
 
 .NB-button.NB-share-button .NB-icon {
@@ -1154,7 +1434,7 @@ a.NB-show-profile {
     display: block;
     height: 14px;
     flex-shrink: 0;
-    margin-right: 8px;
+    margin-right: 0;
     opacity: .5;
 }
 
@@ -1182,18 +1462,133 @@ a.NB-show-profile {
     top: -1px;
 }
 
+.NB-button.NB-listen-button .NB-icon {
+    background: url("listen.svg") no-repeat center center;
+    background-size: 12px 12px;
+}
+
+.NB-button.NB-listen-button.NB-listen-playing .NB-icon {
+    background-image: url("listen-pause.svg");
+    background-size: 11px 11px;
+}
+
+/* storyDetailView.css sets the + for Up Next (Classes/Listen/ListenStoryBridge.swift) right beside Listen. */
+.NB-button.NB-listen-button.NB-listen-has-queue {
+    display: flex;
+    gap: 5px;
+    /* storyDetailView.css: story buttons are 40px tall with 20px of bottom padding, so their links overflow the
+       20px content box. Top alignment keeps Listen and + at their natural height instead of stretching to it. */
+    align-items: flex-start;
+    flex-grow: 1.7;
+}
+.NB-button.NB-listen-button.NB-listen-has-pill.NB-listen-has-queue {
+    flex-grow: 2.2;
+}
+.NB-button.NB-listen-button.NB-listen-has-queue > a {
+    display: flex;
+}
+.NB-button.NB-listen-button.NB-listen-has-queue > a > div {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.NB-button.NB-listen-button.NB-listen-has-queue > a.NB-listen-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.NB-button.NB-listen-button.NB-listen-has-queue > a.NB-listen-queue {
+    flex: 0 0 auto;
+}
+.NB-button.NB-share-button a.NB-listen-queue.NB-listen-queued div {
+    background: rgba(0, 0, 0, 0.08);
+}
+.NB-button.NB-share-button a.NB-listen-queue div {
+    justify-content: center;
+    padding-left: 9px;
+    padding-right: 9px;
+    /* storyDetailView.css: the + holds only an icon, so it takes a text line's height to match Listen. */
+    min-height: 18px;
+}
+.NB-button.NB-listen-button a.NB-listen-queue .NB-icon {
+    position: static;
+    margin: 0;
+    background: url("listen-queue-add.svg") no-repeat center center;
+    background-size: 11px 11px;
+}
+.NB-button.NB-listen-button a.NB-listen-queue.NB-listen-queued .NB-icon {
+    background-image: url("listen-queue-added.svg");
+    background-size: 12px 12px;
+    opacity: .8;
+}
+
+/* storyDetailView.js newsblurListenFitPill hides the pill when it would cut the Listen label short, and the
+   button gives back the extra room it took for the pill. */
+.NB-listen-pill-hidden .NB-listen-pill {
+    display: none;
+}
+.NB-button.NB-listen-button.NB-listen-has-pill.NB-listen-pill-hidden {
+    flex-grow: 1;
+}
+.NB-button.NB-listen-button.NB-listen-has-pill.NB-listen-has-queue.NB-listen-pill-hidden {
+    flex-grow: 1.7;
+}
+
+.NB-listen-pill {
+    flex-shrink: 0;
+    margin: 0 6px 0 -2px;
+    padding: 2px 5px;
+    border-radius: 6px;
+    background: rgba(140, 89, 217, 0.13);
+    color: rgba(115, 70, 190, 0.95);
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 8.5px;
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+/* Listen follow-along (Classes/Listen/ListenStoryBridge.swift): a soft wash behind the paragraph being read. */
+#story_pane.NB-listen-active [data-nb-listen-index],
+#story_pane.NB-listen-active .NB-story-title {
+    transition: background-color .35s ease, box-shadow .35s ease;
+}
+
+#story_pane.NB-listen-active [data-nb-listen-index] {
+    cursor: pointer;
+}
+
+.NB-listen-highlight {
+    background-color: rgba(255, 196, 0, 0.16);
+    box-shadow: 0 0 0 5px rgba(255, 196, 0, 0.16);
+    border-radius: 3px;
+}
+
+span.NB-listen-run.NB-listen-highlight {
+    box-shadow: none;
+    padding: 2px 0;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
+#story_pane.NB-listen-mini-player {
+    padding-bottom: calc(132px + env(safe-area-inset-bottom));
+}
+
 .NB-button.NB-share-button .NB-sideoption-text {
     font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, sans-serif;
     font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.01em;
-    flex: 1;
+    flex: 0 0 auto;
     text-align: center;
 }
 
 .NB-button.NB-read-button .NB-icon {
-    background: url("markread@2x.png") no-repeat 0 0;
-    background-size: 16px;
+    background: url("markread@2x.png") no-repeat center;
+    background-size: 12px;
+}
+.NB-button.NB-read-button.NB-button-active .NB-icon {
+    background-image: url("g_icn_unread@2x.png");
+    background-size: 8px;
 }
 
 .NB-iphone .NB-button.NB-share-button .NB-icon {
@@ -1690,6 +2085,32 @@ a.NB-show-profile {
     color: inherit;
 }
 
+.NB-cluster-tier-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    background: transparent;
+    color: #9A9A9A;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    line-height: 1.2;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+
+.NB-cluster-tier-title .NB-cluster-tier-badge {
+    color: #5A8C6A;
+}
+
+.NB-cluster-tier-related .NB-cluster-tier-badge {
+    color: #A88246;
+}
+
 .NB-cluster-detail-image {
     width: 24px;
     height: 24px;
@@ -1715,7 +2136,8 @@ a.NB-show-profile {
 
 .NB-story-cluster-detail-item.read .NB-cluster-detail-favicon,
 .NB-story-cluster-detail-item.read .NB-cluster-detail-image,
-.NB-story-cluster-detail-item.read .NB-cluster-sentiment {
+.NB-story-cluster-detail-item.read .NB-cluster-sentiment,
+.NB-story-cluster-detail-item.read .NB-cluster-tier-badge {
     opacity: .45;
 }
 
@@ -1729,4 +2151,2659 @@ a.NB-show-profile {
     color: #4F5F74;
     font-size: 12px;
     font-weight: 600;
+}
+
+/* ===================================== */
+/* = Right-to-left interface (ar, he)  = */
+/* ===================================== */
+/* storyDetailView.css mirrors the reader's own controls when StoryDetailObjCViewController.m sets dir="rtl"
+   on html for an Arabic or Hebrew interface. Story text, titles and comments carry dir="auto", so English
+   stories keep reading left to right; :dir(rtl) rules only touch content that is itself right to left.
+   None of these selectors match a left-to-right interface. */
+
+/* Header */
+html[dir="rtl"] .NB-story-title {
+    clear: right;
+}
+html[dir="rtl"] .NB-story-unread {
+    float: inline-start;
+    margin: 6px 0 0 0;
+    margin-inline-end: 6px;
+}
+html[dir="rtl"] .NB-story-toggle-changes {
+    float: right;
+    padding-left: 0;
+    padding-right: 24px;
+    background-position: right center;
+}
+html[dir="rtl"] .NB-story-toggle-hidden-text {
+    padding-left: 0;
+    padding-right: 20px;
+    background-position: right center;
+}
+html[dir="rtl"] .NB-story-url-match {
+    padding-left: 0;
+    padding-right: 12px;
+}
+html[dir="rtl"] .NB-story-ai-classifier {
+    margin: 0 0 4px 4px;
+}
+html[dir="rtl"] .NB-score-icon,
+html[dir="rtl"] .NB-score-icon-double {
+    margin-left: 0;
+    margin-right: 4px;
+}
+html[dir="rtl"] .NB-story-tags,
+html[dir="rtl"] .NB-user-tags {
+    padding-left: 2px;
+    padding-right: 0;
+}
+html[dir="rtl"] .NB-story-tag {
+    float: right;
+    margin: 0 0 12px 4px;
+}
+html[dir="rtl"] .NB-user-tag {
+    float: right;
+    padding: 1px 18px 1px 5px;
+    margin: 4px 0 4px 4px;
+    background-position: right 2px top 0;
+}
+html[dir="rtl"] .NB-user-tag.NB-add-user-tag {
+    background-position: right 6px top 3px;
+}
+html[dir="rtl"] .NB-story-starred-date {
+    padding: 0 20px 0 0;
+    background-position: right 0 top 0;
+}
+
+/* Story text that is itself right to left */
+html[dir="rtl"] .NB-story blockquote:dir(rtl) {
+    border-left: none;
+    border-right: 2px solid #ECEFE9;
+}
+html[dir="rtl"] .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -12px !important;
+}
+html[dir="rtl"] .NB-story .NB-medium-image:dir(rtl) {
+    margin-right: -12px !important;
+}
+html[dir="rtl"] .NB-width-375 .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -12px !important;
+}
+html[dir="rtl"] .NB-width-414 .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -12px !important;
+}
+html[dir="rtl"] .NB-mac .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -30px !important;
+}
+html[dir="rtl"] .NB-ipad-narrow .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -30px !important;
+}
+html[dir="rtl"] .NB-ipad-pro-12-narrow .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -30px !important;
+}
+html[dir="rtl"] .NB-ipad-pro-10-narrow .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -30px !important;
+}
+html[dir="rtl"] .NB-ipad-wide .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -30px !important;
+}
+html[dir="rtl"] .NB-ipad-pro-12-wide .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -30px !important;
+}
+html[dir="rtl"] .NB-ipad-pro-10-wide .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -30px !important;
+}
+html[dir="rtl"] .NB-iphone-wide .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -30px !important;
+}
+html[dir="rtl"] .NB-width-480 .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -30px !important;
+}
+html[dir="rtl"] .NB-width-667 .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -30px !important;
+}
+html[dir="rtl"] .NB-width-724 .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -30px !important;
+}
+html[dir="rtl"] .NB-width-736 .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -30px !important;
+}
+html[dir="rtl"] .NB-width-768 .NB-story .NB-large-image:dir(rtl) {
+    margin-right: -30px !important;
+}
+
+/* Train, Share, Save and Ask AI buttons (a flex row, which mirrors by itself) and comment buttons */
+html[dir="rtl"] .NB-button-wrapper .NB-button {
+    float: left;
+    padding: 0px 4px 4px 0px;
+}
+html[dir="rtl"] .NB-button.NB-share-button .NB-icon {
+    margin-right: 0;
+    margin-left: 8px;
+}
+/* A long Arabic or Hebrew label ("Ask AI") ends with an ellipsis inside its button instead of spilling out. */
+html[dir="rtl"] .NB-button.NB-share-button .NB-sideoption-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+html[dir="rtl"] .NB-iphone .NB-button.NB-share-button .NB-icon {
+    right: auto;
+    left: 6px;
+}
+
+/* Comments and shares */
+html[dir="rtl"] a.NB-show-profile {
+    margin: 0 2px 0 0;
+}
+html[dir="rtl"] .NB-story-comments-label {
+    float: right;
+    margin-right: 0;
+    margin-left: 2px;
+}
+html[dir="rtl"] .NB-story-share-label {
+    float: left;
+    margin-left: 0;
+    margin-right: 2px;
+}
+html[dir="rtl"] .NB-story-share-profiles-comments-friends,
+html[dir="rtl"] .NB-story-share-profiles-comments-public,
+html[dir="rtl"] #story_pane .NB-story-share-profiles {
+    float: right;
+}
+html[dir="rtl"] .NB-story-share-profiles-shares-friends,
+html[dir="rtl"] .NB-story-share-profiles-shares-public,
+html[dir="rtl"] #story_pane .NB-story-share-profiles.NB-story-share-profiles-public,
+html[dir="rtl"] #story_pane .NB-story-share-profiles.NB-story-share-profiles-public .NB-story-share-profile {
+    float: left;
+}
+html[dir="rtl"] #story_pane .NB-story-share-profile .NB-user-avatar,
+html[dir="rtl"] #story_pane .NB-story-share-profile .NB-user-username {
+    float: right;
+}
+html[dir="rtl"] #story_pane .NB-story-share-profile .NB-user-avatar {
+    margin: 0 0 0 4px;
+}
+html[dir="rtl"] #story_pane .NB-story-comment {
+    padding: 0 64px 2px 12px;
+}
+html[dir="rtl"] .NB-mac#story_pane .NB-story-comment,
+html[dir="rtl"] .NB-ipad-wide#story_pane .NB-story-comment {
+    padding: 0 110px 2px 30px;
+}
+html[dir="rtl"] .NB-iphone-wide#story_pane .NB-story-comment,
+html[dir="rtl"] .NB-ipad-narrow#story_pane .NB-story-comment {
+    padding: 0 90px 2px 30px;
+}
+html[dir="rtl"] #story_pane .NB-story-comment .NB-user-avatar,
+html[dir="rtl"] #story_pane .NB-story-comment .NB-user-avatar.NB-story-comment-reshare {
+    left: auto;
+    right: 6px;
+}
+html[dir="rtl"] .NB-mac#story_pane .NB-story-comment .NB-user-avatar,
+html[dir="rtl"] .NB-mac#story_pane .NB-story-comment .NB-user-avatar.NB-story-comment-reshare,
+html[dir="rtl"] .NB-ipad-wide#story_pane .NB-story-comment .NB-user-avatar,
+html[dir="rtl"] .NB-ipad-wide#story_pane .NB-story-comment .NB-user-avatar.NB-story-comment-reshare,
+html[dir="rtl"] .NB-iphone-wide#story_pane .NB-story-comment .NB-user-avatar,
+html[dir="rtl"] .NB-iphone-wide#story_pane .NB-story-comment .NB-user-avatar.NB-story-comment-reshare,
+html[dir="rtl"] .NB-ipad-narrow#story_pane .NB-story-comment .NB-user-avatar,
+html[dir="rtl"] .NB-ipad-narrow#story_pane .NB-story-comment .NB-user-avatar.NB-story-comment-reshare {
+    left: auto;
+    right: 26px;
+}
+html[dir="rtl"] #story_pane .NB-story-comment-friend-shares .NB-user-avatar {
+    left: auto;
+    right: 12px;
+}
+html[dir="rtl"] #story_pane .NB-story-comment-friend-shares .NB-user-avatar.NB-story-comment-reshare {
+    left: auto;
+    right: 18px;
+}
+html[dir="rtl"] #story_pane .NB-story-comment-friend-shares .NB-user-avatar img,
+html[dir="rtl"] #story_pane .NB-story-comment-friend-shares .NB-user-avatar.NB-story-comment-reshare img {
+    margin-left: 0;
+    margin-right: 6px;
+}
+html[dir="rtl"] #story_pane .NB-story-comment-friend-shares .NB-story-share-profile .NB-user-avatar img,
+html[dir="rtl"] #story_pane .NB-story-comment-friend-shares .NB-user-avatar.NB-story-comment-reshare img {
+    margin-right: 0;
+}
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-reshares {
+    left: auto;
+    right: 8px;
+}
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-reshares .NB-user-avatar {
+    left: auto;
+    right: 26px;
+}
+html[dir="rtl"] .NB-mac#story_pane .NB-story-comment .NB-story-comment-reshares .NB-user-avatar,
+html[dir="rtl"] .NB-ipad-wide#story_pane .NB-story-comment .NB-story-comment-reshares .NB-user-avatar,
+html[dir="rtl"] .NB-iphone-wide#story_pane .NB-story-comment .NB-story-comment-reshares .NB-user-avatar,
+html[dir="rtl"] .NB-ipad-narrow#story_pane .NB-story-comment .NB-story-comment-reshares .NB-user-avatar {
+    left: auto;
+    right: 45px;
+}
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-username {
+    float: right;
+    margin: 0 0 0 10px;
+}
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-date,
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-location,
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-content {
+    float: right;
+}
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-likes,
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-likes-icon,
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-likes-user,
+html[dir="rtl"] #story_pane .NB-story-comment .NB-button-wrapper {
+    float: left;
+}
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-likes-icon {
+    margin: 0 0 0 10px;
+}
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-likes-user {
+    margin: 2px 0 0 2px;
+}
+html[dir="rtl"] #story_pane .NB-story-comment-reply {
+    padding: 8px 34px 4px 0;
+}
+html[dir="rtl"] #story_pane .NB-story-comment-reply .NB-show-profile {
+    float: right;
+    left: auto;
+    right: -34px;
+}
+html[dir="rtl"] #story_pane .NB-story-comment-reply .NB-story-comment-reply-photo {
+    left: auto;
+    right: 0px;
+}
+html[dir="rtl"] #story_pane .NB-story-comment-reply-form .NB-story-comment-reply-username {
+    margin: 1px 0 6px 8px;
+}
+html[dir="rtl"] #story_pane .NB-story-comment-reply-form .NB-story-comment-reply-comments {
+    margin: 0 0 4px 8px;
+    float: right;
+}
+html[dir="rtl"] #story_pane .NB-story-comment-reply-form .NB-modal-submit-button {
+    float: right;
+}
+html[dir="rtl"] .NB-button .NB-story-comment-like-button-wrapper span {
+    float: right;
+}
+
+/* Related stories: each title carries dir="auto" so an English title truncates at its end, and stays beside
+   its favicon on the right. */
+html[dir="rtl"] .NB-cluster-detail-title-text {
+    text-align: right;
+}
+html[dir="rtl"] .NB-story-cluster-detail-item,
+html[dir="rtl"] .NB-cluster-locked-upsell {
+    padding: 0 32px 0 12px;
+}
+html[dir="rtl"] .NB-cluster-feed-border-outer {
+    left: auto;
+    right: 0;
+}
+html[dir="rtl"] .NB-cluster-feed-border-inner {
+    left: auto;
+    right: 4px;
+}
+
+/* storyDetailView.css: a story's audio as a row of pills (storyDetailView.js newsblurPrepareMedia), played by
+   Listen/ListenMediaPlayer.swift. The pills follow the story header's tag and AI classifier pills: the story
+   font, 4px corners, the same bevel, the neutral tag shade, and the positive green for Play. Only the pills take
+   taps, so a tap beside them is neither a press nor the reader's tap-to-hide-chrome
+   (StoryDetailObjCViewController.m continueTapAtPoint:). Every rule starts at #NB-story to win over the story
+   content rules (.NB-story span, .NB-story div). */
+#NB-story .NB-media-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 14px 0 20px;
+    line-height: 1.2;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+#NB-story .NB-media-card * {
+    pointer-events: none;
+}
+#NB-story .NB-media-card a {
+    pointer-events: auto;
+    cursor: pointer;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+#NB-story .NB-media-card a * {
+    pointer-events: none;
+}
+#NB-story .NB-media-card-play,
+#NB-story .NB-media-card-actions a {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 34px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+#NB-story .NB-media-card-play {
+    gap: 8px;
+    padding: 7px 14px 7px 11px;
+    max-width: 100%;
+    background-color: #88B383;
+    border-color: rgba(255, 255, 255, .3) transparent rgba(0, 0, 0, .1);
+    color: #FFFFFF;
+    text-shadow: 0 1px 0 #588353;
+    font-size: .8em;
+    font-weight: bold;
+}
+#NB-story .NB-media-playing .NB-media-card-play {
+    background-color: #6F9D69;
+}
+#NB-story .NB-media-card-play:active {
+    background-color: #34912E;
+}
+#NB-story .NB-media-card-label {
+    width: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#NB-story .NB-media-card-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    overflow: visible;
+    width: 14px !important;
+    min-width: 14px !important;
+    height: 14px;
+}
+#NB-story .NB-media-card-icon svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .2));
+}
+#NB-story .NB-media-loading .NB-media-card-icon {
+    animation: NB-media-card-pulse 1.2s ease-in-out infinite;
+}
+@keyframes NB-media-card-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+}
+#NB-story .NB-media-card-actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 8px;
+    margin: 0;
+}
+#NB-story .NB-media-card-actions a {
+    display: none;
+    padding: 7px 11px;
+    background-color: rgba(0, 0, 0, .1);
+    border-color: rgba(255, 255, 255, .3) transparent rgba(0, 0, 0, .1);
+    color: #959B8B;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, .5);
+    font-size: .75em;
+    font-weight: normal;
+}
+#NB-story .NB-media-can-queue .NB-media-card-next,
+#NB-story .NB-media-can-queue .NB-media-card-last,
+#NB-story .NB-media-queued .NB-media-card-queued {
+    display: inline-flex;
+}
+#NB-story .NB-media-card-actions a:active {
+    background-color: rgba(0, 0, 0, .18);
+}
+#NB-story .NB-media-card-queued::before {
+    content: "\2713\00a0";
+}
+
+/* ======================= */
+/* = Story style choices = */
+/* ======================= */
+
+/* storyDetailView.css: the reader's Story choices from the Style screen (ReaderAppearance.swift) arrive as
+ * body classes NB-sd-<setting>-<value>, the same names the web reader uses
+ * (media/css/reader/story_detail/). Colors are variables so each theme file only restates them. */
+body {
+    --sd-ink: #2b2b28;
+    --sd-tone-lighter: #595f51;
+    --sd-score-on-dark: contrast(0.3) brightness(2.1);
+    --sd-meta: #515648;
+    --sd-fill: rgba(0, 0, 0, 0.06);
+    --sd-fill-active: rgba(0, 0, 0, 0.12);
+    --sd-rule: rgba(0, 0, 0, 0.16);
+    --sd-action-ink: rgba(0, 0, 0, 0.6);
+    --sd-tag-fill: #e9e8e2;
+    --sd-tag-line: #d6d4cb;
+    --sd-tag-link: #5d3e0c;
+    --sd-tag-positive-ink: #216322;
+    --sd-tag-positive-fill: #dcefd6;
+    --sd-tag-positive-line: #a9d3a1;
+    --sd-tag-negative-ink: #982327;
+    --sd-tag-negative-fill: #f4dcdb;
+    --sd-tag-negative-line: #e0aaa8;
+}
+
+/* ---- Title, byline and tags each have a size, a color and a weight (ReaderAppearance.swift), as on the web
+ * (media/css/reader/story_detail/header.css). The five colors run lightest to darkest, mixed from the
+ * story's own. Use an opaque lightest tone on paper and pills so it stays readable against both.
+ * Resolve the other tones on the header so the palette can change over a photo. ---- */
+.NB-header {
+    --sd-tone-light: var(--sd-meta);
+    --sd-score-adjustment: var(--sd-score-on-paper, brightness(0.65));
+    --sd-tone-gray: color-mix(in srgb, var(--sd-ink) 45%, var(--sd-meta));
+    --sd-tone-dark: color-mix(in srgb, var(--sd-ink) 78%, var(--sd-meta));
+    --sd-tone-black: var(--sd-ink);
+    --sd-tag-ink: var(--sd-tone-gray);
+}
+
+/* ---- Title: size, color, weight and tracking only; the typeface stays the reader's own. The sizes are
+ * the web's, scaled to the size this page has always drawn its title at. ---- */
+body.NB-sd-tsize-xs .NB-story-title { font-size: 1em; line-height: 1.3; }
+body.NB-sd-tsize-s .NB-story-title { font-size: 1.1em; line-height: 1.28; }
+body.NB-sd-tsize-m .NB-story-title { font-size: 1.2em; line-height: 1.25; }
+body.NB-sd-tsize-l .NB-story-title { font-size: 1.42em; line-height: 1.2; letter-spacing: -0.012em; }
+body.NB-sd-tsize-xl .NB-story-title { font-size: 1.74em; line-height: 1.12; letter-spacing: -0.022em; }
+body.NB-sd-tcolor-lighter .NB-story-title:where(:not(.NB-story-title-positive):not(.NB-story-title-negative)) { color: var(--sd-tone-lighter); }
+body.NB-sd-tcolor-light .NB-story-title:where(:not(.NB-story-title-positive):not(.NB-story-title-negative)) { color: var(--sd-tone-light); }
+body.NB-sd-tcolor-gray .NB-story-title:where(:not(.NB-story-title-positive):not(.NB-story-title-negative)) { color: var(--sd-tone-gray); }
+body.NB-sd-tcolor-dark .NB-story-title:where(:not(.NB-story-title-positive):not(.NB-story-title-negative)) { color: var(--sd-tone-dark); }
+body.NB-sd-tcolor-black .NB-story-title:where(:not(.NB-story-title-positive):not(.NB-story-title-negative)) { color: var(--sd-tone-black); }
+/* StoryDetailObjCViewController.m puts the visible headline inside a link. Keep its nested training
+ * highlights, but don't let a theme's default link color hide the reader's choice. */
+.NB-story-title .NB-story-permalink { color: inherit; }
+body.NB-sd-tweight-regular .NB-story-title { font-weight: 400; }
+body.NB-sd-tweight-medium .NB-story-title { font-weight: 500; }
+body.NB-sd-tweight-semibold .NB-story-title,
+body.NB-sd-tweight-bold .NB-story-title { font-weight: 700; }
+
+/* ---- Byline: the date, author, site and reading time sit in .NB-feed-story-date-line
+ * (StoryDetailObjCViewController.m getHeader), with the tags after them. Its size scales those pieces
+ * together. Its color is theirs too, except an author a reader has liked or disliked. ---- */
+/* On Catalyst, the 100% text adjustment on body in storyDetailView.css cancels the zoom on
+ * byline and tag text, so only the surrounding padding changes. */
+body.NB-mac .NB-feed-story-date-line {
+    -webkit-text-size-adjust: none;
+}
+body.NB-sd-msize-xs .NB-feed-story-date-line > :is(.NB-story-date, .NB-feed-story-author-wrapper, .NB-middot, .NB-feed-story-site-inline, .NB-feed-story-readtime) { zoom: 0.82; }
+body.NB-sd-msize-s .NB-feed-story-date-line > :is(.NB-story-date, .NB-feed-story-author-wrapper, .NB-middot, .NB-feed-story-site-inline, .NB-feed-story-readtime) { zoom: 0.91; }
+body.NB-sd-msize-l .NB-feed-story-date-line > :is(.NB-story-date, .NB-feed-story-author-wrapper, .NB-middot, .NB-feed-story-site-inline, .NB-feed-story-readtime) { zoom: 1.1; }
+body.NB-sd-msize-xl .NB-feed-story-date-line > :is(.NB-story-date, .NB-feed-story-author-wrapper, .NB-middot, .NB-feed-story-site-inline, .NB-feed-story-readtime) { zoom: 1.22; }
+body.NB-sd-mcolor-lighter .NB-header { --sd-byline: var(--sd-tone-lighter); }
+body.NB-sd-mcolor-light .NB-header { --sd-byline: var(--sd-tone-light); }
+body.NB-sd-mcolor-gray .NB-header { --sd-byline: var(--sd-tone-gray); }
+body.NB-sd-mcolor-dark .NB-header { --sd-byline: var(--sd-tone-dark); }
+body.NB-sd-mcolor-black .NB-header { --sd-byline: var(--sd-tone-black); }
+body.NB-sd-mweight-medium .NB-header { --sd-byline-weight: 500; }
+body.NB-sd-mweight-semibold .NB-header,
+body.NB-sd-mweight-bold .NB-header { --sd-byline-weight: 700; }
+body .NB-header .NB-feed-story-date-line :is(.NB-story-date, .NB-feed-story-readtime, .NB-feed-story-site-inline, .NB-story-author:where(:not(.NB-story-author-positive):not(.NB-story-author-negative))) {
+    color: var(--sd-byline, var(--sd-meta));
+    font-weight: var(--sd-byline-weight, 400);
+}
+/* Without a date, use the weight from ReaderAppearance.swift directly. Adding 200 to every choice
+ * would make WebKit render even the regular author in bold. */
+body.NB-sd-date-on .NB-header .NB-feed-story-date-line .NB-story-author:not(.NB-story-author-positive):not(.NB-story-author-negative) {
+    color: color-mix(in srgb, var(--sd-ink) 40%, var(--sd-byline));
+    font-weight: calc(var(--sd-byline-weight, 400) + 200);
+}
+
+/* ---- Byline ----
+ * The Standard header with its date first keeps the byline as running text. An order that leads with the
+ * author, and every other Header layout, lays its pieces out as a wrapping row. */
+body:where(.NB-sd-meta-author, .NB-sd-meta-stacked, [class*="NB-sd-header-"]:not(.NB-sd-header-standard), .NB-sd-header-standard.NB-sd-variant-band) .NB-feed-story-date-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+}
+body:where(.NB-sd-meta-author, .NB-sd-meta-stacked, [class*="NB-sd-header-"]:not(.NB-sd-header-standard), .NB-sd-header-standard.NB-sd-variant-band) .NB-feed-story-date-line > * {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+body:where(.NB-sd-meta-author, .NB-sd-meta-stacked, [class*="NB-sd-header-"]:not(.NB-sd-header-standard), .NB-sd-header-standard.NB-sd-variant-band) .NB-feed-story-date-line > .NB-story-tags {
+    flex: 0 0 100%;
+}
+body.NB-sd-meta-author .NB-feed-story-author-wrapper,
+body.NB-sd-meta-stacked .NB-feed-story-author-wrapper {
+    order: -1;
+}
+body.NB-sd-meta-author .NB-story-author,
+body.NB-sd-meta-stacked .NB-story-author {
+    color: var(--sd-ink);
+    font-weight: 600;
+    text-shadow: none;
+}
+body.NB-sd-meta-author .NB-feed-story-author-wrapper .NB-middot,
+body.NB-sd-meta-stacked .NB-feed-story-author-wrapper .NB-middot,
+body.NB-sd-meta-stacked .NB-feed-story-date-line > .NB-middot {
+    display: none;
+}
+/* A byline that leads with the author puts a dot before the date, unless there is no author to follow. */
+body.NB-sd-meta-author.NB-sd-author-on .NB-feed-story-date-line:has(.NB-feed-story-author-wrapper) .NB-story-date::before {
+    content: "\00b7";
+    padding: 0 7px;
+    opacity: 0.6;
+}
+body.NB-sd-meta-stacked .NB-feed-story-author-wrapper {
+    flex-basis: 100%;
+}
+body.NB-sd-meta-stacked .NB-story-author {
+    font-size: 0.86em;
+}
+body.NB-sd-meta-stacked .NB-story-date {
+    font-size: 0.72em;
+}
+body.NB-sd-meta-caps .NB-story-date,
+body.NB-sd-meta-caps .NB-story-author,
+body.NB-sd-meta-caps .NB-feed-story-readtime {
+    font-size: 0.68em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+body.NB-sd-meta-caps .NB-story-author {
+    color: var(--sd-ink);
+    font-weight: 700;
+    text-shadow: none;
+}
+
+/* ---- Pieces a reader can turn off ----
+ * storyDetailView.css: !important keeps explicit off toggles above later tag-style, inline-tag, and
+ * wide Margin header display rules. With the date hidden, the author's dot still separates the
+ * author from an inline site when StoryHeaderLayout.swift supplies one. */
+body.NB-sd-date-off .NB-story-date,
+body.NB-sd-date-off:not(:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-dateline, .NB-sd-header-quiet)) .NB-feed-story-date-line .NB-middot,
+body.NB-sd-date-off .NB-feed-story-date-line:not(:has(.NB-feed-story-site-inline)) .NB-middot,
+body.NB-sd-date-off .NB-feed-story-feed-date,
+body.NB-sd-date-off .NB-feed-story-site-ago,
+body.NB-sd-date-off.NB-sd-header-dateline .NB-feed-story-preface,
+body.NB-sd-author-off .NB-feed-story-author-wrapper {
+    display: none !important;
+}
+body.NB-sd-showtags-off.NB-sd-header-section .NB-feed-story-preface,
+body.NB-sd-showtags-off .NB-story-tags {
+    display: none !important;
+}
+
+/* ---- Tags ---- */
+body[class*="NB-sd-tags-"] .NB-story-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: calc(var(--sd-tags-gap, 6px) * var(--sd-gap-scale, 1));
+    margin-bottom: 0;
+    padding: calc(0.3em * var(--sd-gap-scale, 1)) 2px calc(0.3em * var(--sd-gap-scale, 1)) 0;
+    overflow: visible;
+    font-size: 12px;
+}
+body[class*="NB-sd-tags-"] .NB-story-tag {
+    float: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    text-shadow: none;
+    color: var(--sd-tag-ink);
+    line-height: 1.5;
+    --sd-tag-now-fill: var(--sd-tinted-tag-fill, var(--sd-tag-fill));
+    --sd-tag-now-line: var(--sd-tag-line);
+}
+body .NB-header .NB-header-inner :is(.NB-story-author-positive, .NB-story-title-positive) {
+    color: var(--sd-tag-positive-ink);
+    text-shadow: none;
+}
+body .NB-header .NB-header-inner :is(.NB-story-author-negative, .NB-story-title-negative) {
+    color: var(--sd-tag-negative-ink);
+    text-shadow: none;
+}
+body[class*="NB-sd-tags-"] .NB-story-tag-positive {
+    color: var(--sd-tag-positive-ink);
+    --sd-tag-now-fill: var(--sd-tag-positive-fill);
+    --sd-tag-now-line: var(--sd-tag-positive-line);
+}
+body[class*="NB-sd-tags-"] .NB-story-tag-negative {
+    color: var(--sd-tag-negative-ink);
+    --sd-tag-now-fill: var(--sd-tag-negative-fill);
+    --sd-tag-now-line: var(--sd-tag-negative-line);
+}
+body.NB-sd-tags-pill .NB-story-tag {
+    padding: 2px 9px;
+    border-radius: 6px;
+    background: var(--sd-tag-now-fill);
+}
+body.NB-sd-tags-outline .NB-story-tag {
+    padding: 1px 9px;
+    border: 1px solid var(--sd-tag-now-line);
+    border-radius: 999px;
+}
+body.NB-sd-tags-hash .NB-story-tags,
+body.NB-sd-tags-link .NB-story-tags {
+    gap: 4px 12px;
+    font-size: 13px;
+}
+body.NB-sd-tags-hash .NB-story-tag::before {
+    content: "#";
+    opacity: 0.55;
+}
+body.NB-sd-tags-caps .NB-story-tags {
+    gap: 4px 14px;
+    font-size: 10.5px;
+}
+body.NB-sd-tags-caps .NB-story-tag {
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+body.NB-sd-tags-link .NB-story-tag {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+body.NB-sd-tags-link .NB-story-tag:not(.NB-story-tag-positive):not(.NB-story-tag-negative) {
+    color: var(--sd-tag-link);
+}
+/* The tags' own size, color and weight. The size scales the whole tag, and a liked or disliked tag keeps
+ * its color. */
+body.NB-sd-gsize-xs .NB-story-tag { zoom: 0.82; }
+body.NB-sd-gsize-s .NB-story-tag { zoom: 0.91; }
+body.NB-sd-gsize-l .NB-story-tag { zoom: 1.1; }
+body.NB-sd-gsize-xl .NB-story-tag { zoom: 1.22; }
+body.NB-sd-gcolor-lighter .NB-story-tag:not(.NB-story-tag-positive):not(.NB-story-tag-negative) { color: var(--sd-tone-lighter); }
+body.NB-sd-gcolor-light .NB-story-tag:not(.NB-story-tag-positive):not(.NB-story-tag-negative) { color: var(--sd-tone-light); }
+body.NB-sd-gcolor-dark .NB-story-tag:not(.NB-story-tag-positive):not(.NB-story-tag-negative) { color: var(--sd-tone-dark); }
+body.NB-sd-gcolor-black .NB-story-tag:not(.NB-story-tag-positive):not(.NB-story-tag-negative) { color: var(--sd-tone-black); }
+body.NB-sd-gweight-regular .NB-story-tag { font-weight: 400; }
+body.NB-sd-gweight-medium .NB-story-tag { font-weight: 500; }
+body.NB-sd-gweight-semibold .NB-story-tag,
+body.NB-sd-gweight-bold .NB-story-tag { font-weight: 700; }
+/* After the byline the tags flow on in the same lines. */
+body.NB-sd-tagsat-inline .NB-story-tags {
+    display: inline;
+    margin-top: 0;
+    padding: 0;
+}
+body.NB-sd-tagsat-inline .NB-story-tag {
+    display: inline-block;
+    margin: 4px 0 0 8px;
+}
+/* In a byline laid out as a row, each tag is one more piece of that row. */
+body:where(.NB-sd-meta-author, .NB-sd-meta-stacked, [class*="NB-sd-header-"]:not(.NB-sd-header-standard), .NB-sd-header-standard.NB-sd-variant-band).NB-sd-tagsat-inline .NB-feed-story-date-line > .NB-story-tags {
+    display: contents;
+}
+html[dir="rtl"] body.NB-sd-tagsat-inline .NB-story-tag {
+    margin: 4px 8px 0 0;
+}
+html[dir="rtl"] body[class*="NB-sd-tags-"] .NB-story-tag {
+    float: none;
+}
+
+/* ---- Actions: shape, size and how much a button shows before it is pressed ----
+ * NB-sd-actions-ios leaves the buttons as they have always been drawn here. */
+body.NB-sd-actions-soft .NB-button.NB-share-button div,
+body.NB-sd-actions-round .NB-button.NB-share-button div,
+body.NB-sd-actions-pill .NB-button.NB-share-button div {
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: var(--sd-fill);
+    color: var(--sd-action-ink);
+}
+body.NB-sd-actions-round .NB-button.NB-share-button div,
+body.NB-sd-actions-pill .NB-button.NB-share-button div {
+    border-radius: 999px;
+}
+body.NB-sd-actions-pill .NB-button.NB-share-button div {
+    border-color: var(--sd-rule);
+    background: transparent;
+}
+body.NB-sd-actionsize-regular .NB-button.NB-share-button div {
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+body.NB-sd-actionsize-regular .NB-button.NB-share-button .NB-sideoption-text {
+    font-size: 13px;
+}
+body.NB-sd-actionrest-ghost .NB-button.NB-share-button:not(:active):not(.NB-button-active) div {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+body.NB-sd-actionrest-faded .NB-button.NB-share-button:not(:active):not(.NB-button-active) div {
+    opacity: 0.8;
+}
+body:not(.NB-sd-actions-ios) .NB-button.NB-share-button:active div,
+body:not(.NB-sd-actions-ios) .NB-button.NB-share-button.NB-button-active div {
+    background: var(--sd-fill-active);
+    color: var(--sd-ink);
+}
+body.NB-sd-labels-off .NB-button.NB-share-button .NB-sideoption-text {
+    display: none;
+}
+body.NB-sd-labels-off .NB-button.NB-share-button div {
+    justify-content: center;
+}
+body.NB-sd-labels-off .NB-button.NB-share-button .NB-icon {
+    margin: 0;
+}
+/* Without their names the buttons are compact and sit together in the middle, as many to a line as fit,
+ * instead of spreading across the story's width. */
+body.NB-sd-labels-off .NB-share-inner-wrapper {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding-bottom: 20px;
+}
+body.NB-sd-labels-off .NB-share-inner-wrapper .NB-button.NB-share-button {
+    flex: 0 0 auto;
+    min-width: 0;
+    height: auto;
+    padding-bottom: 0;
+}
+body.NB-sd-labels-off .NB-share-inner-wrapper .NB-button.NB-share-button div {
+    box-sizing: border-box;
+    min-width: 44px;
+    padding-left: 14px;
+    padding-right: 14px;
+}
+
+/* ---- Email and the sharing services a reader turned on (StoryActions.swift). Each button carries its own
+ * icon, in the service's colors, so only the icons in use are in the page. ---- */
+.NB-button.NB-email-button .NB-icon,
+.NB-button.NB-service-button .NB-icon {
+    background-repeat: no-repeat;
+    background-position: center center;
+    background-size: 14px 14px;
+}
+.NB-button.NB-service-button .NB-icon {
+    opacity: 0.9;
+}
+
+/* ---- Lede: a larger first paragraph leads into the story ---- */
+body.NB-sd-lede-on #NB-story > p:first-of-type {
+    font-size: 1.2em;
+    line-height: calc(1.45 * var(--sd-body-lh-scale, 1));
+    color: var(--sd-ink);
+}
+
+
+/* ================== */
+/* = Header layouts = */
+/* ================== */
+
+/* storyDetailView.css: the Header layouts of the Style screen (ReaderAppearance.swift `headerLayouts`), one
+ * body class each: NB-sd-header-<name>, ported from the web's media/css/reader/story_detail/headers.css.
+ * Standard is the header this page has always drawn and has no rules here. A layout decides structure: where
+ * the site lives, what the header sits on, how the byline is laid out, which form the date takes, and whether
+ * the reading time and lead image show. Size, weight, color, byline order and tag style stay with their own
+ * settings above, which each layout's preset sets to suit it.
+ *
+ * StoryDetailObjCViewController.m getHeader draws every piece these layouts use (StoryHeaderLayout.swift).
+ * The ones Standard has no use for are hidden first, and each layout shows what it needs:
+ *   .NB-feed-story-header-feed  the site's bar with the date, for Band
+ *   .NB-feed-story-preface      above the title: the site, a section label, a calendar leaf
+ *   .NB-feed-story-site-inline  the site inside the byline
+ *   .NB-feed-story-date-*       the date written long, short, as time ago, sortable, or time alone
+ *   .NB-feed-story-readtime     minutes to read
+ *   .NB-feed-story-lead         the lead image, inside the header or under it
+ * .NB-header carries the site's color as --sd-site and the lead image as --sd-lead. Where the web's header
+ * has a padded panel inside it (.NB-feed-story-header-info), here .NB-header-inner takes that part, so a
+ * band above it and a lead image under it can run from edge to edge. Text sizes are in em, so they follow the
+ * reader's story text size, and each theme file restates the colors that differ. */
+
+/* ---- Shared pieces ---- */
+
+body {
+    --sd-site: #6f6e68;
+    --sd-dark-site: #3c3b38;
+    --sd-paper: #ffffff;
+    --sd-panel: #f4f4f0;
+    --sd-rule-strong: rgba(0, 0, 0, 0.3);
+    --sd-serif: "Palatino Linotype", "Palatino", Georgia, serif;
+    --sd-mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --sd-pad-x: 30px;
+    --sd-card-inset: 16px;
+    --sd-card-lead: 112px;
+    --sd-cover-height: 300px;
+    --sd-leaf-width: 58px;
+    --sd-leaf-gap: 26px;
+    /* 5-Step Story Detail Density tokens (Comfortable default) */
+    --sd-pad-scale: 1;
+    --sd-gap-scale: 1;
+    --sd-hero-scale: 1;
+    --sd-body-lh-scale: 1;
+    --sd-para-gap: 1.08em;
+}
+body.NB-sd-spacing-tight {
+    --sd-pad-scale: 0.50;
+    --sd-gap-scale: 0.62;
+    --sd-hero-scale: 0.80;
+    --sd-body-lh-scale: 0.90;
+    --sd-para-gap: 0.72em;
+}
+body.NB-sd-spacing-compact {
+    --sd-pad-scale: 0.74;
+    --sd-gap-scale: 0.80;
+    --sd-hero-scale: 0.90;
+    --sd-body-lh-scale: 0.95;
+    --sd-para-gap: 0.88em;
+}
+body.NB-sd-spacing-roomy {
+    --sd-pad-scale: 1.36;
+    --sd-gap-scale: 1.28;
+    --sd-hero-scale: 1.12;
+    --sd-body-lh-scale: 1.07;
+    --sd-para-gap: 1.32em;
+}
+body.NB-sd-spacing-airy {
+    --sd-pad-scale: 1.76;
+    --sd-gap-scale: 1.60;
+    --sd-hero-scale: 1.25;
+    --sd-body-lh-scale: 1.15;
+    --sd-para-gap: 1.62em;
+}
+
+/* An iPhone held upright: narrower margins, a smaller Card image, a shorter Cover and a slimmer leaf. */
+body.NB-iphone {
+    --sd-pad-x: 12px;
+    --sd-card-inset: 10px;
+    --sd-card-lead: 84px;
+    --sd-cover-height: 230px;
+    --sd-leaf-width: 50px;
+    --sd-leaf-gap: 14px;
+}
+
+.NB-header {
+    --sd-site-ink: color-mix(in srgb, var(--sd-site) 15%, var(--sd-dark-site));
+    --sd-site-accent: color-mix(in srgb, var(--sd-site-ink) 72%, var(--sd-site));
+    --sd-poster-hi: color-mix(in srgb, var(--sd-dark-site) 88%, #000);
+    --sd-poster-lo: color-mix(in srgb, var(--sd-dark-site) 52%, #09090b);
+    --sd-night: #1d1c1a;
+}
+
+.NB-feed-story-header-feed,
+.NB-feed-story-preface,
+.NB-feed-story-preface > *,
+.NB-feed-story-site-ago,
+.NB-feed-story-site-inline,
+.NB-feed-story-site-domain,
+.NB-feed-story-date-short,
+.NB-feed-story-date-ago,
+.NB-feed-story-date-sortable,
+.NB-feed-story-date-time,
+.NB-feed-story-readtime,
+.NB-feed-story-lead {
+    display: none;
+}
+
+.NB-feed-story-site {
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    line-height: 1.3;
+}
+.NB-feed-story-site-mark,
+.NB-feed-story-site-inline {
+    align-items: baseline;
+    gap: 7px;
+    min-width: 0;
+}
+.NB-feed-story-site-mark {
+    display: inline-flex;
+}
+.NB-feed-story-site-name,
+.NB-feed-story-feed {
+    color: inherit;
+    text-decoration: none;
+}
+.NB-header .feed_favicon {
+    flex: none;
+    align-self: center;
+    width: 16px;
+    height: 16px;
+}
+.NB-feed-story-site-inline,
+.NB-feed-story-readtime {
+    color: var(--sd-meta);
+    font-size: 0.8em;
+}
+.NB-feed-story-readtime {
+    white-space: nowrap;
+}
+.NB-feed-story-readtime::before {
+    content: "\00b7";
+    padding: 0 7px;
+    opacity: 0.6;
+}
+body.NB-sd-date-off.NB-sd-author-off .NB-feed-story-readtime::before,
+body.NB-sd-date-off .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-readtime::before {
+    display: none;
+}
+body.NB-sd-header-ledger.NB-sd-date-off .NB-feed-story-date-line .NB-feed-story-site-inline ~ .NB-feed-story-readtime::before {
+    display: inline;
+}
+.NB-feed-story-lead {
+    background: var(--sd-fill) var(--sd-lead) center / cover no-repeat;
+}
+.NB-feed-story-lead[role="button"] {
+    cursor: pointer;
+}
+
+/* Every layout but Standard (Standard's Band variant uses the Band header panel too): the header's padding and
+ * ground move to .NB-header-inner, and the room the title kept for the site's bar over the story
+ * (StoryDetailObjCViewController.m drawFeedGradient) goes with the bar. */
+body:is([class*="NB-sd-header-"]:not(.NB-sd-header-standard), .NB-sd-header-standard.NB-sd-variant-band) .NB-header {
+    padding: 0;
+    background: none;
+    text-shadow: none;
+    overflow: visible;
+    line-height: 1.5;
+}
+body:where([class*="NB-sd-header-"]:not(.NB-sd-header-standard), .NB-sd-header-standard.NB-sd-variant-band) .NB-header-inner {
+    position: relative;
+    overflow: hidden;
+    --sd-pad-top: 18px;
+    --sd-pad-bottom: 18px;
+    --sd-sticky-offset: 0px;
+    padding-top: calc(var(--sd-sticky-offset, 0px) + var(--sd-pad-top, 18px) * var(--sd-pad-scale));
+    padding-bottom: calc(var(--sd-pad-bottom, 18px) * var(--sd-pad-scale));
+    padding-inline: var(--sd-pad-x);
+}
+body:is([class*="NB-sd-header-"]:not(.NB-sd-header-standard), .NB-sd-header-standard.NB-sd-variant-band) .NB-story-title {
+    margin: 0;
+    padding-top: 0;
+}
+body:where([class*="NB-sd-header-"]) .NB-feed-story-date-line {
+    margin-top: calc(var(--sd-byline-gap, 8px) * var(--sd-gap-scale));
+}
+body:where([class*="NB-sd-header-"]) .NB-feed-story-preface {
+    margin-bottom: calc(var(--sd-preface-gap, 10px) * var(--sd-gap-scale));
+}
+body:is([class*="NB-sd-header-"]:not(.NB-sd-header-standard), .NB-sd-header-standard.NB-sd-variant-band) .NB-story-author {
+    text-shadow: none;
+}
+
+/* The preface, shown. */
+body:is(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-byline.NB-sd-variant-emblem, .NB-sd-header-quiet, .NB-sd-header-dossier, .NB-sd-header-splithero, .NB-sd-header-overlap, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted, .NB-sd-header-poster, .NB-sd-header-gazette, .NB-sd-header-margin, .NB-sd-header-section, .NB-sd-header-card, .NB-sd-header-spine, .NB-sd-header-dateline, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story-preface {
+    display: block;
+}
+
+/* Dossier spec bar hidden everywhere except Dossier. */
+.NB-feed-story-dossier {
+    display: none;
+}
+
+/* The site above the title. Dateline puts the site only in the byline, never above the title.
+ * Use :where() so per-layout rules (like Margin's right-aligned column) beat this display rule cleanly. */
+body:where(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-byline.NB-sd-variant-emblem, .NB-sd-header-quiet, .NB-sd-header-splithero, .NB-sd-header-overlap, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted, .NB-sd-header-poster, .NB-sd-header-gazette, .NB-sd-header-margin, .NB-sd-header-card, .NB-sd-header-spine, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story-site {
+    display: flex;
+}
+
+/* The site in capitals. */
+body:is(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-quiet, .NB-sd-header-splithero, .NB-sd-header-cover, .NB-sd-header-gazette, .NB-sd-header-spine, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story-site,
+body:is(.NB-sd-header-section, .NB-sd-header-overlap) .NB-feed-story-kicker {
+    font-size: 0.73em;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+/* The site named without its icon: only the two plainest bylines. Everywhere else the site's icon leads
+ * its name. */
+/* All Story Detail presets keep the site favicon visible in their header.
+ * Kicker favicons only appear on Overlap's site seam pill, never inside Section's tag kicker. */
+.NB-feed-story-kicker .feed_favicon {
+    display: none;
+}
+
+/* The site in the byline. */
+body:is(.NB-sd-header-ledger, .NB-sd-header-reader.NB-sd-variant-ledger, .NB-sd-header-section, .NB-sd-header-terminal, .NB-sd-header-dateline) .NB-feed-story-site-inline {
+    display: inline-flex;
+}
+body:is(.NB-sd-header-ledger, .NB-sd-header-reader.NB-sd-variant-ledger, .NB-sd-header-section, .NB-sd-header-terminal, .NB-sd-header-dateline) .NB-feed-story-site-inline ~ .NB-story-date::before {
+    content: "\00b7";
+    padding: 0 7px;
+    opacity: 0.6;
+}
+body.NB-sd-meta-author.NB-sd-author-on:is(.NB-sd-header-ledger, .NB-sd-header-reader.NB-sd-variant-ledger, .NB-sd-header-section, .NB-sd-header-dateline) .NB-feed-story-date-line:has(.NB-feed-story-author-wrapper) .NB-feed-story-site-inline::before {
+    content: "\00b7";
+    padding: 0 0 0 7px;
+    opacity: 0.6;
+}
+body:is(.NB-sd-header-ledger, .NB-sd-header-reader.NB-sd-variant-ledger) .NB-feed-story-site-inline .NB-feed-story-site-name,
+body.NB-sd-date-on:is(.NB-sd-header-section, .NB-sd-header-dateline) .NB-feed-story-site-inline .NB-feed-story-site-name,
+body.NB-sd-author-on:is(.NB-sd-header-section, .NB-sd-header-dateline) .NB-feed-story-date-line:has(.NB-feed-story-author-wrapper) .NB-feed-story-site-name {
+    color: var(--sd-ink);
+    font-weight: 600;
+}
+
+/* The date, short. */
+body:is(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-emblem, .NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-margin, .NB-sd-header-section, .NB-sd-header-byline, .NB-sd-header-quiet, .NB-sd-header-splithero, .NB-sd-header-overlap, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story-date-long,
+body:is(.NB-sd-header-ledger, .NB-sd-header-reader.NB-sd-variant-ledger, .NB-sd-header-card) .NB-feed-story-date-long {
+    display: none;
+}
+body:is(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-emblem, .NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-margin, .NB-sd-header-section, .NB-sd-header-byline, .NB-sd-header-quiet, .NB-sd-header-splithero, .NB-sd-header-overlap, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story-date-short {
+    display: inline;
+}
+
+/* The date as time ago. */
+body:is(.NB-sd-header-ledger, .NB-sd-header-reader.NB-sd-variant-ledger, .NB-sd-header-card) .NB-feed-story-date-ago {
+    display: inline;
+}
+
+/* Minutes to read. */
+body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-gazette, .NB-sd-header-ledger, .NB-sd-header-margin, .NB-sd-header-terminal, .NB-sd-header-byline, .NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band, .NB-sd-header-splithero, .NB-sd-header-overlap, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story-readtime {
+    display: block;
+}
+
+/* The story's own copy of the lead image (storyDetailView.js newsblurMarkLeadImage), when the header draws it. */
+body:is(.NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-card, .NB-sd-header-splithero, .NB-sd-header-overlap, .NB-sd-header-longform) #NB-story img[data-nb-lead-copy] {
+    display: none !important;
+}
+
+/* White text, for a header on an image, Night stage, or Dark tint gradient. */
+body:is(.NB-sd-header-cover, .NB-sd-header-night, .NB-sd-tint-dark) .NB-header {
+    --sd-ink: #fff;
+    --sd-meta: rgba(255, 255, 255, 0.78);
+    --sd-tone-lighter: rgba(255, 255, 255, 0.70);
+    --sd-site-ink: color-mix(in srgb, var(--sd-site) 38%, #fff);
+    --sd-site-accent: color-mix(in srgb, var(--sd-site) 50%, #fff);
+    --sd-rule: rgba(255, 255, 255, 0.22);
+    --sd-rule-strong: rgba(255, 255, 255, 0.38);
+    --sd-tag-ink: rgba(255, 255, 255, 0.88);
+    --sd-tag-link: var(--sd-tag-ink);
+    --sd-tag-fill: rgba(255, 255, 255, 0.14);
+    --sd-tag-line: rgba(255, 255, 255, 0.34);
+    --sd-score-adjustment: var(--sd-score-on-dark);
+    --sd-tag-positive-ink: #b8eeb1;
+    --sd-tag-positive-fill: #24391f;
+    --sd-tag-positive-line: #61975c;
+    --sd-tag-negative-ink: #ffc5c1;
+    --sd-tag-negative-fill: #432220;
+    --sd-tag-negative-line: #b26864;
+    text-shadow: none;
+}
+body:is(.NB-sd-header-cover, .NB-sd-header-night, .NB-sd-tint-dark) .NB-header :is(.NB-middot, .NB-story-toggle-changes, .NB-story-toggle-hidden-text, .NB-story-starred-date, .NB-story-author) {
+    text-shadow: none;
+}
+body:is(.NB-sd-header-cover, .NB-sd-header-night, .NB-sd-tint-dark) .NB-header :is(.NB-middot, .NB-story-toggle-changes, .NB-story-toggle-hidden-text, .NB-story-starred-date) {
+    color: var(--sd-meta);
+}
+body:is(.NB-sd-header-cover, .NB-sd-header-night, .NB-sd-tint-dark) .NB-feed-story-site {
+    color: rgba(255, 255, 255, 0.92);
+}
+
+/* ---- Reader: the site as a quiet capital line over the title, on the story's own ground, closed by a hairline. ---- */
+
+body.NB-sd-header-reader .NB-header-inner {
+    --sd-pad-top: 30px;
+    --sd-pad-bottom: 18px;
+    border-bottom: 1px solid var(--sd-rule);
+}
+body.NB-sd-header-reader .NB-feed-story-preface {
+    --sd-preface-gap: 12px;
+    color: var(--sd-meta);
+}
+
+/* ---- Emblem: a large round site icon and the site name, the title, then a short rule. ---- */
+
+body.NB-sd-header-emblem .NB-header-inner {
+    --sd-pad-top: 30px;
+    --sd-pad-bottom: 18px;
+}
+body.NB-sd-header-emblem .NB-header-inner::after {
+    content: "";
+    display: block;
+    width: 44px;
+    margin-top: calc(22px * var(--sd-gap-scale));
+    border-bottom: 2px solid var(--sd-rule-strong);
+}
+body.NB-sd-header-emblem .NB-feed-story-preface {
+    --sd-preface-gap: 16px;
+}
+body.NB-sd-header-emblem .NB-feed-story-site-mark {
+    align-items: center;
+    gap: 10px;
+    color: var(--sd-ink);
+    font-size: 0.9em;
+    font-weight: 600;
+}
+body.NB-sd-header-emblem .NB-feed-story-preface .feed_favicon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+}
+
+/* ---- Front Page: the site as a wordmark over a rule with the story's age, a byline without its date, and
+ * the lead image from edge to edge under the header. ---- */
+
+body.NB-sd-header-front .NB-feed-story-preface {
+    --sd-preface-gap: 16px;
+    padding-bottom: calc(12px * var(--sd-gap-scale));
+    border-bottom: 1px solid var(--sd-rule);
+}
+body.NB-sd-header-front .NB-feed-story-site-mark {
+    color: var(--sd-site-ink);
+    font-size: 1em;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+body.NB-sd-header-front .NB-feed-story-site-ago {
+    display: block;
+    flex: none;
+    color: var(--sd-meta);
+    font-size: 0.8em;
+}
+body.NB-sd-header-front .NB-feed-story-date-line {
+    gap: 2px 14px;
+}
+body.NB-sd-header-front .NB-feed-story-date-line .NB-story-date,
+body.NB-sd-header-front .NB-feed-story-date-line .NB-middot,
+body.NB-sd-header-front .NB-feed-story-readtime::before {
+    display: none;
+}
+body.NB-sd-header-front .NB-has-lead .NB-feed-story-lead-below {
+    display: block;
+    aspect-ratio: 16 / 7;
+}
+
+/* StoryHeaderLayout.swift limits the site's brightness under white type. Keep the tag fill subtle so the
+ * lightest text stays readable on top of it, too. */
+body:is(.NB-sd-header-cover, .NB-sd-tint-dark) .NB-header-inner {
+    --sd-tag-fill: rgba(255, 255, 255, 0.12);
+}
+
+/* ---- Cover: the title on the lead image under a dark fade, or on the site's color when the story has no
+ * image. ---- */
+
+body.NB-sd-header-cover .NB-header-inner {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    --sd-pad-top: 48px;
+    --sd-pad-bottom: 18px;
+    background-color: #222;
+    background-image: var(--sd-cover-fade, linear-gradient(transparent 10%, rgba(0, 0, 0, 0.8))),
+        var(--sd-lead, linear-gradient(135deg, color-mix(in srgb, var(--sd-dark-site) 70%, #000), color-mix(in srgb, var(--sd-dark-site) 35%, #000)));
+    background-position: center;
+    background-size: cover;
+}
+body.NB-sd-header-cover .NB-has-lead .NB-header-inner {
+    /* storyDetailView.css keeps the site label on the shaded part even when the headline wraps. */
+    --sd-cover-top: calc(70px * var(--sd-pad-scale));
+    --sd-pad-top: 70px;
+    --sd-cover-fade: linear-gradient(transparent, rgba(0, 0, 0, 0.68) var(--sd-cover-top), rgba(0, 0, 0, 0.88));
+    min-height: calc(var(--sd-cover-height) * var(--sd-hero-scale));
+}
+/* storyDetailView.js clears NB-has-lead if the photo fails. Use the same site gradient as a text story. */
+body.NB-sd-header-cover .NB-header:not(.NB-has-lead) .NB-header-inner {
+    --sd-lead: initial;
+}
+body.NB-sd-header-cover .NB-header-inner > * {
+    width: 100%;
+}
+/* storyDetailView.css: in Cover the lead backdrop is an independent sibling control behind title/links so
+ * VoiceOver can activate the image without swallowing nested links, and the permalink stays inline so taps
+ * to the right of a short headline hit the photo rather than navigating. */
+body.NB-sd-header-cover .NB-has-lead .NB-header-inner > :not(.NB-feed-story-lead-inside) {
+    position: relative;
+    z-index: 1;
+}
+body.NB-sd-header-cover .NB-has-lead .NB-feed-story-lead-inside {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    background: none;
+}
+body.NB-sd-header-cover .NB-feed-story-preface {
+    --sd-preface-gap: 10px;
+}
+body.NB-sd-header-cover .NB-story-title {
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+}
+body.NB-sd-header-cover .NB-story-permalink {
+    display: inline;
+}
+body.NB-sd-header-cover.NB-sd-tint-light .NB-header-inner {
+    background-image: linear-gradient(color-mix(in srgb, var(--sd-poster-hi) 26%, transparent), color-mix(in srgb, var(--sd-poster-lo) 72%, rgba(0, 0, 0, 0.72)) var(--sd-cover-top, 70px), color-mix(in srgb, var(--sd-poster-lo) 84%, rgba(0, 0, 0, 0.84))),
+        var(--sd-lead, linear-gradient(135deg, var(--sd-poster-hi), var(--sd-poster-lo)));
+}
+body.NB-sd-header-cover.NB-sd-tint-dark .NB-header-inner {
+    background-image: linear-gradient(135deg, color-mix(in srgb, var(--sd-poster-hi) 64%, transparent), color-mix(in srgb, var(--sd-poster-lo) 90%, #09090b)),
+        var(--sd-lead, linear-gradient(135deg, var(--sd-poster-hi), var(--sd-poster-lo)));
+}
+
+/* ---- Tinted: top site-color bar; wash controlled by Customize -> Tint (default Light tint). ---- */
+
+body.NB-sd-header-tinted .NB-header-inner {
+    border-top: 3px solid var(--sd-site-accent);
+    background-color: transparent;
+}
+body.NB-sd-header-tinted .NB-feed-story-preface {
+    --sd-preface-gap: 10px;
+}
+body.NB-sd-header-tinted .NB-feed-story-site-mark {
+    color: var(--sd-site-ink);
+    font-size: 0.87em;
+    font-weight: 700;
+}
+
+/* ---- Poster: bold header stage with site-color gradient controlled by Customize -> Tint (default Dark tint). ---- */
+
+body.NB-sd-header-poster .NB-header-inner {
+    --sd-pad-top: 24px;
+    --sd-pad-bottom: 24px;
+    background-color: transparent;
+}
+body.NB-sd-header-poster .NB-feed-story-preface {
+    --sd-preface-gap: 12px;
+}
+body.NB-sd-header-poster .NB-feed-story-site-mark {
+    font-size: 0.87em;
+    font-weight: 700;
+}
+
+/* ---- Gazette: a double rule, the site in spaced capitals, a serif headline whatever the story font, and the
+ * dateline and tags between hairlines. ---- */
+
+body.NB-sd-header-gazette .NB-feed-story-preface {
+    --sd-preface-gap: 14px;
+    padding-top: calc(14px * var(--sd-gap-scale));
+    border-top: 4px double var(--sd-ink);
+    color: var(--sd-ink);
+}
+body.NB-sd-header-gazette .NB-feed-story-site {
+    font-size: 0.7em;
+    letter-spacing: 0.2em;
+}
+body.NB-sd-header-gazette .NB-story-title {
+    font-family: var(--sd-serif);
+}
+body.NB-sd-header-gazette .NB-feed-story-date-line {
+    --sd-byline-gap: 16px;
+    padding-top: calc(7px * var(--sd-gap-scale));
+    border-top: 1px solid var(--sd-ink);
+}
+body.NB-sd-header-gazette .NB-feed-story-date-line:not(:has(.NB-story-tags)),
+body.NB-sd-header-gazette.NB-sd-showtags-off .NB-feed-story-date-line {
+    padding-bottom: calc(7px * var(--sd-gap-scale));
+    border-bottom: 1px solid var(--sd-ink);
+}
+body.NB-sd-header-gazette .NB-feed-story-date-line > .NB-story-tags {
+    margin-top: calc(7px * var(--sd-gap-scale));
+    padding: calc(8px * var(--sd-gap-scale)) 0 0;
+    border-top: 1px solid var(--sd-ink);
+}
+
+/* ---- Ledger: dense and plain. One line carries the site, author, age and tags over a hairline. ---- */
+
+body.NB-sd-header-ledger .NB-header-inner {
+    --sd-pad-top: 16px;
+    --sd-pad-bottom: 14px;
+    border-bottom: 1px solid var(--sd-rule);
+}
+body.NB-sd-header-ledger .NB-feed-story-date-line {
+    --sd-byline-gap: 7px;
+}
+
+/* ---- Margin: the site, date, author, reading time and tags stacked in a narrow column beside the title.
+ * Where the story is narrower than 560 points (an iPhone, a slim iPad column) the column folds back under
+ * the title. Everything in the column wraps inside it, and a long site name stops at two lines, so the
+ * rule between the column and the title runs straight whatever the site is called. ---- */
+
+body.NB-sd-header-margin .NB-header {
+    container-type: inline-size;
+}
+body.NB-sd-header-margin .NB-header-inner {
+    border-bottom: 1px solid var(--sd-rule);
+}
+body.NB-sd-header-margin .NB-feed-story-preface {
+    --sd-preface-gap: 8px;
+}
+body.NB-sd-header-margin .NB-feed-story-site-mark {
+    color: var(--sd-site-ink);
+    font-size: 0.83em;
+    font-weight: 700;
+}
+body.NB-sd-header-margin .NB-story-author {
+    color: var(--sd-ink);
+    font-weight: 600;
+}
+
+@container (min-width: 560px) {
+    body.NB-sd-header-margin .NB-header-inner {
+        display: grid;
+        grid-template-columns: 150px minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        column-gap: 30px;
+    }
+    body.NB-sd-header-margin .NB-header-inner > * {
+        grid-column: 2;
+    }
+    body.NB-sd-header-margin .NB-header-inner > .NB-story-title {
+        grid-row: 1 / span 2;
+        align-self: start;
+    }
+    body.NB-sd-header-margin .NB-header-inner > .NB-feed-story-preface,
+    body.NB-sd-header-margin .NB-header-inner > .NB-feed-story-date-line {
+        grid-column: 1;
+        min-width: 0;
+        padding-inline-end: 20px;
+        border-inline-end: 1px solid var(--sd-rule-strong);
+        text-align: end;
+        overflow-wrap: anywhere;
+    }
+    body.NB-sd-header-margin .NB-header-inner > .NB-feed-story-preface {
+        grid-row: 1;
+        margin-bottom: 0;
+    }
+    body.NB-sd-header-margin .NB-header-inner .NB-feed-story-site {
+        display: block;
+        text-align: end;
+    }
+    /* The icon sits in the name's first line, so both end at the column's edge together. The ellipsis
+     * of a name cut at two lines is drawn past the text's end edge, so the box reaches into the
+     * column's padding to keep it from being clipped. */
+    body.NB-sd-header-margin .NB-header-inner .NB-feed-story-site-mark {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        width: 100%;
+        text-align: end;
+        overflow: hidden;
+        margin-inline-end: -1em;
+        padding-inline-end: 1em;
+    }
+    body.NB-sd-header-margin .NB-feed-story-site-mark .feed_favicon {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        margin-inline-end: 6px;
+        vertical-align: -2px;
+    }
+    body.NB-sd-header-margin .NB-header-inner > .NB-feed-story-date-line {
+        grid-row: 2;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: flex-end;
+        gap: calc(3px * var(--sd-gap-scale));
+        margin-top: 0;
+        padding-top: calc(4px * var(--sd-gap-scale));
+    }
+    body.NB-sd-header-margin .NB-story-date {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: calc(3px * var(--sd-gap-scale));
+        white-space: normal;
+    }
+    body.NB-sd-header-margin .NB-feed-story-date-time {
+        display: block;
+    }
+    body.NB-sd-header-margin .NB-feed-story-date-line .NB-middot,
+    body.NB-sd-header-margin .NB-feed-story-date-line .NB-story-date::before,
+    body.NB-sd-header-margin .NB-feed-story-readtime::before {
+        display: none;
+    }
+    body.NB-sd-header-margin .NB-feed-story-date-line > .NB-story-tags {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 1px;
+        flex-basis: auto;
+        padding-inline-end: 0;
+    }
+}
+
+/* ---- Section: the first tag as a label in the site's color above the title, and a ruled footer for the
+ * site, author, date and the other tags. ---- */
+
+body.NB-sd-header-section .NB-feed-story-preface {
+    --sd-preface-gap: 10px;
+}
+body.NB-sd-header-section .NB-feed-story-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--sd-site-ink);
+}
+body.NB-sd-header-section .NB-feed-story-kicker::before {
+    content: "";
+    flex: none;
+    width: 9px;
+    height: 9px;
+    background: var(--sd-site-accent);
+}
+body.NB-sd-header-section .NB-feed-story-date-line {
+    --sd-byline-gap: 16px;
+    padding: calc(10px * var(--sd-gap-scale)) 0;
+    border-top: 1px solid var(--sd-rule);
+    border-bottom: 2px solid var(--sd-ink);
+}
+body.NB-sd-header-section .NB-story-tags .NB-story-tag:first-of-type {
+    display: none;
+}
+
+/* ---- Card: a rounded card set in from the edges, the lead image a square beside the title. The image is
+ * smaller on an iPhone. ---- */
+
+body.NB-sd-header-card .NB-header .NB-header-inner {
+    --sd-pad-top: 18px;
+    --sd-pad-bottom: 18px;
+    --sd-card-lead-now: calc(var(--sd-card-lead) * var(--sd-hero-scale));
+    margin: calc(var(--sd-card-inset) * var(--sd-gap-scale)) var(--sd-card-inset) 0;
+    padding-inline: 22px 20px;
+    border-radius: 14px;
+    background-color: var(--sd-panel);
+}
+body.NB-sd-header-card .NB-has-lead .NB-header-inner {
+    box-sizing: border-box;
+    min-height: calc(var(--sd-card-lead-now) + (var(--sd-pad-top) + var(--sd-pad-bottom)) * var(--sd-pad-scale));
+    padding-inline-end: calc(var(--sd-card-lead-now) + 34px);
+}
+body.NB-sd-header-card .NB-has-lead .NB-feed-story-lead-inside {
+    display: block;
+    position: absolute;
+    top: calc(var(--sd-pad-top) * var(--sd-pad-scale));
+    inset-inline-end: 18px;
+    width: var(--sd-card-lead-now);
+    height: var(--sd-card-lead-now);
+    border-radius: 10px;
+}
+body.NB-sd-header-card .NB-feed-story-preface {
+    --sd-preface-gap: 8px;
+    color: var(--sd-meta);
+    font-size: 0.83em;
+    font-weight: 600;
+}
+body.NB-sd-header-card .NB-feed-story-date-line {
+    --sd-byline-gap: 9px;
+}
+
+/* ---- Terminal: one fixed width line of facts under the title (the site's address, a sortable date, the
+ * author and the minutes) over a dashed rule. ---- */
+
+body.NB-sd-header-terminal .NB-header-inner {
+    --sd-pad-top: 20px;
+    --sd-pad-bottom: 16px;
+    border-bottom: 1px dashed var(--sd-rule-strong);
+}
+body.NB-sd-header-terminal .NB-feed-story-date-line {
+    gap: 2px 16px;
+    --sd-byline-gap: 10px;
+    font-family: var(--sd-mono);
+}
+body.NB-sd-header-terminal .NB-feed-story-site-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--sd-site-ink);
+    font-weight: 600;
+}
+body.NB-sd-header-terminal .NB-feed-story-site-inline .feed_favicon {
+    width: 14px;
+    height: 14px;
+}
+body.NB-sd-header-terminal .NB-feed-story-site-inline .NB-feed-story-site-name,
+body.NB-sd-header-terminal .NB-feed-story-date-long {
+    display: none;
+}
+body.NB-sd-header-terminal .NB-feed-story-site-domain,
+body.NB-sd-header-terminal .NB-feed-story-date-sortable {
+    display: inline;
+}
+body.NB-sd-header-terminal .NB-feed-story-date-line .NB-middot,
+body.NB-sd-header-terminal .NB-feed-story-date-line .NB-story-date::before,
+body.NB-sd-header-terminal .NB-feed-story-readtime::before {
+    display: none;
+}
+body.NB-sd-header-terminal .NB-story-author,
+body.NB-sd-header-terminal .NB-story-tag {
+    font-family: var(--sd-mono);
+}
+
+/* ---- Spine: the story list's site color bar standing beside the header, as tall as it is. ---- */
+
+body.NB-sd-header-spine .NB-header-inner {
+    border-bottom: 1px solid var(--sd-rule);
+    border-inline-start: 6px solid var(--sd-site-accent);
+}
+body.NB-sd-header-spine.NB-sd-variant-inset .NB-header-inner {
+    border-inline-start: none;
+    padding-inline-start: calc(var(--sd-pad-x) + 14px);
+}
+body.NB-sd-header-spine.NB-sd-variant-inset .NB-header-inner::before {
+    content: "";
+    position: absolute;
+    inset-block: calc(14px * var(--sd-pad-scale));
+    inset-inline-start: var(--sd-pad-x);
+    width: 5px;
+    border-radius: 999px;
+    background: var(--sd-site-accent);
+}
+body.NB-sd-header-spine .NB-feed-story-preface {
+    --sd-preface-gap: 8px;
+    color: var(--sd-site-ink);
+}
+
+/* ---- Byline: who wrote it comes first. A round site icon beside the author, with the site, date and reading
+ * time under the name, then the title. The second line wraps where the story is narrow. ---- */
+
+body.NB-sd-header-byline .NB-header-inner {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid var(--sd-rule);
+}
+body.NB-sd-header-byline .NB-header-inner > * {
+    width: 100%;
+}
+body.NB-sd-header-byline .NB-header-inner > .NB-story-title {
+    margin-top: calc(18px * var(--sd-gap-scale));
+}
+body.NB-sd-header-byline .NB-header-inner > .NB-feed-story-date-line {
+    order: -1;
+    position: relative;
+    box-sizing: border-box;
+    gap: 1px 12px;
+    margin-top: 0;
+}
+body.NB-sd-header-byline .NB-feed-story-date-line:has(.NB-feed-story-site-inline .feed_favicon) {
+    min-height: 36px;
+    padding-inline-start: 48px;
+}
+body.NB-sd-header-byline .NB-feed-story-site-inline {
+    display: inline-flex;
+}
+body.NB-sd-header-byline .NB-feed-story-site-inline .feed_favicon {
+    position: absolute;
+    top: 2px;
+    inset-inline-start: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+}
+body.NB-sd-header-byline .NB-feed-story-date-line > .NB-feed-story-author-wrapper {
+    order: -1;
+    flex: 0 0 100%;
+}
+body.NB-sd-header-byline .NB-story-author {
+    color: var(--sd-ink);
+    font-size: 0.97em;
+    font-weight: 600;
+}
+/* With no author the site's name takes the first line. */
+body.NB-sd-header-byline.NB-sd-author-off .NB-feed-story-site-inline,
+body.NB-sd-header-byline .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) > .NB-feed-story-site-inline {
+    order: -1;
+    flex: 0 0 100%;
+    color: var(--sd-ink);
+    font-size: 0.97em;
+    font-weight: 600;
+}
+body.NB-sd-header-byline .NB-feed-story-date-line > .NB-story-tags {
+    padding-top: calc(6px * var(--sd-gap-scale));
+}
+body.NB-sd-header-byline .NB-feed-story-date-line .NB-middot,
+body.NB-sd-header-byline .NB-feed-story-date-line .NB-story-date::before,
+body.NB-sd-header-byline .NB-feed-story-readtime::before {
+    display: none;
+}
+
+/* ---- Dateline: the day as a small calendar leaf beside the title. ---- */
+
+body.NB-sd-header-dateline .NB-header-inner {
+    border-bottom: 1px solid var(--sd-rule);
+}
+body.NB-sd-header-dateline.NB-sd-date-on .NB-header-inner {
+    display: grid;
+    grid-template-columns: var(--sd-leaf-width) minmax(0, 1fr);
+    column-gap: var(--sd-leaf-gap);
+}
+body.NB-sd-header-dateline .NB-header-inner > * {
+    grid-column: 2;
+}
+body.NB-sd-header-dateline .NB-header-inner > .NB-feed-story-preface {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    margin: 0;
+}
+body.NB-sd-header-dateline .NB-feed-story-leaf {
+    display: block;
+    padding: 7px 0 8px;
+    border: 1px solid var(--sd-rule-strong);
+    border-radius: 9px;
+    line-height: 1;
+    text-align: center;
+}
+body.NB-sd-header-dateline .NB-feed-story-leaf > span {
+    display: block;
+}
+body.NB-sd-header-dateline .NB-feed-story-leaf-month {
+    color: var(--sd-site-ink);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+body.NB-sd-header-dateline .NB-feed-story-leaf-day {
+    margin: 4px 0 3px;
+    color: var(--sd-ink);
+    font-size: 27px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+body.NB-sd-header-dateline .NB-feed-story-leaf-weekday {
+    color: var(--sd-meta);
+    font-size: 10.5px;
+}
+body.NB-sd-header-dateline .NB-feed-story-date-long {
+    display: none;
+}
+body.NB-sd-header-dateline .NB-feed-story-date-time {
+    display: inline;
+}
+body.NB-sd-header-dateline .NB-feed-story-date-line {
+    --sd-byline-gap: 9px;
+}
+
+/* ---- Quiet: pushed literary centered serif title + ornament (or left-aligned variant). ---- */
+
+body.NB-sd-header-quiet .NB-header-inner {
+    --sd-pad-top: 38px;
+    --sd-pad-bottom: 18px;
+    text-align: center;
+}
+body.NB-sd-header-quiet.NB-sd-variant-left-aligned .NB-header-inner {
+    text-align: start;
+}
+body.NB-sd-header-quiet .NB-feed-story-preface {
+    --sd-preface-gap: 10px;
+    color: var(--sd-meta);
+}
+body.NB-sd-header-quiet .NB-feed-story-site {
+    justify-content: center;
+}
+body.NB-sd-header-quiet.NB-sd-variant-left-aligned .NB-feed-story-site {
+    justify-content: flex-start;
+}
+body.NB-sd-header-quiet .NB-story-title {
+    font-family: var(--sd-serif);
+    font-weight: 400;
+    line-height: 1.18;
+    max-width: 24ch;
+    margin-inline: auto;
+}
+body.NB-sd-header-quiet.NB-sd-variant-left-aligned .NB-story-title {
+    margin-inline: 0;
+}
+body.NB-sd-header-quiet .NB-feed-story-date-line {
+    justify-content: center;
+    --sd-byline-gap: 12px;
+}
+body.NB-sd-header-quiet.NB-sd-variant-left-aligned .NB-feed-story-date-line {
+    justify-content: flex-start;
+}
+body.NB-sd-header-quiet .NB-header-inner::after {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 1px;
+    margin: calc(20px * var(--sd-gap-scale)) auto 0;
+    background: var(--sd-rule-strong);
+}
+body.NB-sd-header-quiet.NB-sd-variant-left-aligned .NB-header-inner::after {
+    margin-inline: 0;
+}
+
+/* ---- Band (Standard: Band variant + legacy sd_header=band) ---- */
+
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-header-inner {
+    --sd-sticky-offset: 10px;
+    --sd-pad-top: 15px;
+    --sd-pad-bottom: 16px;
+    border-bottom: 1px solid var(--sd-rule);
+}
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-feed-story-header-feed + .NB-header-inner {
+    --sd-sticky-offset: 36px;
+    --sd-pad-top: 15px;
+}
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band).NB-sd-bar-size-slim .NB-feed-story-header-feed + .NB-header-inner {
+    --sd-sticky-offset: 26px;
+}
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band).NB-sd-bar-size-regular .NB-feed-story-header-feed + .NB-header-inner {
+    --sd-sticky-offset: 34px;
+}
+body.NB-sd-header-standard.NB-sd-variant-default.NB-river.NB-sd-bar-size-regular:not(.NB-sd-bar-scroll):not(.NB-duo-paged):not(.NB-inline-sticky-bar) .NB-story-title {
+    padding-top: 34px;
+}
+body.NB-sd-header-standard.NB-sd-variant-default.NB-river.NB-sd-bar-size-tall:not(.NB-sd-bar-scroll):not(.NB-duo-paged):not(.NB-inline-sticky-bar) .NB-story-title {
+    padding-top: 36px;
+}
+body:is(.NB-sd-bar-scroll, .NB-inline-sticky-bar).NB-sd-header-standard .NB-story-title {
+    padding-top: 0 !important;
+}
+body:is(.NB-sd-bar-scroll, .NB-inline-sticky-bar):is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-header-inner,
+body:is(.NB-sd-bar-scroll, .NB-inline-sticky-bar):is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-feed-story-header-feed + .NB-header-inner {
+    --sd-sticky-offset: 0px;
+}
+
+/* storyDetailView.css: display: flow-root prevents .NB-header-inner top margins (Overlap no-image 12px,
+ * Card 16px, Terminal boxed 12px) from collapsing outside #NB-header-container so header height measurements
+ * stay locked pixel-for-pixel to the card's true bottom edge. */
+#NB-header-container {
+    display: flow-root;
+}
+
+/* storyDetailView.css: Top-mode clearance for the 16 non-Standard styles sits on #NB-header-container so
+ * full-bleed photos (Cover, Overlap, Split Hero) and Dossier spec bars never collide with the native bar. */
+body.NB-sd-bar-top:not(.NB-sd-header-standard):not(.NB-sd-header-band):not(.NB-duo-paged):not(.NB-inline-sticky-bar) #NB-header-container {
+    padding-top: 10px;
+}
+body.NB-sd-bar-top.NB-river.NB-sd-bar-size-slim:not(.NB-sd-header-standard):not(.NB-sd-header-band):not(.NB-duo-paged):not(.NB-inline-sticky-bar) #NB-header-container {
+    padding-top: 26px;
+}
+body.NB-sd-bar-top.NB-river.NB-sd-bar-size-regular:not(.NB-sd-header-standard):not(.NB-sd-header-band):not(.NB-duo-paged):not(.NB-inline-sticky-bar) #NB-header-container {
+    padding-top: 34px;
+}
+body.NB-sd-bar-top.NB-river.NB-sd-bar-size-tall:not(.NB-sd-header-standard):not(.NB-sd-header-band):not(.NB-duo-paged):not(.NB-inline-sticky-bar) #NB-header-container {
+    padding-top: 36px;
+}
+
+/* storyDetailView.css: Top-mode header deduplication for non-Standard styles (never runs in Off or On scroll).
+ * Byline keeps its signature round/emblem favicon avatar and only omits the duplicate site name. */
+body.NB-sd-header-tinted.NB-sd-bar-top:not(.NB-duo-paged) .NB-header-inner {
+    border-top-width: 0;
+}
+body.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-sd-header-standard):not(.NB-sd-header-band):not(.NB-sd-header-byline):not(.NB-duo-paged) .NB-feed-story-site,
+body.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-sd-header-standard):not(.NB-sd-header-band):not(.NB-sd-header-byline):not(.NB-duo-paged) .NB-feed-story-site-inline {
+    display: none;
+}
+body.NB-sd-header-byline.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-feed-story-date-line:has(.NB-feed-story-author-wrapper):not(.NB-sd-author-off *) .NB-feed-story-site-name {
+    display: none;
+}
+body.NB-sd-header-gazette.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-feed-story-preface {
+    padding-top: 0;
+}
+body.NB-sd-header-dossier.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-feed-story-dossier {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    border-top: 0;
+}
+body.NB-sd-header-dossier.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-feed-story-dossier-source {
+    display: none;
+}
+body.NB-sd-header-margin.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-feed-story-preface,
+body:is(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-cover, .NB-sd-header-tinted,
+    .NB-sd-header-poster, .NB-sd-header-card, .NB-sd-header-spine).NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-feed-story-preface {
+    display: none;
+}
+body.NB-sd-header-byline.NB-sd-variant-emblem.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-feed-story-preface {
+    display: none;
+}
+body.NB-sd-header-splithero.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-has-lead .NB-feed-story-preface {
+    display: none;
+}
+body.NB-sd-header-splithero.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-has-lead .NB-story-title {
+    margin-top: calc(20px * var(--sd-pad-scale));
+}
+
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-story-author {
+    color: var(--sd-ink);
+    font-weight: 600;
+}
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band).NB-sd-bar-date-on:not(.NB-sd-bar-scroll) .NB-feed-story-header-feed + .NB-header-inner .NB-story-date,
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band).NB-sd-bar-date-on:not(.NB-sd-bar-scroll) .NB-feed-story-header-feed + .NB-header-inner .NB-feed-story-author-wrapper .NB-middot,
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band).NB-sd-bar-date-on.NB-sd-author-off:not(.NB-sd-bar-scroll) .NB-feed-story-header-feed + .NB-header-inner .NB-feed-story-readtime::before,
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band).NB-sd-bar-date-on:not(.NB-sd-bar-scroll) .NB-feed-story-header-feed + .NB-header-inner .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-readtime::before {
+    display: none;
+}
+
+/* ---- Reader: Ledger variant ---- */
+body.NB-sd-header-reader.NB-sd-variant-ledger .NB-header-inner {
+    --sd-pad-top: 16px;
+    --sd-pad-bottom: 14px;
+    border-bottom: 1px solid var(--sd-rule);
+}
+body.NB-sd-header-reader.NB-sd-variant-ledger .NB-feed-story-date-line {
+    --sd-byline-gap: 7px;
+}
+
+/* ---- Byline: Emblem variant ---- */
+body.NB-sd-header-byline.NB-sd-variant-emblem .NB-header-inner {
+    display: block;
+    --sd-pad-top: 28px;
+    --sd-pad-bottom: 18px;
+    border-bottom: none;
+}
+body.NB-sd-header-byline.NB-sd-variant-emblem .NB-header-inner::after {
+    content: "";
+    display: block;
+    width: 44px;
+    margin-top: calc(20px * var(--sd-gap-scale));
+    border-bottom: 2px solid var(--sd-rule-strong);
+}
+body.NB-sd-header-byline.NB-sd-variant-emblem .NB-feed-story-preface {
+    --sd-preface-gap: 14px;
+}
+body.NB-sd-header-byline.NB-sd-variant-emblem .NB-feed-story-site-mark {
+    align-items: center;
+    gap: 10px;
+    color: var(--sd-ink);
+    font-size: 0.9em;
+    font-weight: 600;
+}
+body.NB-sd-header-byline.NB-sd-variant-emblem .NB-feed-story-preface .feed_favicon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+}
+body.NB-sd-header-byline.NB-sd-variant-emblem .NB-header-inner > .NB-story-title {
+    margin-top: 0;
+}
+body.NB-sd-header-byline.NB-sd-variant-emblem .NB-header-inner > .NB-feed-story-date-line {
+    order: 0;
+    min-height: 0;
+    padding-inline-start: 0;
+    margin-top: calc(10px * var(--sd-gap-scale));
+}
+body.NB-sd-header-byline.NB-sd-variant-emblem .NB-feed-story-site-inline {
+    display: none;
+}
+
+/* ---- Dossier: 4-cell spec bar (Source | Author | Date | Length) ---- */
+body.NB-sd-header-dossier .NB-header-inner {
+    --sd-pad-top: 0px;
+    --sd-pad-bottom: 16px;
+    border-bottom: 1.5px solid var(--sd-ink);
+}
+body.NB-sd-header-dossier .NB-feed-story-preface {
+    margin: 0 calc(-1 * var(--sd-pad-x)) calc(16px * var(--sd-gap-scale));
+}
+body.NB-sd-header-dossier .NB-feed-story-dossier {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: var(--sd-panel);
+    border-bottom: 1px solid var(--sd-rule-strong);
+}
+body.NB-sd-header-dossier.NB-sd-variant-grid-2x2 .NB-feed-story-dossier {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+body.NB-sd-header-dossier .NB-feed-story-dossier-cell {
+    padding: calc(9px * var(--sd-gap-scale)) 12px;
+    border-inline-end: 1px solid var(--sd-rule-strong);
+    border-bottom: 1px solid var(--sd-rule);
+    min-width: 0;
+}
+body.NB-sd-header-dossier .NB-feed-story-dossier-cell:last-child {
+    border-inline-end: none;
+}
+body.NB-sd-header-dossier .NB-feed-story-dossier-k {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--sd-meta);
+    margin-bottom: 2px;
+}
+body.NB-sd-header-dossier .NB-feed-story-dossier-v {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--sd-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+body.NB-sd-header-dossier .NB-feed-story-dossier-source .NB-feed-story-dossier-v {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    color: var(--sd-site-accent);
+}
+body.NB-sd-header-dossier .NB-feed-story-dossier-source .feed_favicon {
+    width: 13px;
+    height: 13px;
+    flex: none;
+}
+body.NB-sd-header-dossier .NB-feed-story-dossier-source-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+body.NB-sd-header-dossier.NB-sd-date-off .NB-feed-story-dossier-date,
+body.NB-sd-header-dossier.NB-sd-author-off .NB-feed-story-dossier-author {
+    display: none;
+}
+body.NB-sd-header-dossier .NB-feed-story-date-line > :not(.NB-story-tags) {
+    display: none !important;
+}
+body.NB-sd-header-dossier .NB-feed-story-date-line > .NB-story-tags {
+    margin-top: calc(8px * var(--sd-gap-scale));
+}
+
+/* ---- Split Hero: 50/50 Atlantic diptych ---- */
+body.NB-sd-header-splithero .NB-header-inner {
+    border-bottom: 1px solid var(--sd-rule);
+    --sd-pad-top: 24px;
+    --sd-pad-bottom: 22px;
+}
+/* Split Hero defaults to tinted text half via the common tinted header wash rule below. */
+body.NB-sd-header-splithero .NB-feed-story-preface {
+    --sd-preface-gap: 10px;
+    color: var(--sd-site-ink);
+}
+body.NB-sd-header-splithero .NB-story-title {
+    font-family: var(--sd-serif);
+    line-height: 1.12;
+}
+body.NB-sd-header-splithero .NB-has-lead .NB-feed-story-lead-below {
+    display: block;
+    height: calc(210px * var(--sd-hero-scale));
+}
+@media (min-width: 680px) {
+    body.NB-sd-header-splithero .NB-has-lead {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: stretch;
+        border-bottom: 1px solid var(--sd-rule);
+    }
+    body.NB-sd-header-splithero .NB-has-lead .NB-header-inner {
+        border-bottom: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        --sd-pad-top: 28px;
+        --sd-pad-bottom: 28px;
+        padding-inline: var(--sd-pad-x) 28px;
+    }
+    body.NB-sd-header-splithero .NB-has-lead .NB-feed-story-lead-below {
+        min-height: calc(240px * var(--sd-hero-scale));
+        height: 100%;
+    }
+    body.NB-sd-header-splithero.NB-sd-variant-photo-left .NB-has-lead .NB-feed-story-lead-below {
+        order: -1;
+    }
+}
+
+/* ---- Overlap: lifted paper card over hero photo + seam-straddling pill ---- */
+/* storyDetailView.css renders the hero through .NB-feed-story-lead-below (ordered first) so tapping
+ * and VoiceOver activation work on the lead image just like Split Hero and Front Page. */
+body.NB-sd-header-overlap .NB-has-lead {
+    display: flex;
+    flex-direction: column;
+}
+body.NB-sd-header-overlap .NB-has-lead .NB-header-inner {
+    --sd-sticky-offset: 12px;
+    --sd-pad-top: 10px;
+    --sd-pad-bottom: 18px;
+    margin: -36px var(--sd-card-inset) 0;
+    padding-inline: 22px;
+    border-radius: 14px;
+    background: var(--sd-paper);
+    border: 1px solid var(--sd-rule-strong);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    overflow: visible;
+    position: relative;
+    z-index: 2;
+}
+body.NB-sd-header-overlap .NB-has-lead .NB-feed-story-lead-below {
+    display: block;
+    order: -1;
+    flex: none;
+    width: 100%;
+    height: calc(190px * var(--sd-hero-scale));
+}
+body.NB-sd-header-overlap .NB-header:not(.NB-has-lead) .NB-header-inner {
+    --sd-sticky-offset: 0px;
+    --sd-pad-top: 18px;
+    --sd-pad-bottom: 18px;
+    margin: calc(12px * var(--sd-gap-scale)) var(--sd-card-inset) 0;
+    padding-inline: 20px;
+    border-radius: 14px;
+    border: 1px solid var(--sd-rule-strong);
+    border-top: 3px solid var(--sd-site-accent);
+    background: var(--sd-paper);
+}
+body.NB-sd-header-overlap .NB-feed-story-preface {
+    --sd-preface-gap: 8px;
+}
+body.NB-sd-header-overlap .NB-has-lead .NB-feed-story-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    position: absolute;
+    top: -12px;
+    inset-inline-start: 20px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--sd-dark-site) 88%, #000);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
+}
+body.NB-sd-header-overlap .NB-has-lead .NB-feed-story-kicker.NB-kicker-is-site .feed_favicon {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    padding: 1px;
+    border-radius: 3px;
+    background: #fff;
+    box-sizing: content-box;
+    flex: none;
+}
+body.NB-sd-header-overlap:not(.NB-sd-variant-no-pill):not(.NB-sd-showtags-off) .NB-has-lead .NB-feed-story-preface:has(.NB-feed-story-kicker.NB-kicker-is-site) .NB-feed-story-site {
+    display: none;
+}
+body.NB-sd-header-overlap .NB-header:not(.NB-has-lead) .NB-feed-story-kicker.NB-kicker-is-site {
+    display: none;
+}
+body.NB-sd-header-overlap.NB-sd-variant-no-pill .NB-feed-story-kicker,
+body.NB-sd-header-overlap.NB-sd-showtags-off .NB-feed-story-kicker {
+    display: none !important;
+}
+
+/* ---- Poster: Night variant (accent rule + obsidian ambient glow on Dark tint) ---- */
+body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night) .NB-header-inner {
+    --sd-pad-top: 26px;
+    --sd-pad-bottom: 24px;
+}
+body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night.NB-sd-tint-dark) .NB-header-inner {
+    --sd-site-accent: color-mix(in srgb, var(--sd-site) 42%, #fff);
+    background-color: var(--sd-night) !important;
+    background-image: radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--sd-site) 22%, transparent), transparent 60%) !important;
+}
+body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night) .NB-feed-story-preface {
+    --sd-preface-gap: 10px;
+}
+body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night) .NB-feed-story-site {
+    color: var(--sd-site-accent);
+}
+body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night) .NB-story-title::after {
+    content: "";
+    display: block;
+    width: 46px;
+    height: 3px;
+    margin-top: calc(16px * var(--sd-gap-scale));
+    background: var(--sd-site-accent);
+}
+
+/* ---- Per-Style Shape Variants ---- */
+body.NB-sd-header-terminal.NB-sd-variant-boxed .NB-header-inner {
+    margin: calc(12px * var(--sd-gap-scale)) var(--sd-card-inset) 0;
+    border: 1px dashed var(--sd-rule-strong);
+    border-radius: 6px;
+    background-color: var(--sd-panel);
+}
+body.NB-sd-header-gazette.NB-sd-variant-single-rule .NB-feed-story-preface {
+    border-top: 1px solid var(--sd-rule-strong);
+}
+body.NB-sd-header-section.NB-sd-variant-pill .NB-feed-story-kicker {
+    display: inline-flex;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--sd-site) 14%, transparent);
+}
+body.NB-sd-header-section.NB-sd-variant-pill.NB-sd-tint-dark .NB-feed-story-kicker {
+    background: rgba(255, 255, 255, 0.16);
+}
+body.NB-sd-header-section.NB-sd-variant-pill .NB-feed-story-kicker::before {
+    display: none;
+}
+body.NB-sd-header-margin.NB-sd-variant-no-rule .NB-header-inner > .NB-feed-story-preface,
+body.NB-sd-header-margin.NB-sd-variant-no-rule .NB-header-inner > .NB-feed-story-date-line {
+    border-inline-end: none;
+}
+body.NB-sd-header-dateline.NB-sd-variant-filled-leaf .NB-feed-story-leaf {
+    background: var(--sd-site-accent);
+    border-color: transparent;
+}
+body.NB-sd-header-dateline.NB-sd-variant-filled-leaf .NB-feed-story-leaf-day {
+    color: #fff;
+}
+body.NB-sd-header-dateline.NB-sd-variant-filled-leaf .NB-feed-story-leaf-month,
+body.NB-sd-header-dateline.NB-sd-variant-filled-leaf .NB-feed-story-leaf-weekday {
+    color: rgba(255, 255, 255, 0.85);
+}
+body.NB-sd-header-dateline.NB-sd-tint-dark .NB-feed-story-leaf {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.34);
+}
+body.NB-sd-header-dateline.NB-sd-variant-filled-leaf.NB-sd-tint-dark .NB-feed-story-leaf {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.42);
+}
+body.NB-sd-header-tinted.NB-sd-variant-strong-bar .NB-header-inner {
+    border-top-width: 6px;
+}
+
+/* ---- Story Detail Header Tint (Customize -> Tint: No tint / Light tint / Dark tint) ---- */
+
+/* Light tint: soft site-color wash + site-tinted tag tokens across any Story Detail style. */
+body.NB-sd-tint-light:not(.NB-sd-header-cover):not(.NB-sd-header-night) .NB-header {
+    --sd-tag-ink: color-mix(in srgb, var(--sd-site-ink) 8%, var(--sd-tone-gray));
+    --sd-tinted-tag-fill: color-mix(in srgb, var(--sd-site) 6%, var(--sd-tag-fill));
+    --sd-tag-line: color-mix(in srgb, var(--sd-site-ink) 45%, transparent);
+}
+body.NB-sd-tint-light:not(.NB-sd-header-standard):not(.NB-sd-header-cover):not(.NB-sd-header-night) .NB-header-inner {
+    background-color: color-mix(in srgb, var(--sd-site) 11%, var(--sd-paper)) !important;
+}
+body.NB-sd-tint-light.NB-sd-header-standard .NB-header {
+    background: color-mix(in srgb, var(--sd-site) 11%, var(--sd-paper)) !important;
+}
+body.NB-sd-tint-light.NB-sd-header-dossier .NB-feed-story-dossier {
+    background-color: color-mix(in srgb, var(--sd-site) 16%, var(--sd-paper));
+}
+
+/* Dark tint: rich Poster-style diagonal site-color gradient with white typography and white-backed favicons. */
+body.NB-sd-tint-dark:not(.NB-sd-header-standard):not(.NB-sd-header-cover):not(.NB-sd-header-night):not(.NB-sd-header-poster.NB-sd-variant-night) .NB-header-inner {
+    background-color: var(--sd-poster-hi) !important;
+    background-image: linear-gradient(135deg, var(--sd-poster-hi), var(--sd-poster-lo)) !important;
+}
+body.NB-sd-tint-dark.NB-sd-header-standard .NB-header {
+    background-color: var(--sd-poster-hi) !important;
+    background-image: linear-gradient(135deg, var(--sd-poster-hi), var(--sd-poster-lo)) !important;
+}
+body.NB-sd-tint-dark:not(.NB-sd-header-cover) .NB-header .feed_favicon {
+    padding: 1px;
+    background: #fff;
+    border-radius: 3px;
+}
+body.NB-sd-tint-dark.NB-sd-header-byline .NB-header .feed_favicon {
+    border-radius: 50%;
+}
+body.NB-sd-tint-dark.NB-sd-header-dossier .NB-feed-story-dossier {
+    background-color: rgba(0, 0, 0, 0.22);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+body.NB-sd-tint-dark.NB-sd-header-overlap .NB-header-inner {
+    border-color: rgba(255, 255, 255, 0.24);
+}
+body.NB-sd-header-cover.NB-sd-variant-tall .NB-has-lead .NB-header-inner {
+    min-height: calc(310px * var(--sd-hero-scale));
+}
+body.NB-sd-header-card.NB-sd-variant-wide-thumb .NB-has-lead .NB-feed-story-lead-inside {
+    width: calc(var(--sd-card-lead-now) * 1.45);
+    height: calc(var(--sd-card-lead-now) * 0.9);
+}
+body.NB-sd-header-card.NB-sd-variant-wide-thumb .NB-has-lead .NB-header-inner {
+    min-height: calc(var(--sd-card-lead-now) * 0.9 + (var(--sd-pad-top) + var(--sd-pad-bottom)) * var(--sd-pad-scale));
+    padding-inline-end: calc(var(--sd-card-lead-now) * 1.45 + 34px);
+}
+
+/* ==========================================================================
+ * iPhone Duo 2-up Paginated Book Mode (DuoPagedReaderViewController.swift)
+ * ========================================================================== */
+
+html.NB-duo-paged-root,
+body.NB-duo-paged {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: var(--nb-page-height, 640px) !important;
+    max-height: var(--nb-page-height, 640px) !important;
+    overflow: hidden !important;
+    overflow-anchor: none !important;
+    box-sizing: border-box !important;
+    --sd-pad-x: 0px;
+    --sd-card-inset: 0px;
+}
+
+body.NB-duo-paged #NB-premium-check,
+body.NB-duo-paged #NB-font-style,
+body.NB-duo-paged #NB-font-size {
+    height: var(--nb-page-height, 640px) !important;
+    max-height: var(--nb-page-height, 640px) !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* storyDetailView.css: lay out a single story across fixed-width CSS columns separated by the exact
+ * Duo crease gutter (--nb-page-gap) and pan via GPU-composited translate3d so page turns never fight
+ * WKWebView.scrollView clamping or overflow containers. */
+body.NB-duo-paged #NB-line-spacing {
+    box-sizing: border-box !important;
+    height: var(--nb-page-height, 640px) !important;
+    width: var(--nb-page-width, 360px) !important;
+    column-width: var(--nb-page-width, 360px) !important;
+    -webkit-column-width: var(--nb-page-width, 360px) !important;
+    column-gap: var(--nb-page-gap, 48px) !important;
+    -webkit-column-gap: var(--nb-page-gap, 48px) !important;
+    column-fill: auto !important;
+    -webkit-column-fill: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    orphans: 2;
+    widows: 2;
+    position: relative;
+    transform: translate3d(var(--nb-page-offset-x, 0px), 0, 0);
+    -webkit-transform: translate3d(var(--nb-page-offset-x, 0px), 0, 0);
+    will-change: transform;
+}
+
+html[dir="rtl"] body.NB-duo-paged #NB-line-spacing {
+    direction: ltr;
+}
+
+html[dir="rtl"] body.NB-duo-paged #NB-line-spacing > * {
+    direction: rtl;
+}
+
+/* Page-1-only feed title bar (Standard and Band header layouts only; other layouts draw the site inside .NB-header). */
+#NB-duo-page-feed-bar-container {
+    display: none;
+}
+
+body.NB-duo-paged.NB-sd-header-standard #NB-duo-page-feed-bar-container,
+body.NB-duo-paged.NB-sd-header-band #NB-duo-page-feed-bar-container {
+    display: block;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    break-after: avoid;
+    -webkit-column-break-after: avoid;
+    margin: 0 0 15px 0;
+}
+
+body.NB-duo-paged .NB-duo-page-feed-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    min-height: 26px;
+    box-sizing: border-box;
+    border-radius: 6px;
+    text-decoration: none;
+    overflow: hidden;
+    font-family: "WhitneySSm-Book", -apple-system, sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+    line-height: 1.2;
+}
+
+body.NB-duo-paged .NB-duo-page-feed-bar.NB-duo-page-feed-bar-accent {
+    min-height: 6px;
+    height: 6px;
+    padding: 0;
+    border-radius: 3px;
+}
+
+body.NB-duo-paged .NB-duo-page-feed-bar img.feed_favicon {
+    width: 15px !important;
+    height: 15px !important;
+    max-width: 15px !important;
+    max-height: 15px !important;
+    flex: none;
+    border-radius: 2px;
+    margin: 0 !important;
+    display: block;
+}
+
+body.NB-duo-paged .NB-duo-page-feed-bar-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.NB-duo-paged .NB-duo-page-feed-bar-date {
+    flex: none;
+    font-size: 11px;
+    opacity: 0.88;
+    white-space: nowrap;
+}
+
+/* Remove extra edge padding inside columns since DuoPagedSpreadGeometry owns outer screen margins and gutter. */
+body.NB-duo-paged .NB-header {
+    padding: 0 0 calc(12px * var(--sd-pad-scale, 1)) 0 !important;
+    margin: 0 !important;
+    background: transparent;
+    border-top: none;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    break-after: avoid;
+    -webkit-column-break-after: avoid;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+body.NB-duo-paged.NB-sd-header-standard .NB-header {
+    padding-top: 0 !important;
+    padding-bottom: 10px !important;
+}
+
+/* storyDetailView.css: tinted Standard paints its wash on .NB-header rather than .NB-header-inner,
+ * so pad plain Standard inside its tint box while Band variant delegates inner padding to .NB-header-inner. */
+body.NB-duo-paged.NB-sd-header-standard:is(.NB-sd-tint-light, .NB-sd-tint-dark) .NB-header {
+    padding: 12px 14px !important;
+    border-radius: 8px;
+    margin-bottom: 12px !important;
+}
+
+body.NB-duo-paged.NB-sd-header-standard.NB-sd-variant-band:is(.NB-sd-tint-light, .NB-sd-tint-dark) .NB-header {
+    padding: 0 !important;
+}
+
+/* storyDetailView.css: Duo 2-up renders #NB-duo-page-feed-bar-container in flow above the header,
+ * so strip the overlaid native-bar clearances (.NB-river/.NB-non-river and Band sticky offset). */
+body.NB-duo-paged .NB-story-title {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+}
+
+body.NB-duo-paged:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-header-inner,
+body.NB-duo-paged:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-feed-story-header-feed + .NB-header-inner {
+    --sd-sticky-offset: 0px;
+    --sd-pad-top: 0px;
+}
+
+body.NB-duo-paged:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band):is(.NB-sd-tint-light, .NB-sd-tint-dark) .NB-header-inner,
+body.NB-duo-paged:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band):is(.NB-sd-tint-light, .NB-sd-tint-dark) .NB-feed-story-header-feed + .NB-header-inner {
+    --sd-pad-top: 10px;
+}
+
+body.NB-duo-paged .NB-header .NB-header-inner {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* storyDetailView.css: boxed, tinted, and photo-backdrop headers keep compact 14px breathing room
+ * inside rounded corners while their outer box edges stay flush with story content at 0px. */
+body.NB-duo-paged.NB-sd-header-cover,
+body.NB-duo-paged.NB-sd-header-night,
+body.NB-duo-paged.NB-sd-tint-light,
+body.NB-duo-paged.NB-sd-tint-dark,
+body.NB-duo-paged.NB-sd-header-terminal.NB-sd-variant-boxed {
+    --sd-pad-x: 14px;
+}
+
+body.NB-duo-paged.NB-sd-header-cover .NB-header-inner,
+body.NB-duo-paged.NB-sd-header-night .NB-header-inner,
+body.NB-duo-paged.NB-sd-tint-light:not(.NB-sd-header-card):not(.NB-sd-header-overlap) .NB-header-inner,
+body.NB-duo-paged.NB-sd-tint-dark:not(.NB-sd-header-card):not(.NB-sd-header-overlap) .NB-header-inner,
+body.NB-duo-paged.NB-sd-header-terminal.NB-sd-variant-boxed .NB-header-inner {
+    border-radius: 8px;
+}
+
+/* storyDetailView.css: keep Spine default text clear of its 6px start accent border when untinted
+ * and preserve 14px symmetric padding when tinted; inset variant already offsets from var(--sd-pad-x). */
+body.NB-duo-paged.NB-sd-header-spine:not(.NB-sd-variant-inset) .NB-header-inner {
+    padding-inline-start: max(12px, var(--sd-pad-x));
+}
+
+/* storyDetailView.css: trim Card's hardcoded 22px horizontal padding in Duo 2-up columns while
+ * preserving trailing clearance for both square and wide-thumb lead thumbnails. */
+body.NB-duo-paged.NB-sd-header-card .NB-header .NB-header-inner {
+    padding-inline: 16px;
+}
+
+body.NB-duo-paged.NB-sd-header-card .NB-header.NB-has-lead .NB-header-inner {
+    padding-inline-end: calc(var(--sd-card-lead-now) + 28px);
+}
+
+body.NB-duo-paged.NB-sd-header-card.NB-sd-variant-wide-thumb .NB-header.NB-has-lead .NB-header-inner {
+    padding-inline-end: calc(var(--sd-card-lead-now) * 1.45 + 28px);
+}
+
+body.NB-duo-paged.NB-sd-header-card .NB-header.NB-has-lead .NB-feed-story-lead-inside {
+    inset-inline-end: 16px;
+}
+
+body.NB-duo-paged .NB-has-lead .NB-feed-story-lead-below,
+body.NB-duo-paged.NB-sd-header-front .NB-has-lead .NB-feed-story-lead-below,
+body.NB-duo-paged.NB-sd-header-overlap .NB-has-lead .NB-feed-story-lead-below,
+body.NB-duo-paged.NB-sd-header-longform .NB-has-lead .NB-feed-story-lead-below {
+    max-height: calc(var(--nb-page-height, 640px) * 0.36) !important;
+    min-height: 0 !important;
+}
+
+/* Cover uses flex-end + overflow:hidden; never cap max-height below its own title or the top gets clipped. */
+body.NB-duo-paged.NB-sd-header-cover .NB-has-lead .NB-header-inner {
+    max-height: none !important;
+    min-height: min(190px, calc(var(--nb-page-height, 640px) * 0.34)) !important;
+    --sd-cover-top: 38px;
+    --sd-pad-top: 38px;
+}
+
+/* Split Hero triggers @media (min-width: 680px) because WKWebView spans both columns; keep it stacked inside one column. */
+body.NB-duo-paged.NB-sd-header-splithero .NB-has-lead {
+    display: block !important;
+}
+body.NB-duo-paged.NB-sd-header-splithero .NB-has-lead .NB-header-inner {
+    display: block !important;
+    --sd-pad-top: 18px;
+    --sd-pad-bottom: 16px;
+    padding-inline: var(--sd-pad-x) !important;
+}
+body.NB-duo-paged.NB-sd-header-splithero .NB-has-lead .NB-feed-story-lead-below {
+    height: min(190px, calc(var(--nb-page-height, 640px) * 0.30)) !important;
+    min-height: 0 !important;
+    max-height: calc(var(--nb-page-height, 640px) * 0.34) !important;
+}
+
+/* storyDetailView.css: Overlap pulls its card up by -36px and its kicker by -12px; keep both safely inside column bounds so the top never clips, and trim horizontal padding to 16px. */
+body.NB-duo-paged.NB-sd-header-overlap .NB-has-lead .NB-header-inner {
+    margin-top: -18px !important;
+    --sd-sticky-offset: 6px;
+    --sd-pad-top: 12px;
+    padding-inline: 16px;
+}
+body.NB-duo-paged.NB-sd-header-overlap .NB-header:not(.NB-has-lead) .NB-header-inner {
+    margin-top: 0 !important;
+    padding-inline: 16px;
+}
+body.NB-duo-paged.NB-sd-header-overlap .NB-has-lead .NB-feed-story-kicker {
+    top: -10px;
+    inset-inline-start: 16px;
+}
+
+body.NB-duo-paged .NB-story {
+    padding: 4px 0 0 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+}
+
+body.NB-duo-paged .NB-story > :first-child {
+    margin-top: 0;
+}
+
+body.NB-duo-paged .NB-story > :last-child {
+    margin-bottom: 0 !important;
+}
+
+body.NB-duo-paged .NB-story h1,
+body.NB-duo-paged .NB-story h2,
+body.NB-duo-paged .NB-story h3,
+body.NB-duo-paged .NB-story h4,
+body.NB-duo-paged .NB-story h5,
+body.NB-duo-paged .NB-story h6 {
+    break-after: avoid;
+    -webkit-column-break-after: avoid;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+}
+
+body.NB-duo-paged .NB-story p,
+body.NB-duo-paged .NB-story li,
+body.NB-duo-paged .NB-story blockquote {
+    orphans: 2;
+    widows: 2;
+}
+
+body.NB-duo-paged .NB-story img:not(.NB-score-icon),
+body.NB-duo-paged .NB-story picture,
+body.NB-duo-paged .NB-story figure,
+body.NB-duo-paged .NB-story video,
+body.NB-duo-paged .NB-story iframe,
+body.NB-duo-paged .NB-story svg,
+body.NB-duo-paged .NB-media-card {
+    max-width: 100% !important;
+    max-height: calc(var(--nb-page-height, 640px) - 48px) !important;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    box-sizing: border-box !important;
+}
+
+body.NB-duo-paged .NB-story img:not(.NB-score-icon),
+body.NB-duo-paged .NB-story video {
+    width: auto !important;
+    height: auto !important;
+    object-fit: contain;
+}
+
+/* storyDetailView.css: keep inline classifier score icons at 10x10px in Duo 2-up mode so Duo image sizing rules never expand the 150x150 SVG data URI. */
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story img.NB-score-icon,
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-score-icon-double img.NB-score-icon,
+body.NB-duo-paged .NB-story img.NB-score-icon,
+body.NB-duo-paged .NB-story .NB-score-icon-double img.NB-score-icon {
+    display: inline-block !important;
+    width: 10px !important;
+    height: 10px !important;
+    max-width: 10px !important;
+    max-height: 10px !important;
+    margin: 0 0 0 4px !important;
+    vertical-align: middle;
+}
+
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-score-icon-double img.NB-score-icon,
+body.NB-duo-paged .NB-story .NB-score-icon-double img.NB-score-icon {
+    margin-left: 0 !important;
+}
+
+/* storyDetailView.css: beat device-width negative-margin image rules (.NB-ipad-wide .NB-story .NB-large-image
+ * and RTL :dir(rtl) overrides) so large and medium images stay strictly inside each Duo 2-up column. */
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-large-image,
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-medium-image,
+html[dir="rtl"].NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-large-image:dir(rtl),
+html[dir="rtl"].NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-medium-image:dir(rtl),
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-large-image:dir(rtl),
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-medium-image:dir(rtl) {
+    margin: 8px auto !important;
+    max-width: 100% !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: calc(var(--nb-page-height, 640px) - 32px) !important;
+}
+
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story > :last-child,
+html[dir="rtl"].NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story > .NB-large-image:last-child:dir(rtl),
+html[dir="rtl"].NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story > .NB-medium-image:last-child:dir(rtl),
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story > .NB-large-image:last-child:dir(rtl),
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story > .NB-medium-image:last-child:dir(rtl) {
+    margin-bottom: 0 !important;
+}
+
+body.NB-duo-paged .NB-story pre,
+body.NB-duo-paged .NB-story code {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+body.NB-duo-paged .NB-story table {
+    max-width: 100% !important;
+    table-layout: fixed;
+    word-break: break-word;
+    box-sizing: border-box !important;
+}
+
+body.NB-duo-paged .NB-story * {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+body.NB-duo-paged .NB-share-inner-wrapper {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+body.NB-duo-paged .NB-share-wrapper {
+    margin-bottom: 16px !important;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+}
+
+body.NB-duo-paged #NB-sideoptions-container,
+body.NB-duo-paged #NB-cluster-stories-container {
+    margin: 0 !important;
+    padding: 0 !important;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+}
+
+body.NB-duo-paged#story_pane .NB-story-comments-public-teaser,
+body.NB-duo-paged#story_pane .NB-story-comments-public-header,
+body.NB-duo-paged#story_pane .NB-story-comments-friends-header,
+body.NB-duo-paged#story_pane .NB-story-comments-shares-teaser {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    break-after: avoid;
+    -webkit-column-break-after: avoid;
+}
+
+body.NB-duo-paged#story_pane .NB-story-comment {
+    padding: 0 0 8px 64px !important;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+}
+
+body.NB-duo-paged#story_pane .NB-story-comment .NB-user-avatar,
+body.NB-duo-paged#story_pane .NB-story-comment .NB-user-avatar.NB-story-comment-reshare {
+    left: 0 !important;
+}
+
+body.NB-duo-paged#story_pane .NB-story-comment .NB-story-comment-reshares .NB-user-avatar {
+    left: 20px !important;
+}
+
+#NB-duo-paged-end-sentinel {
+    display: inline-block;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    vertical-align: baseline;
+    pointer-events: none;
+}
+
+body.NB-duo-paged #NB-comments-wrapper {
+    margin-bottom: 0 !important;
+}
+
+/* storyDetailView.css: hide empty trailing wrappers, the end sentinel, and compacted whitespace
+ * spacers in Duo 2-up mode so invisible padding or wrappers never create a blank trailing page. */
+body.NB-duo-paged .NB-share-wrapper:empty,
+body.NB-duo-paged #NB-sideoptions-container:empty,
+body.NB-duo-paged #NB-cluster-stories-container:empty,
+body.NB-duo-paged #NB-comments-wrapper:empty,
+body.NB-duo-paged #NB-duo-paged-end-sentinel {
+    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.NB-duo-collapsed-br,
+.NB-duo-collapsed-spacer {
+    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
 }

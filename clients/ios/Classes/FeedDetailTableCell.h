@@ -10,6 +10,8 @@
 #import "NewsBlurAppDelegate.h"
 #import "NBSwipeableCell.h"
 
+@class StoryTextLayoutCache;
+
 typedef NS_ENUM(NSUInteger, FeedDetailTextSize)
 {
     FeedDetailTextSizeTitleOnly = 0,
@@ -27,6 +29,7 @@ typedef NS_ENUM(NSUInteger, FeedDetailTextSize)
     NSString *storyDate;
     NSString *storyContent;
     NSString *storyHash;
+    NSString *clusterTier;
     UIImage *storyImage;
     NSInteger storyTimestamp;
     int storyScore;
@@ -48,6 +51,7 @@ typedef NS_ENUM(NSUInteger, FeedDetailTextSize)
 
 @property (nonatomic) NSString *siteTitle;
 @property (nonatomic) UIImage *siteFavicon;
+- (void)setPreparedSiteFavicon:(UIImage *)image;
 
 @property (readwrite) int storyScore;
 @property (nonatomic, readwrite) BOOL isSaved;
@@ -58,13 +62,25 @@ typedef NS_ENUM(NSUInteger, FeedDetailTextSize)
 @property (nonatomic) NSString *storyDate;
 @property (nonatomic) NSString *storyContent;
 @property (nonatomic) NSString *storyHash;
+@property (nonatomic, copy) NSString *clusterTier;
 @property (nonatomic) UIImage *storyImage;
 @property (nonatomic) NSInteger storyTimestamp;
 
 @property (nonatomic) UIColor *feedColorBar;
 @property (nonatomic) UIColor *feedColorBarTopBorder;
 
+// FeedDetailTableCell.h: what the row layouts (StoryRowLayout.swift) draw beyond the standard row. The line
+// over the title and whether it is the story's site, the site's address, the story's number in the list, and
+// whether the story is expected to show an image, which is what its row's height was measured with.
+@property (nonatomic, copy) NSString *storyKicker;
+@property (nonatomic) BOOL storyKickerIsSite;
+@property (nonatomic, copy) NSString *siteDomain;
+@property (nonatomic) NSInteger storyIndex;
+@property (nonatomic) BOOL expectsImage;
+
 @property (readwrite) BOOL isRead;
+@property (nonatomic, readonly) BOOL readStateAnimationsEnabled;
+- (void)setRead:(BOOL)read animated:(BOOL)animated;
 @property (readwrite) BOOL isReadAvailable;
 @property (readwrite) BOOL isShort;
 @property (readwrite) BOOL isRiverOrSocial;
@@ -73,6 +89,11 @@ typedef NS_ENUM(NSUInteger, FeedDetailTextSize)
 @property (readwrite) BOOL hasAlpha;
 
 @property (nonatomic) FeedDetailTextSize textSize;
+@property (nonatomic, strong) StoryTextLayoutCache *storyTextLayoutCache;
+// FeedDetailTableCell.h: optional surface override and separator suppression when rendering inside
+// an embedded card (DiscoverStoryTitleRowView.swift) rather than the story titles table.
+@property (nonatomic, strong) UIColor *rowBackgroundColor;
+@property (nonatomic) BOOL hidesRowSeparator;
 
 - (void)setupGestures;
 
@@ -83,7 +104,7 @@ typedef NS_ENUM(NSUInteger, FeedDetailTextSize)
 }
 
 @property (nonatomic) NewsBlurAppDelegate *appDelegate;
-@property (nonatomic) FeedDetailTableCell *cell;
+@property (nonatomic, weak) FeedDetailTableCell *cell;
 @property (nonatomic) UIImage *storyImage;
 
 @end

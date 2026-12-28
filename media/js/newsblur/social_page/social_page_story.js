@@ -56,11 +56,7 @@ NEWSBLUR.Views.SocialPageStory = Backbone.View.extend({
                     model: this.model,
                     on_social_page: true
                 });
-                $sideoptions.append($(this.share_view.template({
-                    story: this.model,
-                    social_services: NEWSBLUR.assets.social_services,
-                    profile: NEWSBLUR.assets.user_profile
-                })));
+                $sideoptions.append($(this.share_view.render_html()));
             }, this), 50);
         }
 
@@ -157,7 +153,7 @@ NEWSBLUR.Views.SocialPageStory = Backbone.View.extend({
             NEWSBLUR.assets.preference('post_to_facebook') && 'facebook'
         ]);
 
-        $submit.addClass('NB-saving').addClass('NB-disabled').text('Sharing...');
+        $submit.addClass('NB-saving').addClass('NB-disabled').text(gettext('Sharing...'));
         var data = {
             story_id: this.model.id,
             story_feed_id: this.model.get('story_feed_id'),
@@ -186,20 +182,20 @@ NEWSBLUR.Views.SocialPageStory = Backbone.View.extend({
         var $share_button = this.$('.NB-sideoption-share-save');
         var $unshare_button = this.$('.NB-sideoption-share-unshare');
         var $share_button_menu = $('.NB-menu-manage .NB-menu-manage-story-share-save');
-        var message = data && data.message || ("Sorry, this story could not be " + (shared ? "" : "un") + "shared. Probably Adblock.");
+        var message = data && data.message || (shared ? gettext("Sorry, this story could not be shared. Probably Adblock.") : gettext("Sorry, this story could not be unshared. Probably Adblock."));
 
         if (!NEWSBLUR.Globals.is_authenticated) {
-            message = "You need to be logged in to share a story.";
+            message = gettext("You need to be logged in to share a story.");
         }
         var $error = $.make('div', { className: 'NB-error' }, message);
 
-        $share_button.removeClass('NB-saving').removeClass('NB-disabled').text('Share');
-        $unshare_button.removeClass('NB-saving').removeClass('NB-disabled').text('Delete Share');
+        $share_button.removeClass('NB-saving').removeClass('NB-disabled').text(gettext('Share'));
+        $unshare_button.removeClass('NB-saving').removeClass('NB-disabled').text(gettext('Delete Share'));
         $share_button.siblings('.NB-error').remove();
         $share_button.after($error);
 
         if ($share_button_menu.length) {
-            $share_button_menu.removeClass('NB-disabled').text('Share');
+            $share_button_menu.removeClass('NB-disabled').text(gettext('Share'));
             $share_button_menu.siblings('.NB-error').remove();
             $share_button_menu.after($error.clone());
         }
@@ -209,7 +205,7 @@ NEWSBLUR.Views.SocialPageStory = Backbone.View.extend({
     mark_story_as_unshared: function (options) {
         options = options || {};
         var $unshare_button = this.$('.NB-story-comment-delete');
-        $unshare_button.addClass('NB-saving').addClass('NB-disabled').text('Deleting...');
+        $unshare_button.addClass('NB-saving').addClass('NB-disabled').text(gettext('Deleting...'));
 
         var params = {
             story_id: this.model.id,
@@ -307,9 +303,9 @@ NEWSBLUR.Views.SocialPageStory = Backbone.View.extend({
         var $save = this.$('.NB-story-comment-save');
 
         if (!_.string.isBlank($input.val())) {
-            $save.text('Share with comments');
+            $save.text(gettext('Share with comments'));
         } else {
-            $save.text("Share this story");
+            $save.text(gettext("Share this story"));
         }
 
         var input_width = $input.innerWidth();
@@ -361,14 +357,13 @@ NEWSBLUR.Views.SocialPageStory = Backbone.View.extend({
         facebook = facebook || (social_services.facebook && social_services.facebook.facebook_uid && NEWSBLUR.assets.preference('post_to_facebook'));
 
         if (twitter || facebook) {
-            var message = "Post to ";
+            var service = "Twitter & FB";
             if (twitter && !facebook) {
-                message += "Twitter";
+                service = "Twitter";
             } else if (!twitter && facebook) {
-                message += "Facebook";
-            } else {
-                message += "Twitter & FB";
+                service = "Facebook";
             }
+            var message = interpolate(gettext("Post to %(service)s"), { service: service }, true);
 
             $text.text(message);
         } else {

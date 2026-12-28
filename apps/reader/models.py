@@ -6,13 +6,14 @@ Additional MongoDB models track read stories (RUserStory) and starred stories.
 """
 
 import datetime
+import hashlib
 import heapq
 import re
 import time
+import uuid
 from operator import itemgetter
 from pprint import pprint
 
-import celery
 import mongoengine as mongo
 import pymongo
 import redis
@@ -22,7 +23,7 @@ from django.core.cache import cache
 from django.db import IntegrityError, models, transaction
 from django.db.models import Count, Q
 from django.template.defaultfilters import slugify
-from mongoengine.queryset import NotUniqueError, OperationError
+from redis.exceptions import LockError
 
 from apps.analyzer.models import (
     MClassifierAuthor,
@@ -31,6 +32,7 @@ from apps.analyzer.models import (
     MClassifierText,
     MClassifierTitle,
     MClassifierUrl,
+    apply_classifier_author_regex,
     apply_classifier_authors,
     apply_classifier_feeds,
     apply_classifier_tags,
@@ -40,6 +42,7 @@ from apps.analyzer.models import (
     apply_classifier_titles,
     apply_classifier_url_regex,
     apply_classifier_urls,
+    move_feed_classifiers,
 )
 from apps.analyzer.tfidf import tfidf
 from apps.reader.managers import UserSubscriptionManager
@@ -53,11 +56,30 @@ from apps.reader.metrics import (
     normalize_reader_metrics_read_filter,
     normalize_reader_metrics_source,
 )
-from apps.rss_feeds.models import DuplicateFeed, Feed, MStory
+from apps.rss_feeds.models import DuplicateFeed, Feed, MStory, renew_merge_feeds_locks
 from apps.rss_feeds.tasks import NewFeeds
 from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import add_object_to_folder, chunks
+from utils.folder_paths import (
+    INVALID_FOLDER_PATH,
+    InvalidFolderPath,
+    iter_folder_paths,
+    resolve_folder_path,
+    unique_folder_path,
+)
+
+# apps/reader/models.py: An archive backfill starts one feed's walk this many seconds apart, queuing
+# a batch at a time so no countdown waits anywhere near the broker's one hour visibility timeout
+# (dispatch_archive_backfill).
+ARCHIVE_BACKFILL_STAGGER_SECONDS = 10
+ARCHIVE_BACKFILL_BATCH_SIZE = 60
+# A backfill's state, its list of feeds, and the user's claim last this long past the last dispatch,
+# well beyond any delay a dispatch can see, so a slow backfill is never mistaken for an abandoned one.
+ARCHIVE_BACKFILL_STATE_SECONDS = 2 * 24 * 60 * 60
+# The finish checks this often for walks still going, this many times, before it runs anyway.
+ARCHIVE_BACKFILL_FINISH_RECHECK_SECONDS = 5 * 60
+ARCHIVE_BACKFILL_FINISH_MAX_RECHECKS = 12
 
 
 def unread_cutoff_default():
@@ -482,8 +504,108 @@ class UserSubscription(models.Model):
         metrics_source = normalize_reader_metrics_source(metrics_source)
         r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         unread_ranked_stories_key = "zU:%s:%s" % (self.user_id, self.feed_id)
+        unread_page_cache_key = "zUP:%s:%s" % (self.user_id, self.feed_id)
 
-        if offset and r.exists(unread_ranked_stories_key):
+        def story_hash_cache_member(story_hash):
+            if isinstance(story_hash, bytes):
+                return story_hash.decode("utf-8")
+            return story_hash
+
+        def split_story_hash_scores(story_hashes):
+            hashes = []
+            scores = {}
+            for story_hash in story_hashes:
+                if isinstance(story_hash, (list, tuple)) and len(story_hash) == 2:
+                    story_hash, score = story_hash
+                    scores[story_hash_cache_member(story_hash)] = score
+                hashes.append(story_hash)
+            return hashes, scores
+
+        def cache_story_hash_scores(story_hashes, known_scores=None):
+            if not story_hashes:
+                return
+
+            known_scores = known_scores or {}
+            missing_story_hashes = [
+                story_hash
+                for story_hash in story_hashes
+                if story_hash_cache_member(story_hash) not in known_scores
+            ]
+            scores = []
+            if missing_story_hashes:
+                pipeline = r.pipeline()
+                for story_hash in missing_story_hashes:
+                    pipeline.zscore(unread_ranked_stories_key, story_hash)
+                scores = pipeline.execute()
+
+            cache_scores = {}
+            for story_hash in story_hashes:
+                score = known_scores.get(story_hash_cache_member(story_hash))
+                if score is not None:
+                    cache_scores[story_hash] = score
+            for story_hash, score in zip(missing_story_hashes, scores):
+                if score is not None:
+                    cache_scores[story_hash] = score
+
+            if cache_scores:
+                r.zadd(unread_page_cache_key, cache_scores)
+                r.expire(unread_page_cache_key, 1 * 60 * 60)
+
+        if read_filter == "unread" and offset and r.exists(unread_page_cache_key):
+            page_end = offset + limit
+            cached_count = r.zcard(unread_page_cache_key)
+
+            if cached_count < page_end:
+                cached_hashes = {story_hash_cache_member(h) for h in r.zrange(unread_page_cache_key, 0, -1)}
+                needed_count = page_end - cached_count
+                candidate_limit = page_end
+                candidate_hashes = []
+                candidate_scores = {}
+                byscorefunc = r.zrevrange
+                if order == "oldest":
+                    byscorefunc = r.zrange
+                unread_ranked_exists = r.exists(unread_ranked_stories_key)
+                while len(candidate_hashes) < candidate_limit:
+                    if unread_ranked_exists:
+                        candidate_rows = byscorefunc(
+                            unread_ranked_stories_key,
+                            start=0,
+                            end=candidate_limit - 1,
+                            withscores=True,
+                        )
+                    else:
+                        candidate_rows = UserSubscription.story_hashes(
+                            self.user.pk,
+                            feed_ids=[self.feed.pk],
+                            order=order,
+                            read_filter=read_filter,
+                            offset=0,
+                            limit=candidate_limit,
+                            include_timestamps=True,
+                            cutoff_date=cutoff_date,
+                            date_filter_start=date_filter_start,
+                            date_filter_end=date_filter_end,
+                            metrics_source=metrics_source,
+                        )
+                    candidate_hashes, candidate_scores = split_story_hash_scores(candidate_rows)
+                    if len(candidate_hashes) < candidate_limit or candidate_limit >= max(page_end * 4, 400):
+                        break
+                    candidate_limit = min(candidate_limit * 2, max(page_end * 4, 400))
+
+                new_hashes = []
+                for story_hash in candidate_hashes:
+                    if story_hash_cache_member(story_hash) in cached_hashes:
+                        continue
+                    new_hashes.append(story_hash)
+                    if len(new_hashes) >= needed_count:
+                        break
+                cache_story_hash_scores(new_hashes, candidate_scores)
+
+            if order == "oldest":
+                story_hashes = r.zrange(unread_page_cache_key, start=offset, end=offset + limit - 1)
+            else:
+                story_hashes = r.zrevrange(unread_page_cache_key, start=offset, end=offset + limit - 1)
+        elif offset and r.exists(unread_ranked_stories_key):
             fast_path_dirty = "dirty" if self.needs_unread_recalc else "clean"
             UNREAD_CACHE_FAST_PATH.labels(source=metrics_source, dirty=fast_path_dirty).inc()
             if self.needs_unread_recalc:
@@ -496,19 +618,34 @@ class UserSubscription(models.Model):
             if order == "oldest":
                 byscorefunc = r.zrange
             story_hashes = byscorefunc(unread_ranked_stories_key, start=offset, end=offset + limit)[:limit]
+            if read_filter == "unread":
+                cache_rows = byscorefunc(
+                    unread_ranked_stories_key,
+                    start=0,
+                    end=offset + limit - 1,
+                    withscores=True,
+                )
+                cache_hashes, cache_scores = split_story_hash_scores(cache_rows)
+                cache_story_hash_scores(cache_hashes, cache_scores)
         else:
-            story_hashes = UserSubscription.story_hashes(
+            story_hash_rows = UserSubscription.story_hashes(
                 self.user.pk,
                 feed_ids=[self.feed.pk],
                 order=order,
                 read_filter=read_filter,
                 offset=offset,
                 limit=limit,
+                include_timestamps=read_filter == "unread",
                 cutoff_date=cutoff_date,
                 date_filter_start=date_filter_start,
                 date_filter_end=date_filter_end,
                 metrics_source=metrics_source,
             )
+            story_hashes, story_scores = split_story_hash_scores(story_hash_rows)
+            if read_filter == "unread":
+                if offset == 0:
+                    r.delete(unread_page_cache_key)
+                cache_story_hash_scores(story_hashes, story_scores)
 
         story_date_order = "%sstory_date" % ("" if order == "oldest" else "-")
         mstories = MStory.objects(story_hash__in=story_hashes).order_by(story_date_order)
@@ -529,10 +666,94 @@ class UserSubscription(models.Model):
         Returns:
             Tuple of (ranked_stories_key, unread_ranked_stories_key)
         """
-        feeds_string = ",".join(str(f) for f in sorted(feed_ids))[:30]
-        ranked_stories_key = "%szU:%s:feeds:%s" % (cache_prefix, user_id, feeds_string)
-        unread_ranked_stories_key = "%szhU:%s:feeds:%s" % (cache_prefix, user_id, feeds_string)
+        feeds_string = ",".join(str(f) for f in sorted(feed_ids))
+        feeds_digest = hashlib.sha1(feeds_string.encode("utf-8")).hexdigest()
+        feeds_key = f"{len(feed_ids)}:{feeds_digest}"
+        ranked_stories_key = "%szU:%s:feeds:%s" % (cache_prefix, user_id, feeds_key)
+        unread_ranked_stories_key = "%szhU:%s:feeds:%s" % (cache_prefix, user_id, feeds_key)
         return ranked_stories_key, unread_ranked_stories_key
+
+    @classmethod
+    def unread_story_hashes_for_story_hashes(cls, user_id, story_hashes, usersubs=None, cutoff_date=None):
+        """
+        Return the subset of provided story hashes that are currently unread.
+
+        This is used by all-story river pages, where read status is needed only
+        for the returned page. Avoid building a full unread companion river.
+        """
+        if not story_hashes:
+            return []
+
+        story_hash_feed_ids = []
+        feed_ids = set()
+        for story_hash in story_hashes:
+            if isinstance(story_hash, bytes):
+                story_hash = story_hash.decode()
+            if not story_hash:
+                continue
+            feed_id, _ = MStory.split_story_hash(story_hash)
+            if feed_id is None:
+                continue
+            feed_id = int(feed_id)
+            story_hash_feed_ids.append((story_hash, feed_id))
+            feed_ids.add(feed_id)
+
+        if not story_hash_feed_ids:
+            return []
+
+        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        user = User.objects.get(pk=user_id)
+        if not cutoff_date:
+            cutoff_date = user.profile.unread_cutoff
+        if not usersubs:
+            usersubs = cls.subs_for_feeds(user_id, feed_ids=feed_ids, read_filter="all")
+
+        usersubs_by_feed = {sub.feed_id: sub for sub in usersubs if sub.feed_id in feed_ids}
+        folder_settings = None
+        feed_folder_mapping = None
+        if user.profile.is_archive and usersubs_by_feed:
+            folder_settings = {}
+            for setting in MFolderAutoMarkRead.get_folder_settings_for_user(user_id):
+                folder_settings[setting.folder_title] = setting.auto_mark_read_days
+            feed_folder_mapping = UserSubscriptionFolders.get_feed_folder_mapping(user)
+
+        read_dates = {}
+        for feed_id, us in usersubs_by_feed.items():
+            effective_cutoff = cutoff_date
+            if user.profile.is_archive:
+                auto_mark_read_cutoff = us.get_auto_mark_read_cutoff(
+                    folder_settings, feed_folder_mapping, user_profile=user.profile
+                )
+                if auto_mark_read_cutoff:
+                    effective_cutoff = max(auto_mark_read_cutoff, cutoff_date)
+            read_dates[feed_id] = int(max(us.mark_read_date, effective_cutoff).strftime("%s"))
+
+        pipeline = r.pipeline()
+        for story_hash, feed_id in story_hash_feed_ids:
+            pipeline.sismember(f"RS:{user_id}", story_hash)
+            pipeline.sismember(f"RS:{user_id}:{feed_id}", story_hash)
+            pipeline.zscore(f"uU:{user_id}:{feed_id}", story_hash)
+            pipeline.zscore(f"zF:{feed_id}", story_hash)
+        results = pipeline.execute()
+
+        unread_story_hashes = []
+        for i, (story_hash, feed_id) in enumerate(story_hash_feed_ids):
+            read_in_global = results[i * 4]
+            read_in_feed = results[i * 4 + 1]
+            manual_unread_score = results[i * 4 + 2]
+            story_score = results[i * 4 + 3]
+
+            if manual_unread_score is not None:
+                unread_story_hashes.append(story_hash)
+                continue
+            if read_in_global or read_in_feed:
+                continue
+            if story_score is None or feed_id not in read_dates:
+                continue
+            if story_score >= read_dates[feed_id]:
+                unread_story_hashes.append(story_hash)
+
+        return unread_story_hashes
 
     @classmethod
     def feed_stories(
@@ -564,25 +785,29 @@ class UserSubscription(models.Model):
         if feed_ids is None:
             across_all_feeds = True
             feed_ids = []
-        # Deprecated: all_feed_ids is no longer used, use feed_ids for cache keys
+        # Keep page caches keyed to the stable requested feed set while merging
+        # only the feeds that can currently contribute stories.
         if not all_feed_ids:
             all_feed_ids = [f for f in feed_ids]
+        cache_feed_ids = [f for f in all_feed_ids]
 
         # Use helper method to generate consistent cache keys
         ranked_stories_keys, unread_ranked_stories_keys = cls.get_river_cache_keys(
-            user_id, feed_ids, cache_prefix
+            user_id, cache_feed_ids, cache_prefix
         )
         stories_cached = rt.exists(ranked_stories_keys)
-        unreads_cached = True if read_filter == "unread" else rt.exists(unread_ranked_stories_keys)
         if offset and stories_cached:
             story_hashes = range_func(ranked_stories_keys, offset, offset + limit)
             if story_hashes:
                 if read_filter == "unread":
                     unread_story_hashes = story_hashes
-                elif unreads_cached:
-                    unread_story_hashes = range_func(unread_ranked_stories_keys, 0, offset + limit)
                 else:
-                    unread_story_hashes = []
+                    unread_story_hashes = cls.unread_story_hashes_for_story_hashes(
+                        user_id,
+                        story_hashes,
+                        usersubs=usersubs,
+                        cutoff_date=cutoff_date,
+                    )
                 return story_hashes, unread_story_hashes
             # Cache exists but doesn't cover this offset — fall through to
             # extend via lazy merge (don't delete, it has valid earlier pages)
@@ -601,13 +826,9 @@ class UserSubscription(models.Model):
             # drift when stories marked as read cause zdiffstore to recompute
             # the per-feed unread sets, shifting the merged list and causing
             # the offset to skip stories the user hasn't seen yet.
-            already_cached = set()
             extending_cache = False
             if cache_key:
-                cached_entries = rt.zrange(cache_key, 0, -1)
-                if cached_entries:
-                    already_cached = set(cached_entries)
-                    extending_cache = True
+                extending_cache = bool(rt.zcard(cache_key))
 
             per_feed_chunk = 25
             per_feed_offsets = {feed_id: per_feed_chunk for feed_id in feed_ids}
@@ -681,27 +902,44 @@ class UserSubscription(models.Model):
             merged_with_scores = []
             total_seen = 0
             merge_target = target_limit if extending_cache else target_offset + target_limit
-            while heap and len(merged_story_hashes) < merge_target:
-                transformed_score, feed_id, story_hash = heapq.heappop(heap)
-                original_score = -transformed_score if order == "newest" else transformed_score
-                if extending_cache and story_hash in already_cached:
-                    # Skip stories from previous pages — anchors pagination to
-                    # what was already shown, not to a shifting offset.
-                    push_next_from_feed(feed_id)
-                    continue
-                if not extending_cache and total_seen < target_offset:
-                    # Fresh merge (page 1 or expired cache): traditional offset skip,
-                    # but still cache skipped stories for future page extensions.
+            if extending_cache:
+                membership_batch_size = max(per_feed_chunk, target_limit * 3)
+                while heap and len(merged_story_hashes) < merge_target:
+                    candidates = []
+                    while heap and len(candidates) < membership_batch_size:
+                        transformed_score, feed_id, story_hash = heapq.heappop(heap)
+                        original_score = -transformed_score if order == "newest" else transformed_score
+                        candidates.append((story_hash, original_score))
+                        push_next_from_feed(feed_id)
+
+                    cached_scores = rt.zmscore(cache_key, [story_hash for story_hash, _ in candidates])
+                    for (story_hash, original_score), cached_score in zip(candidates, cached_scores):
+                        if cached_score is not None:
+                            continue
+                        if len(merged_story_hashes) < merge_target:
+                            merged_story_hashes.append(story_hash)
+                        elif target_read_filter == "unread":
+                            # A mark in apps/reader/views.py can change what's unread before the
+                            # next page. Only All rechecks read status on a cache hit.
+                            break
+                        merged_with_scores.append((story_hash, original_score))
+            else:
+                while heap and len(merged_story_hashes) < merge_target:
+                    transformed_score, feed_id, story_hash = heapq.heappop(heap)
+                    original_score = -transformed_score if order == "newest" else transformed_score
+                    if total_seen < target_offset:
+                        # Fresh merge (page 1 or expired cache): traditional offset skip,
+                        # but still cache skipped stories for future page extensions.
+                        if cache_key:
+                            merged_with_scores.append((story_hash, original_score))
+                        total_seen += 1
+                        push_next_from_feed(feed_id)
+                        continue
+                    merged_story_hashes.append(story_hash)
                     if cache_key:
                         merged_with_scores.append((story_hash, original_score))
                     total_seen += 1
                     push_next_from_feed(feed_id)
-                    continue
-                merged_story_hashes.append(story_hash)
-                if cache_key:
-                    merged_with_scores.append((story_hash, original_score))
-                total_seen += 1
-                push_next_from_feed(feed_id)
 
             # Cache merged results in Redis so page 2+ can reuse them.
             # Use ZADD without DELETE so pagination extends the cache
@@ -733,11 +971,11 @@ class UserSubscription(models.Model):
             pipe.expire(unread_ranked_stories_keys, 60 * 60)
             pipe.execute()
         else:
-            unread_feed_story_hashes = lazy_merge_story_hashes(
-                "unread",
-                offset,
-                limit,
-                cache_key=unread_ranked_stories_keys,
+            unread_feed_story_hashes = cls.unread_story_hashes_for_story_hashes(
+                user_id,
+                story_hashes,
+                usersubs=usersubs,
+                cutoff_date=cutoff_date,
             )
 
         rt.expire(ranked_stories_keys, 60 * 60)
@@ -792,6 +1030,12 @@ class UserSubscription(models.Model):
             % (feed_address, folder, "~FCAUTO-ADD" if not auto_active else ""),
         )
 
+        from utils.twitter_fetcher import is_x_user_address, mark_x_feed_enabled, x_url_access_error
+
+        x_error = x_url_access_error(user, feed_address)
+        if x_error:
+            return -1, x_error, None
+
         feed = Feed.get_feed_from_url(feed_address, user=user)
 
         if not feed:
@@ -806,14 +1050,42 @@ class UserSubscription(models.Model):
                 # Skip resync if there are already active archive subscribers
                 allow_skip_resync = True
 
-            us, subscription_created = cls.objects.get_or_create(
-                feed=feed,
-                user=user,
-                defaults={
-                    "needs_unread_recalc": True,
-                    "active": auto_active,
-                },
-            )
+            is_x_feed = is_x_user_address(feed.feed_address)
+            will_activate = bool(auto_active or user.profile.is_premium)
+            if is_x_feed:
+                from django.db import transaction
+
+                # Serialize the final X quota check and activation on the user row lock
+                # (same lock as apps/reader/subscription_batch.py) while keeping outbound
+                # feed discovery above outside the transaction. apps/reader/models.py
+                with transaction.atomic():
+                    User.objects.select_for_update().get(pk=user.pk)
+                    if will_activate:
+                        locked_error = x_url_access_error(user, feed.feed_address, refresh_profile=True)
+                        if locked_error:
+                            return -1, locked_error, None
+                    us, subscription_created = cls.objects.get_or_create(
+                        feed=feed,
+                        user=user,
+                        defaults={
+                            "needs_unread_recalc": True,
+                            "active": will_activate,
+                        },
+                    )
+                    was_active = us.active
+                    if will_activate and not us.active:
+                        us.active = True
+                        us.save()
+            else:
+                us, subscription_created = cls.objects.get_or_create(
+                    feed=feed,
+                    user=user,
+                    defaults={
+                        "needs_unread_recalc": True,
+                        "active": auto_active,
+                    },
+                )
+                was_active = us.active
             code = 1
             message = ""
 
@@ -829,23 +1101,41 @@ class UserSubscription(models.Model):
             user_sub_folders_object.folders = json.encode(user_sub_folders)
             user_sub_folders_object.save()
 
-            if auto_active or user.profile.is_premium:
+            if not is_x_feed and will_activate:
                 us.active = True
                 us.save()
 
-            if not skip_fetch and feed.last_update < datetime.datetime.utcnow() - datetime.timedelta(days=1):
-                feed = feed.update(verbose=True)
+            if is_x_feed and us.active and (subscription_created or not was_active):
+                mark_x_feed_enabled(feed.pk)
+
+            now_utc = datetime.datetime.utcnow()
+            needs_refresh = feed.last_update < now_utc - datetime.timedelta(days=1)
+            if (
+                is_x_feed
+                and feed.has_feed_exception
+                and feed.last_update < now_utc - datetime.timedelta(minutes=5)
+            ):
+                needs_refresh = True
+            if not skip_fetch and needs_refresh:
+                if is_x_feed:
+                    feed = feed.update(
+                        verbose=True,
+                        requesting_user_id=user.pk,
+                        reader_requested=True,
+                    )
+                else:
+                    feed = feed.update(verbose=True)
 
             from apps.social.models import MActivity
 
             MActivity.new_feed_subscription(user_id=user.pk, feed_id=feed.pk, feed_title=feed.title)
 
             if subscription_created:
-                from apps.statistics.rtrending_subscriptions import (
-                    RTrendingSubscription,
-                )
+                from apps.static.acquisition import MUserAcquisition
+                from apps.statistics.rtrending_subscriptions import RTrendingSubscription
 
                 RTrendingSubscription.add_subscription(feed_id=feed.pk)
+                MUserAcquisition.record_activation(user.pk, method="add_feed")
 
             feed.setup_feed_for_premium_subscribers(allow_skip_resync=allow_skip_resync)
             feed.count_subscribers()
@@ -951,24 +1241,138 @@ class UserSubscription(models.Model):
     def schedule_fetch_archive_feeds_for_user(cls, user_id):
         from apps.profile.tasks import FetchArchiveFeedsForUser
 
-        FetchArchiveFeedsForUser.apply_async(
-            kwargs=dict(user_id=user_id),
-            queue="search_indexer",
-            time_limit=settings.MAX_SECONDS_COMPLETE_ARCHIVE_FETCH,
+        # One backfill per user at a time. Several payment webhooks for the same upgrade can
+        # reach activate_archive together, and on 2026-10-10 four of them each started a
+        # backfill of the same 3,910 feeds. Each dispatch renews the claim, so it lasts as long
+        # as the backfill keeps going (apps/reader/models.py dispatch_archive_backfill).
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        if not r.set(cls.archive_backfill_claim_key(user_id), 1, nx=True, ex=ARCHIVE_BACKFILL_STATE_SECONDS):
+            logging.debug(" ---> ~FCArchive backfill already scheduled for user %s, skipping" % user_id)
+            return
+
+        try:
+            FetchArchiveFeedsForUser.apply_async(
+                kwargs=dict(user_id=user_id),
+                queue="search_indexer",
+                time_limit=settings.MAX_SECONDS_COMPLETE_ARCHIVE_FETCH,
+            )
+        except Exception:
+            # Nothing was queued, so the next upgrade event for this user can start the backfill.
+            cls.release_archive_backfill_claim(user_id)
+            raise
+
+    @classmethod
+    def archive_backfill_claim_key(cls, user_id):
+        return "archive_fetch_scheduled:%s" % user_id
+
+    @classmethod
+    def archive_backfill_feeds_key(cls, user_id):
+        return "archive_backfill_feeds:%s" % user_id
+
+    @classmethod
+    def archive_backfill_state_key(cls, user_id):
+        return "archive_backfill_state:%s" % user_id
+
+    @classmethod
+    def archive_backfill_pending_key(cls, user_id, backfill_id):
+        # Scoped to one backfill run, identified by its start time, so a late walk from an
+        # earlier backfill of the same feeds can't end a walk of the current one.
+        return "archive_backfill_pending:%s:%r" % (user_id, backfill_id)
+
+    @classmethod
+    def archive_backfill_dispatch_lock_key(cls, user_id):
+        return "archive_backfill_dispatch:%s" % user_id
+
+    @classmethod
+    def archive_backfill_finished_key(cls, user_id, start_time):
+        return "archive_backfill_finished:%s:%r" % (user_id, start_time)
+
+    @classmethod
+    def release_archive_backfill_claim(cls, user_id):
+        """Let a new archive backfill start for this user, after one failed before it began
+        (apps/reader/models.py schedule_fetch_archive_feeds_for_user)."""
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        r.delete(cls.archive_backfill_claim_key(user_id))
+
+    @classmethod
+    def store_archive_backfill(cls, user_id, feed_ids):
+        """Record a user's backfill: the feeds whose walks are still to be queued, and its state.
+        The state exists from here until the finish runs, so a dispatch can tell a backfill whose
+        feeds have all been queued from one that was abandoned (apps/reader/models.py
+        dispatch_archive_backfill)."""
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        feeds_key = cls.archive_backfill_feeds_key(user_id)
+        p = r.pipeline()
+        p.delete(feeds_key)
+        if feed_ids:
+            p.rpush(feeds_key, *feed_ids)
+            p.expire(feeds_key, ARCHIVE_BACKFILL_STATE_SECONDS)
+        p.set(cls.archive_backfill_state_key(user_id), 1, ex=ARCHIVE_BACKFILL_STATE_SECONDS)
+        p.execute()
+
+    @classmethod
+    def track_archive_backfill_walks(cls, user_id, backfill_id, feed_ids):
+        """Note walks of a backfill as queued and not yet ended. Walks are tracked by feed, so a
+        walk delivered twice ends once (apps/reader/models.py end_archive_backfill_walks)."""
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        pending_key = cls.archive_backfill_pending_key(user_id, backfill_id)
+        p = r.pipeline()
+        p.sadd(pending_key, *feed_ids)
+        p.expire(pending_key, ARCHIVE_BACKFILL_STATE_SECONDS)
+        p.execute()
+
+    @classmethod
+    def end_archive_backfill_walks(cls, user_id, backfill_id, feed_ids):
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        r.srem(cls.archive_backfill_pending_key(user_id, backfill_id), *feed_ids)
+
+    @classmethod
+    def archive_backfill_walks_pending(cls, user_id, backfill_id):
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        return r.scard(cls.archive_backfill_pending_key(user_id, backfill_id))
+
+    @classmethod
+    def abandon_archive_backfill(cls, user_id, backfill_id):
+        """Drop a backfill whose dispatcher gave up, so a later upgrade event can start a new one
+        instead of being skipped while the claim lasts (apps/profile/tasks.py DispatchArchiveBackfill)."""
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        r.delete(
+            cls.archive_backfill_claim_key(user_id),
+            cls.archive_backfill_feeds_key(user_id),
+            cls.archive_backfill_state_key(user_id),
+            cls.archive_backfill_pending_key(user_id, backfill_id),
         )
 
     # Should be run as a background task
     @classmethod
     def fetch_archive_feeds_for_user(cls, user_id):
-        from apps.profile.tasks import FetchArchiveFeedsChunk, FinishFetchArchiveFeeds
+        from apps.profile.tasks import DispatchArchiveBackfill
 
+        try:
+            feed_ids, start_time, starting_story_count = cls.build_archive_backfill(user_id)
+            cls.store_archive_backfill(user_id, feed_ids)
+            DispatchArchiveBackfill.apply_async(
+                kwargs=dict(
+                    user_id=user_id, start_time=start_time, starting_story_count=starting_story_count
+                ),
+                queue="search_indexer",
+            )
+        except Exception:
+            # No feed's walk is queued until the dispatcher runs, so free the claim for the next
+            # upgrade event without any risk of walking a feed twice.
+            cls.release_archive_backfill_claim(user_id)
+            raise
+
+    @classmethod
+    def build_archive_backfill(cls, user_id):
+        """The feeds of a user's archive backfill and its starting point, gathered without
+        queuing anything (apps/reader/models.py fetch_archive_feeds_for_user)."""
         start_time = time.time()
         user = User.objects.get(pk=user_id)
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         r.publish(user.username, "fetch_archive:start")
 
         subscriptions = UserSubscription.objects.filter(user=user).only("feed")
-        total = subscriptions.count()
 
         feed_ids = []
         starting_story_count = 0
@@ -979,48 +1383,192 @@ class UserSubscription(models.Model):
                 continue
             starting_story_count += MStory.objects(story_feed_id=sub.feed.pk).count()
 
-        feed_id_chunks = [c for c in chunks(feed_ids, 1)]
         logging.user(
             user,
-            "~FCFetching archive stories from ~SB%s feeds~SN in %s chunks..." % (total, len(feed_id_chunks)),
+            "~FCFetching archive stories from ~SB%s feeds~SN, %s every %s seconds..."
+            % (
+                len(feed_ids),
+                ARCHIVE_BACKFILL_BATCH_SIZE,
+                ARCHIVE_BACKFILL_BATCH_SIZE * ARCHIVE_BACKFILL_STAGGER_SECONDS,
+            ),
         )
-
-        stagger_delay = 10  # seconds between each feed's archive fetch start
-        search_chunks = [
-            FetchArchiveFeedsChunk.s(feed_ids=feed_id_chunk, user_id=user_id)
-            .set(queue="search_indexer")
-            .set(
-                countdown=i * stagger_delay,
-                time_limit=settings.MAX_SECONDS_ARCHIVE_FETCH_SINGLE_FEED,
-                soft_time_limit=settings.MAX_SECONDS_ARCHIVE_FETCH_SINGLE_FEED - 30,
-            )
-            for i, feed_id_chunk in enumerate(feed_id_chunks)
-        ]
-        callback = FinishFetchArchiveFeeds.s(
-            user_id=user_id, start_time=start_time, starting_story_count=starting_story_count
-        ).set(queue="search_indexer", time_limit=settings.MAX_SECONDS_COMPLETE_ARCHIVE_FETCH)
-        celery.chord(search_chunks)(callback)
+        return feed_ids, start_time, starting_story_count
 
     @classmethod
-    def fetch_archive_feeds_chunk(cls, feed_ids, user_id=None):
+    def dispatch_archive_backfill(cls, user_id, start_time, starting_story_count):
+        """Queue the next batch of a user's archive backfill, one feed's walk every
+        ARCHIVE_BACKFILL_STAGGER_SECONDS, then queue this dispatch again for when the batch's
+        spacing runs out, or the finish once the user's feeds are all queued.
+
+        Queuing every walk up front left countdown tasks waiting in a worker for hours. The
+        broker hands out any task unacknowledged past its one hour visibility timeout again,
+        so on 2026-10-10 every feed of a 3,910 feed backfill was walked once per hour it had
+        waited. Batches keep every countdown here well under that hour.
+
+        A feed comes off the list only after its walk is queued, and by value, so a broker
+        error leaves the rest for the retry (apps/profile/tasks.py DispatchArchiveBackfill)
+        and a second delivery of the same dispatch can't take off feeds nobody queued. The
+        lock keeps two deliveries from dispatching at once."""
+        from apps.profile.tasks import (
+            DispatchArchiveBackfill,
+            FetchArchiveFeedsChunk,
+            FinishFetchArchiveFeeds,
+        )
+
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        feeds_key = cls.archive_backfill_feeds_key(user_id)
+        state_key = cls.archive_backfill_state_key(user_id)
+        if not r.exists(state_key):
+            logging.debug(
+                " ---> ~FCNo archive backfill to dispatch for user %s, it ended or expired" % user_id
+            )
+            return
+
+        dispatch_lock = r.lock(
+            cls.archive_backfill_dispatch_lock_key(user_id),
+            timeout=ARCHIVE_BACKFILL_BATCH_SIZE * ARCHIVE_BACKFILL_STAGGER_SECONDS,
+            blocking=False,
+        )
+        if not dispatch_lock.acquire():
+            logging.debug(" ---> ~FCArchive backfill for user %s is already being dispatched" % user_id)
+            return
+
+        try:
+            for key in (
+                cls.archive_backfill_claim_key(user_id),
+                feeds_key,
+                state_key,
+                cls.archive_backfill_pending_key(user_id, start_time),
+            ):
+                r.expire(key, ARCHIVE_BACKFILL_STATE_SECONDS)
+
+            batch = [int(feed_id) for feed_id in r.lrange(feeds_key, 0, ARCHIVE_BACKFILL_BATCH_SIZE - 1)]
+            for i, feed_id in enumerate(batch):
+                # Tracked before it is queued, so a walk that ends at once is already there to end;
+                # a failed publish takes it back off.
+                cls.track_archive_backfill_walks(user_id, start_time, [feed_id])
+                try:
+                    FetchArchiveFeedsChunk.apply_async(
+                        kwargs=dict(feed_ids=[feed_id], user_id=user_id, backfill_id=start_time),
+                        queue="search_indexer",
+                        countdown=i * ARCHIVE_BACKFILL_STAGGER_SECONDS,
+                        time_limit=settings.MAX_SECONDS_ARCHIVE_FETCH_SINGLE_FEED,
+                        soft_time_limit=settings.MAX_SECONDS_ARCHIVE_FETCH_SINGLE_FEED - 30,
+                    )
+                except Exception:
+                    cls.end_archive_backfill_walks(user_id, start_time, [feed_id])
+                    raise
+                r.lrem(feeds_key, 1, feed_id)
+
+            backfill_kwargs = dict(
+                user_id=user_id, start_time=start_time, starting_story_count=starting_story_count
+            )
+            if r.llen(feeds_key):
+                DispatchArchiveBackfill.apply_async(
+                    kwargs=backfill_kwargs,
+                    queue="search_indexer",
+                    countdown=len(batch) * ARCHIVE_BACKFILL_STAGGER_SECONDS,
+                )
+                return
+
+            # Every feed is queued. The finish first checks once the last walk could have had its
+            # full time limit, then waits for any walk still going (archive_backfill_ready_to_finish).
+            last_walk_countdown = max(len(batch) - 1, 0) * ARCHIVE_BACKFILL_STAGGER_SECONDS
+            FinishFetchArchiveFeeds.apply_async(
+                args=(None,),
+                kwargs=backfill_kwargs,
+                queue="search_indexer",
+                countdown=last_walk_countdown + settings.MAX_SECONDS_ARCHIVE_FETCH_SINGLE_FEED
+                if batch
+                else 0,
+                time_limit=settings.MAX_SECONDS_COMPLETE_ARCHIVE_FETCH,
+            )
+        finally:
+            try:
+                dispatch_lock.release()
+            except LockError:
+                # The dispatch outlasted the lock, which has already expired.
+                pass
+
+    @classmethod
+    def archive_backfill_ready_to_finish(cls, user_id, start_time, starting_story_count, rechecks):
+        """Whether a backfill's finish should run now. While walks are still going it queues
+        itself to check again, for up to ARCHIVE_BACKFILL_FINISH_MAX_RECHECKS times, since a
+        walk killed at its hard time limit never ends its tracking. If the check can't be
+        queued it runs now: the finish is acknowledged when it starts, so nothing else would
+        ever run it. Only one finish runs per backfill, however many copies of it arrive
+        (apps/profile/tasks.py FinishFetchArchiveFeeds)."""
+        from apps.profile.tasks import FinishFetchArchiveFeeds
+
+        pending_walks = cls.archive_backfill_walks_pending(user_id, start_time)
+        if pending_walks > 0 and rechecks < ARCHIVE_BACKFILL_FINISH_MAX_RECHECKS:
+            logging.debug(
+                " ---> ~FCArchive backfill for user %s still has %s walks going, checking again in %s seconds"
+                % (user_id, pending_walks, ARCHIVE_BACKFILL_FINISH_RECHECK_SECONDS)
+            )
+            try:
+                FinishFetchArchiveFeeds.apply_async(
+                    args=(None,),
+                    kwargs=dict(
+                        user_id=user_id,
+                        start_time=start_time,
+                        starting_story_count=starting_story_count,
+                        rechecks=rechecks + 1,
+                    ),
+                    queue="search_indexer",
+                    countdown=ARCHIVE_BACKFILL_FINISH_RECHECK_SECONDS,
+                    time_limit=settings.MAX_SECONDS_COMPLETE_ARCHIVE_FETCH,
+                )
+                return False
+            except Exception as e:
+                logging.debug(
+                    " ---> ~FRCouldn't queue the archive backfill check for user %s, finishing now: %s"
+                    % (user_id, e)
+                )
+
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        if not r.set(
+            cls.archive_backfill_finished_key(user_id, start_time),
+            1,
+            nx=True,
+            ex=ARCHIVE_BACKFILL_STATE_SECONDS,
+        ):
+            logging.debug(" ---> ~FCArchive backfill for user %s already finished" % user_id)
+            return False
+        # The claim goes too, so a user who downgrades and upgrades again gets a new backfill.
+        r.delete(
+            cls.archive_backfill_claim_key(user_id),
+            cls.archive_backfill_feeds_key(user_id),
+            cls.archive_backfill_state_key(user_id),
+            cls.archive_backfill_pending_key(user_id, start_time),
+        )
+        return True
+
+    @classmethod
+    def fetch_archive_feeds_chunk(cls, feed_ids, user_id=None, backfill_id=None):
         from apps.rss_feeds.models import Feed
 
-        r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
-        if user_id:
-            user = User.objects.get(pk=user_id)
-            logging.user(user, "~FCFetching archive stories from %s feeds..." % len(feed_ids))
-        else:
-            logging.debug("~FCFetching archive stories from %s feeds..." % len(feed_ids))
+        try:
+            r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+            if user_id:
+                user = User.objects.get(pk=user_id)
+                logging.user(user, "~FCFetching archive stories from %s feeds..." % len(feed_ids))
+            else:
+                logging.debug("~FCFetching archive stories from %s feeds..." % len(feed_ids))
 
-        for feed_id in feed_ids:
-            feed = Feed.get_by_id(feed_id)
-            if not feed:
-                continue
+            for feed_id in feed_ids:
+                feed = Feed.get_by_id(feed_id)
+                if not feed:
+                    continue
 
-            feed.fill_out_archive_stories()
+                feed.fill_out_archive_stories()
 
-        if user_id:
-            r.publish(user.username, "fetch_archive:feeds:%s" % ",".join([str(f) for f in feed_ids]))
+            if user_id:
+                r.publish(user.username, "fetch_archive:feeds:%s" % ",".join([str(f) for f in feed_ids]))
+        finally:
+            if user_id and backfill_id is not None:
+                # The backfill's finish waits for this walk (archive_backfill_ready_to_finish).
+                cls.end_archive_backfill_walks(user_id, backfill_id, feed_ids)
 
     @classmethod
     def finish_fetch_archive_feeds(cls, user_id, start_time, starting_story_count):
@@ -1112,24 +1660,7 @@ class UserSubscription(models.Model):
 
             # Move classifiers
             if old_feed_id:
-                classifier_count = 0
-                for classifier_type in (
-                    MClassifierAuthor,
-                    MClassifierFeed,
-                    MClassifierTag,
-                    MClassifierText,
-                    MClassifierTitle,
-                ):
-                    classifiers = classifier_type.objects.filter(user_id=user_id, feed_id=old_feed_id)
-                    classifier_count += classifiers.count()
-                    for classifier in classifiers:
-                        classifier.feed_id = new_feed_id
-                        try:
-                            classifier.save()
-                        except NotUniqueError:
-                            continue
-                    if classifier_count:
-                        print(" Moved %s classifiers for %s" % (classifier_count, user.username))
+                move_feed_classifiers(user_id, old_feed_id, new_feed_id)
 
     def trim_read_stories(self, r=None):
         if not r:
@@ -1140,6 +1671,26 @@ class UserSubscription(models.Model):
         if not stale_story_hashes:
             return
 
+        # apps/reader/models.py: Preserve read state for Timeless Reads essays (which are absent
+        # from F:<feed_id> or aged out of the normal feed window) in the durable TLRS:<user_id>
+        # set before trimming RS:<user_id>:<feed_id> and RS:<user_id>. Prefilter via the cached
+        # Timeless feed-id set so ordinary RSS feeds never incur a MongoDB lookup.
+        try:
+            from apps.timeless.models import MTimelessStory, persist_timeless_read_hashes
+
+            stale_list = [h.decode("utf-8") if isinstance(h, bytes) else h for h in stale_story_hashes]
+            candidate_hashes = MTimelessStory.filter_hashes_in_timeless_feeds(stale_list)
+            if candidate_hashes:
+                timeless_stale = MTimelessStory.objects(
+                    story_feed_id=self.feed_id, story_hash__in=candidate_hashes
+                ).distinct("story_hash")
+                if timeless_stale:
+                    persist_timeless_read_hashes(self.user_id, timeless_stale, r=r)
+        except Exception as exc:
+            logging.debug(
+                f" ***> Timeless read preservation failed during trim_read_stories ({self.feed_id}): {exc}"
+            )
+
         logging.user(
             self.user,
             "~FBTrimming ~FR%s~FB read stories (~SB%s~SN)..." % (len(stale_story_hashes), self.feed_id),
@@ -1149,7 +1700,13 @@ class UserSubscription(models.Model):
 
     @classmethod
     def trim_user_read_stories(self, user_id):
-        user = User.objects.get(pk=user_id)
+        try:
+            user = User.objects.get(pk=user_id)
+        except User.DoesNotExist:
+            # The cleanup task can run after the user has been deleted
+            logging.debug(" ---> ~FRCan't trim read stories, no user for user_id: ~SB%s" % user_id)
+            return
+
         r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         subs = UserSubscription.objects.filter(user_id=user_id).only("feed")
         if not subs:
@@ -1170,14 +1727,17 @@ class UserSubscription(models.Model):
         if len(feed_keys) <= batch_size:
             r.sunionstore(key, *feed_keys)
         else:
-            temp_key = "%s:trim_temp" % key
+            temp_key = "%s:trim_temp:%s" % (key, uuid.uuid4().hex)
             for i in range(0, len(feed_keys), batch_size):
                 batch = feed_keys[i : i + batch_size]
                 if i == 0:
                     r.sunionstore(temp_key, *batch)
                 else:
                     r.sunionstore(temp_key, temp_key, *batch)
-            r.rename(temp_key, key)
+            if r.exists(temp_key):
+                r.rename(temp_key, key)
+            else:
+                r.delete(key)
         new_count = r.scard(key)
 
         missing_rs = []
@@ -1201,15 +1761,45 @@ class UserSubscription(models.Model):
             r.sadd(key, *missing_rs)
         missing_count += len(missing_rs)
         new_total = new_count + missing_count
+        # apps/reader/models.py: Preserve any subscribed-feed Timeless story hashes dropped from
+        # RS:<user_id> during the SUNIONSTORE rebuild in the durable TLRS:<user_id> set.
+        if old_count > new_total:
+            try:
+                from apps.timeless.models import MTimelessStory, persist_timeless_read_hashes
+
+                current_rs = r.smembers(key)
+                dropped_list = [
+                    h.decode("utf-8") if isinstance(h, bytes) else h for h in (old_rs - current_rs)
+                ]
+                for start in range(0, len(dropped_list), 500):
+                    chunk = dropped_list[start : start + 500]
+                    timeless_dropped = MTimelessStory.objects(story_hash__in=chunk).distinct("story_hash")
+                    if timeless_dropped:
+                        persist_timeless_read_hashes(user_id, timeless_dropped, r=r)
+            except Exception as exc:
+                logging.debug(
+                    f" ***> Timeless read preservation failed during trim_user_read_stories ({user_id}): {exc}"
+                )
         logging.user(
             user,
             "~FBTrimming ~FR%s~FB/%s (~SB%s sub'ed ~SN+ ~SB%s unsub'ed~SN saved)"
             % (old_count - new_total, old_count, new_count, missing_count),
         )
 
-    def mark_feed_read(self, cutoff_date=None):
+    def mark_feed_read(self, cutoff_date=None, force=False):
+        # Zero badge counts can't always be trusted: they go stale whenever a
+        # recount is missed (the webfeed notify bug left thousands of subs with
+        # zero badges over weeks of unread stories), and skipping on stale zeros
+        # makes an explicit mark-read a silent no-op -- the un-advanced cutoff
+        # then resurfaces all those stories as unread at the next recount. User
+        # actions (mark_all_as_read, mark_feed_as_read in apps/reader/views.py)
+        # pass force=True to advance the cutoff regardless of what the badges
+        # claim. Internal recount-driven calls (calculate_feed_scores) keep the
+        # skip: they run right after computing a zero, and forcing there would
+        # cement a wrong zero from a racing recount by marking everything read.
         if (
-            self.unread_count_negative == 0
+            not force
+            and self.unread_count_negative == 0
             and self.unread_count_neutral == 0
             and self.unread_count_positive == 0
             and not self.needs_unread_recalc
@@ -1269,6 +1859,19 @@ class UserSubscription(models.Model):
 
         self.save()
 
+        # apps/reader/models.py: Mirror explicit user bulk mark-read actions (force=True from
+        # mark_feed_as_read / mark_all_as_read) into durable TLRS; recount-driven calls
+        # (calculate_feed_scores with force=False) must never mark older Timeless essays read.
+        if force:
+            try:
+                from apps.timeless.models import persist_timeless_feed_cutoff_read
+
+                persist_timeless_feed_cutoff_read(self.user_id, [self.feed_id], cutoff_date)
+            except Exception as exc:
+                logging.debug(
+                    f" ***> Timeless mark_feed_read sync failed (user={self.user_id}, feed={self.feed_id}): {exc}"
+                )
+
         return True
 
     def mark_newer_stories_read(self, cutoff_date):
@@ -1308,13 +1911,20 @@ class UserSubscription(models.Model):
             logging.user(request, "~FYRead story (%s) in feed: %s" % (story_hashes, self.feed))
             RUserStory.aggregate_mark_read(self.feed_id)
 
+        normalized_hashes = []
         for story_hash in set(story_hashes):
             # logging.user(request, "~FYRead story: %s" % (story_hash))
+            ensured_hash = MStory.ensure_story_hash(story_hash, story_feed_id=self.feed_id)
+            if ensured_hash:
+                normalized_hashes.append(ensured_hash)
             RUserStory.mark_read(self.user_id, self.feed_id, story_hash, aggregated=aggregated)
             r.publish(self.user.username, "story:read:%s" % story_hash)
 
             if self.user.profile.is_archive:
                 RUserUnreadStory.mark_read(self.user_id, story_hash)
+
+        if normalized_hashes:
+            RUserStory._persist_timeless_reads(self.user_id, normalized_hashes)
 
         r.publish(self.user.username, "feed:%s" % self.feed_id)
 
@@ -1347,12 +1957,14 @@ class UserSubscription(models.Model):
             expiry = Feed.days_of_story_hashes_for_feed(feed_id) * 24 * 60 * 60
             all_read_key = "RS:%s" % user_id
             feed_read_key = "RS:%s:%s" % (user_id, feed_id)
+            timeless_read_key = "TLRS:%s" % user_id
             list_key = "lRS:%s" % user_id
 
             pipeline = r.pipeline()
             for story in story_list:
                 pipeline.srem(all_read_key, story.story_hash)
                 pipeline.srem(feed_read_key, story.story_hash)
+                pipeline.srem(timeless_read_key, story.story_hash)
                 pipeline.lrem(list_key, 1, story.story_hash)
                 if user.profile.is_archive and story.story_date < unread_cutoff:
                     RUserUnreadStory.mark_unread(user_id, story.story_hash, story.story_date)
@@ -1461,17 +2073,22 @@ class UserSubscription(models.Model):
         """
         Walk up folder hierarchy to find auto_mark_read_days setting.
         Folder titles use " - " as hierarchy separator (e.g., "Parent - Child - Grandchild").
+        At each level a setting saved under the folder's full path wins over one saved under
+        its own name, which is how the web client saves it, so folders that share an own name
+        share that setting.
         Returns tuple of (days, source).
         """
         if not folder_title:
             return (None, "default")
 
         # Check this folder's setting
-        if folder_title in folder_settings:
-            days = folder_settings[folder_title]
-            if days == 0:
-                return (None, f"folder:{folder_title}")  # Explicit "never auto-mark"
-            return (days, f"folder:{folder_title}")
+        own_name = folder_title.split(" - ")[-1]
+        for setting_title in (folder_title, own_name):
+            if setting_title in folder_settings:
+                days = folder_settings[setting_title]
+                if days == 0:
+                    return (None, f"folder:{setting_title}")  # Explicit "never auto-mark"
+                return (days, f"folder:{setting_title}")
 
         # Walk up to parent folder (split on " - ")
         if " - " in folder_title:
@@ -1498,7 +2115,7 @@ class UserSubscription(models.Model):
             return None
         return datetime.datetime.utcnow() - datetime.timedelta(days=days)
 
-    def calculate_feed_scores(self, silent=False, stories=None, force=False):
+    def calculate_feed_scores(self, silent=False, stories=None, stories_cutoff=None, force=False):
         # now = datetime.datetime.strptime("2009-07-06 22:30:03", "%Y-%m-%d %H:%M:%S")
         now = datetime.datetime.now()
         oldest_unread_story_date = now
@@ -1514,6 +2131,10 @@ class UserSubscription(models.Model):
         ucu = self.unread_count_updated
         onur = self.needs_unread_recalc
         oit = self.is_trained
+        # Snapshot last_read_date before sampling unread stories below, so the
+        # write-back can detect a story marked read mid-recompute and avoid
+        # clobbering the recalc flag (see the conditional clear at the end).
+        olrd = self.last_read_date
 
         # if not self.feed.fetched_once:
         #     if not silent:
@@ -1540,7 +2161,22 @@ class UserSubscription(models.Model):
         has_scoped = self.user.profile.is_archive and self.user.profile.has_scoped_classifiers
         if self.is_trained or has_scoped:
             if not stories:
-                stories = cache.get("S:v3:%s" % self.feed_id)
+                # The fetch-time prefetch is cached as {"stories": [...], "cutoff": dt}.
+                # The cutoff records how far back the prefetch reaches (see
+                # utils/feed_fetcher.py: it is bounded to DAYS_OF_UNREAD rather than
+                # the feed's archive-wide unread_cutoff).
+                cached_stories = cache.get("S:v4:%s" % self.feed_id)
+                if isinstance(cached_stories, dict):
+                    stories = cached_stories.get("stories")
+                    stories_cutoff = cached_stories.get("cutoff")
+
+            if stories and stories_cutoff and date_delta < stories_cutoff:
+                # This subscriber's unread window reaches further back than the
+                # prefetch covers (an archive user with a long days_of_unread and an
+                # old mark_read_date). Using the truncated list would undercount, so
+                # discard it and fall through to the targeted per-user query below.
+                stories = None
+                stories_cutoff = None
 
             unread_story_hashes = self.story_hashes(
                 user_id=self.user_id,
@@ -1638,6 +2274,13 @@ class UserSubscription(models.Model):
                         "author": apply_classifier_authors(
                             classifier_authors, story, folder_feed_ids=folder_feed_map
                         ),
+                        "author_regex": (
+                            apply_classifier_author_regex(
+                                classifier_authors, story, folder_feed_ids=folder_feed_map
+                            )
+                            if user_is_pro
+                            else 0
+                        ),
                         "tags": apply_classifier_tags(
                             classifier_tags, story, folder_feed_ids=folder_feed_map
                         ),
@@ -1679,6 +2322,7 @@ class UserSubscription(models.Model):
 
                 max_score = max(
                     scores["author"],
+                    scores["author_regex"],
                     scores["tags"],
                     scores["title"],
                     scores["title_regex"],
@@ -1689,6 +2333,7 @@ class UserSubscription(models.Model):
                 )
                 min_score = min(
                     scores["author"],
+                    scores["author_regex"],
                     scores["tags"],
                     scores["title"],
                     scores["title_regex"],
@@ -1759,14 +2404,33 @@ class UserSubscription(models.Model):
             update_fields.append("unread_count_updated")
         if self.oldest_unread_story_date != oousd:
             update_fields.append("oldest_unread_story_date")
-        if self.needs_unread_recalc != onur:
-            update_fields.append("needs_unread_recalc")
         if self.is_trained != oit:
             update_fields.append("is_trained")
         if len(update_fields):
             update_dict = {field: getattr(self, field) for field in update_fields}
-            if not UserSubscription.objects.filter(pk=self.pk).update(**update_dict):
-                return None
+            # Write the counts only if no story was marked read while we were
+            # recomputing: mark_story_ids_as_read and mark_feed_read both advance
+            # last_read_date, and counts computed against the pre-read snapshot
+            # would overwrite the mark-read's zeros with stale numbers -- a badge
+            # with no unread stories behind it. When the write is rejected, leave
+            # the recalc flag set so the next recount runs from fresh state.
+            if not UserSubscription.objects.filter(pk=self.pk, last_read_date=olrd).update(**update_dict):
+                UserSubscription.objects.filter(pk=self.pk).update(needs_unread_recalc=True)
+                self.needs_unread_recalc = True
+                return self
+
+        # Clear needs_unread_recalc only if no story was marked read while we were
+        # recomputing. mark_story_ids_as_read advances last_read_date (and sets the
+        # flag); if it moved since our snapshot, a read raced the count above, which
+        # is now stale. Leave the flag set so the next recount produces the correct
+        # number instead of clobbering the flag with a stale count (a lost-update
+        # race that otherwise leaves a permanently wrong, "clean" unread count).
+        if onur and not self.needs_unread_recalc:
+            cleared = UserSubscription.objects.filter(pk=self.pk, last_read_date=olrd).update(
+                needs_unread_recalc=False
+            )
+            if not cleared:
+                self.needs_unread_recalc = True
 
         if self.unread_count_positive == 0 and self.unread_count_neutral == 0:
             self.mark_feed_read()
@@ -1784,13 +2448,13 @@ class UserSubscription(models.Model):
 
     @staticmethod
     def score_story(scores):
-        # AI prompt classifier takes absolute priority
-        prompt = scores.get("prompt", 0)
-        if prompt != 0:
-            return prompt
-
-        max_score = max(
+        # models.py: Same order as apps/analyzer/models.py compute_story_score. The AI
+        # prompt score is a classifier like any other (+1 focus match, -1 hidden match,
+        # 0 when it didn't match), so a manual Hide (-2) beats everything, then the
+        # strongest like, then the strongest dislike, then the feed.
+        classifier_scores = [
             scores["author"],
+            scores.get("author_regex", 0),
             scores["tags"],
             scores["title"],
             scores.get("title_regex", 0),
@@ -1798,21 +2462,15 @@ class UserSubscription(models.Model):
             scores.get("text_regex", 0),
             scores.get("url", 0),
             scores.get("url_regex", 0),
-        )
-        min_score = min(
-            scores["author"],
-            scores["tags"],
-            scores["title"],
-            scores.get("title_regex", 0),
-            scores.get("text", 0),
-            scores.get("text_regex", 0),
-            scores.get("url", 0),
-            scores.get("url_regex", 0),
-        )
+            scores.get("prompt") or 0,
+        ]
+        max_score = max(classifier_scores)
+        min_score = min(classifier_scores)
 
         if min_score <= -2:
-            return -1  # super downvote → negative bucket
-        elif max_score > 0:
+            return min_score  # super downvote wins; keep -2 so clients can tell it from a -1 dislike
+
+        if max_score > 0:
             return 1
         elif min_score < 0:
             return -1
@@ -1820,12 +2478,14 @@ class UserSubscription(models.Model):
         return scores["feed"]
 
     def switch_feed(self, new_feed, old_feed):
-        # Rewrite feed in subscription folders
-        try:
-            user_sub_folders = UserSubscriptionFolders.objects.get(user=self.user)
-        except Exception as e:
-            logging.info(" *** ---> UserSubscriptionFolders error: %s" % e)
-            return
+        # A reader with no folder row still has a subscription to move. Returning early here
+        # left the subscription on the old feed, and merge_feeds then deleted it along with
+        # that feed (forum #13830). The folder rewrite below is skipped for them instead.
+        user_sub_folders = UserSubscriptionFolders.objects.filter(user=self.user).first()
+        if user_sub_folders is None:
+            logging.info(
+                " ***> %s has no folder row, moving the subscription without a folder rewrite" % self.user
+            )
 
         logging.info("      ===> %s " % self.user)
 
@@ -1833,26 +2493,13 @@ class UserSubscription(models.Model):
         RUserStory.switch_feed(user_id=self.user_id, old_feed_id=old_feed.pk, new_feed_id=new_feed.pk)
         RUserUnreadStory.switch_feed(user_id=self.user_id, old_feed_id=old_feed.pk, new_feed_id=new_feed.pk)
 
-        def switch_feed_for_classifier(model):
-            duplicates = model.objects(feed_id=old_feed.pk, user_id=self.user_id)
-            if duplicates.count():
-                logging.info(" ---> Switching %s %s" % (duplicates.count(), model))
-            for duplicate in duplicates:
-                duplicate.feed_id = new_feed.pk
-                if duplicate.social_user_id is None:
-                    duplicate.social_user_id = 0
-                try:
-                    duplicate.save()
-                    pass
-                except (IntegrityError, OperationError):
-                    logging.info("      !!!!> %s already exists" % duplicate)
-                    duplicate.delete()
+        move_feed_classifiers(self.user_id, old_feed.pk, new_feed.pk)
 
-        switch_feed_for_classifier(MClassifierTitle)
-        switch_feed_for_classifier(MClassifierAuthor)
-        switch_feed_for_classifier(MClassifierFeed)
-        switch_feed_for_classifier(MClassifierTag)
-        switch_feed_for_classifier(MClassifierText)
+        # Folders first, then the subscription row: if the merge stops between the two, the
+        # reader is still found under the old feed on the next run and the rewrite repeats
+        # harmlessly; the other order would strand a moved subscription without a sidebar entry.
+        if user_sub_folders is not None:
+            user_sub_folders.rewrite_feed(new_feed, old_feed)
 
         # Switch to original feed for the user subscription
         self.feed = new_feed
@@ -1892,9 +2539,6 @@ class UserSubscription(models.Model):
             existing_sub.needs_unread_recalc = True
             existing_sub.save()
             self.delete()
-
-        # Always rewrite folders to clean up duplicate feed references
-        user_sub_folders.rewrite_feed(new_feed, old_feed)
 
     @classmethod
     def collect_orphan_feeds(cls, user):
@@ -1950,38 +2594,47 @@ class UserSubscription(models.Model):
     def verify_feeds_scheduled(cls, user_id):
         r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
         user = User.objects.get(pk=user_id)
-        subs = cls.objects.filter(user=user)
-        feed_ids = [sub.feed.pk for sub in subs]
+        # Only active subscriptions belong in the fetch scheduler: inactive/muted feeds
+        # intentionally stay out of scheduled_updates and would otherwise loop on every
+        # CleanupUser run, draining RedListen and fetcher quotas. apps/reader/models.py
+        feed_ids = list(cls.objects.filter(user=user, active=True).values_list("feed_id", flat=True))
+        if not feed_ids:
+            return
 
         p = r.pipeline()
         for feed_id in feed_ids:
             p.zscore("scheduled_updates", feed_id)
             p.zscore("error_feeds", feed_id)
+            p.zscore("tasked_feeds", feed_id)
+            p.sismember("queued_feeds", feed_id)
         results = p.execute()
-
-        p = r.pipeline()
-        for feed_id in feed_ids:
-            p.zscore("queued_feeds", feed_id)
-        try:
-            results_queued = p.execute()
-        except:
-            results_queued = [False for x in range(len(feed_ids))]
 
         safety_net = []
         for f, feed_id in enumerate(feed_ids):
-            scheduled_updates = results[f * 2]
-            error_feeds = results[f * 2 + 1]
-            queued_feeds = results_queued[f]
-            if not scheduled_updates and not queued_feeds and not error_feeds:
+            scheduled_updates = results[f * 4]
+            error_feeds = results[f * 4 + 1]
+            tasked_feeds = results[f * 4 + 2]
+            queued_feeds = results[f * 4 + 3]
+            if not scheduled_updates and not queued_feeds and not tasked_feeds and not error_feeds:
                 safety_net.append(feed_id)
 
         if not safety_net:
             return
 
-        logging.user(user, "~FBFound ~FR%s unscheduled feeds~FB, scheduling immediately..." % len(safety_net))
+        logging.user(user, "~FBFound ~FR%s unscheduled feeds~FB, scheduling..." % len(safety_net))
+        now = datetime.datetime.utcnow()
         for feed_id in safety_net:
             feed = Feed.get_by_id(feed_id)
-            feed.schedule_feed_fetch_immediately()
+            if not feed:
+                continue
+            if feed.active_subscribers <= 0:
+                feed.count_subscribers()
+            if feed.active_subscribers <= 0:
+                continue
+            if feed.next_scheduled_update and feed.next_scheduled_update > now:
+                r.zadd("scheduled_updates", {feed.pk: feed.next_scheduled_update.strftime("%s")})
+            else:
+                feed.schedule_feed_fetch_immediately()
 
     @classmethod
     def count_subscribers_to_other_subscriptions(cls, feed_id):
@@ -2052,10 +2705,14 @@ class RUserStory:
             story_hashes = [story_hashes]
 
         single_story = len(story_hashes) == 1
+        normalized_hashes = []
 
         for story_hash in story_hashes:
             feed_id, _ = MStory.split_story_hash(story_hash)
             feed_ids.add(feed_id)
+            ensured_hash = MStory.ensure_story_hash(story_hash, story_feed_id=feed_id)
+            if ensured_hash:
+                normalized_hashes.append(ensured_hash)
 
             if single_story:
                 cls.aggregate_mark_read(feed_id)
@@ -2074,6 +2731,9 @@ class RUserStory:
                 username=username,
                 ps=ps,
             )
+
+        if normalized_hashes:
+            cls._persist_timeless_reads(user_id, normalized_hashes, r=p)
 
         p.execute()
 
@@ -2124,6 +2784,35 @@ class RUserStory:
         r.expire(feed_read_key, 2 * settings.DAYS_OF_STORY_HASHES * 24 * 60 * 60)
 
     @classmethod
+    def _persist_timeless_reads(cls, user_id, story_hashes, r=None):
+        """Persist durable TLRS:<user_id> read flags for any Timeless essays in `story_hashes`."""
+        unique_hashes = list(dict.fromkeys(h for h in (story_hashes or []) if h))
+        if not user_id or not unique_hashes:
+            return
+        try:
+            from apps.timeless.models import MTimelessStory, persist_timeless_read_hashes
+
+            # apps/reader/models.py: Prefilter against the Redis-cached set of Timeless feed IDs
+            # so normal RSS mark-reads pay zero MongoDB round trips.
+            candidate_hashes = MTimelessStory.filter_hashes_in_timeless_feeds(unique_hashes)
+            if not candidate_hashes:
+                return
+
+            coll = MTimelessStory._get_collection()
+            timeless_hashes = []
+            for start in range(0, len(candidate_hashes), 500):
+                chunk = candidate_hashes[start : start + 500]
+                timeless_hashes.extend(
+                    doc["story_hash"]
+                    for doc in coll.find({"story_hash": {"$in": chunk}}, {"story_hash": 1, "_id": 0})
+                    if doc.get("story_hash")
+                )
+            if timeless_hashes:
+                persist_timeless_read_hashes(user_id, timeless_hashes, r=r)
+        except Exception as exc:
+            logging.debug(f" ***> Timeless read persistence lookup failed ({user_id}): {exc}")
+
+    @classmethod
     def mark_read(
         cls,
         user_id,
@@ -2134,6 +2823,7 @@ class RUserStory:
         r=None,
         username=None,
         ps=None,
+        check_timeless=False,
     ):
         if not r:
             r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
@@ -2152,6 +2842,9 @@ class RUserStory:
 
         read_story_key = "RS:%s:%s" % (user_id, story_feed_id)
         redis_commands(read_story_key)
+
+        if check_timeless:
+            cls._persist_timeless_reads(user_id, [story_hash], r=r)
 
         if ps and username:
             ps.publish(username, "story:read:%s" % story_hash)
@@ -2216,6 +2909,8 @@ class RUserStory:
         all_read_stories_key = "RS:%s" % (user_id)
         redis_commands(all_read_stories_key)
 
+        r.srem("TLRS:%s" % user_id, story_hash)
+
         read_story_key = "RS:%s:%s" % (user_id, story_feed_id)
         redis_commands(read_story_key)
 
@@ -2269,6 +2964,23 @@ class RUserStory:
                         story_date = story_date.replace(tzinfo=None)
                     story_dates[story.story_hash] = int(time.mktime(story_date.timetuple()))
 
+            # Resolve dates for Timeless-only read stories that do not have an MStory row.
+            missing_hashes = [h for h in all_hashes if h not in story_dates]
+            if missing_hashes:
+                from apps.timeless.models import MTimelessStory
+
+                timeless_stories = (
+                    MTimelessStory.objects(story_hash__in=missing_hashes, is_active=True)
+                    .only("story_hash", "story_date", "created_at")
+                    .order_by()
+                )
+                for story in timeless_stories:
+                    story_date = story.story_date or story.created_at
+                    if story_date:
+                        if story_date.tzinfo:
+                            story_date = story_date.replace(tzinfo=None)
+                        story_dates[story.story_hash] = int(time.mktime(story_date.timetuple()))
+
             # Create temporary sorted set with story_date as score
             temp_key = "zT:RS:%s" % user_id
             pipeline = r.pipeline()
@@ -2301,15 +3013,12 @@ class RUserStory:
 
             return story_hashes
         else:
-            # Original behavior without date filtering
+            # Original behavior without date filtering. lrange's stop index is inclusive, and
+            # the list is newest first, so oldest-first pages count back from its end.
             if order == "oldest":
-                count = r.llen(key)
-                if offset >= count:
-                    return []
-                offset = max(0, count - (offset + limit))
-                story_hashes = r.lrange(key, offset, offset + limit)
+                story_hashes = r.lrange(key, -(offset + limit), -(offset + 1))
             elif order == "newest":
-                story_hashes = r.lrange(key, offset, offset + limit)
+                story_hashes = r.lrange(key, offset, offset + limit - 1)
 
         return story_hashes
 
@@ -2318,20 +3027,35 @@ class RUserStory:
         r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         p = r.pipeline()
 
-        story_hashes = UserSubscription.story_hashes(user_id, feed_ids=[old_feed_id])
-        # story_hashes = cls.get_stories(user_id, old_feed_id, r=r)
+        # The reader's actual read set for the old feed. UserSubscription.story_hashes with
+        # its default read_filter="unread" listed the *unread* stories here, which marked
+        # them read on the new feed and dropped the real read state (merge_feeds, #2133).
+        story_hashes = [
+            story_hash.decode() if isinstance(story_hash, bytes) else story_hash
+            for story_hash in cls.get_stories(user_id, old_feed_id, r=r)
+        ]
 
-        for story_hash in story_hashes:
+        # One expiry lookup (it queries Postgres) for the whole set, and the pipeline flushed
+        # in bounded batches: a long-time reader can have tens of thousands of read hashes.
+        expire_seconds = Feed.days_of_story_hashes_for_feed(new_feed_id) * 24 * 60 * 60
+        read_feed_key = "RS:%s:%s" % (user_id, new_feed_id)
+        read_user_key = "RS:%s" % (user_id)
+        for index, story_hash in enumerate(story_hashes, 1):
             _, hash_story = MStory.split_story_hash(story_hash)
+            if not hash_story:
+                continue
             new_story_hash = "%s:%s" % (new_feed_id, hash_story)
-            read_feed_key = "RS:%s:%s" % (user_id, new_feed_id)
             p.sadd(read_feed_key, new_story_hash)
-            p.expire(read_feed_key, Feed.days_of_story_hashes_for_feed(new_feed_id) * 24 * 60 * 60)
-
-            read_user_key = "RS:%s" % (user_id)
             p.sadd(read_user_key, new_story_hash)
-            p.expire(read_user_key, Feed.days_of_story_hashes_for_feed(new_feed_id) * 24 * 60 * 60)
-
+            if index % 1000 == 0:
+                # Expiry rides with every batch so a set created by an early batch never
+                # outlives its feed if the worker stops before the last one.
+                p.expire(read_feed_key, expire_seconds)
+                p.expire(read_user_key, expire_seconds)
+                p.execute()
+        if story_hashes:
+            p.expire(read_feed_key, expire_seconds)
+            p.expire(read_user_key, expire_seconds)
         p.execute()
 
         if len(story_hashes) > 0:
@@ -2345,6 +3069,10 @@ class RUserStory:
         usersubs = UserSubscription.objects.filter(feed_id=feed.pk, last_read_date__gte=feed.unread_cutoff)
         logging.info(" ---> ~SB%s usersubs~SN to switch read story hashes..." % len(usersubs))
         for sub in usersubs:
+            # One story of a popular feed can outlast the fetch lease in here; keep the lock
+            # the fetch holds on the feed, or stop before writing under a lost one. A no-op
+            # outside a lock. apps/reader/models.py
+            renew_merge_feeds_locks()
             rs_key = "RS:%s:%s" % (sub.user.pk, feed.pk)
             read = r.sismember(rs_key, old_hash)
             if read:
@@ -2544,42 +3272,73 @@ class UserSubscriptionFolders(models.Model):
 
     def delete_feed(self, feed_id, in_folder, commit_delete=True):
         feed_id = int(feed_id)
+        explicit_path = isinstance(in_folder, list)
+        if explicit_path:
+            resolve_folder_path(json.decode(self.folders), in_folder)
 
-        def _find_feed_in_folders(old_folders, folder_name="", multiples_found=False, deleted=False):
+        # apps/reader/models.py
+        # Count every placement of the feed and note whether any sits directly in the
+        # folder the client asked us to delete from. A stale, renamed, or duplicated
+        # in_folder used to make this a silent no-op: the feed was neither removed from
+        # the tree nor unsubscribed, so it "came back" on the next load. Instead we
+        # always remove exactly one placement (falling back to the first one found when
+        # the requested folder doesn't match), and only unsubscribe when that was the
+        # feed's last remaining placement.
+        def _count_feed(old_folders, folder_name=""):
+            total = 0
+            in_requested = False
+            for folder in old_folders:
+                if isinstance(folder, int):
+                    if folder == feed_id:
+                        total += 1
+                        if in_folder is not None and in_folder == folder_name:
+                            in_requested = True
+                elif isinstance(folder, dict):
+                    for f_k, f_v in list(folder.items()):
+                        sub_total, sub_in = _count_feed(f_v, folder_name + [f_k] if explicit_path else f_k)
+                        total += sub_total
+                        in_requested = in_requested or sub_in
+            return total, in_requested
+
+        arranged = self.arranged_folders()
+        total_occurrences, occurrence_in_requested = _count_feed(arranged, [] if explicit_path else "")
+
+        # Honor the requested folder only when the feed actually lives there; otherwise
+        # remove the first placement anywhere so a mismatched in_folder can't leave the
+        # feed stuck and subscribed.
+        if explicit_path and not occurrence_in_requested:
+            raise InvalidFolderPath("That feed is no longer in the selected folder. Refresh and try again.")
+        target_folder = in_folder if (in_folder is not None and occurrence_in_requested) else None
+        removal = {"deleted": False}
+
+        def _remove_one(old_folders, folder_name=""):
             new_folders = []
-            for k, folder in enumerate(old_folders):
+            for folder in old_folders:
                 if isinstance(folder, int):
                     if (
                         folder == feed_id
-                        and in_folder is not None
-                        and ((in_folder != folder_name) or (in_folder == folder_name and deleted))
+                        and not removal["deleted"]
+                        and (target_folder is None or target_folder == folder_name)
                     ):
-                        multiples_found = True
+                        removal["deleted"] = True
                         logging.user(
-                            self.user,
-                            "~FB~SBDeleting feed, and a multiple has been found in '%s' / '%s' %s"
-                            % (folder_name, in_folder, "(deleted)" if deleted else ""),
+                            self.user, "~FBDelete feed: %s from folder '%s'" % (feed_id, folder_name)
                         )
-                    if folder == feed_id and (in_folder is None or in_folder == folder_name) and not deleted:
-                        logging.user(
-                            self.user, "~FBDelete feed: %s'th item: %s folders/feeds" % (k, len(old_folders))
-                        )
-                        deleted = True
-                    else:
-                        new_folders.append(folder)
+                        continue
+                    new_folders.append(folder)
                 elif isinstance(folder, dict):
                     for f_k, f_v in list(folder.items()):
-                        nf, multiples_found, deleted = _find_feed_in_folders(
-                            f_v, f_k, multiples_found, deleted
+                        new_folders.append(
+                            {f_k: _remove_one(f_v, folder_name + [f_k] if explicit_path else f_k)}
                         )
-                        new_folders.append({f_k: nf})
+            return new_folders
 
-            return new_folders, multiples_found, deleted
-
-        user_sub_folders = self.arranged_folders()
-        user_sub_folders, multiples_found, deleted = _find_feed_in_folders(user_sub_folders)
+        user_sub_folders = _remove_one(arranged, [] if explicit_path else "")
         self.folders = json.encode(user_sub_folders)
         self.save()
+
+        deleted = removal["deleted"]
+        multiples_found = total_occurrences > 1
 
         if not multiples_found and deleted and commit_delete:
             user_sub = None
@@ -2596,6 +3355,13 @@ class UserSubscriptionFolders(models.Model):
                 user_sub.delete()
 
     def delete_folder(self, folder_to_delete, in_folder, feed_ids_in_folder, commit_delete=True):
+        explicit_path = isinstance(in_folder, list)
+        if explicit_path:
+            destination = resolve_folder_path(json.decode(self.folders), in_folder)
+            target_name = folder_to_delete
+            if not any(isinstance(item, dict) and target_name in item for item in destination):
+                raise InvalidFolderPath("That folder has changed. Refresh and try again.")
+
         def _find_folder_in_folders(old_folders, folder_name, feeds_to_delete, deleted_folder=None):
             new_folders = []
             for k, folder in enumerate(old_folders):
@@ -2613,7 +3379,10 @@ class UserSubscriptionFolders(models.Model):
                             deleted_folder = folder
                         else:
                             nf, feeds_to_delete, deleted_folder = _find_folder_in_folders(
-                                f_v, f_k, feeds_to_delete, deleted_folder
+                                f_v,
+                                folder_name + [f_k] if explicit_path else f_k,
+                                feeds_to_delete,
+                                deleted_folder,
                             )
                             new_folders.append({f_k: nf})
 
@@ -2621,7 +3390,7 @@ class UserSubscriptionFolders(models.Model):
 
         user_sub_folders = json.decode(self.folders)
         user_sub_folders, feeds_to_delete, deleted_folder = _find_folder_in_folders(
-            user_sub_folders, "", feed_ids_in_folder
+            user_sub_folders, [] if explicit_path else "", feed_ids_in_folder
         )
         self.folders = json.encode(user_sub_folders)
         self.save()
@@ -2641,6 +3410,13 @@ class UserSubscriptionFolders(models.Model):
         return self
 
     def rename_folder(self, folder_to_rename, new_folder_name, in_folder):
+        explicit_path = isinstance(in_folder, list)
+        if explicit_path:
+            destination = resolve_folder_path(json.decode(self.folders), in_folder)
+            target_name = folder_to_rename
+            if not any(isinstance(item, dict) and target_name in item for item in destination):
+                raise InvalidFolderPath("That folder has changed. Refresh and try again.")
+
         def _find_folder_in_folders(old_folders, folder_name):
             new_folders = []
             for k, folder in enumerate(old_folders):
@@ -2648,7 +3424,7 @@ class UserSubscriptionFolders(models.Model):
                     new_folders.append(folder)
                 elif isinstance(folder, dict):
                     for f_k, f_v in list(folder.items()):
-                        nf = _find_folder_in_folders(f_v, f_k)
+                        nf = _find_folder_in_folders(f_v, folder_name + [f_k] if explicit_path else f_k)
                         if f_k == folder_to_rename and in_folder == folder_name:
                             logging.user(
                                 self.user,
@@ -2661,7 +3437,7 @@ class UserSubscriptionFolders(models.Model):
             return new_folders
 
         user_sub_folders = json.decode(self.folders)
-        user_sub_folders = _find_folder_in_folders(user_sub_folders, "")
+        user_sub_folders = _find_folder_in_folders(user_sub_folders, [] if explicit_path else "")
         self.folders = json.encode(user_sub_folders)
         self.save()
 
@@ -2670,6 +3446,12 @@ class UserSubscriptionFolders(models.Model):
             self.user, "~FBMoving feed '~SB%s~SN' in '%s' to: ~SB%s" % (feed_id, in_folders, to_folders)
         )
         user_sub_folders = json.decode(self.folders)
+        for path in to_folders:
+            if isinstance(path, list):
+                resolve_folder_path(user_sub_folders, path)
+        for path in in_folders:
+            if isinstance(path, list) and int(feed_id) not in resolve_folder_path(user_sub_folders, path):
+                raise InvalidFolderPath("That feed has moved. Refresh and try again.")
         for in_folder in in_folders:
             self.delete_feed(feed_id, in_folder, commit_delete=False)
         user_sub_folders = json.decode(self.folders)
@@ -2694,17 +3476,54 @@ class UserSubscriptionFolders(models.Model):
         return self
 
     def move_folder_to_folder(self, folder_name, in_folder=None, to_folder=None):
+        """Return the old and new paths for updating classifiers, or None for a same-parent move."""
         logging.user(
             self.user, "~FBMoving folder '~SB%s~SN' in '%s' to: ~SB%s" % (folder_name, in_folder, to_folder)
         )
         user_sub_folders = json.decode(self.folders)
-        deleted_folder = self.delete_folder(folder_name, in_folder, [], commit_delete=False)
-        user_sub_folders = json.decode(self.folders)
-        user_sub_folders = add_object_to_folder(deleted_folder, to_folder, user_sub_folders)
-        self.folders = json.encode(user_sub_folders)
-        self.save()
+        if isinstance(in_folder, list):
+            source_path = in_folder + [folder_name]
+        else:
+            source_path = unique_folder_path(
+                path
+                for path in iter_folder_paths(user_sub_folders)
+                if path[-1] == folder_name
+                and (in_folder is None or (path[-2] if len(path) > 1 else "") == in_folder)
+            )
 
-        return self
+        if isinstance(to_folder, list):
+            destination_path = to_folder
+        else:
+            destination_name = (to_folder or "").removeprefix("river:")
+            destination_path = []
+            if destination_name not in ("", " "):
+                destination_path = unique_folder_path(
+                    path
+                    for path in iter_folder_paths(user_sub_folders)
+                    if path[-1].lower() == destination_name.lower()
+                )
+
+        source = resolve_folder_path(user_sub_folders, source_path)
+        destination = resolve_folder_path(user_sub_folders, destination_path)
+        if destination_path == source_path[:-1]:
+            return None
+        if destination_path[: len(source_path)] == source_path or any(
+            isinstance(item, dict) and any(name.lower() == folder_name.lower() for name in item)
+            for item in destination
+        ):
+            raise InvalidFolderPath(INVALID_FOLDER_PATH)
+
+        parent = resolve_folder_path(user_sub_folders, source_path[:-1])
+        for index, item in enumerate(parent):
+            if isinstance(item, dict) and folder_name in item:
+                del item[folder_name]
+                if not item:
+                    parent.pop(index)
+                break
+        destination.append({folder_name: source})
+        self.folders = json.encode(user_sub_folders)
+        self.save(update_fields=["folders"])
+        return source_path, destination_path + [folder_name]
 
     def move_feeds_by_folder_to_folder(self, feeds_by_folder, to_folder):
         logging.user(
@@ -2719,14 +3538,17 @@ class UserSubscriptionFolders(models.Model):
     def rewrite_feed(self, original_feed, duplicate_feed):
         def rewrite_folders(folders, original_feed, duplicate_feed):
             new_folders = []
+            # A reader subscribed to both feeds in the same folder would otherwise end up
+            # with the survivor listed twice there after the rewrite (merge_feeds).
+            feeds_in_this_folder = set()
 
             for k, folder in enumerate(folders):
                 if isinstance(folder, int):
-                    if folder == duplicate_feed.pk:
-                        # logging.info("              ===> Rewrote %s'th item: %s" % (k+1, folders))
-                        new_folders.append(original_feed.pk)
-                    else:
-                        new_folders.append(folder)
+                    rewritten = original_feed.pk if folder == duplicate_feed.pk else folder
+                    if rewritten in feeds_in_this_folder:
+                        continue
+                    feeds_in_this_folder.add(rewritten)
+                    new_folders.append(rewritten)
                 elif isinstance(folder, dict):
                     for f_k, f_v in list(folder.items()):
                         new_folders.append({f_k: rewrite_folders(f_v, original_feed, duplicate_feed)})
@@ -2846,25 +3668,73 @@ class UserSubscriptionFolders(models.Model):
             self.save()
 
     def auto_activate(self):
-        max_feed_limit = self.user.profile.max_feed_limit
-        active_count = UserSubscription.objects.filter(user=self.user, active=True).count()
-        if active_count:
-            return
+        from django.db import transaction
+
+        from utils.twitter_fetcher import is_x_user_address, user_can_use_x
 
         all_feeds = self.flat()
         if not all_feeds:
             return
 
-        feeds_to_activate = all_feeds[:max_feed_limit]
-        for feed in feeds_to_activate:
+        feeds_to_recount = []
+        with transaction.atomic():
+            # Serialize auto-activation on the user row lock (same lock as add_subscription,
+            # subscription_batch, set_feed_mute, save_feed_chooser, and _auto_unmute_expired_subs)
+            # so overlapping feed loads cannot both pass active_count == 0 and overshoot limits.
+            # apps/reader/models.py
+            User.objects.select_for_update().get(pk=self.user_id)
+            if UserSubscription.objects.filter(user=self.user, active=True).exists():
+                return
+
+            max_feed_limit = self.user.profile.max_feed_limit
+            x_allowed = bool(getattr(settings, "X_API_BEARER_TOKEN", None)) and user_can_use_x(
+                self.user, refresh_profile=True
+            )
+            activated = 0
+            subs_by_feed_id = {
+                sub.feed_id: sub
+                for sub in UserSubscription.objects.select_related("feed").filter(
+                    user=self.user, feed_id__in=all_feeds
+                )
+            }
+            if any(sub.active for sub in subs_by_feed_id.values()):
+                return
+            seen = set()
+            sub_ids_to_activate = []
+            for feed_id in all_feeds:
+                if max_feed_limit is not None and activated >= max_feed_limit:
+                    break
+                if feed_id in seen:
+                    continue
+                seen.add(feed_id)
+                sub = subs_by_feed_id.get(feed_id)
+                if not sub:
+                    continue
+                is_x_sub = is_x_user_address(sub.feed.feed_address)
+                if is_x_sub and not x_allowed:
+                    continue
+                sub_ids_to_activate.append(sub.pk)
+                activated += 1
+                if sub.feed.active_subscribers <= 0:
+                    feeds_to_recount.append(sub.feed)
+
+            # Activate in bounded bulk batches so grandfathered unlimited accounts do not
+            # issue thousands of per-row UPDATEs while holding the user row lock.
+            batch_size = 500
+            for start in range(0, len(sub_ids_to_activate), batch_size):
+                batch_ids = sub_ids_to_activate[start : start + batch_size]
+                UserSubscription.objects.filter(pk__in=batch_ids, user=self.user, active=False).update(
+                    active=True
+                )
+
+        for feed in feeds_to_recount:
             try:
-                sub = UserSubscription.objects.get(user=self.user, feed=feed)
-            except UserSubscription.DoesNotExist:
-                continue
-            sub.active = True
-            sub.save()
-            if sub.feed.active_subscribers <= 0:
-                sub.feed.count_subscribers()
+                feed.count_subscribers()
+            except Exception as exc:
+                logging.error(
+                    " ---> Failed to recount subscribers for feed %s during auto_activate for user %s: %s"
+                    % (feed.pk, self.user_id, exc)
+                )
 
 
 class Feature(models.Model):
@@ -3127,6 +3997,7 @@ class MCustomFeedIcon(mongo.Document):
                 % (count, duplicate_feed_id, original_feed_id)
             )
             for icon in duplicate_icons:
+                renew_merge_feeds_locks()
                 # Check if user already has a custom icon for the original feed
                 try:
                     cls.objects.get(user_id=icon.user_id, feed_id=original_feed_id)

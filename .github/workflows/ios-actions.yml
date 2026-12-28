@@ -1,0 +1,255 @@
+name: iOS Tests
+
+# ios-actions.yml runs once per PR update touching the iOS client or this
+# workflow. Main runs after every iOS merge.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "clients/ios/**"
+      - ".github/workflows/ios-actions.yml"
+  pull_request:
+    paths:
+      - "clients/ios/**"
+      - ".github/workflows/ios-actions.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request supersedes its older iOS run, which
+# frees the macOS runner that later runs are queued behind.
+concurrency:
+  group: ios-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Package.swift tests need no simulator. Run them alongside the Xcode build
+  # on a separate runner so they don't contend with simulator startup.
+  swift-package-tests:
+    name: iOS Swift package tests
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Run iOS Swift package tests
+        working-directory: clients/ios
+        run: swift test --parallel
+
+  ios-tests:
+    name: iOS Tests
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: clients/ios
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      # Booting a fresh simulator spends minutes on data migration, so start it
+      # here and let it finish while the app builds.
+      - name: Select iOS simulator and start booting it
+        run: |
+          IOS_SIMULATOR_UDID="$(
+            python3 - <<'PY'
+          import json
+          import subprocess
+          import sys
+
+          data = json.loads(subprocess.check_output(
+              ["xcrun", "simctl", "list", "devices", "available", "--json"], text=True
+          ))
+          device_preference = {"iPhone 16e": 0, "iPhone 17e": 1}
+          runtime_prefix = "com.apple.CoreSimulator.SimRuntime.iOS-"
+          candidates = []
+          for runtime, devices in data["devices"].items():
+              if not runtime.startswith(runtime_prefix):
+                  continue
+              version = tuple(int(part) for part in runtime.removeprefix(runtime_prefix).split("-"))
+              for device in devices:
+                  preference = device_preference.get(device.get("name"))
+                  if preference is not None and device.get("isAvailable", False):
+                      candidates.append((version, preference, device["udid"]))
+
+          if not candidates:
+              sys.exit("Unable to find an available iPhone 17e or iPhone 16e simulator")
+          print(max(candidates)[2])
+          PY
+          )"
+
+          echo "IOS_SIMULATOR_UDID=$IOS_SIMULATOR_UDID" >> "$GITHUB_ENV"
+          nohup xcrun simctl boot "$IOS_SIMULATOR_UDID" > "$RUNNER_TEMP/simulator-boot.log" 2>&1 &
+
+      - name: Build iOS Xcode test bundles
+        run: |
+          mkdir -p TestResults
+          xcodebuild build-for-testing \
+            -project NewsBlur.xcodeproj \
+            -scheme NewsBlur \
+            -destination "id=$IOS_SIMULATOR_UDID" \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            RUN_CLANG_STATIC_ANALYZER=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
+      - name: Wait for the iOS simulator to finish booting
+        run: |
+          cat "$RUNNER_TEMP/simulator-boot.log" || true
+          xcrun simctl bootstatus "$IOS_SIMULATOR_UDID" -b
+
+      - name: Run iOS app-hosted tests
+        run: |
+          xcodebuild test-without-building \
+            -project NewsBlur.xcodeproj \
+            -scheme NewsBlur \
+            -destination "id=$IOS_SIMULATOR_UDID" \
+            -derivedDataPath DerivedData \
+            -parallel-testing-enabled NO \
+            -only-testing:NewsBlurTests \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            RUN_CLANG_STATIC_ANALYZER=NO \
+            -resultBundlePath TestResults/NewsBlurTests.xcresult
+
+      - name: Upload iOS xcresult
+        uses: actions/upload-artifact@v6
+        if: ${{ always() }}
+        with:
+          name: ios-newsblur-tests-xcresults
+          path: clients/ios/TestResults/*.xcresult
+          if-no-files-found: ignore
+
+  # ios-actions.yml runs gestures on a fresh simulator. After the hosted suite,
+  # a slow runner can coalesce a whole drag into a tap.
+  ios-ui-tests:
+    name: iOS UI Tests
+    runs-on: macos-latest
+    timeout-minutes: 155
+    defaults:
+      run:
+        working-directory: clients/ios
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Select iOS simulator and start booting it
+        run: |
+          IOS_SIMULATOR_UDID="$(
+            python3 - <<'PY'
+          import json
+          import subprocess
+          import sys
+
+          data = json.loads(subprocess.check_output(
+              ["xcrun", "simctl", "list", "devices", "available", "--json"], text=True
+          ))
+          device_preference = {"iPhone 16e": 0, "iPhone 17e": 1}
+          runtime_prefix = "com.apple.CoreSimulator.SimRuntime.iOS-"
+          candidates = []
+          for runtime, devices in data["devices"].items():
+              if not runtime.startswith(runtime_prefix):
+                  continue
+              version = tuple(int(part) for part in runtime.removeprefix(runtime_prefix).split("-"))
+              for device in devices:
+                  preference = device_preference.get(device.get("name"))
+                  if preference is not None and device.get("isAvailable", False):
+                      candidates.append((version, preference, device["udid"]))
+
+          if not candidates:
+              sys.exit("Unable to find an available iPhone 17e or iPhone 16e simulator")
+          print(max(candidates)[2])
+          PY
+          )"
+
+          echo "IOS_SIMULATOR_UDID=$IOS_SIMULATOR_UDID" >> "$GITHUB_ENV"
+          nohup xcrun simctl boot "$IOS_SIMULATOR_UDID" > "$RUNNER_TEMP/simulator-boot.log" 2>&1 &
+
+      - name: Build iOS Xcode test bundles
+        run: |
+          mkdir -p TestResults
+          xcodebuild build-for-testing \
+            -project NewsBlur.xcodeproj \
+            -scheme NewsBlur \
+            -destination "id=$IOS_SIMULATOR_UDID" \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            RUN_CLANG_STATIC_ANALYZER=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
+      - name: Wait for the iOS simulator to finish booting
+        run: |
+          cat "$RUNNER_TEMP/simulator-boot.log" || true
+          xcrun simctl bootstatus "$IOS_SIMULATOR_UDID" -b
+
+      - name: Run iOS UI smoke tests
+        if: ${{ github.event_name == 'pull_request' }}
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          xcodebuild test-without-building \
+            -project NewsBlur.xcodeproj \
+            -scheme NewsBlur \
+            -destination "id=$IOS_SIMULATOR_UDID" \
+            -derivedDataPath DerivedData \
+            -parallel-testing-enabled NO \
+            -retry-tests-on-failure -test-iterations 2 \
+            -only-testing:NewsBlurUITests/AddSiteUITests/test_addSiteSheetLaunchesInUiTestMode \
+            -only-testing:NewsBlurUITests/ReaderUITests/test_experimentalTitlesTappingStoryOpensDetail \
+            -only-testing:NewsBlurUITests/ReaderUITests/test_defaultStorySwipesToggleReadAndReturnToFeeds \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            RUN_CLANG_STATIC_ANALYZER=NO \
+            -resultBundlePath TestResults/NewsBlurUISmokeTests.xcresult
+
+      # UI tests are flaky on GitHub Actions simulators (different test times
+      # out each run due to slow CI hardware). Run the whole suite for
+      # visibility but don't fail the workflow on it.
+      - name: Run iOS UI tests
+        if: ${{ github.event_name != 'pull_request' }}
+        continue-on-error: true
+        # ios-actions.yml runs the full suite serially. A slow runner reached the last
+        # onboarding tests at 100 minutes and was killed before XCTest closed its result bundle.
+        timeout-minutes: 130
+        run: |
+          xcodebuild test-without-building \
+            -project NewsBlur.xcodeproj \
+            -scheme NewsBlur \
+            -destination "id=$IOS_SIMULATOR_UDID" \
+            -derivedDataPath DerivedData \
+            -parallel-testing-enabled NO \
+            -retry-tests-on-failure -test-iterations 2 \
+            -only-testing:NewsBlurUITests \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            RUN_CLANG_STATIC_ANALYZER=NO \
+            -resultBundlePath TestResults/NewsBlurUITests.xcresult
+
+      - name: Report iOS UI test retries
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          # XCTest keeps both attempts as Repetition nodes in the uploaded .xcresult.
+          for bundle in TestResults/NewsBlurUI*.xcresult; do
+            [ -d "$bundle" ] || continue
+            if [ ! -f "$bundle/Info.plist" ]; then
+              echo "XCTest stopped before it finished writing the UI test results. Retry counts are unavailable." | tee -a "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            xcrun xcresulttool get test-results tests --path "$bundle" | jq -r '
+              [.. | objects | select(.nodeType == "Test Case")
+               | [.children[]? | select(.nodeType == "Repetition") | .result] as $runs
+               | select(($runs | length) > 1)
+               | "- `\(.nodeIdentifier)` \($runs | join(" → "))"]
+              | "### iOS UI tests retried (\(length))", .[]
+            ' | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Upload iOS UI xcresult
+        uses: actions/upload-artifact@v6
+        if: ${{ always() }}
+        with:
+          name: ios-newsblur-ui-tests-xcresults
+          path: clients/ios/TestResults/*.xcresult
+          if-no-files-found: ignore

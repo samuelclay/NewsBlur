@@ -40,9 +40,9 @@ NEWSBLUR.SocialPageAssets = Backbone.Router.extend({
                 if (error_callback) {
                     error_callback();
                 } else if ($.isFunction(callback)) {
-                    var message = "Please create an account. Not much to do without an account.";
+                    var message = gettext("Please create an account. Not much to do without an account.");
                     if (NEWSBLUR.Globals.is_authenticated) {
-                        message = "Sorry, there was an unhandled error.";
+                        message = gettext("Sorry, there was an unhandled error.");
                     }
                     callback({ 'message': message });
                 }
@@ -68,7 +68,7 @@ NEWSBLUR.SocialPageAssets = Backbone.Router.extend({
 
     mark_story_as_shared: function (params, callback, error_callback) {
         if (NEWSBLUR.Globals.is_authenticated) {
-            this.make_request('/social/share_story', {
+            var request_data = {
                 story_id: params.story_id,
                 feed_id: params.story_feed_id,
                 comments: params.comments,
@@ -76,7 +76,12 @@ NEWSBLUR.SocialPageAssets = Backbone.Router.extend({
                 relative_user_id: params.relative_user_id,
                 post_to_services: params.post_to_services,
                 format: 'html'
-            }, callback, error_callback, {
+            };
+            // social_page_assets.js: Send quote explicitly (including "" to clear) when provided.
+            if (params.quote !== undefined) {
+                request_data.quote = params.quote;
+            }
+            this.make_request('/social/share_story', request_data, callback, error_callback, {
                 request_type: 'POST'
             });
         } else {

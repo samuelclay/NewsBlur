@@ -1,3 +1,4 @@
+#import "NewsBlur-Swift.h"
 //
 //  UserProfileViewController.m
 //  NewsBlur
@@ -44,6 +45,8 @@
     self.profileTable = profiles;
     self.profileTable.dataSource = self;
     self.profileTable.delegate = self;
+    self.profileTable.rowHeight = UITableViewAutomaticDimension;
+    self.profileTable.estimatedRowHeight = 78;
     self.profileTable.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     self.profileTable.backgroundView = nil;
     self.profileTable.backgroundColor = UIColorFromLightSepiaMediumDarkRGB(0xFFFFFF, 0xFAF5ED, 0x333333, 0x111111);
@@ -61,14 +64,18 @@
     self.profileTable.frame = vb;
     self.profileBadge.frame = CGRectMake(0, 0, vb.size.width, 140);
 
-    self.view.backgroundColor = UIColorFromLightSepiaMediumDarkRGB(0xd7dadf, 0xE8DED0, 0x333333, 0x111111);
-    self.profileTable.backgroundColor = UIColorFromLightSepiaMediumDarkRGB(0xd7dadf, 0xE8DED0, 0x333333, 0x111111);
+    self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.profileTable.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.profileTable.separatorColor = WindowLightSheetHelper.separatorColor;
+    [WindowLightSheetHelper styleNavigationBar:self.navigationController.navigationBar];
 
-    // Fix white bar above navigation bar (same fix as DetailViewController.tidyNavigationController)
-    UIView *navBarFirstSubview = self.navigationController.navigationBar.subviews.firstObject;
-    if (navBarFirstSubview) {
-        navBarFirstSubview.backgroundColor = [UINavigationBar appearance].backgroundColor;
+    if (self.navigationController.presentingViewController != nil && self.navigationController.viewControllers.firstObject == self) {
+        self.navigationItem.rightBarButtonItem = [WindowLightSheetHelper makeCloseBarButtonItemWithTarget:self action:@selector(dismissProfileSheet)];
     }
+}
+
+- (void)dismissProfileSheet {
+    [self dismissViewControllerAnimated:YES completion:nil];
 }
 
 //- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)interfaceOrientation {
@@ -93,8 +100,15 @@
     self.preferredContentSize = CGSizeMake(320, 454);
 
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = @"Profiling...";
+    [ReaderToastCardView showInView:self.view
+                              title:[NBLocalization text:@"Profiling..."]
+                           subtitle:nil
+                              style:ReaderToastStyleLoading
+                        accentColor:nil
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:0
+                       bottomOffset:18.0];
     [self.profileBadge initProfile];
     NSString *urlString = [NSString stringWithFormat:@
                            "%@/social/profile?user_id=%@"
@@ -107,6 +121,7 @@
 
 - (void)requestFinished:(NSDictionary *)results {
     [MBProgressHUD hideHUDForView:self.view animated:YES];
+    [ReaderToastCardView hideInView:self.view animated:YES];
 
     int code = [[results valueForKey:@"code"] intValue];
     if (code == -1) {
@@ -165,11 +180,10 @@
     if (indexPath.section == 0 || indexPath.section == 2) {
         return 180;
     } else {
-        SmallActivityCell *activityCell = [[SmallActivityCell alloc] init];
-        int height = [activityCell setActivity:[self.activitiesArray objectAtIndex:(indexPath.row)] 
-                               withUserProfile:self.userProfile
-                                     withWidth:self.view.frame.size.width - 20];
-        return height;
+        if ([ActivityCell shouldCollapseActivity:self.activitiesArray[indexPath.row]]) {
+            return 1;
+        }
+        return UITableViewAutomaticDimension;
     }
 }
 
@@ -191,6 +205,13 @@
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
         return cell;
     } else if(indexPath.section == 1) {
+        if ([ActivityCell shouldCollapseActivity:self.activitiesArray[indexPath.row]]) {
+            // UserProfileViewController.m preserves ActivityCell.m's missing-author rule inside the grouped profile table.
+            UITableViewCell *collapsedCell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
+            collapsedCell.backgroundColor = UIColorFromRGB(NEWSBLUR_WHITE_COLOR);
+            collapsedCell.userInteractionEnabled = NO;
+            return collapsedCell;
+        }
         SmallActivityCell *cell = [tableView 
                                    dequeueReusableCellWithIdentifier:@"ActivityCellIdentifier"];
         if (cell == nil) {
@@ -201,8 +222,7 @@
         cell.selectionStyle = UITableViewCellSelectionStyleGray;
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
         [cell setActivity:[self.activitiesArray objectAtIndex:(indexPath.row)] 
-          withUserProfile:self.userProfile
-                withWidth:vb.size.width];
+          withUserProfile:self.userProfile];
         
             return cell;
     } else {

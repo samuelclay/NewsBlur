@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "whats_new": "Le lecteur fait peau neuve. Personnalisez séparément la liste des flux, les titres et les articles. Essayez une liste compacte pour les titres et une grille aérée pour les photos. Choisissez un style pour tous les sites, puis adaptez-le à chaque flux.\n\nSur iPhone et iPad, vous pouvez tourner les pages au lieu de faire défiler le texte. Si la place le permet, deux pages s’affichent côte à côte.\n\nSélectionnez un passage à citer en partageant un article. Avec Premium, retrouvez les articles que vous avez surlignés dans « Articles enregistrés »."
+  },
+  "macos": {
+    "whats_new": "Le lecteur fait peau neuve. Personnalisez séparément la liste des flux, les titres et les articles. Essayez une liste compacte pour les titres et une grille aérée pour les photos. Choisissez un style pour tous les sites, puis adaptez-le à chaque flux.\n\nSur Mac, le texte et les photos s’adaptent lorsque vous réduisez la largeur de la fenêtre.\n\nSélectionnez un passage à citer en partageant un article. Avec Premium, retrouvez les articles que vous avez surlignés dans « Articles enregistrés »."
+  },
+  "android": {
+    "release_notes": "Le lecteur fait peau neuve. Personnalisez séparément la liste des flux, les titres et les articles. Essayez une liste compacte pour les titres et une grille aérée pour les photos. Choisissez un style pour tous les sites, puis adaptez-le à chaque flux. Sélectionnez un passage à citer en partageant un article. Avec Premium, retrouvez les articles que vous avez surlignés dans « Articles enregistrés »."
+  }
+}

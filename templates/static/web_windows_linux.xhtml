@@ -1,0 +1,164 @@
+{% extends 'static/manual_base.xhtml' %}
+{% load i18n %}
+{% comment %}web_windows_linux.xhtml: NewsBlur on the web, Windows, Linux and Chromebook, including installable web app, keyboard shortcuts, CLI for Linux/terminal, Substack/newsletter reading and cross-device sync with iPhone, iPad, Mac and Android. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-web-windows-linux{% endblock %}
+
+{% block manual_head %}
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "NewsBlur Web Reader",
+        "operatingSystem": "Web, Windows, Linux, ChromeOS",
+        "applicationCategory": "NewsApplication",
+        "applicationSubCategory": "RSS Reader",
+        "softwareVersion": "18.0",
+        "url": "https://www.newsblur.com/web-windows-linux",
+        "isAccessibleForFree": true,
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        },
+        "author": {
+            "@type": "Person",
+            "name": "Samuel Clay",
+            "url": "https://www.samuelclay.com"
+        }
+    }
+    </script>
+{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Apps" %}</span><span class="NB-manual-badge">{% trans "Web, Windows & Linux" %}</span></div>
+{% endblock %}
+
+{% block manual_title %}{% trans "RSS reader for Web, Windows and Linux" %}{% endblock %}
+
+{% block manual_lede %}{% blocktrans trimmed %}
+Use NewsBlur in any browser on Windows, Linux or Chromebook, install it as a standalone desktop web app, or read from the Linux terminal with the NewsBlur CLI. Everything stays in sync with your iPhone, iPad, Mac and Android apps.
+{% endblocktrans %}{% endblock %}
+
+{% block manual_points %}
+{% url "features" as features_url %}
+{% url "feature-native-apps" as apps_url %}
+{% url "feature-cli" as cli_url %}
+{% url "feature-newsletters" as newsletters_url %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/globe-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ features_url }}">{% trans "Runs on Windows, Linux & ChromeOS" %}</a></b>
+        <span>{% trans "Full desktop reader in Chrome, Edge, Firefox and Safari, or installed as an app window." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/arrows-clockwise-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ apps_url }}">{% trans "Synced across every screen" %}</a></b>
+        <span>{% trans "Start reading on Windows or Linux and pick up offline on iPhone, iPad, Mac or Android." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/cli-terminal.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ cli_url }}">{% trans "Command-line reader for Linux" %}</a></b>
+        <span>{% trans "Read, search, script and pipe stories to jq with newsblur-cli in any terminal." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/email.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ newsletters_url }}">{% trans "RSS, Substack, YouTube & Reddit" %}</a></b>
+        <span>{% trans "Read blogs, email newsletters, podcasts and videos in one cross-platform inbox." %}</span>
+    </li>
+</ul>
+{% endblock %}
+
+{% block manual_body %}
+{% url "feature-cli" as cli_url %}
+{% url "feature-mcp" as mcp_url %}
+{% url "feature-newsletters" as newsletters_url %}
+{% url "feature-youtube" as youtube_url %}
+{% url "feature-reddit-and-x" as reddit_url %}
+{% url "feature-web-feeds" as web_feeds_url %}
+{% url "feature-import" as import_url %}
+{% url "integrations" as integrations_url %}
+{% url "ios-static" as ios_url %}
+{% url "mac-static" as mac_url %}
+{% url "android-static" as android_url %}
+{% url "features" as features_url %}
+
+<section class="NB-manual-section" id="desktop-web">
+    <h2>{% trans "A full desktop news reader on Windows and Linux" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Install as a desktop app window" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Open <b>newsblur.com</b> in Edge or Chrome on Windows, Linux or Chromebook and choose <b>Install NewsBlur</b> (or <b>Apps &gt; Install this site as an app</b>) to pin NewsBlur to your taskbar or dock in its own window, with desktop notifications and full keyboard shortcuts.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Layouts, themes and keyboard presets" %}</h3>
+                <p>{% blocktrans trimmed %}
+                NewsBlur 18 lets you choose Split, Full, List, Grid or Magazine layouts per site, four themes (Light, Warm, Gray and Dark with automatic system switching), and keyboard shortcut presets matching NewsBlur, Google Reader, Feedly, Inoreader or Vim.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "One inbox for RSS, Substack newsletters and YouTube" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Every account gets a private <a href="{{ newsletters_url }}">@newsletters.newsblur.com</a> address for Substack, Beehiiv, Ghost and Gmail-forwarded newsletters, alongside <a href="{{ youtube_url }}">YouTube channels</a>, <a href="{{ reddit_url }}">subreddits</a>, podcasts and <a href="{{ web_feeds_url }}">Web Feeds</a> for sites without RSS.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="NB-manual-section" id="linux-and-third-party">
+    <h2>{% trans "Linux terminal, mobile offline reading and third-party apps" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Read from the terminal on Linux and macOS" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Install the <a href="{{ cli_url }}">NewsBlur CLI</a> with <code>pip install newsblur-cli</code> to list, read, save and search stories with <code>--json</code> output for scripts, or connect AI coding agents through the <a href="{{ mcp_url }}">MCP server</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Mobile Web with zero install" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Open newsblur.com in any phone browser at 768 pixels wide or narrower and it switches to a touch-friendly mobile reader with sliding panes and story swiping.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Offline reading in native apps" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Pair your desktop browser with the free native apps for <a href="{{ ios_url }}">iPhone and iPad</a>, <a href="{{ mac_url }}">Mac</a> and <a href="{{ android_url }}">Android</a>, which download stories and images in the background for offline reading and sync changes once you reconnect.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Sync with NetNewsWire, Reeder and desktop clients" %}</h3>
+                <p>{% blocktrans trimmed %}
+                If you use NetNewsWire or Reeder on Apple devices and need Windows, Linux or Android access too, connect them to NewsBlur's <a href="{{ integrations_url }}">open sync API</a> on any plan, including Free.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="{% url "feature-native-apps" %}">{% trans "Native apps for iPhone, iPad, Mac and Android" %}</a></li>
+        <li><a href="{% url "feature-cli" %}">{% trans "NewsBlur CLI: command-line RSS reader" %}</a></li>
+        <li><a href="{% url "feature-newsletters" %}">{% trans "Read Substack and email newsletters in an RSS reader" %}</a></li>
+        <li><a href="{% url "best-rss-reader" %}">{% trans "Best RSS readers and personal news apps in 2026" %}</a></li>
+        <li><a href="{% url "feature-import" %}">{% trans "Import OPML from any RSS reader" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

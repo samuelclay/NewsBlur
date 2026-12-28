@@ -8,6 +8,7 @@ import time
 import redis
 from celery.exceptions import SoftTimeLimitExceeded
 from django.conf import settings
+from django.db import connection
 
 from apps.profile.middleware import DBProfilerMiddleware
 from newsblur_web.celeryapp import app
@@ -149,7 +150,6 @@ def UpdateFeeds(feed_pks):
     profiler = DBProfilerMiddleware()
     profiler_activated = profiler.process_celery()
     if profiler_activated:
-        settings.MONGO_COMMAND_LOGGER.process_celery(profiler)
         redis_middleware = RedisDumpMiddleware()
         redis_middleware.process_celery(profiler)
 
@@ -163,23 +163,35 @@ def UpdateFeeds(feed_pks):
     if not isinstance(feed_pks, list):
         feed_pks = [feed_pks]
 
-    for feed_pk in feed_pks:
-        feed = Feed.get_by_id(feed_pk)
-        if not feed or feed.pk != int(feed_pk):
-            logging.info(
-                " ---> ~FRRemoving feed_id %s from tasked_feeds queue, points to %s..."
-                % (feed_pk, feed and feed.pk)
-            )
-            r.zrem("tasked_feeds", feed_pk)
-        if not feed:
-            continue
-        try:
-            feed.update(**options)
-        except SoftTimeLimitExceeded as e:
-            feed.save_feed_history(505, "Timeout", e)
-            logging.info(" ---> [%-30s] ~BR~FWTime limit hit!~SB~FR Moving on to next feed..." % feed)
-        if profiler_activated:
-            profiler.process_celery_finished()
+    try:
+        for feed_pk in feed_pks:
+            feed = Feed.get_by_id(feed_pk)
+            if not feed or feed.pk != int(feed_pk):
+                logging.info(
+                    " ---> ~FRRemoving feed_id %s from tasked_feeds queue, points to %s..."
+                    % (feed_pk, feed and feed.pk)
+                )
+                r.zrem("tasked_feeds", feed_pk)
+            if not feed:
+                continue
+            if profiler_activated:
+                # process_celery_finished reads each feed's queries and turns recording off
+                # (apps/profile/middleware.py SQLLogToConsoleMiddleware), so every feed turns it on.
+                settings.MONGO_COMMAND_LOGGER.process_celery(profiler)
+            try:
+                feed.update(**options)
+            except SoftTimeLimitExceeded as e:
+                feed.save_feed_history(505, "Timeout", e)
+                logging.info(" ---> [%-30s] ~BR~FWTime limit hit!~SB~FR Moving on to next feed..." % feed)
+            if profiler_activated:
+                profiler.process_celery_finished()
+    finally:
+        # A feed that raised skipped process_celery_finished, which would leave recording on for every
+        # later task on this worker thread (utils/mongo_command_monitor.py), and leave the DEBUG that
+        # DBProfilerMiddleware.process_celery turned on, which makes the fetcher skip PuSH and Sentry.
+        connection.queriesx = None
+        if profiler_activated and not getattr(settings, "ORIGINAL_DEBUG", settings.DEBUG):
+            settings.DEBUG = False
 
 
 @app.task(name="new-feeds", time_limit=10 * 60, soft_time_limit=9 * 60, ignore_result=True)
@@ -213,6 +225,131 @@ def PushFeeds(feed_id, xml):
     feed = Feed.get_by_id(feed_id)
     if feed:
         feed.update(options=options)
+
+
+@app.task(name="poll-redlisten", time_limit=50 * 60, soft_time_limit=45 * 60, ignore_result=True)
+def PollRedListen():
+    """Hourly: fetch every subreddit and Reddit user that active feeds read, in batches
+    on the RedListen budget, and schedule the feeds that gained posts.
+    See utils/redlisten_poller.py. apps/rss_feeds/tasks.py"""
+    from utils.redlisten_poller import RedListenPoller
+
+    settings.LOG_TO_STREAM = True
+    RedListenPoller().poll()
+
+
+@app.task(name="trim-abandoned-feeds", time_limit=60 * 60, soft_time_limit=55 * 60, ignore_result=True)
+def TrimAbandonedFeeds(time_budget_seconds=50 * 60):
+    """Daily: trims feeds nobody has been seen reading in DAYS_OF_UNREAD days
+    (Feed.trim_if_abandoned in apps/rss_feeds/models.py), oldest last fetch first. A feed stays
+    a candidate until its last fetch is twice DAYS_OF_UNREAD old, so a day that runs out of time
+    is picked up the next day. Older feeds are left to manage.py trim_feeds.
+    apps/rss_feeds/tasks.py"""
+    from apps.rss_feeds.models import Feed
+
+    oldest_fetch = datetime.datetime.now() - datetime.timedelta(days=settings.DAYS_OF_UNREAD * 2)
+    feed_ids = list(
+        Feed.abandoned_feed_candidates()
+        .filter(last_update__gte=oldest_fetch)
+        .order_by("last_update")
+        .values_list("pk", flat=True)
+    )
+    started = time.time()
+    checked = 0
+    trimmed_feeds = 0
+    trimmed_stories = 0
+    for feed_id in feed_ids:
+        if time.time() - started > time_budget_seconds:
+            break
+        checked += 1
+        try:
+            removed = Feed.trim_if_abandoned(feed_id)
+        except SoftTimeLimitExceeded:
+            raise
+        except Exception as e:
+            # One bad feed shouldn't hold up the rest; it stays a candidate for tomorrow.
+            logging.debug(" ***> ~FRCouldn't trim abandoned feed %s: %s" % (feed_id, e))
+            continue
+        if removed:
+            trimmed_feeds += 1
+            trimmed_stories += removed
+
+    logging.debug(
+        " ---> ~FBTrimmed ~SB%s~SN stories from ~SB%s~SN abandoned feeds (%s of %s candidates checked)"
+        % (trimmed_stories, trimmed_feeds, checked, len(feed_ids))
+    )
+
+
+# How long Celery lets a MergeFeeds run before killing it. The pair's queued key in
+# apps/rss_feeds/models.py (MERGE_FEEDS_QUEUED_SECONDS) lives exactly this long, so it can
+# never expire under a task that is still allowed to run. apps/rss_feeds/tasks.py
+MERGE_FEEDS_TIME_LIMIT_SECONDS = 65 * 60
+# Message header name carrying the pair's merge_feeds_queued token from queue_merge_feeds_once to
+# MergeFeeds. Keeping it out of positional args lets work servers on the old 3-arg task run the
+# merge cleanly during a rolling deploy instead of raising TypeError. apps/rss_feeds/tasks.py
+MERGE_FEEDS_QUEUED_TOKEN_HEADER = "queued_token"
+
+
+@app.task(
+    bind=True,
+    name="merge-feeds",
+    time_limit=MERGE_FEEDS_TIME_LIMIT_SECONDS,
+    soft_time_limit=MERGE_FEEDS_TIME_LIMIT_SECONDS - 5 * 60,
+    ignore_result=True,
+)
+def MergeFeeds(self, original_feed_id, duplicate_feed_id, feed_address=None):
+    """merge_feeds off the fetch queue. check_feed_link_for_feed_address hands a merge here
+    when it would move MERGE_FEEDS_LARGE_MOVE_SUBSCRIPTIONS or more subscriptions: run inline,
+    a merge that size (Hacker News moved 15,492 in 13 minutes, forum #13860) outlasts the
+    fetch task's 9 minute soft limit and stalls the rest of its batch. merge_feeds decides the
+    survivor itself, exactly as the save collision would have; with the address the check
+    discovered, the survivor then takes it and is marked healthy, as an inline fix is. A merge
+    cut short here is finished by the pair's next collision or by merge_feeds with the same
+    pair.
+
+    queue_merge_feeds_once passes the pair's token in the MERGE_FEEDS_QUEUED_TOKEN_HEADER
+    Celery header. The task claims the key when it starts (a fresh lifetime, however long it
+    waited in the queue), taking it from a task that is still queued but leaving the merge to
+    any execution already running (including an earlier delivery of the same token), and
+    releases only its own token when it ends.
+    A task queued before tokens existed carries no header; it merges without claiming the key
+    and clears the old "1" value it was queued with when it ends.
+    apps/rss_feeds/tasks.py
+    """
+    from redis.exceptions import LockError
+
+    from apps.rss_feeds.models import (
+        Feed,
+        claim_merge_feeds_queued,
+        merge_feeds,
+        release_merge_feeds_queued,
+        settle_address_check_merge,
+    )
+
+    # Celery 4.4.7 unpacks protocol-v2 headers onto request_dict (leaving request.headers as
+    # None) on real workers while Task.apply() puts them in request.headers. apps/rss_feeds/tasks.py
+    request_headers = getattr(self.request, "headers", None) or {}
+    queued_token = request_headers.get(MERGE_FEEDS_QUEUED_TOKEN_HEADER) or self.request.get(
+        MERGE_FEEDS_QUEUED_TOKEN_HEADER
+    )
+
+    if queued_token and not claim_merge_feeds_queued(original_feed_id, duplicate_feed_id, queued_token):
+        logging.debug(
+            " ---> MergeFeeds(%s, %s): another merge task is running this pair, leaving it to that one"
+            % (original_feed_id, duplicate_feed_id)
+        )
+        return
+    try:
+        survivor = Feed.get_by_id(merge_feeds(original_feed_id, duplicate_feed_id))
+        if survivor and feed_address:
+            settle_address_check_merge(survivor, feed_address)
+    except LockError as e:
+        # Another merge of these feeds holds their locks and finishes the job.
+        logging.debug(
+            " ---> MergeFeeds(%s, %s) found the feeds locked: %s" % (original_feed_id, duplicate_feed_id, e)
+        )
+    finally:
+        release_merge_feeds_queued(original_feed_id, duplicate_feed_id, queued_token)
 
 
 @app.task()

@@ -79,7 +79,8 @@ server {
     location /maintenance {
         alias      /srv/newsblur/templates/maintenance_on.html;
         expires max;
-        access_log on;
+        access_log off;
+        log_not_found off;
     }
 
     location ^~ /crossdomain.xml {

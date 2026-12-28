@@ -2,6 +2,7 @@
 layout: post
 title: "Hide what you hate, track what you love: super dislikes and per-classifier notifications"
 tags: ["web"]
+feature_pages: [intelligence-training]
 ---
 
 NewsBlur's Intelligence Trainer has always had a simple rule: thumbs up beats thumbs down. If a story matches both a liked and a disliked classifier, the story shows up in Focus. That works well most of the time. But sometimes you run into a topic, author, or tag that you absolutely never want to see, and a regular thumbs down isn't enough because a single thumbs up from another classifier overrides it.
@@ -17,7 +18,7 @@ A super dislike is a new third state for classifiers. The regular thumbs down hi
 <!-- SCREENSHOT: Intelligence Trainer showing classifier pills with the regular thumbs-up, thumbs-down, and the new double-thumbs-down super dislike icon -->
 <img src="/assets/super-dislike-trainer.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
 
-The priority order is now: AI prompt classifiers > super dislike > thumbs up > thumbs down > feed score. This means super dislikes are the strongest manual signal you can set, second only to AI classifiers.
+The priority order is now: natural language prompt classifiers > super dislike > thumbs up > thumbs down > feed score. This means super dislikes are the strongest manual signal you can set, second only to natural language classifiers.
 
 #### How to use it
 

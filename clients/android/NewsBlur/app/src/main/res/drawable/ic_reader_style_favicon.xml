@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_reader_style_favicon.xml: the "favicon" glyph of the web's style menu (media/js/newsblur/views/appearance_popover.js
+     icon()), drawn on the same 16 unit grid for the Style screen (ReaderStyleSheet.kt), which tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M5.5,3h5a2.5,2.5 0 0 1 2.5,2.5v5a2.5,2.5 0 0 1 -2.5,2.5h-5a2.5,2.5 0 0 1 -2.5,-2.5v-5a2.5,2.5 0 0 1 2.5,-2.5z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M6,8a2,2 0 1 0 4,0a2,2 0 1 0 -4,0z" />
+</vector>

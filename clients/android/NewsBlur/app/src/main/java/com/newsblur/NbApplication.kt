@@ -12,8 +12,10 @@ import com.newsblur.di.IconFileCache
 import com.newsblur.di.StoryImageCache
 import com.newsblur.di.ThumbnailCache
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.realtime.RealtimeUpdates
 import com.newsblur.util.FileCache
 import com.newsblur.util.Log
+import com.newsblur.util.StorySplitView
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,10 +45,15 @@ class NbApplication :
     @Inject
     lateinit var dbHelper: Provider<BlurDatabaseHelper>
 
+    @Inject
+    lateinit var realtimeUpdates: Provider<RealtimeUpdates>
+
     override fun onCreate() {
         super<Application>.onCreate()
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         Log.offerContext(this)
+        // Split rules must exist before the first story list or reader launches.
+        StorySplitView.installIfWideEnough(this)
 
         // warm up most of the dependencies that would block the UI thread
         CoroutineScope(Dispatchers.IO).launch {
@@ -87,11 +94,14 @@ class NbApplication :
         super.onStart(owner)
         isAppForeground = true
         foregroundSessionId += 1
+        // RealtimeUpdates.kt keeps the socket only while the app is visible, then catches up on return.
+        realtimeUpdates.get().onAppForeground()
     }
 
     override fun onStop(owner: LifecycleOwner) {
         super.onStop(owner)
         isAppForeground = false
+        realtimeUpdates.get().onAppBackground()
     }
 
     companion object {

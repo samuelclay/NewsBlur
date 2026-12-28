@@ -12,11 +12,61 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js for web tests
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Test account settings request ordering
+        run: node --test node/tests/account_settings_save.test.js
+
+      - name: Test the feed list cache and site chooser
+        run: node --test node/tests/feed_list_cache.test.js
+
+      - name: Test reader folder moves and RSS access
+        run: node --test node/tests/folder_move.test.js node/tests/folder_rss.test.js
+
+      - name: Test reader keyboard shortcuts
+        run: node --test node/tests/reader_hotkeys.test.js
+
+      - name: Test Hide Text in the reader
+        run: node --test node/tests/hidden_text_refresh.test.js
+
+      - name: Test read state in Daily Briefing
+        run: node --test node/tests/briefing_story_read_status.test.js
+
+      - name: Test Preferences option drawings
+        run: node --test node/tests/preferences_art.test.js
+
+      - name: Test Preferences saving
+        run: node --test node/tests/preferences_save.test.js
+
+      - name: Test theme switching
+        run: node --test node/tests/theme_switch.test.js
+
+      - name: Test feed and folder icons
+        run: node --test node/tests/favicon.test.js
+
+      - name: Test reader motion lifecycles
+        run: node --test utils/test_*motion.cjs
+
+      - name: Test mobile reader behavior
+        run: node --test node/tests/mobile*.test.js
+
+      - name: Test add-feed popover hand-off to Add + Discover Sites
+        run: node --test node/tests/add_site_describe.test.js
+
+      - name: Test reader appearance popover and presets
+        run: node --test node/tests/grid_magazine_appearance.test.js
+
+      - name: Test Margin story detail header layout
+        run: node --test node/tests/story_detail_margin_header.test.js
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -28,7 +78,7 @@ jobs:
           docker pull newsblur/newsblur_node:latest || true
           # Pre-pull Elasticsearch with retries to avoid TLS timeout issues
           for i in 1 2 3; do
-            docker pull docker.elastic.co/elasticsearch/elasticsearch:8.17.0 && break
+            docker pull docker.elastic.co/elasticsearch/elasticsearch:8.19.6 && break
             echo "Retry $i for Elasticsearch image..."
             sleep 10
           done
@@ -48,13 +98,12 @@ jobs:
           mkdir -p docker/volumes/db_mongo
           mkdir -p docker/volumes/db_postgres
           mkdir -p docker/volumes/db_redis
-          mkdir -p docker/volumes/elasticsearch
           chmod -R 777 docker/volumes
 
       - name: Start services
         run: |
           # Retry docker compose up in case of transient network issues
-          # Use CI override to remove ARM-specific JVM flags (UseSVE) that crash on x86_64
+          # docker-compose.ci.yml gives Elasticsearch a smaller heap on the runner
           for i in 1 2 3; do
             docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d newsblur_web && break
             echo "Retry $i for docker compose up..."
@@ -96,8 +145,18 @@ jobs:
           # Use --keepdb to skip CREATE/DROP DATABASE. This avoids the teardown error where
           # Django fails to DROP the test DB because lingering connections (from Sentry SDK
           # name resolution failures) keep it open. The CI container is ephemeral anyway.
-          docker compose -f docker-compose.yml -f docker-compose.ci.yml exec -T newsblur_web python3 manage.py test apps --noinput -v 1 --failfast --keepdb
-        timeout-minutes: 10
+          #
+          # -v 2 prints each test name as it starts, and PYTHONUNBUFFERED=1 flushes each line
+          # immediately so a hang tells us exactly which test is stuck.
+          #
+          # `timeout --signal=ABRT 720` sends SIGABRT at 12 min (before the 14-min step deadline);
+          # -X faulthandler catches it and dumps a Python traceback of every thread before exit,
+          # pinpointing the hang line. Without this the step just gets killed with no info.
+          docker compose -f docker-compose.yml -f docker-compose.ci.yml exec -T \
+            -e PYTHONUNBUFFERED=1 \
+            newsblur_web \
+            timeout --signal=ABRT 720 python3 -X faulthandler manage.py test apps --noinput -v 2 --failfast --keepdb
+        timeout-minutes: 14
 
       - name: Show logs on failure
         if: failure()

@@ -1,3 +1,4 @@
+{% load i18n %}
 <script type="text/javascript" charset="utf-8">
 // Ask AI prompt templates
 NEWSBLUR.Globals.ask_ai_prompts = {{ ask_ai_prompts_json|safe }};
@@ -5,7 +6,7 @@ NEWSBLUR.Globals.ask_ai_prompts = {{ ask_ai_prompts_json|safe }};
 NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
 </script>
 
-<div class="NB-layout">
+<div class="NB-layout NB-st-scope">
 
     <div class="left-pane">
 
@@ -22,13 +23,16 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
                         {% endif %}
                     {% endif %}
                 </div>
-                <div class="NB-feeds-header-user-name">{{ social_profile.username }}</div>
-                <div class="NB-feeds-header-collapse-sidebar" role="button">
-                    <img src="{{ MEDIA_URL }}/img/icons/nouns/nav-left.svg">
-                </div>
+                {# feeds_skeleton.xhtml: dir="auto" isolates the username for RTL and LTR interfaces. #}
+                <div class="NB-feeds-header-user-name" dir="auto">{{ social_profile.username }}</div>
                 <div class="NB-feeds-header-user-interactions" role="button">
                     <div class="NB-feeds-header-user-interactions-badge NB-hidden"></div>
                     <img src="{{ MEDIA_URL }}/img/icons/nouns/pulse.svg">
+                </div>
+                {# feeds_skeleton.xhtml: opens the Feeds appearance menu; views/appearance_popover.js fills and handles it. #}
+                <div class="NB-appearance-trigger NB-appearance-trigger-feeds NB-appearance-trigger-icon" data-area="feeds" role="button" tabindex="0"></div>
+                <div class="NB-feeds-header-collapse-sidebar" role="button">
+                    <img src="{{ MEDIA_URL }}/img/icons/nouns/nav-left.svg">
                 </div>
                 <div class="NB-feeds-header-dashboard"></div>
             </div>
@@ -40,27 +44,27 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
         <div class="left-center">
 
             <div class="left-center-content NB-sidebar NB-feedlists">
-                <div class="NB-feeds-list-loader">Everything is on its way...</div>
+                <div class="NB-feeds-list-loader">{% trans "Everything is on its way..." %}</div>
                 <div class="NB-feeds-list-error">
-                    Something went wrong...
-                    <div class="NB-button NB-feeds-list-retry">Retry</div>
+                    {% trans "Something went wrong..." %}
+                    <div class="NB-button NB-feeds-list-retry">{% trans "Retry" %}</div>
+                </div>
+
+                <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-river-dashboard-container NB-sticky-sidebar-primary">
+                    <div class="NB-feeds-header NB-feeds-header-river-dashboard NB-empty" role="link">
+                        <img class="NB-feeds-header-icon" src="{{ MEDIA_URL }}img/icons/nouns/home.svg" />
+                        <div class="NB-feeds-header-title">
+                            {% trans "NewsBlur Dashboard" %}
+                        </div>
+                    </div>
                 </div>
 
                 <div class="NB-feeds-header-wrapper">
 
-                    <div class="NB-feeds-header-container NB-feeds-header-tryfeed-container">
+                    <div class="NB-feeds-header-container NB-feeds-header-tryfeed-container NB-sticky-sidebar-section">
                         <div class="NB-feeds-header NB-feeds-header-tryfeed">
                             <img class="NB-feeds-header-icon" src="" />
                             <div class="NB-feeds-header-title"></div>
-                        </div>
-                    </div>
-
-                    <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-river-dashboard-container">
-                        <div class="NB-feeds-header NB-feeds-header-river-dashboard NB-empty" role="link">
-                            <img class="NB-feeds-header-icon" src="{{ MEDIA_URL }}img/icons/nouns/home.svg" />
-                            <div class="NB-feeds-header-title">
-                                NewsBlur Dashboard
-                            </div>
                         </div>
                     </div>
 
@@ -68,18 +72,8 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
                         <div class="NB-feeds-header NB-feeds-header-add-site NB-empty" role="link">
                             <img class="NB-feeds-header-icon" src="{{ MEDIA_URL }}img/icons/nouns/add.svg" />
                             <div class="NB-feeds-header-title">
-                                Add + Discover Sites
+                                {% trans "Add + Discover Sites" %}
                             </div>
-                        </div>
-                    </div>
-
-                    <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-archive-container NB-hidden">
-                        <div class="NB-feeds-header NB-feeds-header-archive NB-empty" role="link">
-                            <img class="NB-feeds-header-icon" src="" />
-                            <div class="NB-feeds-header-title">
-                                Reading Archive
-                            </div>
-                            <span class="NB-staff-badge">Staff Only</span>
                         </div>
                     </div>
 
@@ -88,18 +82,8 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
                             <div class="NB-feeds-header-count unread_count"></div>
                             <img class="NB-feeds-header-icon" src="{{ MEDIA_URL }}img/icons/nouns/briefing.svg" />
                             <div class="NB-feeds-header-title">
-                                Daily Briefing
+                                {% trans "Daily Briefing" %}
                             </div>
-                        </div>
-                    </div>
-
-                    <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-river-briefing-admin-container">
-                        <div class="NB-feeds-header NB-feeds-header-river-briefing-admin NB-empty" role="link">
-                            <img class="NB-feeds-header-icon" src="{{ MEDIA_URL }}img/icons/nouns/briefing.svg" />
-                            <div class="NB-feeds-header-title">
-                                Briefing Admin
-                            </div>
-                            <span class="NB-staff-badge">Staff Only</span>
                         </div>
                     </div>
 
@@ -108,52 +92,108 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
                             <div class="NB-feeds-header-count unread_count"></div>
                             <img class="NB-feeds-header-icon" src="" />
                             <div class="NB-feeds-header-title">
-                                Infrequent Site Stories
+                                {% trans "Infrequent Site Stories" %}
                             </div>
                         </div>
                     </div>
                     
-                    <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-river-sites-container">
-                        <div class="NB-feeds-header NB-feeds-header-river-sites NB-empty" role="link">
-                            <div class="NB-feeds-header-count unread_count"></div>
-                            <img class="NB-feeds-header-icon" src="" />
-                            <div class="NB-feeds-header-title">
-                                All Site Stories
-                            </div>
-                            <div class="NB-feedlist-toggle-all-icon" title="Collapse All Folders"></div>
-                        </div>
-                    </div>
+                </div>
 
+                <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-river-sites-container NB-sticky-sidebar-section">
+                    <div class="NB-feeds-header NB-feeds-header-river-sites NB-empty" role="link">
+                        <div class="NB-feeds-header-count unread_count"></div>
+                        <img class="NB-feeds-header-icon" src="" />
+                        <div class="NB-feeds-header-title">
+                            {% trans "All Site Stories" %}
+                        </div>
+                        <div class="NB-feedlist-toggle-all-icon" title="{% trans 'Collapse All Folders' %}"></div>
+                    </div>
                 </div>
 
                 <ul class="folder NB-feedlist" id="feed_list"></ul>
                 
-                <div class="NB-feeds-header-container NB-feeds-header-read-container NB-hidden">
+                <div class="NB-feeds-header-container NB-feeds-header-read-container NB-hidden NB-sticky-sidebar-section">
                     <div class="NB-feeds-header NB-feeds-header-read" role="link">
                         <img class="NB-feeds-header-icon" src="" />
                         <div class="NB-feeds-header-title">
-                            Read Stories
+                            {% trans "Read Stories" %}
                         </div>
                     </div>
                 </div>
 
-                <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-river-global-container">
+                <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-archive-container NB-hidden NB-sticky-sidebar-section">
+                    <div class="NB-feeds-header NB-feeds-header-archive NB-empty" role="link">
+                        <img class="NB-feeds-header-icon" src="" />
+                        <div class="NB-feeds-header-title">
+                            {% trans "Reading Archive" %}
+                        </div>
+                        <span class="NB-staff-badge">Staff Only</span>
+                    </div>
+                </div>
+
+                <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-river-global-container NB-sticky-sidebar-section">
                     <div class="NB-feeds-header NB-feeds-header-river-global NB-empty" role="link">
                         <div class="NB-feeds-header-count unread_count"></div>
                         <img class="NB-feeds-header-icon" src="" />
                         <div class="NB-feeds-header-title">
-                            Global Shared Stories
+                            {% trans "Global Shared Stories" %}
                         </div>
                     </div>
                 </div>
 
-                <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-river-blurblogs-container">
+                <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-river-well-read-container NB-sticky-sidebar-section">
+                    <div class="NB-feeds-header NB-feeds-header-river-well-read NB-empty" role="link">
+                        <div class="NB-feeds-header-count unread_count"></div>
+                        <img class="NB-feeds-header-icon" src="" />
+                        <div class="NB-feeds-header-title">
+                            {% trans "Widely Read Stories" %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-river-long-reads-container NB-sticky-sidebar-section">
+                    <div class="NB-feeds-header NB-feeds-header-river-long-reads NB-empty" role="link">
+                        <div class="NB-feeds-header-count unread_count"></div>
+                        <img class="NB-feeds-header-icon" src="" />
+                        <div class="NB-feeds-header-title">
+                            {% trans "Long Reads" %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-river-good-reads-container NB-sticky-sidebar-section">
+                    <div class="NB-feeds-header NB-feeds-header-river-good-reads NB-empty" role="link">
+                        <div class="NB-feeds-header-count unread_count"></div>
+                        <img class="NB-feeds-header-icon" src="" />
+                        <div class="NB-feeds-header-title">
+                            {% trans "Good Reads" %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-river-timeless-reads-container NB-hidden NB-sticky-sidebar-section">
+                    <div class="NB-feeds-header NB-feeds-header-river-timeless-reads NB-empty" role="link">
+                        <div class="NB-feeds-header-count unread_count"></div>
+                        <img class="NB-feeds-header-icon" src="" />
+                        <div class="NB-feedlist-collapse-icon"></div>
+                        <div class="NB-feeds-header-title">
+                            {% trans "Timeless Reads" %}
+                        </div>
+                        <span class="NB-staff-badge">Staff Only</span>
+                    </div>
+                </div>
+
+                <div class="NB-timeless-folder">
+                    <ul class="NB-timeless-feeds NB-feedlist"></ul>
+                </div>
+
+                <div class="NB-feeds-header-container NB-feeds-header-river-container NB-feeds-header-river-blurblogs-container NB-sticky-sidebar-section">
                     <div class="NB-feeds-header NB-feeds-header-river-blurblogs NB-empty" role="link">
                         <div class="NB-feeds-header-count unread_count"></div>
                         <img class="NB-feeds-header-icon" src="" />
                         <div class="NB-feedlist-collapse-icon"></div>
                         <div class="NB-feeds-header-title">
-                            All Shared Stories
+                            {% trans "All Shared Stories" %}
                         </div>
                     </div>
                 </div>
@@ -163,11 +203,11 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
                 </div>
                 
                 
-                <div class="NB-feeds-header-container NB-feeds-header-searches-container NB-hidden">
+                <div class="NB-feeds-header-container NB-feeds-header-searches-container NB-hidden NB-sticky-sidebar-section">
                     <div class="NB-feeds-header NB-feeds-header-searches">
                         <img class="NB-feeds-header-icon" src="" />
                         <div class="NB-feeds-header-title">
-                            Saved Searches
+                            {% trans "Saved Searches" %}
                         </div>
                     </div>
                 </div>
@@ -176,13 +216,13 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
                     <ul class="NB-searches-feeds NB-feedlist"></ul>
                 </div>
                 
-                <div class="NB-feeds-header-container NB-feeds-header-starred-container">
+                <div class="NB-feeds-header-container NB-feeds-header-starred-container NB-sticky-sidebar-section">
                     <div class="NB-feeds-header NB-feeds-header-starred NB-empty" role="link">
                         <div class="NB-feeds-header-count feed_counts_floater unread_count"></div>
                         <img class="NB-feeds-header-icon" src="" />
                         <div class="NB-feedlist-collapse-icon"></div>
                         <div class="NB-feeds-header-title">
-                            Saved Stories
+                            {% trans "Saved Stories" %}
                         </div>
                     </div>
                 </div>
@@ -197,7 +237,7 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
                 <div id="NB-progress">
                     <div class="NB-progress-container">
                         <div class="NB-progress-close"></div>
-                        <div class="NB-progress-title">Fetching your feeds</div>
+                        <div class="NB-progress-title">{% trans "Fetching your feeds" %}</div>
                         <div class="NB-progress-percentage"></div>
                         <div class="NB-progress-link"></div>
                         <div class="NB-progress-counts">
@@ -233,19 +273,19 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
                         <div class="NB-intelligence-slider">
                             <ul class="segmented-control">
                                 <li class="NB-intelligence-slider-control NB-intelligence-slider-red" role="button">
-                                    All
+                                    {% trans "All" %}
                                 </li>
                                 <li class="NB-intelligence-slider-control NB-intelligence-slider-yellow" role="button">
                                     <img src="{{ MEDIA_URL }}embed/icons/nouns/indicator-unread.svg">
-                                    <span class="NB-intelligence-label">Unread</span>
+                                    <span class="NB-intelligence-label">{% trans "Unread" %}</span>
                                 </li>
                                 <li class="NB-intelligence-slider-control NB-intelligence-slider-green" role="button">
                                     <img src="{{ MEDIA_URL }}embed/icons/nouns/indicator-focus.svg">
-                                    <span class="NB-intelligence-label">Focus</span>
+                                    <span class="NB-intelligence-label">{% trans "Focus" %}</span>
                                 </li>
                                 <li class="NB-intelligence-slider-control NB-intelligence-slider-blue" role="button">
                                     <img src="{{ MEDIA_URL }}embed/icons/nouns/saved-stories.svg">
-                                    <span class="NB-intelligence-label">Saved</span>
+                                    <span class="NB-intelligence-label">{% trans "Saved" %}</span>
                                 </li>
                             </ul>
                         </div>
@@ -258,7 +298,7 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
 
     <div class="NB-menu-manage-container"></div>
 
-    <div class="NB-taskbar-sidebar-toggle-open" title="Show sidebar"><div class="NB-taskbar-sidebar-toggle-open-image"></div></div>
+    <div class="NB-taskbar-sidebar-toggle-open" title="{% trans 'Show sidebar' %}"><div class="NB-taskbar-sidebar-toggle-open-image"></div></div>
 
     <div class="right-pane">
 
@@ -270,7 +310,7 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
                 </li>
                 <li class="NB-taskbar-button NB-task-story-next-unread NB-task-story-next-positive" role="button">
                     <div class="NB-task-image"></div>
-                    <span class="NB-task-title">Next unread</span>
+                    <span class="NB-task-title">{% trans "Next unread" %}</span>
                 </li>
                 <li class="NB-taskbar-button NB-task-story-next" role="button">
                     <div class="NB-task-image"></div>
@@ -286,35 +326,35 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
         <div id="story_taskbar" class="NB-taskbar-container content-south">
             <div class="NB-taskbar-flex">
                 <ul class="segmented-control NB-taskbar NB-taskbar-view">
-                    <li class="NB-taskbar-button task_view_page NB-tipsy" tipsy-title="Original">
+                    <li class="NB-taskbar-button task_view_page NB-tipsy" tipsy-title="{% trans 'Original' context 'story view mode' %}">
                         <div class="NB-task-image"></div>
-                        <span class="NB-task-title">Original</span>
+                        <span class="NB-task-title">{% trans "Original" context "story view mode" %}</span>
                         <span class="NB-task-original-return NB-task-title">
-                            Return
+                            {% trans "Return" context "leave the original site view" %}
                         </span>
                         <div class="NB-task-view-switch-arrow NB-task-view-page-to-feed-arrow"></div>
                     </li>
-                    <li class="NB-taskbar-button task_view_feed NB-active NB-tipsy" tipsy-title="Feed">
+                    <li class="NB-taskbar-button task_view_feed NB-active NB-tipsy" tipsy-title="{% trans 'Feed' context 'story view mode' %}">
                         <div class="NB-task-image"></div>
-                        <span class="NB-task-title">Feed</span>
+                        <span class="NB-task-title">{% trans "Feed" context "story view mode" %}</span>
                         <div class="NB-task-view-switch-arrow NB-task-view-to-feed-arrow"></div>
                     </li>
-                    <li class="NB-taskbar-button task_view_text NB-tipsy" tipsy-title="Text">
+                    <li class="NB-taskbar-button task_view_text NB-tipsy" tipsy-title="{% trans 'Text' context 'story view mode' %}">
                         <div class="NB-task-image"></div>
-                        <span class="NB-task-title">Text</span>
+                        <span class="NB-task-title">{% trans "Text" context "story view mode" %}</span>
                         <div class="NB-task-view-switch-arrow NB-task-view-to-text-arrow"></div>
                     </li>
-                    <li class="NB-taskbar-button task_view_story NB-tipsy" tipsy-title="Story">
+                    <li class="NB-taskbar-button task_view_story NB-tipsy" tipsy-title="{% trans 'Story' context 'story view mode' %}">
                         <div class="NB-task-image"></div>
-                        <span class="NB-task-title">Story</span>
+                        <span class="NB-task-title">{% trans "Story" context "story view mode" %}</span>
                         <div class="NB-task-view-switch-arrow NB-task-view-to-story-arrow"></div>
                     </li>
                 </ul>
 
                 <div class="NB-taskbar-options-container">
-                    <span class="NB-taskbar-options" role="button">
+                    <span class="NB-taskbar-options" role="button" tabindex="0">
                         <div class="NB-icon"></div>
-                        Style
+                        {% trans "Style" %}
                     </span>
                 </div>
                 
@@ -326,29 +366,6 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
                     </div>
                 </div>
                 {% endif %}
-
-                <ul class="segmented-control NB-taskbar NB-taskbar-layout">
-                    <li class="NB-taskbar-button NB-task-layout-full NB-tipsy" tipsy-title="Full">
-                        <div class="NB-task-image"></div>
-                        <span class="NB-task-title">Full</span>
-                    </li>
-                    <li class="NB-taskbar-button NB-task-layout-split NB-active NB-tipsy" tipsy-title="Split">
-                        <div class="NB-task-image"></div>
-                        <span class="NB-task-title">Split</span>
-                    </li>
-                    <li class="NB-taskbar-button NB-task-layout-list NB-tipsy" tipsy-title="List">
-                        <div class="NB-task-image"></div>
-                        <span class="NB-task-title">List</span>
-                    </li>
-                    <li class="NB-taskbar-button NB-task-layout-magazine NB-tipsy" tipsy-title="Magazine">
-                        <div class="NB-task-image"></div>
-                        <span class="NB-task-title">Magazine</span>
-                    </li>
-                    <li class="NB-taskbar-button NB-task-layout-grid NB-tipsy" tipsy-title="Grid">
-                        <div class="NB-task-image"></div>
-                        <span class="NB-task-title">Grid</span>
-                    </li>
-                </ul>
             </div>
         </div>
 

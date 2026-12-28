@@ -1,0 +1,62 @@
+{
+  "checked_at": "2026-12-01T06:04:00Z",
+  "release_version": "17.3",
+  "release_commit": "5f6df9b310",
+  "requested_release_mode": "Automatic release after approval; Android full production rollout",
+  "ios": {
+    "build": "361",
+    "uploaded_by_this_task": true,
+    "upload_method": "xcodebuild -exportArchive with destination upload on ClayMac Studio, whose Xcode has the App Store Connect account",
+    "app_store_version_created": true,
+    "submitted_for_review_by_this_task": true,
+    "version_id": "0d58e133-dd98-43b8-9f79-3b8f93508ee6",
+    "build_id": "bd70d327-8204-4156-a764-ec49a12472bf",
+    "submission_id": "d2b5172d-cce8-46f7-b1e7-efc4fbc086d3",
+    "submitted_at": "2026-12-01T05:52:23.714Z",
+    "state": "WAITING_FOR_REVIEW",
+    "release_type": "AFTER_APPROVAL",
+    "submission_items": [
+      "iOS App 17.3 (361)"
+    ],
+    "localized_fields_verified": "21 locales x description, keywords, promotionalText, whatsNew read back identical",
+    "review_notes_updated": true
+  },
+  "macos": {
+    "build": "361",
+    "uploaded_by_this_task": true,
+    "app_store_version_created": true,
+    "submitted_for_review_by_this_task": true,
+    "version_id": "e6e8ae5f-3956-4bbe-a418-0d32fb9e4f65",
+    "build_id": "ebadf290-4cbb-4992-8f57-0dd66276bba2",
+    "submission_id": "c3f56fc8-f878-401a-83ef-8b4cd636ccdf",
+    "submitted_at": "2026-12-01T05:53:29.304Z",
+    "state": "WAITING_FOR_REVIEW",
+    "release_type": "AFTER_APPROVAL",
+    "submission_items": [
+      "macOS App 17.3 (361)"
+    ],
+    "localized_fields_verified": "21 locales x description, keywords, promotionalText, whatsNew read back identical",
+    "review_notes_updated": true
+  },
+  "android": {
+    "version_code": 306,
+    "version_name": "17.3",
+    "signed_bundle_built": true,
+    "bundle_sha256": "9d33036a3d6f1de2f1ef3d4b01c1d1cd69f7041d5f2ec5d25d91926b93b3177b",
+    "bundle_sha256_checked_in_console_page_before_upload": true,
+    "release_tag": "Android_17.3 at 5f6df9b310 (android-release.yml)",
+    "uploaded_by_this_task": true,
+    "submitted_for_review_by_this_task": true,
+    "release_name": "306 (17.3)",
+    "console_release_id": "107",
+    "track": "production",
+    "rollout_percentage": 100,
+    "managed_publishing": false,
+    "state": "Changes in review (quick checks finished with no issues reported)",
+    "localized_release_notes": 21,
+    "listing_changes_in_same_review": null
+  },
+  "tests_before_archive": "iOS Tests passed on 6cee5b345e, whose tree is identical to main's merge commit ae9f92c8a2; Django Tests and Android Tests passed on ae9f92c8a2. The bump commit changes version numbers only.",
+  "blocker": null,
+  "submission_method": "Signed-in Microsoft Edge store consoles driven through the Claude browser extension. App Store Connect writes used the console's own web API from its page; the Play bundle and release notes were handed to the page as files and checked by SHA-256 there."
+}

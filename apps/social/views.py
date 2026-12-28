@@ -9,6 +9,7 @@ import random
 import re
 import time
 
+import redis
 from bson.objectid import ObjectId
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -23,8 +24,10 @@ from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import feedgenerator
+from django.utils.translation import gettext
 from mongoengine.queryset import NotUniqueError
 
+from apps.analyzer.hidden_text import HiddenTextFilters
 from apps.analyzer.models import (
     MClassifierAuthor,
     MClassifierFeed,
@@ -32,6 +35,7 @@ from apps.analyzer.models import (
     MClassifierText,
     MClassifierTitle,
     MClassifierUrl,
+    apply_classifier_author_regex,
     apply_classifier_authors,
     apply_classifier_feeds,
     apply_classifier_tags,
@@ -57,6 +61,7 @@ from apps.social.models import (
     MSocialServices,
     MSocialSubscription,
 )
+from apps.social.rglobal import RGlobalSharedStory
 from apps.social.tasks import (
     EmailCommentReplies,
     EmailFirstShare,
@@ -64,14 +69,18 @@ from apps.social.tasks import (
     PostToService,
     UpdateRecalcForSubscription,
 )
+from apps.statistics.rtrending import RTrendingStory
 from utils import jennyholzer
 from utils import json_functions as json
 from utils import log as logging
 from utils.ratelimit import ratelimit
 from utils.story_functions import (
+    combine_quote_and_comments,
+    extract_shared_quote,
     format_story_link_date__long,
     format_story_link_date__short,
     strip_tags,
+    strip_tags_preserve_blockquote,
 )
 from utils.user_functions import ajax_login_required, get_user
 from utils.view_functions import is_true, render_to, required_params
@@ -90,14 +99,29 @@ def sanitize_for_xml(text):
     and characters >= 0x20 (except 0x7F-0x9F range).
     """
     if not text:
-        return text
+        return ""
     return INVALID_XML_CHARS.sub("", text)
+
+
+def blurblog_unread_hashes(socialsub, stories, cutoff, read_filter="all"):
+    if not socialsub:
+        return set()
+    candidates = {story["story_hash"] for story in stories if story["story_date"] >= cutoff}
+    if candidates and read_filter == "all":
+        return candidates.intersection(
+            socialsub.get_stories(read_filter="unread", limit=500, cutoff_date=cutoff)
+        )
+    return candidates if read_filter == "unread" else set()
 
 
 @json.json_view
 def load_social_stories(request, user_id, username=None):
     user = get_user(request)
-    social_user_id = int(user_id)
+    try:
+        social_user_id = int(user_id)
+    except ValueError:
+        # The URL pattern accepts \w+, so broken JS sends "undefined" here.
+        raise Http404
     social_user = get_object_or_404(User, pk=social_user_id)
     offset = int(request.GET.get("offset", 0))
     limit = int(request.GET.get("limit", 6))
@@ -190,8 +214,10 @@ def load_social_stories(request, user_id, username=None):
             story.extract_image_urls()
         stories = Feed.format_stories(mstories)
 
+    story_read_filter = "all" if query else read_filter
+    read_context = f"social:{social_user_id}" if story_read_filter == "all" else None
     if not stories or False:  # False is to force a recount even if 0 stories
-        return dict(stories=[], message=message)
+        return dict(stories=[], message=message, read_context=read_context)
 
     stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(stories, user.pk, check_all=True)
 
@@ -232,11 +258,9 @@ def load_social_stories(request, user_id, username=None):
         MClassifierUrl.objects(user_id=user.pk, feed_id__in=story_feed_ids)
     )
 
-    unread_story_hashes = []
-    if (read_filter == "all" or query) and socialsub:
-        unread_story_hashes = socialsub.get_stories(
-            read_filter="unread", limit=500, cutoff_date=user.profile.unread_cutoff
-        )
+    unread_story_hashes = blurblog_unread_hashes(
+        socialsub, stories, user.profile.unread_cutoff, story_read_filter
+    )
     story_hashes = [story["story_hash"] for story in stories]
 
     starred_stories = MStarredStory.objects(user_id=user.pk, story_hash__in=story_hashes).only(
@@ -245,7 +269,7 @@ def load_social_stories(request, user_id, username=None):
     shared_stories = (
         MSharedStory.objects(user_id=user.pk, story_hash__in=story_hashes)
         .hint([("story_hash", 1)])
-        .only("story_hash", "shared_date", "comments")
+        .only("story_hash", "shared_date", "comments", "quote")
     )
     starred_stories = dict(
         [
@@ -255,7 +279,10 @@ def load_social_stories(request, user_id, username=None):
     )
     shared_stories = dict(
         [
-            (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
+            (
+                story.story_hash,
+                dict(shared_date=story.shared_date, comments=story.comments, quote=story.quote),
+            )
             for story in shared_stories
         ]
     )
@@ -270,13 +297,7 @@ def load_social_stories(request, user_id, username=None):
         story["short_parsed_date"] = format_story_link_date__short(shared_date, nowtz)
         story["long_parsed_date"] = format_story_link_date__long(shared_date, nowtz)
 
-        story["read_status"] = 1
-        if story["story_date"] < user.profile.unread_cutoff:
-            story["read_status"] = 1
-        elif (read_filter == "all" or query) and socialsub:
-            story["read_status"] = 1 if story["story_hash"] not in unread_story_hashes else 0
-        elif read_filter == "unread" and socialsub:
-            story["read_status"] = 0
+        story["read_status"] = int(story["story_hash"] not in unread_story_hashes)
 
         if story["story_hash"] in starred_stories:
             story["starred"] = True
@@ -287,13 +308,22 @@ def load_social_stories(request, user_id, username=None):
             story["user_tags"] = starred_stories[story["story_hash"]]["user_tags"]
         if story["story_hash"] in shared_stories:
             story["shared"] = True
-            story["shared_comments"] = strip_tags(shared_stories[story["story_hash"]]["comments"])
+            story["shared_comments"] = strip_tags_preserve_blockquote(
+                shared_stories[story["story_hash"]]["comments"]
+            )
+            story["shared_quote"] = extract_shared_quote(
+                shared_stories[story["story_hash"]]["quote"],
+                shared_stories[story["story_hash"]]["comments"],
+            )
 
         story["intelligence"] = {
             "feed": apply_classifier_feeds(
                 classifier_feeds, story["story_feed_id"], social_user_ids=social_user_id
             ),
             "author": apply_classifier_authors(classifier_authors, story),
+            "author_regex": (
+                apply_classifier_author_regex(classifier_authors, story) if user.profile.is_pro else 0
+            ),
             "tags": apply_classifier_tags(classifier_tags, story),
             "title": apply_classifier_titles(classifier_titles, story),
             "title_regex": (
@@ -313,6 +343,9 @@ def load_social_stories(request, user_id, username=None):
             "url_regex": (apply_classifier_url_regex(classifier_urls, story) if user.profile.is_pro else 0),
         }
 
+    # Hide Text patterns run after scoring (apps/analyzer/hidden_text.py).
+    hidden_text_filters = HiddenTextFilters.for_user(user)
+    hidden_text_filters.apply_to_stories(stories)
     classifiers = sort_classifiers_by_feed(
         user=user,
         feed_ids=story_feed_ids,
@@ -322,11 +355,17 @@ def load_social_stories(request, user_id, username=None):
         classifier_tags=classifier_tags,
         classifier_texts=classifier_texts,
         classifier_urls=classifier_urls,
+        hidden_text_filters=hidden_text_filters,
     )
     if socialsub:
         socialsub.feed_opens += 1
         socialsub.needs_unread_recalc = True
-        socialsub.save()
+        try:
+            socialsub.save()
+        except NotUniqueError:
+            # A concurrent request already wrote this subscription. All that's
+            # lost is the feed_opens bump, so serve the stories anyway.
+            logging.user(request, "~FR~SBCouldn't save social subscription, continuing")
 
     search_log = "~SN~FG(~SB%s~SN)" % query if query else ""
     logging.user(
@@ -337,10 +376,25 @@ def load_social_stories(request, user_id, username=None):
 
     return {
         "stories": stories,
+        "read_context": read_context,
         "user_profiles": user_profiles,
         "feeds": unsub_feeds,
         "classifiers": classifiers,
     }
+
+
+def unread_story_hashes_for_user(user, story_hashes):
+    """Which of these stories the user hasn't read, straight from the read-story set."""
+    if not story_hashes or not user.is_authenticated:
+        return list(story_hashes)
+
+    r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+    pipe = r.pipeline()
+    for story_hash in story_hashes:
+        pipe.sismember("RS:%s" % user.pk, story_hash)
+    read_states = pipe.execute()
+
+    return [story_hash for story_hash, is_read in zip(story_hashes, read_states) if not is_read]
 
 
 @json.json_view
@@ -372,20 +426,24 @@ def load_river_blurblog(request):
     on_dashboard = is_true(request.GET.get("dashboard", False))
     now = localtime_for_timezone(datetime.datetime.now(), user.profile.timezone)
 
-    if global_feed:
-        global_user = User.objects.get(username="popular")
-        relative_user_id = global_user.pk
-
-    if not relative_user_id:
+    if relative_user_id and not global_feed:
+        relative_user_id = int(relative_user_id)
+        if relative_user_id != user.pk:
+            return json.json_response(request, {"code": -1, "message": gettext("Access denied.")})
+    elif not relative_user_id:
         relative_user_id = user.pk
 
-    socialsubs = MSocialSubscription.objects.filter(user_id=relative_user_id)
-    if social_user_ids:
-        socialsubs = socialsubs.filter(subscription_user_id__in=social_user_ids)
+    if global_feed:
+        socialsubs = []
+    else:
+        socialsubs = MSocialSubscription.objects.filter(user_id=relative_user_id)
+        if social_user_ids:
+            socialsubs = socialsubs.filter(subscription_user_id__in=social_user_ids)
 
-    if not social_user_ids:
-        social_user_ids = [s.subscription_user_id for s in socialsubs]
+        if not social_user_ids:
+            social_user_ids = [s.subscription_user_id for s in socialsubs]
 
+    per_page = limit
     offset = (page - 1) * limit
     limit = page * limit - 1
 
@@ -404,23 +462,42 @@ def load_river_blurblog(request):
         read_filter, date_filter_start_utc, date_filter_end_start_utc, user.profile.unread_cutoff
     )
 
-    story_hashes, story_dates, unread_feed_story_hashes = MSocialSubscription.feed_stories(
-        user.pk,
-        social_user_ids,
-        offset=offset,
-        limit=limit,
-        order=order,
-        read_filter=read_filter,
-        relative_user_id=relative_user_id,
-        socialsubs=socialsubs,
-        cutoff_date=user.profile.unread_cutoff,
-        date_filter_start=date_filter_start_utc,
-        date_filter_end=date_filter_end_utc,
-        dashboard_global=on_dashboard and global_feed,
-    )
-    mstories = MStory.find_by_story_hashes(story_hashes)
-    story_hashes_to_dates = dict(list(zip(story_hashes, story_dates)))
-    sorted_mstories = reversed(sorted(mstories, key=lambda x: int(story_hashes_to_dates[str(x.story_hash)])))
+    if global_feed:
+        # apps/social/views.py: The global river is curated hourly rather than followed, so its
+        # stories come from the curated list instead of anyone's social subscriptions.
+        story_hashes = RGlobalSharedStory.get_story_hashes(
+            offset=offset,
+            limit=per_page,
+            order=order,
+            read_filter=read_filter,
+            user_id=user.pk if user.is_authenticated else None,
+        )
+        unread_feed_story_hashes = unread_story_hashes_for_user(user, story_hashes)
+        mstories = MStory.find_by_story_hashes(story_hashes)
+        story_hashes_to_dates = dict(
+            (story.story_hash, int(story.story_date.timestamp())) for story in mstories
+        )
+        story_hash_order = dict((story_hash, i) for i, story_hash in enumerate(story_hashes))
+        sorted_mstories = sorted(mstories, key=lambda story: story_hash_order.get(story.story_hash, 999))
+    else:
+        story_hashes, story_dates, unread_feed_story_hashes = MSocialSubscription.feed_stories(
+            user.pk,
+            social_user_ids,
+            offset=offset,
+            limit=limit,
+            order=order,
+            read_filter=read_filter,
+            relative_user_id=relative_user_id,
+            socialsubs=socialsubs,
+            cutoff_date=user.profile.unread_cutoff,
+            date_filter_start=date_filter_start_utc,
+            date_filter_end=date_filter_end_utc,
+        )
+        mstories = MStory.find_by_story_hashes(story_hashes)
+        story_hashes_to_dates = dict(list(zip(story_hashes, story_dates)))
+        sorted_mstories = reversed(
+            sorted(mstories, key=lambda x: int(story_hashes_to_dates[str(x.story_hash)]))
+        )
     stories = Feed.format_stories(sorted_mstories)
     # Exclude briefing feed stories from social/shared rivers
     if stories:
@@ -438,6 +515,17 @@ def load_river_blurblog(request):
     stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(
         stories, share_relative_user_id, check_all=True
     )
+
+    if global_feed:
+        # apps/social/views.py: Nobody is followed to build this river, so the people who shared
+        # these stories stand in as its social feeds when applying the reader's classifiers.
+        social_user_ids = list(
+            set(
+                user_id
+                for story in stories
+                for user_id in story["friend_user_ids"] + story["public_user_ids"]
+            )
+        )
 
     story_feed_ids = list(set(s["story_feed_id"] for s in stories))
     usersubs = UserSubscription.objects.filter(user__pk=user.pk, feed__pk__in=story_feed_ids)
@@ -460,11 +548,14 @@ def load_river_blurblog(request):
         shared_stories = (
             MSharedStory.objects(user_id=user.pk, story_hash__in=story_hashes)
             .hint([("story_hash", 1)])
-            .only("story_hash", "shared_date", "comments")
+            .only("story_hash", "shared_date", "comments", "quote")
         )
         shared_stories = dict(
             [
-                (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
+                (
+                    story.story_hash,
+                    dict(shared_date=story.shared_date, comments=story.comments, quote=story.quote),
+                )
                 for story in shared_stories
             ]
         )
@@ -512,6 +603,9 @@ def load_river_blurblog(request):
                 classifier_feeds, story["story_feed_id"], social_user_ids=story["friend_user_ids"]
             ),
             "author": apply_classifier_authors(classifier_authors, story),
+            "author_regex": (
+                apply_classifier_author_regex(classifier_authors, story) if user.profile.is_pro else 0
+            ),
             "tags": apply_classifier_tags(classifier_tags, story),
             "title": apply_classifier_titles(classifier_titles, story),
             "title_regex": (
@@ -536,13 +630,22 @@ def load_river_blurblog(request):
                 shared_stories[story["story_hash"]]["shared_date"], user.profile.timezone
             )
             story["shared_date"] = format_story_link_date__long(shared_date, now)
-            story["shared_comments"] = strip_tags(shared_stories[story["story_hash"]]["comments"])
+            story["shared_comments"] = strip_tags_preserve_blockquote(
+                shared_stories[story["story_hash"]]["comments"]
+            )
+            story["shared_quote"] = extract_shared_quote(
+                shared_stories[story["story_hash"]]["quote"],
+                shared_stories[story["story_hash"]]["comments"],
+            )
             if (
                 shared_stories[story["story_hash"]]["shared_date"] < user.profile.unread_cutoff
                 or story["story_hash"] not in unread_feed_story_hashes
             ):
                 story["read_status"] = 1
 
+    # Hide Text patterns run after scoring (apps/analyzer/hidden_text.py).
+    hidden_text_filters = HiddenTextFilters.for_user(user)
+    hidden_text_filters.apply_to_stories(stories)
     classifiers = sort_classifiers_by_feed(
         user=user,
         feed_ids=story_feed_ids,
@@ -552,6 +655,7 @@ def load_river_blurblog(request):
         classifier_tags=classifier_tags,
         classifier_texts=classifier_texts,
         classifier_urls=classifier_urls,
+        hidden_text_filters=hidden_text_filters,
     )
 
     diff = time.time() - start
@@ -582,7 +686,11 @@ def load_river_blurblog(request):
 
 def load_social_page(request, user_id, username=None, **kwargs):
     user = get_user(request.user)
-    social_user_id = int(user_id)
+    try:
+        social_user_id = int(user_id)
+    except ValueError:
+        # The URL pattern accepts \w+, so broken JS sends "undefined" here.
+        raise Http404
     social_user = get_object_or_404(User, pk=social_user_id)
     offset = int(request.GET.get("offset", 0))
     limit = int(request.GET.get("limit", 6))
@@ -606,7 +714,6 @@ def load_social_page(request, user_id, username=None, **kwargs):
     user_social_profile = None
     user_social_services = None
     user_following_social_profile = None
-    relative_user_id = user_id
     if user.is_authenticated:
         user_social_profile = MSocialProfile.get_user(user.pk)
         user_social_services = MSocialServices.get_user(user.pk)
@@ -643,30 +750,19 @@ def load_social_page(request, user_id, username=None, **kwargs):
     ):
         stories = []
     elif global_feed:
-        socialsubs = MSocialSubscription.objects.filter(user_id=relative_user_id)
-        social_user_ids = [s.subscription_user_id for s in socialsubs]
-        story_ids, story_dates, _ = MSocialSubscription.feed_stories(
-            user.pk,
-            social_user_ids,
-            offset=offset,
-            limit=limit + 1,
-            # order=order, read_filter=read_filter,
-            relative_user_id=relative_user_id,
-            cache=request.user.is_authenticated,
-            cutoff_date=user.profile.unread_cutoff,
-            date_filter_start=date_filter_start_utc,
-            date_filter_end=date_filter_end_utc,
-        )
+        # apps/social/views.py: The global blurblog page reads the same hourly curated river
+        # that river:global serves, so both stay in sync.
+        story_ids = RGlobalSharedStory.get_story_hashes(offset=offset, limit=limit + 1)
         if len(story_ids) > limit:
             has_next_page = True
             story_ids = story_ids[:-1]
         mstories = MStory.find_by_story_hashes(story_ids)
-        story_id_to_dates = dict(list(zip(story_ids, story_dates)))
+        story_id_order = dict((story_hash, i) for i, story_hash in enumerate(story_ids))
 
-        def sort_stories_by_id(story):
-            return int(story_id_to_dates[str(story.story_hash)])
+        def sort_stories_by_curated_order(story):
+            return story_id_order.get(story.story_hash, len(story_ids))
 
-        sorted_mstories = sorted(mstories, key=sort_stories_by_id, reverse=True)
+        sorted_mstories = sorted(mstories, key=sort_stories_by_curated_order)
         stories = Feed.format_stories(sorted_mstories)
         for story in stories:
             story["shared_date"] = story["story_date"]
@@ -722,10 +818,20 @@ def load_social_page(request, user_id, username=None, **kwargs):
         for story in stories:
             if user.pk in story["share_user_ids"]:
                 story["shared_by_user"] = True
-                shared_story = MSharedStory.objects.hint([("story_hash", 1)]).get(
-                    user_id=user.pk, story_feed_id=story["story_feed_id"], story_hash=story["story_hash"]
+                # A user can end up with duplicate shares of the same story, so
+                # take the first match rather than blowing up on either count.
+                shared_story = (
+                    MSharedStory.objects.hint([("story_hash", 1)])
+                    .filter(
+                        user_id=user.pk,
+                        story_feed_id=story["story_feed_id"],
+                        story_hash=story["story_hash"],
+                    )
+                    .limit(1)
+                    .first()
                 )
-                story["user_comments"] = shared_story.comments
+                if shared_story:
+                    story["user_comments"] = shared_story.comments
 
     stories = MSharedStory.attach_users_to_stories(stories, profiles)
 
@@ -801,15 +907,20 @@ def story_public_comments(request):
     feed_id = int(request.GET.get("feed_id"))
     story_id = request.GET.get("story_id")
 
-    if not relative_user_id:
-        relative_user_id = get_user(request).pk
+    current_user = get_user(request)
+    if relative_user_id:
+        relative_user_id = int(relative_user_id)
+        if relative_user_id != current_user.pk:
+            return json.json_response(request, {"code": -1, "message": gettext("Access denied.")})
+    else:
+        relative_user_id = current_user.pk
 
     story, _ = MStory.find_story(story_feed_id=feed_id, story_id=story_id)
     if not story:
         return json.json_response(
             request,
             {
-                "message": "Story not found.",
+                "message": gettext("Story not found."),
                 "code": -1,
             },
         )
@@ -839,11 +950,14 @@ def story_public_comments(request):
 
 
 @ajax_login_required
+@required_params("story_id", feed_id=int, method="POST")
 def mark_story_as_shared(request):
     code = 1
     feed_id = int(request.POST["feed_id"])
     story_id = request.POST["story_id"]
-    comments = request.POST.get("comments", "")
+    raw_comments = request.POST.get("comments", "")
+    raw_quote = request.POST.get("quote", None)
+    quote, comments = combine_quote_and_comments(raw_comments, quote=raw_quote)
     source_user_id = request.POST.get("source_user_id")
     relative_user_id = request.POST.get("relative_user_id") or request.user.pk
     post_to_services = request.POST.getlist("post_to_services") or request.POST.getlist("post_to_services[]")
@@ -858,13 +972,17 @@ def mark_story_as_shared(request):
     if not story:
         return json.json_response(
             request,
-            {"code": -1, "message": "Could not find the original story and no copies could be found."},
+            {
+                "code": -1,
+                "message": gettext("Could not find the original story and no copies could be found."),
+            },
         )
 
     feed = Feed.get_by_id(feed_id)
     if feed and feed.is_newsletter:
         return json.json_response(
-            request, {"code": -1, "message": "You cannot share newsletters. Somebody could unsubscribe you!"}
+            request,
+            {"code": -1, "message": gettext("You cannot share newsletters. Somebody could unsubscribe you!")},
         )
 
     if not request.user.profile.is_premium and MSharedStory.feed_quota(
@@ -874,7 +992,9 @@ def mark_story_as_shared(request):
             request,
             {
                 "code": -1,
-                "message": "Only premium users can share multiple stories per day from the same site.",
+                "message": gettext(
+                    "Only premium users can share multiple stories per day from the same site."
+                ),
             },
         )
 
@@ -897,6 +1017,7 @@ def mark_story_as_shared(request):
             )
         return json.json_response(request, {"code": -1, "message": message})
 
+    created_share = False
     shared_story = (
         MSharedStory.objects.filter(
             user_id=request.user.pk, story_feed_id=feed_id, story_hash=story["story_hash"]
@@ -918,10 +1039,12 @@ def mark_story_as_shared(request):
             "story_date": story.story_date,
             "user_id": request.user.pk,
             "comments": comments,
+            "quote": quote,
             "has_comments": bool(comments),
         }
         try:
             shared_story = MSharedStory.objects.create(**story_db)
+            created_share = True
             shared_story.publish_to_subscribers()
         except NotUniqueError:
             shared_story = MSharedStory.objects.get(
@@ -932,7 +1055,9 @@ def mark_story_as_shared(request):
                 request,
                 {
                     "code": -1,
-                    "message": "Story already shared but then not shared. I don't really know. Did you submit this twice very quickly?",
+                    "message": gettext(
+                        "Story already shared but then not shared. I don't really know. Did you submit this twice very quickly?"
+                    ),
                 },
             )
         if source_user_id:
@@ -943,11 +1068,15 @@ def mark_story_as_shared(request):
         logging.user(request, "~FCSharing ~FM%s: ~SB~FB%s" % (story.story_title[:20], comments[:30]))
     else:
         shared_story.comments = comments
+        shared_story.quote = quote
         shared_story.has_comments = bool(comments)
         shared_story.save()
         logging.user(
             request, "~FCUpdating shared story ~FM%s: ~SB~FB%s" % (story.story_title[:20], comments[:30])
         )
+
+    if created_share:
+        RTrendingStory.record_quality_action(story.story_hash, request.user.pk)
 
     if original_story_found:
         story.count_comments()
@@ -972,7 +1101,8 @@ def mark_story_as_shared(request):
             starred_stories[0]["starred_date"], request.user.profile.timezone
         )
         story["starred_date"] = format_story_link_date__long(starred_date, now)
-    story["shared_comments"] = strip_tags(shared_story["comments"] or "")
+    story["shared_comments"] = strip_tags_preserve_blockquote(shared_story["comments"] or "")
+    story["shared_quote"] = shared_story.extracted_quote
     story["shared_by_user"] = True
     story["shared"] = True
     shared_date = localtime_for_timezone(shared_story["shared_date"], request.user.profile.timezone)
@@ -1013,6 +1143,7 @@ def mark_story_as_shared(request):
 
 
 @ajax_login_required
+@required_params("story_id", feed_id=int, method="POST")
 def mark_story_as_unshared(request):
     feed_id = int(request.POST["feed_id"])
     story_id = request.POST["story_id"]
@@ -1025,7 +1156,10 @@ def mark_story_as_unshared(request):
     if not story:
         return json.json_response(
             request,
-            {"code": -1, "message": "Could not find the original story and no copies could be found."},
+            {
+                "code": -1,
+                "message": gettext("Could not find the original story and no copies could be found."),
+            },
         )
 
     shared_story = (
@@ -1034,7 +1168,7 @@ def mark_story_as_unshared(request):
         .first()
     )
     if not shared_story:
-        return json.json_response(request, {"code": -1, "message": "Shared story not found."})
+        return json.json_response(request, {"code": -1, "message": gettext("Shared story not found.")})
 
     shared_story.unshare_story()
 
@@ -1062,7 +1196,7 @@ def mark_story_as_unshared(request):
             request,
             {
                 "code": 1,
-                "message": "Story unshared.",
+                "message": gettext("Story unshared."),
                 "story": stories[0],
                 "user_profiles": profiles,
             },
@@ -1070,6 +1204,7 @@ def mark_story_as_unshared(request):
 
 
 @ajax_login_required
+@required_params("story_id", "comment_user_id", method="POST")
 def save_comment_reply(request):
     code = 1
     story_feed_id = request.POST.get("story_feed_id")
@@ -1095,7 +1230,7 @@ def save_comment_reply(request):
             request,
             {
                 "code": -1,
-                "message": "Reply comments cannot be empty.",
+                "message": gettext("Reply comments cannot be empty."),
             },
         )
 
@@ -1119,7 +1254,7 @@ def save_comment_reply(request):
             request,
             {
                 "code": -1,
-                "message": "Shared story cannot be found.",
+                "message": gettext("Shared story cannot be found."),
             },
         )
 
@@ -1212,6 +1347,7 @@ def save_comment_reply(request):
 
 
 @ajax_login_required
+@required_params("story_id", "comment_user_id", story_feed_id=int, method="POST")
 def remove_comment_reply(request):
     code = 1
     feed_id = int(request.POST["story_feed_id"])
@@ -1311,18 +1447,36 @@ def profile(request):
     try:
         user_id = int(request.GET.get("user_id", user.pk))
     except (ValueError, TypeError):
-        return json.json_response(request, {"code": -1, "message": "Invalid user_id parameter."})
+        return json.json_response(request, {"code": -1, "message": gettext("Invalid user_id parameter.")})
     categories = request.GET.getlist("category") or request.GET.getlist("category[]")
     include_activities_html = request.GET.get("include_activities_html", None)
 
-    user_profile = MSocialProfile.get_user(user_id)
-    user_profile.count_follows()
+    try:
+        social_profile = MSocialProfile.get_user(user_id)
+    except User.DoesNotExist:
+        return json.json_response(request, {"code": -1, "message": gettext("User not found.")})
+    social_profile.count_follows()
 
     activities = []
-    if not user_profile.private or user_profile.is_followed_by_user(user.pk):
+    can_view_private_profile = (
+        user_id == user.pk or not social_profile.private or social_profile.is_followed_by_user(user.pk)
+    )
+    if can_view_private_profile:
         activities, _ = MActivity.user(user_id, page=1, public=True, categories=categories)
 
-    user_profile = user_profile.canonical(include_follows=True, common_follows_with_user=user.pk)
+    if can_view_private_profile:
+        user_profile = social_profile.canonical(include_follows=True, common_follows_with_user=user.pk)
+    else:
+        user_profile = social_profile.canonical()
+        user_profile.update(
+            {
+                "followers_youknow": [],
+                "followers_everybody": [],
+                "following_youknow": [],
+                "following_everybody": [],
+                "requested_follow": user.pk in social_profile.requested_follow_user_ids,
+            }
+        )
     profile_ids = set(
         user_profile["followers_youknow"]
         + user_profile["followers_everybody"]
@@ -1375,6 +1529,7 @@ def load_user_profile(request):
 
 
 @ajax_login_required
+@required_params("website", "location", "bio", "photo_service", method="POST")
 @json.json_view
 def save_user_profile(request):
     data = request.POST
@@ -1402,7 +1557,11 @@ def save_user_profile(request):
 @ajax_login_required
 @json.json_view
 def upload_avatar(request):
-    photo = request.FILES["photo"]
+    # required_params can't reach request.FILES, so check the upload by hand.
+    photo = request.FILES.get("photo")
+    if not photo:
+        return {"code": -1, "message": gettext("Missing parameter: photo")}
+
     profile = MSocialProfile.get_user(request.user.pk)
     social_services = MSocialServices.objects.get(user_id=request.user.pk)
 
@@ -1485,6 +1644,7 @@ def load_user_friends(request):
 
 
 @ajax_login_required
+@required_params("user_id", method="POST")
 @json.json_view
 def follow(request):
     profile = MSocialProfile.get_user(request.user.pk)
@@ -1528,6 +1688,7 @@ def follow(request):
 
 
 @ajax_login_required
+@required_params("user_id", method="POST")
 @json.json_view
 def unfollow(request):
     profile = MSocialProfile.get_user(request.user.pk)
@@ -1558,6 +1719,7 @@ def unfollow(request):
 
 
 @ajax_login_required
+@required_params(user_id=int, method="POST")
 @json.json_view
 def approve_follower(request):
     profile = MSocialProfile.get_user(request.user.pk)
@@ -1575,6 +1737,7 @@ def approve_follower(request):
 
 
 @ajax_login_required
+@required_params(user_id=int, method="POST")
 @json.json_view
 def ignore_follower(request):
     profile = MSocialProfile.get_user(request.user.pk)
@@ -1662,6 +1825,7 @@ def find_friends(request):
 
 
 @ajax_login_required
+@required_params("story_id", story_feed_id=int, comment_user_id=int, method="POST")
 def like_comment(request):
     code = 1
     feed_id = int(request.POST["story_feed_id"])
@@ -1671,7 +1835,7 @@ def like_comment(request):
 
     if comment_user_id == request.user.pk:
         return json.json_response(
-            request, {"code": -1, "message": "You cannot favorite your own shared story comment."}
+            request, {"code": -1, "message": gettext("You cannot favorite your own shared story comment.")}
         )
 
     try:
@@ -1679,7 +1843,9 @@ def like_comment(request):
             user_id=comment_user_id, story_feed_id=feed_id, story_guid=story_id
         )
     except MSharedStory.DoesNotExist:
-        return json.json_response(request, {"code": -1, "message": "The shared comment cannot be found."})
+        return json.json_response(
+            request, {"code": -1, "message": gettext("The shared comment cannot be found.")}
+        )
 
     shared_story.add_liking_user(request.user.pk)
     comment, profiles = shared_story.comment_with_author_and_profiles()
@@ -1732,6 +1898,7 @@ def like_comment(request):
 
 
 @ajax_login_required
+@required_params("story_id", "comment_user_id", story_feed_id=int, method="POST")
 def remove_like_comment(request):
     code = 1
     feed_id = int(request.POST["story_feed_id"])
@@ -1774,18 +1941,10 @@ def remove_like_comment(request):
         )
 
 
-def get_subdomain(request):
-    host = request.META.get("HTTP_HOST")
-    if host and host.count(".") >= 2:
-        return host.split(".")[0]
-    else:
-        return None
-
-
 def shared_stories_rss_feed_noid(request):
     index = HttpResponseRedirect("https://%s%s" % (Site.objects.get_current().domain, reverse("index")))
-    if get_subdomain(request):
-        username = get_subdomain(request)
+    if request.subdomain:
+        username = request.subdomain
         try:
             if "." in username:
                 username = username.split(".")[0]
@@ -1805,7 +1964,13 @@ def shared_stories_rss_feed(request, user_id, username=None):
         raise Http404
 
     limit = 25
-    offset = request.GET.get("page", 0) * limit
+    # ?page= arrives as a string, which turned this multiplication into string
+    # repetition and crashed the slice below with a TypeError.
+    try:
+        page = int(request.GET.get("page", 0))
+    except (TypeError, ValueError):
+        page = 0
+    offset = page * limit
     username = username and username.lower()
     profile = MSocialProfile.get_user(user.pk)
     params = {"username": profile.username_slug, "user_id": user.pk}
@@ -1937,7 +2102,11 @@ def load_interactions(request):
     user_id = request.GET.get("user_id", None)
     categories = request.GET.getlist("category") or request.GET.getlist("category[]")
     if not user_id or "null" in user_id:
-        user_id = get_user(request).pk
+        user_id = request.user.pk
+    else:
+        user_id = int(user_id)
+        if user_id != request.user.pk:
+            return json.json_response(request, {"code": -1, "message": gettext("Access denied.")})
     page = max(1, int(request.GET.get("page", 1)))
     limit = request.GET.get("limit")
     interactions, has_next_page = MInteraction.user(user_id, page=page, limit=limit, categories=categories)

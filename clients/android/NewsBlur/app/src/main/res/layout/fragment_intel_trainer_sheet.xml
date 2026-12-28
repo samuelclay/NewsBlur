@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fragment_intel_trainer_sheet.xml: Window Light bottom sheet for the story and site intelligence trainers
+     (StoryIntelTrainerFragment.java and FeedIntelTrainerFragment.java). fragment/IntelTrainerSections.kt styles and fills it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="8dp"
+    android:paddingBottom="16dp">
+
+    <View
+        android:id="@+id/sheet_drag_handle"
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="4dp" />
+
+    <LinearLayout
+        android:id="@+id/sheet_header_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="7dp">
+
+        <TextView
+            android:id="@+id/sheet_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:letterSpacing="-0.02"
+            android:maxLines="1"
+            android:text="@string/trainer_title_story"
+            android:textSize="19sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/sheet_close_button"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@android:color/transparent"
+            android:contentDescription="@string/ui_bbfa773e5a63" />
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/sheet_question"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="20dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="4dp"
+        android:textSize="14.5sp" />
+
+    <include
+        layout="@layout/include_intel_explainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <!-- A zero height with weight lets the scrolling content shrink to fit, so the trainer's
+         sections can't push the save buttons below the screen. -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/trainer_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:id="@+id/trainer_sections"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="8dp" />
+
+    </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/cancel_button"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="42dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="12dp"
+            android:text="@string/alert_dialog_cancel"
+            android:textAllCaps="false"
+            android:letterSpacing="0"
+            app:cornerRadius="11dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/save_button"
+            android:layout_width="wrap_content"
+            android:layout_height="42dp"
+            android:layout_marginStart="8dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:letterSpacing="0"
+            android:minWidth="132dp"
+            android:paddingHorizontal="18dp"
+            android:text="@string/dialog_story_intel_save"
+            android:textAllCaps="false"
+            android:textStyle="bold"
+            app:cornerRadius="11dp" />
+
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,0 +1,73 @@
+{
+  "checked_at": "2026-12-25T16:56:00.441Z",
+  "release_version": "18.0",
+  "release_commit": "7001a421d4689569efcd36fb734c0df8410e4fd2",
+  "requested_release_mode": "Automatic Apple release after approval and 100% Google Play production rollout",
+  "apple_source_tag": "iOS_18.0",
+  "ios": {
+    "build": "363",
+    "version_id": "b725df7f-d99d-45d2-b218-ec4551a7f065",
+    "build_id": "e69969df-a50c-49b5-ab40-21de99fa605b",
+    "submission_id": "0f8208ec-9969-4012-baca-73acd31636f5",
+    "submitted_at": "2026-12-25T16:51:52.657Z",
+    "state": "WAITING_FOR_REVIEW",
+    "version_state": "WAITING_FOR_REVIEW",
+    "release_type": "AFTER_APPROVAL",
+    "localized_release_notes": 21,
+    "localized_fields_verified": [
+      "description",
+      "keywords",
+      "promotionalText",
+      "whatsNew"
+    ],
+    "review_notes_verified": true,
+    "submission_items": [
+      "iOS App 18.0 (363)"
+    ]
+  },
+  "macos": {
+    "build": "363",
+    "version_id": "d02a54df-81a9-4d38-b4a3-0fd52f05619b",
+    "build_id": "6a7a7215-c973-45e7-8534-8a68d58b12bb",
+    "submission_id": "bd44c124-cb4f-401d-9e4a-c16e80178a8b",
+    "submitted_at": "2026-12-25T16:51:15.188Z",
+    "state": "WAITING_FOR_REVIEW",
+    "version_state": "WAITING_FOR_REVIEW",
+    "release_type": "AFTER_APPROVAL",
+    "localized_release_notes": 21,
+    "localized_fields_verified": [
+      "description",
+      "keywords",
+      "promotionalText",
+      "whatsNew"
+    ],
+    "review_notes_verified": true,
+    "submission_items": [
+      "macOS App 18.0 (363)"
+    ]
+  },
+  "android": {
+    "version_code": 308,
+    "version_name": "18.0",
+    "signed_bundle_built": true,
+    "bundle_sha256": "236006c8d58b409d1831d4c8919cda7b151c21f18aa0d6576ce2e6446a01b0d4",
+    "release_tag": "Android_18.0",
+    "release_name": "308 (18.0)",
+    "track": "production",
+    "rollout_percentage": 100,
+    "managed_publishing": false,
+    "state": "Changes in review",
+    "localized_release_notes": 21,
+    "preview_locales_verified": 21,
+    "listing_changes_in_same_review": null,
+    "quick_checks": "Completed. Google Play confirmed the production release is in review.",
+    "download_size_warning": "New downloads increased by 5.01 MB to 15.7 MB."
+  },
+  "submission_method": "Uploaded the signed iOS and universal Mac Catalyst archives through Xcode and submitted through App Store Connect. Uploaded and submitted the signed Android bundle through Google Play Console.",
+  "apple_build": "Xcode 27.3, Release configuration. Both archives used SWIFT_COMPILATION_MODE=singlefile with release optimization after a whole-module Swift compiler crash.",
+  "verification": {
+    "android_unit_tests_passed": 1604,
+    "ios_tests": "Three tests failed on the release checkout. In a separate copy, 56 focused tests passed after adjusting only the split view setup in the test fixtures. The app source and assertions were unchanged. The fixture edits are excluded from the release.",
+    "ios_ci": "https://github.com/samuelclay/NewsBlur/actions/runs/51815106783"
+  }
+}

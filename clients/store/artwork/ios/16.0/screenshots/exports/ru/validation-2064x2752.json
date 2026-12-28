@@ -1,0 +1,84 @@
+{
+  "language": "ru",
+  "checked_at": "2026-12-25T18:41:46Z",
+  "capture_format": "CoreGraphics/CoreText opaque PNG",
+  "note": "Technical validation does not establish visual approval or store persistence.",
+  "files": [
+    {
+      "path": "exports/ru/2064x2752/panel-1.png",
+      "panel": 1,
+      "width": 2064,
+      "height": 2752,
+      "opaque": true,
+      "bytes": 2627497,
+      "sha256": "0d5f0aab7499851e5ef9d3a423c32bedb1a70b659912846b3b7c8b4b407b10a5",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.4697,
+        "largest_tile_error": 0.6745,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "passed",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:45:49Z"
+    },
+    {
+      "path": "exports/ru/2064x2752/panel-2.png",
+      "panel": 2,
+      "width": 2064,
+      "height": 2752,
+      "opaque": true,
+      "bytes": 2283391,
+      "sha256": "1c4d40c9fae8a189d9f256d5010940170511edc446014bfa4dc0113113e73940",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.3457,
+        "largest_tile_error": 0.6628,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "passed",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:45:49Z"
+    },
+    {
+      "path": "exports/ru/2064x2752/panel-3.png",
+      "panel": 3,
+      "width": 2064,
+      "height": 2752,
+      "opaque": true,
+      "bytes": 2958961,
+      "sha256": "146c0a35dffa400fba494f92b857d3237578bed6197d52d29b2d279e786f4cf8",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.3509,
+        "largest_tile_error": 0.5664,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "passed",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:45:49Z"
+    },
+    {
+      "path": "exports/ru/2064x2752/panel-4.png",
+      "panel": 4,
+      "width": 2064,
+      "height": 2752,
+      "opaque": true,
+      "bytes": 1649683,
+      "sha256": "97e2470cd75e3be8a0f35728957e76ccc22f0b0788790c981aeb05b5397dcdad",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.3573,
+        "largest_tile_error": 0.694,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "passed",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:45:49Z"
+    }
+  ]
+}

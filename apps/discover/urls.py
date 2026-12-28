@@ -1,4 +1,4 @@
-from django.urls import re_path
+from django.urls import include, re_path
 
 from apps.discover import views
 
@@ -15,8 +15,10 @@ urlpatterns = [
     re_path(r"^podcast/search/?$", views.podcast_search, name="podcast-search"),
     re_path(r"^newsletter/convert/?$", views.newsletter_convert, name="newsletter-convert"),
     re_path(r"^google-news/feed/?$", views.google_news_feed, name="google-news-feed"),
+    re_path(r"^google-news/categories/?$", views.google_news_categories, name="google-news-categories"),
     re_path(r"^similar/(?P<feed_id>\d+)/?$", views.discover_feeds, name="discover-feeds"),
     re_path(r"^similar/feeds/?$", views.discover_feeds, name="discover-feeds-post"),
     re_path(r"^similar/stories/(?P<story_hash>\w+:[\w\d]+)/?$", views.discover_stories, name="discover-stories"),
     re_path(r"^index/?$", views.discover_index, name="discover-index"),
+    re_path(r"^describe/", include("apps.describe.urls")),
 ]

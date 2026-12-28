@@ -23,6 +23,21 @@ layout: default
     {{ content }}
   </div>
 
+  {%- comment -%} post.html: the newsblur.com pages this post is about, from _data/feature_pages.yml {%- endcomment -%}
+  {%- if page.feature_pages -%}
+    <aside class="post-feature-pages">
+      <h2 class="post-feature-pages-title">More on newsblur.com</h2>
+      <ul>
+        {%- for key in page.feature_pages -%}
+          {%- assign feature_page = site.data.feature_pages[key] -%}
+          {%- if feature_page -%}
+            <li><a href="https://www.newsblur.com{{ feature_page.path }}">{{ feature_page.title | escape }}</a></li>
+          {%- endif -%}
+        {%- endfor -%}
+      </ul>
+    </aside>
+  {%- endif -%}
+
   {%- if site.disqus.shortname -%}
     {%- include disqus_comments.html -%}
   {%- endif -%}

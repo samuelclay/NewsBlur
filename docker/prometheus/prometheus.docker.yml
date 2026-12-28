@@ -66,10 +66,36 @@ scrape_configs:
       scheme: https
       tls_config:
         insecure_skip_verify: true
+    - job_name: 'mcp_usage'
+      static_configs:
+        - targets: ['haproxy']
+      metrics_path: /monitor/mcp-usage
+      scheme: https
+      tls_config:
+        insecure_skip_verify: true
+    - job_name: 'oauth_usage'
+      static_configs:
+        - targets: ['haproxy']
+      authorization:
+        type: OAuthMetrics
+        credentials: local-oauth-metrics
+      metrics_path: /monitor/oauth-usage
+      scheme: https
+      tls_config:
+        insecure_skip_verify: true
     - job_name: 'notifications'
       static_configs:
         - targets: ['haproxy']
       metrics_path: /monitor/notifications
+      scheme: https
+      tls_config:
+        insecure_skip_verify: true
+    - job_name: 'listen'
+      scrape_interval: 5m
+      scrape_timeout: 60s
+      static_configs:
+        - targets: ['haproxy']
+      metrics_path: /monitor/listen
       scheme: https
       tls_config:
         insecure_skip_verify: true
@@ -105,6 +131,43 @@ scrape_configs:
       static_configs:
         - targets: ['haproxy']
       metrics_path: /monitor/webfeed-usage
+      scheme: https
+      tls_config:
+        insecure_skip_verify: true
+    # Reorganize with AI usage (apps/monitor/views/newsblur_reorganize.py). Every number covers the
+    # last 24 hours or 30 days, so a slow scrape loses nothing.
+    - job_name: 'reorganize'
+      scrape_interval: 5m
+      static_configs:
+        - targets: ['haproxy']
+      metrics_path: /monitor/reorganize
+      scheme: https
+      tls_config:
+        insecure_skip_verify: true
+    # X API v2 budget, events, active feeds & usage billing (apps/monitor/views/newsblur_x_api.py).
+    - job_name: 'x_api'
+      scrape_interval: 5m
+      static_configs:
+        - targets: ['haproxy']
+      metrics_path: /monitor/x-api
+      scheme: https
+      tls_config:
+        insecure_skip_verify: true
+    - job_name: 'kasaro_usage'
+      scrape_interval: 1m
+      static_configs:
+        - targets: ['haproxy']
+      authorization:
+        type: OAuthMetrics
+        credentials: local-oauth-metrics
+      metrics_path: /monitor/kasaro-usage
+      scheme: https
+      tls_config:
+        insecure_skip_verify: true
+    - job_name: 'scrapingbee_usage'
+      static_configs:
+        - targets: ['haproxy']
+      metrics_path: /monitor/scrapingbee-usage
       scheme: https
       tls_config:
         insecure_skip_verify: true
@@ -210,6 +273,24 @@ scrape_configs:
       static_configs:
         - targets: ['haproxy']
       metrics_path: /monitor/users
+      scheme: https
+      tls_config:
+        insecure_skip_verify: true
+    - job_name: 'languages'
+      scrape_interval: 5m
+      scrape_timeout: 30s
+      static_configs:
+        - targets: ['haproxy']
+      metrics_path: /monitor/languages
+      scheme: https
+      tls_config:
+        insecure_skip_verify: true
+    - job_name: 'seo_funnel'
+      scrape_interval: 5m
+      scrape_timeout: 30s
+      static_configs:
+        - targets: ['haproxy']
+      metrics_path: /monitor/seo-funnel
       scheme: https
       tls_config:
         insecure_skip_verify: true

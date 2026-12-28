@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="drawable" name="app_icon_arctic_cyan_field">@drawable/app_icon_arctic_cyan_light_field</item>
+    <item type="drawable" name="app_icon_arctic_cyan_rays">@drawable/app_icon_arctic_cyan_light_rays</item>
+    <item type="drawable" name="app_icon_atlantic_blue_field">@drawable/app_icon_atlantic_blue_light_field</item>
+    <item type="drawable" name="app_icon_atlantic_blue_rays">@drawable/app_icon_atlantic_blue_light_rays</item>
+    <item type="drawable" name="app_icon_coral_rose_field">@drawable/app_icon_coral_rose_light_field</item>
+    <item type="drawable" name="app_icon_coral_rose_rays">@drawable/app_icon_coral_rose_light_rays</item>
+    <item type="drawable" name="app_icon_ember_orange_field">@drawable/app_icon_ember_orange_light_field</item>
+    <item type="drawable" name="app_icon_ember_orange_rays">@drawable/app_icon_ember_orange_light_rays</item>
+    <item type="drawable" name="app_icon_lavender_iris_field">@drawable/app_icon_lavender_iris_light_field</item>
+    <item type="drawable" name="app_icon_lavender_iris_rays">@drawable/app_icon_lavender_iris_light_rays</item>
+    <item type="drawable" name="app_icon_meadow_sage_field">@drawable/app_icon_meadow_sage_light_field</item>
+    <item type="drawable" name="app_icon_meadow_sage_rays">@drawable/app_icon_meadow_sage_light_rays</item>
+    <item type="drawable" name="app_icon_plum_berry_field">@drawable/app_icon_plum_berry_light_field</item>
+    <item type="drawable" name="app_icon_plum_berry_rays">@drawable/app_icon_plum_berry_light_rays</item>
+    <item type="drawable" name="app_icon_ruby_red_field">@drawable/app_icon_ruby_red_light_field</item>
+    <item type="drawable" name="app_icon_ruby_red_rays">@drawable/app_icon_ruby_red_light_rays</item>
+    <item type="drawable" name="app_icon_sepia_cocoa_field">@drawable/app_icon_sepia_cocoa_light_field</item>
+    <item type="drawable" name="app_icon_sepia_cocoa_rays">@drawable/app_icon_sepia_cocoa_light_rays</item>
+    <item type="drawable" name="app_icon_slate_gray_field">@drawable/app_icon_slate_gray_light_field</item>
+    <item type="drawable" name="app_icon_slate_gray_rays">@drawable/app_icon_slate_gray_light_rays</item>
+    <item type="drawable" name="app_icon_sunrise_gold_field">@drawable/app_icon_sunrise_gold_light_field</item>
+    <item type="drawable" name="app_icon_sunrise_gold_rays">@drawable/app_icon_sunrise_gold_light_rays</item>
+    <item type="drawable" name="app_icon_teal_mint_field">@drawable/app_icon_teal_mint_light_field</item>
+    <item type="drawable" name="app_icon_teal_mint_rays">@drawable/app_icon_teal_mint_light_rays</item>
+</resources>

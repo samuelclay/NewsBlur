@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.os.CancellationSignal
+import android.os.OperationCanceledException
 import android.text.TextUtils
 import android.view.View
 import android.widget.RemoteViews
@@ -17,9 +18,11 @@ import com.newsblur.domain.Story
 import com.newsblur.network.StoryApi
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.FeedSet
+import com.newsblur.util.LanguageSettings
 import com.newsblur.util.ImageLoader
 import com.newsblur.util.Log
 import com.newsblur.util.ReadFilter
+import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.StoryOrder
 import com.newsblur.util.StoryUtils
 import com.newsblur.util.ThumbnailStyle
@@ -79,24 +82,37 @@ class WidgetRemoteViewsFactory(
     override fun getViewAt(position: Int): RemoteViews =
         storiesLock.withLock {
             Log.d(this.javaClass.name, "getViewAt $position")
+            // getCount() and getViewAt() are not updated atomically by the framework, so the
+            // system can request a position that is out of bounds after we've trimmed the list
+            // on a refresh. Return an empty row instead of crashing.
+            // See Play crash id d9bc39e25e58a1d32d28ec59815bd5e4.
+            if (position !in storyItems.indices) {
+                Log.w(this.javaClass.name, "getViewAt($position) out of bounds for ${storyItems.size} items")
+                return@withLock WidgetRemoteViews(context.packageName, R.layout.view_widget_story_item)
+            }
             val story = storyItems[position]
             val rv = WidgetRemoteViews(context.packageName, R.layout.view_widget_story_item)
-            rv.setTextViewText(R.id.story_item_title, story.title)
-            rv.setTextViewText(R.id.story_item_content, story.shortContent)
-            rv.setTextViewText(R.id.story_item_author, story.authors)
-            rv.setTextViewText(R.id.story_item_feedtitle, story.extern_feedTitle)
-            val time: CharSequence = StoryUtils.formatShortDate(context, story.timestamp)
-            rv.setTextViewText(R.id.story_item_date, time)
+            val time: CharSequence = StoryUtils.formatShortDate(LanguageSettings.localizedContext(context), story.timestamp)
+            // WidgetRemoteViewsFactory.kt: the row is drawn from the Story titles style choices (WidgetStoryRow.kt).
+            val byline =
+                WidgetStoryRow(context, ReaderAppearance(context)).bind(
+                    row = rv,
+                    title = story.title,
+                    preview = story.shortContent,
+                    parts = WidgetStoryRow.Byline(story.extern_feedTitle, story.authors, time.toString()),
+                    feedColor = UIUtils.decodeColourValue(story.extern_feedColor, Color.GRAY),
+                    feedFade = UIUtils.decodeColourValue(story.extern_feedFade, Color.LTGRAY),
+                )
 
-            // image dimensions same as R.layout.view_widget_story_item
-            iconLoader.displayWidgetImage(story.extern_faviconUrl, R.id.story_item_feedicon, UIUtils.dp2px(context, 19), rv)
+            // image dimensions same as R.layout.view_widget_story_byline and R.layout.view_widget_story_item
+            if (byline != null) {
+                iconLoader.displayWidgetImage(story.extern_faviconUrl, R.id.story_item_feedicon, UIUtils.dp2px(context, 14), byline)
+            }
             if (prefsRepo.getThumbnailStyle() != ThumbnailStyle.OFF && !TextUtils.isEmpty(story.thumbnailUrl)) {
                 thumbnailLoader.displayWidgetImage(story.thumbnailUrl, R.id.story_item_thumbnail, UIUtils.dp2px(context, 64), rv)
             } else {
                 rv.setViewVisibility(R.id.story_item_thumbnail, View.GONE)
             }
-            rv.setViewBackgroundColor(R.id.story_item_favicon_borderbar_1, UIUtils.decodeColourValue(story.extern_feedColor, Color.GRAY))
-            rv.setViewBackgroundColor(R.id.story_item_favicon_borderbar_2, UIUtils.decodeColourValue(story.extern_feedFade, Color.LTGRAY))
 
             // set fill-intent which is used to fill in the pending intent template
             // set on the collection view in WidgetProvider
@@ -128,7 +144,11 @@ class WidgetRemoteViewsFactory(
      */
     override fun getItemId(position: Int): Long =
         storiesLock.withLock {
-            storyItems[position].hashCode().toLong()
+            if (position !in storyItems.indices) {
+                position.toLong()
+            } else {
+                storyItems[position].hashCode().toLong()
+            }
         }
 
     /**
@@ -164,8 +184,8 @@ class WidgetRemoteViewsFactory(
                 return@withLock
             }
 
-            runBlocking {
-                try {
+            try {
+                runBlocking {
                     // Taking more than 20 seconds in this method will result in an ANR.
                     withTimeout(18000) {
                         Log.d(this.javaClass.name, "onDataSetChanged - get remote stories")
@@ -177,9 +197,16 @@ class WidgetRemoteViewsFactory(
                             dbHelper.insertStories(response, stateFilter, true)
                         } ?: Log.d(this.javaClass.name, "onDataSetChanged - null remote stories")
                     }
-                } catch (_: TimeoutCancellationException) {
-                    Log.d(this.javaClass.name, "onDataSetChanged - timeout")
                 }
+            } catch (_: TimeoutCancellationException) {
+                Log.d(this.javaClass.name, "onDataSetChanged - timeout")
+            } catch (cancelled: OperationCanceledException) {
+                // onDestroy() can cancel the feed cursor while the launcher is refreshing its rows.
+                if (!cancellationSignal.isCanceled) throw cancelled
+            } catch (_: InterruptedException) {
+                // WidgetRemoteViewsFactory.kt runs on a launcher worker that can be cancelled.
+                Thread.currentThread().interrupt()
+                Log.d(this.javaClass.name, "onDataSetChanged - interrupted")
             }
         }
 

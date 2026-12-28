@@ -1,0 +1,7 @@
+{% load i18n %}
+{% comment %}_manual_breadcrumb.xhtml: the trail above a manual page's title, from apps/static/manual.py breadcrumbs().{% endcomment %}
+{% if crumbs %}
+<nav class="NB-manual-breadcrumb" aria-label="{% trans "Breadcrumb" %}">
+    {% for label, url in crumbs %}{% if not forloop.first %}<span aria-hidden="true">/</span>{% endif %}{% if url %}<a href="{{ url }}">{{ label }}</a>{% elif forloop.last %}<b>{{ label }}</b>{% else %}<span>{{ label }}</span>{% endif %}{% endfor %}
+</nav>
+{% endif %}

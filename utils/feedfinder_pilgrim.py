@@ -54,9 +54,10 @@ import urllib.request
 import urllib.robotparser
 from io import StringIO
 
-import requests
 import sgmllib
 from lxml import etree
+
+from utils.url_safety import safe_requests_get
 
 # XML-RPC support allows feedfinder to query Syndic8 for possible matches.
 # Python 2.3 now comes with this module by default, otherwise you can download it
@@ -85,7 +86,7 @@ class URLGatekeeper:
     def __init__(self):
         self.rpcache = {}  # a dictionary of RobotFileParser objects, by domain
         self.urlopener = urllib.request.build_opener()
-        self.urlopener.version = "NewsBlur Feed Finder (Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0)"
+        self.urlopener.version = "NewsBlur Feed Finder (Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36 Edg/147.0.0.0)"
         _debuglog(self.urlopener.version)
         self.urlopener.addheaders = [("User-Agent", self.urlopener.version)]
         # self.urlopener.addheaders = [('User-Agent', self.urlopener.version), ('Accept', '*')]
@@ -117,9 +118,9 @@ class URLGatekeeper:
         if check and not self.can_fetch(url):
             return ""
         try:
-            r = requests.get(url, headers=dict(self.urlopener.addheaders))
+            r = safe_requests_get(url, headers=dict(self.urlopener.addheaders))
             if r.status_code in [403, 204, 202] or not r.text.strip():
-                r = requests.get(url, headers={"User-Agent": None})
+                r = safe_requests_get(url, headers={"User-Agent": None})
             return r.text
         except:
             return ""

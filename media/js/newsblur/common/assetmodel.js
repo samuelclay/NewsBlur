@@ -1,9 +1,10 @@
 NEWSBLUR.AssetModel = Backbone.Router.extend({
 
+    // assetmodel.js translates the generic actions; service names stay as their brands.
     third_party_sharing_services: {
-        "copyurl": "Copy URL",
-        "copytext": "Copy Text",
-        "print": "Print",
+        "copyurl": gettext("Copy URL"),
+        "copytext": gettext("Copy Text"),
+        "print": gettext("Print"),
         "facebook": "Facebook",
         "twitter": "X / Twitter",
         "reddit": "Reddit",
@@ -27,7 +28,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         "hackernews": "Hacker News",
         "telegram": "Telegram",
         "linkedin": "LinkedIn",
-        "readwise": "Readwise"
+        "readwise": "Readwise",
+        "wallabag": "Wallabag"
     },
 
     initialize: function () {
@@ -39,6 +41,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 text_regex: {},
                 tags: {},
                 authors: {},
+                author_regex: {},
                 feeds: {},
                 urls: {},
                 url_regex: {},
@@ -56,7 +59,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.briefing_section_feeds = new NEWSBLUR.Collections.BriefingSectionFeeds();
         this.searches_feeds = new NEWSBLUR.Collections.SearchesFeeds();
         this.queued_read_stories = {};
-        this.queued_realtime_stories = {};
+        this.pending_unread_requests = {};
+        this.queued_realtime_stories = [];
         this.classifiers = {};
         this.friends = {};
         this.profile = {};
@@ -108,6 +112,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, options);
         var request_type = options.request_type || 'POST';
         var clear_queue = false;
+        function may_retry() {
+            return $.isFunction(options.retry) ? options.retry() : options.retry;
+        }
 
         if (options['ajax_group'] == 'feed') {
             clear_queue = true;
@@ -142,14 +149,15 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             success: function (o) {
                 // NEWSBLUR.log(['make_request 1', o]);
 
-                var lost_authentication = self.check_authentication_lost(o);
+                var lost_authentication = o && self.check_authentication_lost(o);
                 if (lost_authentication) {
-                    if (options.retry) {
+                    if (may_retry()) {
                         console.log(['Retrying due to lost auth cookie', o]);
                         options.retry = false;
                         self.make_request(url, data, callback, error_callback, options);
                     } else {
                         console.log(['Woah! Lost auth cookie, letting user know...']);
+                        if (options.on_abandon) options.on_abandon();
                         // NEWSBLUR.reader.show_authentication_lost();
                     }
                     return;
@@ -164,12 +172,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             },
             error: function (e, textStatus, errorThrown) {
                 if (errorThrown == 'abort') {
+                    if (options.on_abandon) options.on_abandon();
                     return;
                 }
                 NEWSBLUR.log(['AJAX Error', e, e.status, textStatus, errorThrown,
                     !!error_callback, error_callback, $.isFunction(callback)]);
 
-                if (options.retry && !NEWSBLUR.Globals.debug) {
+                if (may_retry() && !NEWSBLUR.Globals.debug) {
                     NEWSBLUR.log(['Retrying...', url, data, !!callback, !!error_callback, options]);
                     options.retry = false;
                     self.make_request(url, data, callback, error_callback, options);
@@ -200,20 +209,55 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
     },
 
+    // assetmodel.js: reader.js reset_feed calls this as a feed or folder opens. Every page after a feed's
+    // first, and every page of a river, starred or read list, loads one at a time in the feed_page group,
+    // whose 'clear' queue only drops requests that haven't started. Aborting the one in flight too means
+    // its stories never join the new list (make_request ignores aborts) and the new first page starts now.
+    cancel_story_pages: function () {
+        this.ajax['feed_page'].clear(true);
+    },
+
+    // assetmodel.js: the theme in effect right now: light, sepia, gray or dark. Auto follows the system
+    // between the reader's last light pick (light or sepia) and last dark pick (dark or gray), which
+    // reader.js switch_theme keeps in theme_light and theme_dark. templates/reader/dashboard.xhtml
+    // resolves the same way before first paint.
     theme: function () {
         var theme = this.preference('theme');
         var is_auto = theme == 'auto';
 
         if (is_auto) {
+            // assetmodel.js: on unauthenticated pages (welcome/demo), honor the 6-hour theme_toggle.js
+            // override in localStorage so reader.load_theme() does not clobber a visitor's toggle back
+            // to OS dark mode (and keep welcome variant previews light by default).
+            if (!NEWSBLUR.Globals.is_authenticated) {
+                try {
+                    var raw = localStorage.getItem('newsblur:theme');
+                    if (raw) {
+                        var obj = JSON.parse(raw);
+                        if (obj && (obj.theme == 'light' || obj.theme == 'dark') && obj.ts && (Date.now() - obj.ts < 6 * 60 * 60 * 1000)) {
+                            return obj.theme;
+                        }
+                    }
+                } catch (e) {}
+                if (document.body && document.body.classList.contains('NB-welcome-v')) {
+                    return 'light';
+                }
+            }
             if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                // dark mode
-                theme = "dark";
+                theme = this.preference('theme_dark') == 'gray' ? "gray" : "dark";
             } else {
-                theme = "light";
+                theme = this.preference('theme_light') == 'sepia' ? "sepia" : "light";
             }
         }
 
         return theme;
+    },
+
+    // assetmodel.js: gray is a dark theme and sepia a light one, for code that only needs to know
+    // which side to draw for.
+    is_dark_theme: function () {
+        var theme = this.theme();
+        return theme == 'dark' || theme == 'gray';
     },
 
     queue_read_time: function (story_hash, read_time_seconds) {
@@ -257,9 +301,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         var self = this;
 
         if (!story.get('read_status')) {
+            delete this.pending_unread_requests[story.get('story_hash')];
+            NEWSBLUR.reader.apply_story_read_status(story.get('story_hash'), 1);
             story.set('read_status', 1);
-            // assetmodel.js: Keep briefing_data in sync so re-renders preserve read status
-            this.stories.sync_briefing_read_status(story.get('story_hash'), 1);
 
             if (NEWSBLUR.Globals.is_authenticated) {
                 if (!('hashes' in this.queued_read_stories)) { this.queued_read_stories['hashes'] = []; }
@@ -389,18 +433,108 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         $.isFunction(callback) && callback(read);
     },
 
-    mark_story_as_unread: function (story_id, feed_id, callback, error_callback) {
+    individual_read_context: function (data, source, requested_filter) {
+        // assetmodel.js: Older responses omit this field. Only an explicit All request has known read rules there.
+        if (data.read_context === undefined) return requested_filter === 'all' ? source : null;
+        return data.read_context === source ? source : null;
+    },
+
+    story_read_context: function (story, fallback) {
+        // assetmodel.js: Keep a displayed story's original filter until its replacement page actually loads.
+        if (story && story.get('loaded_read_context') !== undefined) return story.get('loaded_read_context');
+        if (story && story.collection && 'read_context' in story.collection) return story.collection.read_context;
+        if (fallback !== undefined) return fallback;
+        var reader = NEWSBLUR.reader, flags = reader.flags, source = String(reader.active_feed || '');
+        if (flags.starred_view || flags.briefing_view || flags.trending_view || flags.timeless_view) return 'explicit';
+        if (source === 'read' || source === 'river:blurblogs' || source === 'river:global') return null;
+        if (/^social:[1-9]\d*$/.test(source)) return this.view_setting(source, 'read_filter') === 'all' ? source : null;
+        if (flags.social_view) return null;
+        var single_feed = /^\d+$/.test(source);
+        if (!single_feed && !flags.river_view) return null;
+        var filter = this.view_setting(reader.active_feed, 'read_filter');
+        if (flags.classifier_filter) {
+            filter = NEWSBLUR.classifier_filter_utils.read_filter_for_matching_view(filter, flags.classifier_filter);
+        }
+        if (single_feed) return filter === 'all' ? 'single_feed' : null;
+        if (filter === 'starred') return flags.search ? null : 'explicit';
+        return 'feed';
+    },
+
+    verify_story_read_status: function (hash, request, callback, initial_contexts) {
         var self = this;
-        var read = true;
-        var story = this.get_story(story_id);
-        story.set('read_status', 0);
+        function contexts() {
+            var present = NEWSBLUR.reader.story_read_contexts([hash], request.passive)[hash] || {};
+            if (request.context) present[request.context] = 0;
+            return _.keys(present);
+        }
+        function verify(wanted, results) {
+            var remaining = wanted.length;
+            if (!remaining) return callback(results);
+            request.dirty = false;
+            _.each(wanted, function (context) {
+                function received(data) {
+                    if (self.pending_unread_requests[hash] !== request) return;
+                    var valid = data && data.story_hash === hash && (data.read_status === 0 || data.read_status === 1);
+                    results[context] = valid ? data.read_status : null;
+                    if (--remaining) return;
+                    var present = contexts();
+                    if (request.dirty) return verify(present, {});
+                    // assetmodel.js: Navigation can introduce a new source for this hash while the GETs are in flight.
+                    var added = _.difference(present, _.keys(results));
+                    if (added.length) return verify(added, results);
+                    callback(results);
+                }
+                var data = { story_hash: hash, read_context: context };
+                self.make_request('/reader/story_read_status', data, received, received, {
+                    request_type: 'GET', ajax_group: 'rapid', retry: false, on_abandon: received
+                });
+            });
+        }
+        verify(initial_contexts || contexts(), {});
+    },
+
+    mark_story_as_unread: function (story, callback, restore_read) {
+        var story_hash = story.get('story_hash');
 
         if (NEWSBLUR.Globals.is_authenticated) {
+            // assetmodel.js: A later read or unread action supersedes this request, even across a story list reset.
+            var pending = this.pending_unread_requests;
+            var context = this.story_read_context(story);
+            var request = { confirmed_read: null, context: context };
+            var self = this;
+            pending[story_hash] = request;
+            function is_current() {
+                return pending[story_hash] === request;
+            }
+            function finish(read, error, statuses) {
+                if (!is_current()) return;
+                delete pending[story_hash];
+                if (read || statuses) restore_read(error, statuses, read, context);
+            }
+            function accept() {
+                settle(0);
+            }
+            function reject(error) {
+                settle(1, error);
+            }
+            function settle(read, error) {
+                if (!is_current()) return;
+                if (!request.ambiguous && (request.confirmed_read === null || request.confirmed_read === read)) {
+                    finish(read, error);
+                    return;
+                }
+                self.verify_story_read_status(story_hash, request, function (statuses) {
+                    finish(read, error, statuses);
+                });
+            }
+            function abandon() {
+                finish(request.confirmed_read === 1 ? 1 : 0);
+            }
             this.make_request('/reader/mark_story_hash_as_unread', {
-                story_hash: story.get('story_hash'),
-                story_id: story_id,
-                feed_id: feed_id
-            }, null, error_callback, {});
+                story_hash: story_hash,
+                story_id: story.id,
+                feed_id: story.get('story_feed_id')
+            }, accept, reject, { retry: is_current, on_abandon: abandon });
         }
 
         $.isFunction(callback) && callback();
@@ -425,7 +559,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 if (feed && feed.views) _.invoke(feed.views, 'render');
             }
 
-            if (selected) {
+            if (selected && self.starred_feeds.get(selected)) {
                 self.starred_feeds.get(selected).set('selected', true);
             }
 
@@ -482,7 +616,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 'new_tag_name': new_tag_name
             }, callback, error_callback);
         } else {
-            if ($.isFunction(callback)) callback({ code: -1, message: 'Not authenticated' });
+            if ($.isFunction(callback)) callback({ code: -1, message: gettext('Not authenticated') });
         }
     },
 
@@ -492,7 +626,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 'tag_name': tag_name
             }, callback, error_callback);
         } else {
-            if ($.isFunction(callback)) callback({ code: -1, message: 'Not authenticated' });
+            if ($.isFunction(callback)) callback({ code: -1, message: gettext('Not authenticated') });
         }
     },
 
@@ -558,14 +692,19 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, this);
 
         if (NEWSBLUR.Globals.is_authenticated) {
-            this.make_request('/social/share_story', {
+            var request_data = {
                 story_id: params.story_id,
                 feed_id: params.story_feed_id,
                 comments: params.comments,
                 source_user_id: params.source_user_id,
                 relative_user_id: params.relative_user_id,
                 post_to_services: params.post_to_services
-            }, pre_callback, error_callback);
+            };
+            // assetmodel.js: Send quote explicitly (including "" to clear) when provided.
+            if (params.quote !== undefined) {
+                request_data.quote = params.quote;
+            }
+            this.make_request('/social/share_story', request_data, pre_callback, error_callback);
         } else {
             error_callback();
         }
@@ -662,11 +801,22 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.user_profiles.add(profiles);
     },
 
-    load_feeds: function (callback, error_callback) {
+    // assetmodel.js: views/feed_list_view.js asks with from_cache on page load, which draws the
+    // feed list from the copy kept by common/feed_list_cache.js before the server answers. When
+    // the server's list draws the same (feed_list_cache.js structure_signature), its data merges
+    // in without redrawing, and the unread counts arrive from refresh_feeds, which the cached
+    // draw already started. A different list redraws as before.
+    load_feeds: function (callback, error_callback, options) {
         var self = this;
+        options = options || {};
+        var cache = NEWSBLUR.feed_list_cache;
+        var user_id = NEWSBLUR.Globals.is_authenticated && NEWSBLUR.Globals.user_id;
+        var cached = options.from_cache && cache && cache.read(user_id);
+
+        // The selected feed, taken before a response's feeds (each parsed as unselected) merge in.
         var selected = this.feeds.selected();
 
-        var pre_callback = function (feeds, subscriptions) {
+        var apply_subscriptions = function (subscriptions) {
             self.flags['favicons_fetching'] = self.feeds.any(function (feed) { return feed.get('favicons_fetching'); });
 
             self.folders.reset(_.compact(subscriptions.folders), { parse: true });
@@ -696,14 +846,121 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             self.flags['has_chosen_feeds'] = self.feeds.has_chosen_feeds();
 
             self.feeds.trigger('reset');
+        };
 
+        // The server's list draws the same as the cached one, so only the models catch up, and a
+        // row whose own data changed (a feed now fetched, a new favicon) redraws itself. Unread
+        // counts and the selected feed stay as they are: refresh_feeds may already have brought
+        // newer counts, and parsing either collection would mark every feed unselected. The saved
+        // and search sections redraw on their own, cheaply.
+        var merge_subscriptions = function (subscriptions) {
+            self.feeds.set(cache.without_counts(subscriptions.feeds), { remove: false });
+            self.social_feeds.set(cache.without_counts(subscriptions.social_feeds), { remove: false });
+            self.starred_count = subscriptions.starred_count;
+            self.starred_feeds.reset(subscriptions.starred_counts, { parse: true });
+            self.searches_feeds.reset(subscriptions.saved_searches, { parse: true });
+            self.user_profile.set(subscriptions.social_profile);
+            self.social_services = subscriptions.social_services;
+            self.folder_auto_mark_read = subscriptions.folder_auto_mark_read || {};
+            self.playback_state = subscriptions.playback_state || null;
+            self.flags['has_chosen_feeds'] = self.feeds.has_chosen_feeds();
+            NEWSBLUR.reader.update_starred_count();
+        };
+
+        var loaded = function (subscriptions) {
+            self.feed_list_subscriptions = subscriptions;
+            self.feed_list_saved_counts = null;
+            if (cache) {
+                cache.clear(user_id);
+                self.feed_list_uncacheable = !cache.write(user_id, subscriptions);
+            }
+            if (!cached) {
+                apply_subscriptions(subscriptions);
+            } else if (cache.structure_signature(cached) === cache.structure_signature(subscriptions)) {
+                merge_subscriptions(subscriptions);
+            } else {
+                // The list changed since it was cached, so it redraws once the way it always has,
+                // without repeating what the cached draw already did on page load.
+                selected = self.feeds.selected();
+                self.feeds.set(self.feeds.parse(subscriptions), { silent: true });
+                self.flags['feed_list_refreshed_from_cache'] = true;
+                try {
+                    apply_subscriptions(subscriptions);
+                } finally {
+                    self.flags['feed_list_refreshed_from_cache'] = false;
+                }
+            }
+            self.feeds.trigger('loaded_from_server');
             callback && callback();
         };
 
-        this.feeds.fetch({
-            success: pre_callback,
-            error: error_callback
+        if (!cached) {
+            this.feeds.fetch({
+                success: function (feeds, subscriptions) {
+                    loaded(subscriptions);
+                },
+                error: error_callback
+            });
+            return;
+        }
+
+        // views/feed_list_view.js asks while reader.js init is still running, before the reader
+        // binds its own feed list handlers (the intelligence filter, dashboard rivers), so the
+        // cached list draws once init returns, as a server's answer always has.
+        _.defer(function () {
+            self.feed_list_subscriptions = cached;
+            self.feeds.set(cached, { parse: true, silent: true });
+            self.flags['feed_list_from_cache'] = true;
+            try {
+                apply_subscriptions(cached);
+            } finally {
+                self.flags['feed_list_from_cache'] = false;
+            }
         });
+        // Requested directly rather than with feeds.fetch, which would merge the server's stored
+        // counts over newer ones, and alongside refresh_feeds rather than queued ahead of it.
+        // A failed refresh leaves the cached list up instead of the feed list's load error and
+        // tries again a little later. Its first failure triggers refresh_failed, so reader.js
+        // restores the Listen player, which waits for this answer, from its own request.
+        var retry_delays = [5000, 30000];
+        var refresh_failed = false;
+        var request_feeds = function () {
+            self.make_request('/reader/feeds', { 'v': 2, 'update_counts': false }, loaded, function (error) {
+                NEWSBLUR.log(['Feed list refresh failed, keeping the cached list', error]);
+                if (!refresh_failed) {
+                    refresh_failed = true;
+                    self.feeds.trigger('refresh_failed');
+                }
+                var delay = retry_delays.shift();
+                if (delay) _.delay(request_feeds, delay);
+            }, {
+                request_type: 'GET',
+                ajax_group: 'rapid',
+                timeout: 60000
+            });
+        };
+        request_feeds();
+    },
+
+    // assetmodel.js: writes the unread counts on screen into the cached feed list as the page
+    // hides, so the next page load starts from them (common/feed_list_cache.js). Hiding happens
+    // on every tab switch, and twice as a tab closes, so the list is only written again once a
+    // count has changed, and never again once storage has refused it for its size.
+    save_feed_list_counts: function () {
+        var cache = NEWSBLUR.feed_list_cache;
+        var user_id = NEWSBLUR.Globals.is_authenticated && NEWSBLUR.Globals.user_id;
+        if (!cache || !user_id || !this.feed_list_subscriptions || this.feed_list_uncacheable) return;
+        var counts = {};
+        var add_counts = function (feed) {
+            counts[feed.id] = { ps: feed.get('ps'), nt: feed.get('nt'), ng: feed.get('ng') };
+        };
+        this.feeds.each(add_counts);
+        this.social_feeds.each(add_counts);
+        var signature = JSON.stringify(counts);
+        if (signature === this.feed_list_saved_counts) return;
+        this.feed_list_subscriptions = cache.with_counts(this.feed_list_subscriptions, counts);
+        this.feed_list_uncacheable = !cache.write(user_id, this.feed_list_subscriptions);
+        this.feed_list_saved_counts = signature;
     },
 
     load_feed_favicons: function (callback, loaded_once, load_all) {
@@ -739,23 +996,30 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     load_feed: function (feed_id, page, first_load, callback, error_callback) {
         var self = this;
 
-        var pre_callback = function (data) {
-            return self.load_feed_precallback(data, feed_id, callback, first_load);
-        };
-
         this.feed_id = feed_id;
         var feed = this.feeds.get(feed_id);
 
         if (feed_id && feed) {
+            var cf = NEWSBLUR.reader.flags.classifier_filter;
+            var filter = NEWSBLUR.classifier_filter_utils.read_filter_for_matching_view(
+                this.view_setting(feed_id, 'read_filter'), cf
+            );
+            var pre_callback = function (data) {
+                var context = self.individual_read_context(data, 'single_feed', filter);
+                return self.load_feed_precallback(data, feed_id, callback, first_load, context);
+            };
             this.make_request('/reader/feed/' + feed_id,
                 {
                     page: page,
                     feed_address: feed.get('feed_address'),
                     order: this.view_setting(feed_id, 'order'),
-                    read_filter: this.view_setting(feed_id, 'read_filter'),
+                    read_filter: filter,
                     date_filter_start: NEWSBLUR.reader.flags.date_filter_start,
                     date_filter_end: NEWSBLUR.reader.flags.date_filter_end,
                     query: NEWSBLUR.reader.flags.search,
+                    classifier_filter_type: cf ? cf.type : null,
+                    classifier_filter_value: cf ? cf.value : null,
+                    classifier_filter_scope: cf ? cf.scope : null,
                     include_hidden: true
                 }, pre_callback,
                 error_callback,
@@ -767,15 +1031,18 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }
     },
 
-    load_feed_precallback: function (data, feed_id, callback, first_load) {
+    load_feed_precallback: function (data, feed_id, callback, first_load, read_context) {
         var self = this;
 
         if (data.dupe_feed_id && this.feed_id == data.dupe_feed_id) {
             feed_id = data.dupe_feed_id;
         }
         if (feed_id == this.feed_id) {
+            if (read_context !== undefined) {
+                _.each(data.stories, function (story) { story.loaded_read_context = read_context; });
+            }
             if (data.feeds) {
-                var river = _.any(['river:', 'social:'], function (prefix) {
+                var river = _.any(['river:', 'social:', 'trending:', 'timeless:'], function (prefix) {
                     return _.isString(feed_id) && _.string.startsWith(feed_id, prefix);
                 });
                 if (river) _.each(data.feeds, function (feed) { feed.temp = true; });
@@ -827,7 +1094,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 this.stories.trigger('add', { added: data.stories.length });
             }
 
-            if (data.stories && !data.stories.length) {
+            if (data.stories && !data.stories.length && !(data.has_more && data.next_scan_offset)) {
                 this.stories.no_more_stories = true;
                 this.stories.trigger('no_more_stories');
             }
@@ -928,6 +1195,12 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
     fetch_river_stories: function (feed_id, feeds, page, options, callback, error_callback, first_load) {
         var self = this;
+        // media/js/newsblur/common/assetmodel.js — classifier_filter params come
+        // from NEWSBLUR.reader.flags.classifier_filter (see reader.js:open_classifier_filter).
+        // When set, the backend (apps/reader/views.py:load_river_stories__redis)
+        // short-circuits the normal read-filter aggregation and returns only
+        // stories matching the chosen classifier value.
+        var cf = NEWSBLUR.reader.flags['classifier_filter'];
         options = $.extend({
             feeds: feeds,
             page: page,
@@ -936,9 +1209,17 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             date_filter_start: NEWSBLUR.reader.flags.date_filter_start,
             date_filter_end: NEWSBLUR.reader.flags.date_filter_end,
             query: NEWSBLUR.reader.flags.search,
+            classifier_filter_type: cf ? cf.type : null,
+            classifier_filter_value: cf ? cf.value : null,
+            classifier_filter_scope: cf ? cf.scope : null,
+            classifier_filter_source_story: cf ? cf.story_hash : null,
             include_hidden: true,
             infrequent: false
         }, options);
+        options.read_filter = NEWSBLUR.classifier_filter_utils.read_filter_for_matching_view(
+            options.read_filter,
+            cf
+        );
 
         var pre_callback = function (data) {
             if (!NEWSBLUR.Globals.is_premium && NEWSBLUR.Globals.is_authenticated) {
@@ -962,7 +1243,16 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     },
 
     fetch_briefing_stories: function (page, callback, error_callback) {
-        this.make_request('/briefing/stories', { page: page || 1 }, callback, error_callback, {
+        var self = this;
+        // assetmodel.js: Load the shared-story profiles before rendering so
+        // ProfileThumb.create() can resolve briefing sharers/commenters into avatars.
+        var pre_callback = function (data) {
+            if (data.user_profiles) {
+                self.add_user_profiles(data.user_profiles);
+            }
+            callback(data);
+        };
+        this.make_request('/briefing/stories', { page: page || 1 }, pre_callback, error_callback, {
             'ajax_group': 'feed',
             'request_type': 'GET'
         });
@@ -974,13 +1264,6 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
-    fetch_briefing_admin: function (page, callback, error_callback) {
-        this.make_request('/briefing/admin/all', { page: page }, callback, error_callback, {
-            'ajax_group': 'feed',
-            'request_type': 'GET'
-        });
-    },
-
     complete_river: function (feed_id, feeds, page, callback) {
         this.make_request('/reader/complete_river', {
             feeds: feeds,
@@ -989,6 +1272,28 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, callback, callback, {
             'ajax_group': 'dashboard'
         });
+    },
+
+    dashboard_target_river_id: function (river_id) {
+        if (!_.isString(river_id) || !_.string.startsWith(river_id, 'search:')) {
+            return river_id;
+        }
+        var search_feed = this.get_feed(river_id);
+        if (search_feed && search_feed.get('feed_id')) {
+            return search_feed.get('feed_id');
+        }
+        var last_colon = river_id.lastIndexOf(':');
+        if (last_colon > 'search:'.length) {
+            return river_id.substring('search:'.length, last_colon);
+        }
+        return river_id;
+    },
+
+    is_starred_river_id: function (river_id) {
+        var target_id = this.dashboard_target_river_id(river_id);
+        return target_id == 'starred-highlights' ||
+            target_id == 'starred' ||
+            (_.isString(target_id) && _.string.startsWith(target_id, 'starred:'));
     },
 
     fetch_dashboard_stories: function (feed_id, feeds, page, dashboard_stories, options, callback, error_callback) {
@@ -1008,9 +1313,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             on_dashboard: true
         }, options);
 
+        var target_feed_id = this.dashboard_target_river_id(feed_id);
+        var is_starred_river = this.is_starred_river_id(feed_id);
+        var is_timeless_river = target_feed_id === 'trending:timeless_reads' ||
+            (_.isString(target_feed_id) && _.string.startsWith(target_feed_id, 'timeless:'));
         dashboard_stories.comparator = function (a, b) {
-            var a_time = parseInt(a.get('story_timestamp'), 10);
-            var b_time = parseInt(b.get('story_timestamp'), 10);
+            var a_time = parseInt(is_starred_river ? (a.get('starred_timestamp') || a.get('story_timestamp')) : a.get('story_timestamp'), 10);
+            var b_time = parseInt(is_starred_river ? (b.get('starred_timestamp') || b.get('story_timestamp')) : b.get('story_timestamp'), 10);
             if (options.order == "newest")
                 return a_time < b_time ? 1 : (a_time == b_time) ? 0 : -1;
             else
@@ -1018,6 +1327,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         };
 
         var pre_callback = function (data) {
+            if (_.string.startsWith(feed_id, 'trending:') || is_timeless_river || is_starred_river) dashboard_stories.read_context = 'explicit';
+            else if (feed_id === 'river:global') dashboard_stories.read_context = null;
+            else if (/^social:[1-9]\d*$/.test(feed_id)) {
+                dashboard_stories.read_context = self.individual_read_context(data, feed_id, options.read_filter);
+                _.each(data.stories, function (story) { story.loaded_read_context = dashboard_stories.read_context; });
+            } else if (options.read_filter === 'starred') dashboard_stories.read_context = options.query ? null : 'explicit';
+            else dashboard_stories.read_context = 'feed';
             if (data.user_profiles) {
                 self.add_user_profiles(data.user_profiles);
             }
@@ -1037,8 +1353,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             }
 
             if (data.feeds) {
-                var river = _.any(['river:', 'social:'], function (prefix) {
-                    return _.isString(feed_id) && _.string.startsWith(feed_id, prefix);
+                var river = _.any(['river:', 'social:', 'trending:', 'timeless:'], function (prefix) {
+                    return _.isString(target_feed_id) && _.string.startsWith(target_feed_id, prefix);
                 });
                 if (river) _.each(data.feeds, function (feed) { feed.temp = true; });
                 self.feeds.add(data.feeds);
@@ -1047,7 +1363,28 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             callback(data);
         };
 
-        if (_.string.startsWith(feed_id, 'river:global')) {
+        if (is_timeless_river) {
+            // assetmodel.js: Route Timeless Reads dashboard modules (including saved searches) to /timeless/stories.
+            var timeless_params = {
+                page: page,
+                limit: options.limit,
+                theme: _.string.startsWith(target_feed_id, 'timeless:') ? target_feed_id.replace('timeless:', '') : '',
+                read_filter: options.read_filter || 'all'
+            };
+            if (options.query) {
+                timeless_params.query = options.query;
+            }
+            this.make_request('/timeless/stories', timeless_params, pre_callback, error_callback, {
+                'ajax_group': 'dashboard',
+                'request_type': 'GET'
+            });
+        } else if (_.string.startsWith(feed_id, 'trending:')) {
+            options.trending_type = feed_id.replace('trending:', '');
+            this.make_request('/reader/trending_stories', options, pre_callback, error_callback, {
+                'ajax_group': 'dashboard',
+                'request_type': 'GET'
+            });
+        } else if (_.string.startsWith(feed_id, 'river:global')) {
             this.make_request('/social/river_stories', options, pre_callback, error_callback, {
                 'ajax_group': 'dashboard',
                 'request_type': 'GET'
@@ -1055,6 +1392,28 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         } else if (_.string.startsWith(feed_id, 'social:')) {
             var user_id = this.get_feed(feed_id).get('user_id');
             this.make_request('/social/stories/' + user_id + '/', options, pre_callback, error_callback, {
+                'ajax_group': 'dashboard',
+                'request_type': 'GET'
+            });
+        } else if (is_starred_river) {
+            // assetmodel.js: iOS/Mac dashboards can save starred-highlights, starred:<tag>, or saved-search modules over them.
+            var starred_options = {
+                page: page,
+                v: 2,
+                order: options.order,
+                query: options.query,
+                date_filter_start: options.date_filter_start,
+                date_filter_end: options.date_filter_end
+            };
+            var is_highlights = target_feed_id == 'starred-highlights' ||
+                (target_feed_id == 'starred:highlights' && !this.starred_feeds.get('starred:highlights'));
+            if (is_highlights) {
+                starred_options.highlights = true;
+            } else if (_.string.startsWith(target_feed_id, 'starred:')) {
+                var tag_model = this.starred_feeds.get(target_feed_id);
+                starred_options.tag = tag_model ? tag_model.get('tag') : target_feed_id.substring('starred:'.length);
+            }
+            this.make_request('/reader/starred_stories', starred_options, pre_callback, error_callback, {
                 'ajax_group': 'dashboard',
                 'request_type': 'GET'
             });
@@ -1068,35 +1427,55 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     },
 
     add_dashboard_story: function (story_hash, dashboard_stories, dashboard_count) {
-        var self = this;
+        var request = _.find(this.queued_realtime_stories, function (queued) {
+            return queued.dashboard_stories == dashboard_stories;
+        });
+        if (!request) {
+            request = { dashboard_stories: dashboard_stories, story_hashes: [] };
+            this.queued_realtime_stories.push(request);
+        }
+        request.story_hashes.push(story_hash);
+        request.dashboard_count = dashboard_count;
+        // NEWSBLUR.log(['Marking real-time load', this.queued_realtime_stories, story_hash]);
 
-
-        var pre_callback = (function (dashboard_stories, dashboard_count) {
-            return function (data) {
-                dashboard_stories.add(data.stories, { silent: true });
-                dashboard_stories.limit_visible_on_dashboard(dashboard_count);
-                dashboard_stories.trigger('reset', { added: 1 });
-            };
-        })(dashboard_stories, dashboard_count);
-
-        if (!('hashes' in this.queued_realtime_stories)) { this.queued_realtime_stories['hashes'] = []; }
-        this.queued_realtime_stories['hashes'].push(story_hash);
-        // NEWSBLUR.log(['Marking real-time load', this.queued_realtime_stories['hashes'], story_hash]);
-
+        // assetmodel.js: Every dashboard module that shows the story's feed asks for it in the same turn, and
+        // the throttle runs its first call at once, so the queue is read after the turn to fetch for them all.
         this.throttled_add_dashboard_story = this.throttled_add_dashboard_story || _.throttle(_.bind(function () {
-            this.make_request('/reader/river_stories', {
-                h: this.queued_realtime_stories['hashes'],
-                dashboard: true
-            }, pre_callback, null, {
-                'ajax_group': 'dashboard',
-                'request_type': 'GET',
-                'beforeSend': function () {
-                    // NEWSBLUR.log(['Clearing realtime stories', self.queued_realtime_stories['hashes']])
-                    self.queued_realtime_stories = {};
-                }
-            });
+            _.defer(_.bind(this.fetch_queued_dashboard_stories, this));
         }, this), 1000);
         this.throttled_add_dashboard_story();
+    },
+
+    // assetmodel.js: One fetch serves every dashboard module that queued a story, so the answer is split up:
+    // each module's collection takes only the stories that module asked for.
+    fetch_queued_dashboard_stories: function () {
+        var requests = this.queued_realtime_stories;
+        // NEWSBLUR.log(['Clearing realtime stories', requests]);
+        this.queued_realtime_stories = [];
+        if (!requests.length) return;
+
+        var pre_callback = function (data) {
+            // assetmodel.js: make_request answers a failed request with a message and no stories.
+            var fetched_stories = data.stories || [];
+            _.each(requests, function (request) {
+                var stories = _.filter(fetched_stories, function (story) {
+                    return _.contains(request.story_hashes, story.story_hash);
+                });
+                if (!stories.length) return;
+
+                request.dashboard_stories.add(stories, { silent: true });
+                request.dashboard_stories.limit_visible_on_dashboard(request.dashboard_count);
+                request.dashboard_stories.trigger('reset', { added: stories.length });
+            });
+        };
+
+        this.make_request('/reader/river_stories', {
+            h: _.uniq(_.flatten(_.pluck(requests, 'story_hashes'))),
+            dashboard: true
+        }, pre_callback, null, {
+            'ajax_group': 'dashboard',
+            'request_type': 'GET'
+        });
     },
 
     fetch_river_blurblogs_stories: function (feed_id, page, options, callback, error_callback, first_load) {
@@ -1121,11 +1500,171 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
-    fetch_social_stories: function (feed_id, page, callback, error_callback, first_load) {
+    fetch_trending_stories: function (feed_id, page, options, callback, error_callback, first_load) {
         var self = this;
 
         var pre_callback = function (data) {
-            return self.load_feed_precallback(data, feed_id, callback, first_load);
+            self.load_feed_precallback(data, feed_id, callback, first_load);
+        };
+
+        this.feed_id = feed_id;
+
+        this.make_request('/reader/trending_stories', {
+            trending_type: options.trending_type,
+            page: page,
+            order: this.view_setting(feed_id, 'order'),
+            read_filter: this.view_setting(feed_id, 'read_filter')
+        }, pre_callback, error_callback, {
+            'ajax_group': (page ? 'feed_page' : 'feed'),
+            'request_type': 'GET'
+        });
+    },
+
+    fetch_timeless_stories: function (feed_id, page, options, callback, error_callback, first_load) {
+        var self = this;
+        options = options || {};
+        var continuations = 0;
+        var max_continuations = 5;
+
+        this.feed_id = feed_id;
+        var base_params = {
+            page: page || 1,
+            theme: options.theme || '',
+            reading_time: options.reading_time || 'all',
+            query: options.query || '',
+            sort: options.sort || '',
+            read_filter: options.read_filter || this.view_setting(feed_id, 'read_filter') || 'all'
+        };
+        if (options.shuffle_seed) {
+            base_params.shuffle_seed = options.shuffle_seed;
+        }
+        if (options.tags && options.tags.length) {
+            base_params['tags[]'] = options.tags;
+        }
+        if (options.exclude_hashes && options.exclude_hashes.length) {
+            base_params['exclude_hashes[]'] = options.exclude_hashes;
+        }
+        if ((page || 1) > 1 && this.timeless_meta && this.timeless_meta.next_scan_offset) {
+            base_params.scan_offset = this.timeless_meta.next_scan_offset;
+        }
+
+        var send_request = function (req_params) {
+            self.make_request('/timeless/stories', req_params, function (data) {
+                if (data) {
+                    var prev_recent = (self.timeless_meta && self.timeless_meta.recent_searches) ||
+                        (self.timeless_themes_data && self.timeless_themes_data.recent_searches) || [];
+                    self.timeless_meta = {
+                        pool: data.pool || [],
+                        profile: data.profile || null,
+                        themes: data.themes || null,
+                        starter_pills: data.starter_pills || [],
+                        recent_searches: Array.isArray(data.recent_searches) ? data.recent_searches : prev_recent,
+                        mode: data.mode || 'top',
+                        semantic_active: !!data.semantic_active,
+                        archive_required: !!data.archive_required,
+                        archive_feature: data.archive_feature || null,
+                        has_more: !!data.has_more,
+                        next_scan_offset: data.next_scan_offset || 0
+                    };
+                }
+                // assetmodel.js: When an unread scan hits its batch cap with 0 stories but more
+                // corpus remains, continue scanning with next_scan_offset before passing an empty
+                // response into load_feed_precallback (which would stop pagination).
+                if (data && data.stories && !data.stories.length && data.has_more &&
+                    data.next_scan_offset && continuations < max_continuations &&
+                    self.feed_id === feed_id) {
+                    continuations += 1;
+                    var next_params = _.extend({}, req_params, { scan_offset: data.next_scan_offset });
+                    send_request(next_params);
+                    return;
+                }
+                self.load_feed_precallback(data, feed_id, callback, first_load);
+            }, error_callback, {
+                'ajax_group': (page > 1 ? 'feed_page' : 'feed'),
+                'request_type': 'GET'
+            });
+        };
+
+        send_request(base_params);
+    },
+
+    fetch_timeless_themes: function (callback, error_callback) {
+        var self = this;
+        this.make_request('/timeless/themes', {}, function (data) {
+            if (data) {
+                self.timeless_themes_data = data;
+                if (Array.isArray(data.recent_searches) && self.timeless_meta) {
+                    self.timeless_meta.recent_searches = data.recent_searches;
+                }
+            }
+            if (callback) callback(data);
+        }, error_callback, {
+            'request_type': 'GET'
+        });
+    },
+
+    delete_timeless_search_history: function (params, callback, error_callback) {
+        var self = this;
+        this.make_request('/timeless/search_history/delete', params || {}, function (data) {
+            if (data && data.code > 0 && Array.isArray(data.recent_searches)) {
+                if (self.timeless_meta) {
+                    self.timeless_meta.recent_searches = data.recent_searches;
+                }
+                if (self.timeless_themes_data) {
+                    self.timeless_themes_data.recent_searches = data.recent_searches;
+                }
+            }
+            if (callback) callback(data);
+        }, error_callback);
+    },
+
+    save_timeless_feedback: function (story_hash, value, callback, error_callback) {
+        var self = this;
+        this.make_request('/timeless/feedback', {
+            story_hash: story_hash,
+            value: value
+        }, function (data) {
+            if (data && data.code > 0) {
+                if (data.profile && self.timeless_meta) {
+                    self.timeless_meta.profile = data.profile;
+                }
+                var story = self.get_story(story_hash);
+                if (story) {
+                    var tl = _.clone(story.get('timeless') || {});
+                    tl.vote = data.value;
+                    story.set({ timeless: tl, recommendation_feedback: data.value });
+                }
+            }
+            if (callback) callback(data);
+        }, error_callback);
+    },
+
+    record_timeless_telemetry: function (payload, callback) {
+        var self = this;
+        this.make_request('/timeless/telemetry', payload, function (data) {
+            if (data && data.profile && self.timeless_meta) {
+                self.timeless_meta.profile = data.profile;
+            }
+            if (callback) callback(data);
+        }, null);
+    },
+
+    update_timeless_interests: function (params, callback, error_callback) {
+        var self = this;
+        this.make_request('/timeless/interests', params, function (data) {
+            if (data && data.profile && self.timeless_meta) {
+                self.timeless_meta.profile = data.profile;
+            }
+            if (callback) callback(data);
+        }, error_callback);
+    },
+
+    fetch_social_stories: function (feed_id, page, callback, error_callback, first_load) {
+        var self = this;
+        var filter = this.view_setting(feed_id, 'read_filter');
+        var pre_callback = function (data) {
+            var context = self.individual_read_context(data, feed_id, filter);
+            return self.load_feed_precallback(data, feed_id, callback, first_load, context);
         };
 
         this.feed_id = feed_id;
@@ -1134,7 +1673,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.make_request('/social/stories/' + user_id + '/', {
             page: page,
             order: this.view_setting(feed_id, 'order'),
-            read_filter: this.view_setting(feed_id, 'read_filter'),
+            read_filter: filter,
             date_filter_start: NEWSBLUR.reader.flags.date_filter_start,
             date_filter_end: NEWSBLUR.reader.flags.date_filter_end,
             query: NEWSBLUR.reader.flags.search
@@ -1144,10 +1683,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
-    fetch_story_changes: function (story_hash, show_changes, callback, error_callback) {
+    // assetmodel.js: show_hidden_text brings back text removed by the reader's Hide Text
+    // patterns, marked as <del class="NB-hidden-text"> (apps/analyzer/hidden_text.py).
+    fetch_story_changes: function (story_hash, show_changes, callback, error_callback, show_hidden_text) {
         this.make_request('/rss_feeds/story_changes', {
             story_hash: story_hash,
-            show_changes: show_changes
+            show_changes: show_changes,
+            show_hidden_text: !!show_hidden_text
         }, callback, error_callback, {
             'request_type': 'GET'
         });
@@ -1385,8 +1927,11 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
         if (_.string.startsWith(feed_id, 'social:')) {
             return this.social_feeds.get(feed_id);
+        } else if (feed_id == 'starred-highlights') {
+            return this.starred_feeds.get('starred-highlights');
         } else if (_.string.startsWith(feed_id, 'starred:')) {
-            return this.starred_feeds.get(feed_id);
+            return this.starred_feeds.get(feed_id) ||
+                (feed_id == 'starred:highlights' ? this.starred_feeds.get('starred-highlights') : null);
         } else if (_.string.startsWith(feed_id, 'search:')) {
             return this.searches_feeds.get(feed_id);
         } else if (_.string.startsWith(feed_id, 'river:')) {
@@ -1483,17 +2028,69 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         return user;
     },
 
-    save_classifier: function (data, callback) {
+    // assetmodel.js: The server removes Hide Text matches (apps/analyzer/hidden_text.py),
+    // so after the trainer changes a pattern the loaded stories are fetched again to
+    // show their text with the current patterns.
+    refresh_hidden_text: function (trained_story) {
+        // apps/reader/views.py takes 100 hashes. Keep the trainer's story in that batch even
+        // after a long scroll, as HiddenTextTraining.swift and ReadingAction.kt do.
+        var hashes = _.first(_.compact(this.stories.pluck('story_hash')), 100);
+        if (trained_story) hashes.unshift(trained_story.get('story_hash'));
+        var story_hashes = _.first(_.uniq(hashes), 100);
+        if (!story_hashes.length) return;
+        this.make_request('/reader/river_stories', {
+            h: story_hashes,
+            include_hidden: true
+        }, _.bind(function (data) {
+            _.each((data && data.stories) || [], _.bind(function (fresh_story) {
+                var story = this.get_story(fresh_story.story_hash);
+                if (!story || typeof fresh_story.story_content !== 'string') return;
+                var changed = story.get('showing_diff') || story.get('showing_hidden_text') ||
+                    story.get('story_content') !== fresh_story.story_content ||
+                    !!story.get('has_hidden_text') !== !!fresh_story.has_hidden_text;
+                // story_detail_view.js must refresh an open Text view even if the pattern
+                // only matched the full article. Never paint the excerpt over that article.
+                story.set({
+                    story_content: fresh_story.story_content,
+                    has_hidden_text: !!fresh_story.has_hidden_text,
+                    showing_hidden_text: false,
+                    showing_diff: false
+                }, { silent: true });
+                story.trigger('refresh:hidden_text', changed);
+            }, this));
+        }, this));
+    },
+
+    save_classifier: function (data, callback, error_callback) {
         if (NEWSBLUR.Globals.is_authenticated) {
-            this.make_request('/classifier/save', data, callback);
+            this.make_request('/classifier/save', data, callback, error_callback);
         } else {
             if ($.isFunction(callback)) callback();
         }
     },
 
+    // Optimistically update the per-feed classifier cache for a single
+    // value so recalculate_story_scores can see the change without a full
+    // refetch. score === 0 (or null/undefined) clears the value. Returns
+    // false when there's nothing cached for the feed.
+    update_cached_classifier_score: function (feed_id, classifier_type, value, score) {
+        var cache = this.classifiers[feed_id];
+        if (!cache) return false;
+        var bucket_key = classifier_type + 's';
+        cache[bucket_key] = cache[bucket_key] || {};
+        if (!score) {
+            delete cache[bucket_key][value];
+        } else {
+            cache[bucket_key][value] = score;
+        }
+        return true;
+    },
+
+    // assetmodel.js: This month's AI credits and what AI filters on a site spend a month
+    // (apps/analyzer/views.py get_ai_classifier_usage).
     get_ai_classifier_usage: function (data, callback) {
         if (NEWSBLUR.Globals.is_authenticated) {
-            this.make_request('/classifier/ai_classifier_usage', data, callback);
+            this.make_request('/classifier/ai_classifier_usage', data, callback, null, { request_type: 'GET' });
         } else {
             if ($.isFunction(callback)) callback({});
         }
@@ -1565,7 +2162,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             'url': url,
             'in_folder': in_folder || ''
         }, callback, function () {
-            callback({ 'message': NEWSBLUR.Globals.is_anonymous ? 'Please create an account. Not much to do without an account.' : 'There was a problem trying to add this site. Please try a different URL.' });
+            callback({ 'message': NEWSBLUR.Globals.is_anonymous ? gettext('Please create an account. Not much to do without an account.') : gettext('There was a problem trying to add this site. Please try a different URL.') });
         });
     },
 
@@ -1650,7 +2247,14 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             'folder': folder,
             'auto_active': options.auto_active
         }, callback, function (data) {
-            callback({ 'message': NEWSBLUR.Globals.is_anonymous ? 'Please create an account. Not much to do without an account.' : data.message || 'There was a problem trying to add this site. Please try a different URL.' });
+            // assetmodel.js: Preserve structured JSON denial fields (such as X usage-billing
+            // metadata) without leaking jqXHR fields on transport/network errors.
+            var is_server_response = _.isObject(data) && !_.isArray(data) && data.readyState === undefined;
+            var payload = is_server_response ? _.extend({}, data) : {};
+            payload.message = NEWSBLUR.Globals.is_anonymous ?
+                gettext('Please create an account. Not much to do without an account.') :
+                (is_server_response && data.message) || gettext('There was a problem trying to add this site. Please try a different URL.');
+            callback(payload);
         });
     },
 
@@ -1659,7 +2263,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             'folder': folder,
             'parent_folder': parent_folder
         }, callback, function (data) {
-            callback({ 'message': NEWSBLUR.Globals.is_anonymous ? 'Please create an account. Not much to do without an account.' : data.message || 'There was a problem trying to add this folder.' });
+            callback({ 'message': NEWSBLUR.Globals.is_anonymous ? gettext('Please create an account. Not much to do without an account.') : data.message || 'There was a problem trying to add this folder.' });
         });
     },
 
@@ -1689,17 +2293,20 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, pre_callback);
     },
 
-    move_folder_to_folder: function (folder_name, in_folder, to_folder, callback) {
+    move_folder_to_folder: function (folder_name, in_folder_path, to_folder_path, callback, error_callback) {
         var pre_callback = _.bind(function (data) {
             this.folders.reset(_.compact(data.folders), { parse: true });
-            return callback();
+            callback();
+            if (data.message) window.alert(data.message);
         }, this);
 
         this.make_request('/reader/move_folder_to_folder', {
             'folder_name': folder_name,
-            'in_folder': in_folder,
-            'to_folder': to_folder
-        }, pre_callback);
+            'in_folder': in_folder_path[in_folder_path.length - 1] || '',
+            'in_folder_path': JSON.stringify(in_folder_path),
+            'to_folder': to_folder_path[to_folder_path.length - 1] || '',
+            'to_folder_path': JSON.stringify(to_folder_path)
+        }, pre_callback, error_callback);
     },
 
     move_feeds_by_folder: function (feeds_by_folder, to_folder, new_folder, callback, error_callback) {
@@ -1713,6 +2320,99 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             'to_folder': to_folder,
             'new_folder': new_folder
         }, pre_callback, error_callback);
+    },
+
+    // Reorganize with AI (apps/reorganize/views.py), for the Organize sites dialog's AI tab in
+    // reader_organizer_ai.js. Each refusal reaches error_callback as {code: -1, reason}. A request
+    // whose answer can carry a review asks for its Final preview with `preview`, since the preview
+    // names every site the reader follows and the dialog needs it only while it shows that view
+    // (_wants_preview in apps/reorganize/views.py).
+
+    reorganize_status: function (callback, error_callback, preview) {
+        this.make_request('/reorganize/status', preview ? { 'preview': 1 } : {}, callback, error_callback, {
+            request_type: 'GET',
+            ajax_group: 'rapid'
+        });
+    },
+
+    // With `proposal_id`, a ready proposal's, the answer carries its review worked out with the new
+    // locks (save_locks in apps/reorganize/views.py).
+    reorganize_save_locks: function (keep, skip, callback, error_callback, proposal_id, preview) {
+        var data = {
+            'keep': $.toJSON(keep),
+            'skip': $.toJSON(skip)
+        };
+        if (proposal_id) data.proposal_id = proposal_id;
+        if (preview) data.preview = 1;
+        this.make_request('/reorganize/locks', data, callback, error_callback);
+    },
+
+    // `options.find_sites` asks for new sites that fit the reader's folders too, `options.site_amount`
+    // ("few", "some" or "many") of them for each folder. `options.max_folder_sites` is how many sites
+    // a folder may hold before the AI splits it, or 0 for no limit.
+    reorganize_propose: function (options, callback, error_callback) {
+        this.make_request('/reorganize/propose', {
+            'level': options.level,
+            'find_dead': options.find_dead ? 'true' : 'false',
+            'find_sites': options.find_sites ? 'true' : 'false',
+            'site_amount': options.site_amount,
+            'max_folder_sites': options.max_folder_sites,
+            'instructions': options.instructions
+        }, callback, error_callback);
+    },
+
+    // `actions` is the reader's taps on the review as intents (apps/reorganize/intents.py), in order.
+    // The answer carries the decisions they made and the review worked out again. A toggle sent twice
+    // undoes itself, so a request that fails is never sent again on its own.
+    reorganize_save_decisions: function (proposal_id, actions, callback, error_callback, preview) {
+        var data = {
+            'proposal_id': proposal_id,
+            'actions': $.toJSON(actions)
+        };
+        if (preview) data.preview = 1;
+        this.make_request('/reorganize/decisions', data, callback, error_callback, {
+            retry: false
+        });
+    },
+
+    reorganize_revise: function (proposal_id, request, callback, error_callback) {
+        this.make_request('/reorganize/revise', {
+            'proposal_id': proposal_id,
+            'request': request
+        }, callback, error_callback);
+    },
+
+    // An apply or undo rewrites every folder at once and can take a while on a large account. It is
+    // never sent twice: a second apply would be refused, so a lost answer is found out from status.
+    reorganize_apply: function (proposal_id, callback, error_callback) {
+        this.make_request('/reorganize/apply', {
+            'proposal_id': proposal_id
+        }, callback, error_callback, {
+            timeout: 60000,
+            retry: false
+        });
+    },
+
+    reorganize_undo: function (proposal_id, callback, error_callback) {
+        this.make_request('/reorganize/undo', {
+            'proposal_id': proposal_id
+        }, callback, error_callback, {
+            timeout: 60000,
+            retry: false
+        });
+    },
+
+    // What became of the growth prompt that invites a reader into Reorganize with AI
+    // (reader_growth_prompts.js): "shown", "clicked" or "dismissed", counted for its rollout. Sent once
+    // and forgotten, outside the queue, so a failure is never retried, never shown and never holds up
+    // the prompt or the dialog.
+    reorganize_prompt_event: function (event) {
+        this.make_request('/reorganize/prompt', {
+            'event': event
+        }, null, null, {
+            ajax_group: 'rapid',
+            retry: false
+        });
     },
 
     preference: function (preference, value, callback) {
@@ -1744,6 +2444,23 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.make_request('/profile/set_preference', preferences, callback, null);
     },
 
+    // assetmodel.js: keep keyboard_shortcuts as a plain object in NEWSBLUR.Preferences
+    // while serializing it as JSON for /profile/set_preference.
+    save_keyboard_shortcuts: function (preset, overrides, callback, error_callback) {
+        NEWSBLUR.Preferences['keyboard_shortcut_preset'] = preset;
+        NEWSBLUR.Preferences['keyboard_shortcuts'] = overrides || {};
+
+        if (!NEWSBLUR.Globals.is_authenticated) {
+            if (callback) callback({ code: 1 });
+            return;
+        }
+
+        this.make_request('/profile/set_preference', {
+            'keyboard_shortcut_preset': preset,
+            'keyboard_shortcuts': JSON.stringify(overrides || {})
+        }, callback, error_callback);
+    },
+
     save_account_settings: function (settings, callback) {
         var self = this;
         this.make_request('/profile/set_account_settings', settings, function (data) {
@@ -1769,12 +2486,25 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             }
             var view_setting = feed && feed[s] || default_setting;
             // if (view_setting == "magazine") view_setting = "list";
+            // assetmodel.js: phones only have list and grid layouts (common/mobile_utils.js).
+            if (setting == 'layout' && NEWSBLUR.reader && NEWSBLUR.reader.flags.mobile) {
+                view_setting = NEWSBLUR.mobile_utils.mobile_story_layout(view_setting);
+            }
             return view_setting;
         }
 
         var view_settings = _.clone(NEWSBLUR.Preferences.view_settings[feed_id + '']) || {};
         if (_.isString(view_settings)) {
             view_settings = { 'view': view_settings };
+        }
+        // assetmodel.js: a phone writes back the list or grid layout it shows whenever a feed
+        // opens. Skip that write when the stored desktop layout already reads as that layout,
+        // so a split feed stays split on desktop.
+        if (setting.hasOwnProperty('layout') && NEWSBLUR.reader && NEWSBLUR.reader.flags.mobile) {
+            var stored_layout = view_settings['l'] || NEWSBLUR.Preferences['story_layout'];
+            if (!NEWSBLUR.mobile_utils.should_save_mobile_layout(stored_layout, setting['layout'])) {
+                setting = _.omit(setting, 'layout');
+            }
         }
         var params = { 'feed_id': feed_id + '' };
         _.each([
@@ -1799,18 +2529,150 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }
     },
 
-    clear_view_settings: function (view_setting_type, callback) {
+    // assetmodel.js: the phone's layout menu (views/mobile_layout_popover.js) picks list, page or
+    // grid (common/mobile_utils.js phone_layout). view_setting's write path skips layouts that
+    // render the same list, which keeps the reader from turning a split feed into a list, so a
+    // pick saves here instead, as the desktop layout that reads as it.
+    phone_layout: function (feed_id) {
+        var feed = NEWSBLUR.Preferences.view_settings[feed_id + ''];
+        var stored_layout = feed && feed['l'] || NEWSBLUR.Preferences['story_layout'];
+        return NEWSBLUR.mobile_utils.phone_layout(stored_layout);
+    },
+
+    save_phone_layout: function (feed_id, phone_layout) {
+        if (this.phone_layout(feed_id) === phone_layout) return;
+        var layout = NEWSBLUR.mobile_utils.PHONE_LAYOUT_SAVES[phone_layout];
+        var view_settings = _.clone(NEWSBLUR.Preferences.view_settings[feed_id + '']) || {};
+        if (_.isString(view_settings)) {
+            view_settings = { 'view': view_settings };
+        }
+        view_settings['l'] = layout;
+        NEWSBLUR.Preferences.view_settings[feed_id + ''] = view_settings;
+        this.make_request('/profile/set_view_setting', {
+            'feed_id': feed_id + '',
+            'feed_layout_setting': layout
+        }, null, null);
+    },
+
+    // assetmodel.js: per-feed/folder style + variant override keys stored inside Profile.view_settings.
+    STYLE_VIEW_SETTING_MAP: {
+        split: { style: 'sp', variant: 'spv', post_style: 'feed_style_split_setting', post_variant: 'feed_style_split_variant_setting', clear_type: 'style_split' },
+        titles: { style: 'st', variant: 'stv', post_style: 'feed_style_titles_setting', post_variant: 'feed_style_titles_variant_setting', clear_type: 'style_titles' },
+        magazine: { style: 'sm', variant: 'smv', post_style: 'feed_style_magazine_setting', post_variant: 'feed_style_magazine_variant_setting', clear_type: 'style_magazine' },
+        grid: { style: 'sg', variant: 'sgv', post_style: 'feed_style_grid_setting', post_variant: 'feed_style_grid_variant_setting', clear_type: 'style_grid' },
+        detail: { style: 'sd', variant: 'sdv', post_style: 'feed_style_detail_setting', post_variant: 'feed_style_detail_variant_setting', clear_type: 'style_detail' }
+    },
+
+    // assetmodel.js: returns { style, variant } when feed_id overrides area_name's style, else null.
+    style_override: function (feed_id, area_name) {
+        if (!feed_id && feed_id !== 0) return null;
+        var map = this.STYLE_VIEW_SETTING_MAP[area_name];
+        if (!map) return null;
+        var entry = NEWSBLUR.Preferences.view_settings && NEWSBLUR.Preferences.view_settings[feed_id + ''];
+        if (!entry || _.isString(entry) || !entry[map.style]) return null;
+        return {
+            style: entry[map.style],
+            variant: entry[map.variant] || 'default'
+        };
+    },
+
+    // assetmodel.js: saves a per-feed/folder style + variant override into Profile.view_settings.
+    set_style_override: function (feed_id, area_name, style_name, variant_id, callback) {
+        if ((!feed_id && feed_id !== 0) || !style_name) return;
+        var map = this.STYLE_VIEW_SETTING_MAP[area_name];
+        if (!map) return;
+        NEWSBLUR.Preferences.view_settings = NEWSBLUR.Preferences.view_settings || {};
+        var key = feed_id + '';
+        var current = NEWSBLUR.Preferences.view_settings[key];
+        var view_settings = _.isString(current) ? { 'v': current } : (_.clone(current) || {});
+        var resolved_variant = variant_id || 'default';
+        view_settings[map.style] = style_name;
+        view_settings[map.variant] = resolved_variant;
+        NEWSBLUR.Preferences.view_settings[key] = view_settings;
+
+        if (!NEWSBLUR.Globals.is_authenticated) {
+            if (callback) callback({ code: 1, view_settings: NEWSBLUR.Preferences.view_settings });
+            return;
+        }
+        var params = { 'feed_id': key };
+        params[map.post_style] = style_name;
+        params[map.post_variant] = resolved_variant;
+        this.make_request('/profile/set_view_setting', params, callback, null);
+    },
+
+    // assetmodel.js: clears a per-feed/folder style + variant override for one area.
+    clear_style_override: function (feed_id, area_name, callback) {
+        var map = this.STYLE_VIEW_SETTING_MAP[area_name];
+        if (!map) return;
+        this.clear_view_settings(map.clear_type, callback, feed_id);
+    },
+
+    // assetmodel.js: true when this feed/folder has an explicit layout override differing from
+    // the account's global story_layout default (shown under View in views/appearance_popover.js).
+    has_layout_override: function (feed_id) {
+        if (!feed_id) return false;
+        var feed = NEWSBLUR.Preferences.view_settings && NEWSBLUR.Preferences.view_settings[feed_id + ''];
+        if (!feed || _.isString(feed) || !feed['l']) return false;
+        var default_layout = NEWSBLUR.Preferences['story_layout'] || 'split';
+        var is_mobile = (NEWSBLUR.reader && NEWSBLUR.reader.flags && NEWSBLUR.reader.flags.mobile) ||
+            (typeof $ !== 'undefined' && $('body').hasClass('NB-mobile'));
+        if (is_mobile && NEWSBLUR.mobile_utils) {
+            return NEWSBLUR.mobile_utils.mobile_story_layout(feed['l']) !=
+                NEWSBLUR.mobile_utils.mobile_story_layout(default_layout);
+        }
+        return feed['l'] != default_layout;
+    },
+
+    clear_view_settings: function (view_setting_type, callback, feed_id) {
+        var style_clear_keys = {
+            style_split: ['sp', 'spv'],
+            style_titles: ['st', 'stv'],
+            style_magazine: ['sm', 'smv'],
+            style_grid: ['sg', 'sgv'],
+            style_detail: ['sd', 'sdv']
+        };
+        var delete_from_entry = function (entry) {
+            if (!entry || _.isString(entry)) return;
+            if (view_setting_type in style_clear_keys) {
+                _.each(style_clear_keys[view_setting_type], function (k) { delete entry[k]; });
+            } else if (view_setting_type == 'style') {
+                _.each(style_clear_keys, function (keys) {
+                    _.each(keys, function (k) { delete entry[k]; });
+                });
+            } else {
+                var key = view_setting_type ? view_setting_type.substr(0, 1) : null;
+                if (key) delete entry[key];
+                if (view_setting_type == 'order') delete entry['r'];
+            }
+        };
+        if (NEWSBLUR.Preferences.view_settings) {
+            if (feed_id || feed_id === 0) {
+                delete_from_entry(NEWSBLUR.Preferences.view_settings[feed_id + '']);
+            } else if (view_setting_type) {
+                _.each(NEWSBLUR.Preferences.view_settings, delete_from_entry);
+            }
+        }
+        if (!NEWSBLUR.Globals.is_authenticated) {
+            if (callback) callback({ view_settings: NEWSBLUR.Preferences.view_settings, removed: feed_id ? 1 : 0 });
+            return;
+        }
         var pre_callback = _.bind(function (data) {
             if (data.view_settings) {
                 NEWSBLUR.Preferences.view_settings = data.view_settings;
             }
-            callback(data);
+            if (callback) callback(data);
         }, this);
 
-        this.make_request('/profile/clear_view_setting', {
-            view_setting_type: view_setting_type
-        }, pre_callback, null);
-
+        // assetmodel.js: use layout_feed for single-feed layout clears so older production servers
+        // that ignore feed_id do not wipe layout overrides across every feed in the account.
+        var has_feed_id = Boolean(feed_id || feed_id === 0);
+        var params = {
+            view_setting_type: (view_setting_type == 'layout' && has_feed_id) ? 'layout_feed' : view_setting_type
+        };
+        if (has_feed_id) {
+            params.feed_id = feed_id + '';
+        }
+        this.make_request('/profile/clear_view_setting', params, pre_callback, null);
     },
 
     collapsed_folders: function (folder_title, is_collapsed, callback) {
@@ -2062,11 +2924,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }
     },
 
-    save_feed_chooser: function (approved_feeds, callback) {
+    save_feed_chooser: function (approved_feeds, callback, mute_all) {
         if (NEWSBLUR.Globals.is_authenticated) {
-            this.make_request('/reader/save_feed_chooser', {
+            var params = {
                 'approved_feeds': approved_feeds && _.select(approved_feeds, function (f) { return f; })
-            }, callback);
+            };
+            if (mute_all === true) params.mute_all = true;
+            this.make_request('/reader/save_feed_chooser', params, callback);
         } else {
             if ($.isFunction(callback)) callback();
         }
@@ -2114,7 +2978,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         if (NEWSBLUR.Globals.is_authenticated) {
             this.make_request('/reader/send_story_email', data, callback, error_callback, { 'timeout': 6000 });
         } else {
-            callback({ 'code': -1, 'message': 'You must be logged in to send a story over email.' });
+            callback({ 'code': -1, 'message': gettext('You must be logged in to send a story over email.') });
         }
     },
 
@@ -2460,6 +3324,10 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.make_request('/profile/save_usage_billing_limit', { limit: limit }, callback);
     },
 
+    cancel_usage_billing: function (callback) {
+        this.make_request('/profile/cancel_usage_billing', {}, callback);
+    },
+
     upgrade_premium: function (user_id, callback, error_callback) {
         this.make_request('/profile/upgrade_premium', {
             user_id: user_id
@@ -2478,6 +3346,20 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
     never_expire_premium: function (data, callback, error_callback) {
         this.make_request('/profile/never_expire_premium', data, callback, error_callback);
+    },
+
+    // assetmodel.js: staff only. GET shows an account's Listen usage, POST starts it over with a manual reset
+    // (apps/listen/views.py listen_staff_usage).
+    fetch_listen_staff_usage: function (user_id, callback, error_callback) {
+        this.make_request('/listen/staff_usage', {
+            user_id: user_id
+        }, callback, error_callback, { request_type: 'GET' });
+    },
+
+    reset_listen_usage: function (user_id, callback, error_callback) {
+        this.make_request('/listen/staff_usage', {
+            user_id: user_id
+        }, callback, error_callback);
     },
 
     delete_saved_stories: function (timestamp, callback, error_callback) {
@@ -2536,11 +3418,17 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.make_request('/oauth/unfollow_twitter_account', { 'username': username }, callback);
     },
 
-    fetch_original_text: function (story_hash, callback, error_callback) {
+    fetch_original_text: function (story_hash, callback, error_callback, options) {
+        options = options || {};
         var story = this.get_story(story_hash);
         this.make_request('/rss_feeds/original_text', {
-            story_hash: story_hash
+            story_hash: story_hash,
+            show_hidden_text: !!options.show_hidden_text
         }, function (data) {
+            // assetmodel.js: Read by the Text view header's "Show hidden text" link in
+            // media/js/newsblur/views/story_detail_view.js.
+            story.set('original_text_has_hidden_text', !!data.has_hidden_text);
+            story.set('showing_hidden_original_text', !!options.show_hidden_text && !!data.has_hidden_text);
             story.set('original_text', data.original_text);
             story.set('image_urls', data.image_urls);
             story.set('secure_image_urls', data.secure_image_urls);
@@ -2559,6 +3447,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             if (story.get('story_feed_id') != feed_id) return;
             var intelligence = {
                 author: 0,
+                author_regex: 0,
                 feed: 0,
                 tags: 0,
                 title: 0,
@@ -2571,8 +3460,11 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
             _.each(this.classifiers[feed_id].titles, function (classifier_score, classifier_title) {
                 if (classifier_score <= -2 || (intelligence.title > -2 && intelligence.title <= 0)) {
-                    // Standard substring matching
-                    if (story.get('story_title', '').toLowerCase().indexOf(classifier_title.toLowerCase()) != -1) {
+                    // media/js/newsblur/common/assetmodel.js: Match title classifiers at word starts,
+                    // while allowing trained stems to continue through the end of a word.
+                    if (NEWSBLUR.title_classifier_utils.find_match_position(
+                        story.get('story_title', ''), classifier_title
+                    ) != -1) {
                         intelligence.title = classifier_score;
                     }
                 }
@@ -2670,6 +3562,23 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 });
             }
 
+            // Author regex classifiers (PRO only)
+            if (user_is_pro && this.classifiers[feed_id].author_regex) {
+                _.each(this.classifiers[feed_id].author_regex, function (classifier_score, pattern) {
+                    if (classifier_score <= -2 || (intelligence.author_regex > -2 && intelligence.author_regex <= 0)) {
+                        try {
+                            var regex = new RegExp(pattern, 'i');
+                            var authors = story.get('story_authors') || '';
+                            if (regex.test(authors)) {
+                                intelligence.author_regex = classifier_score;
+                            }
+                        } catch (e) {
+                            // Invalid regex, skip
+                        }
+                    }
+                });
+            }
+
             story.set('intelligence', intelligence, options);
         }, this));
     },
@@ -2677,6 +3586,17 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     // ===================
     // = Media Playback  =
     // ===================
+
+    // assetmodel.js: The shared media player state, re-read so items queued on another device
+    // (a phone's Up Next) show up here.
+    fetch_playback_state: function (callback, error_callback) {
+        this.make_request('/media_player/playback_state', {}, _.bind(function (response) {
+            if (response && _.has(response, 'playback_state')) {
+                this.playback_state = response.playback_state;
+            }
+            callback && callback(response);
+        }, this), error_callback, { request_type: 'GET', ajax_group: 'rapid', retry: false });
+    },
 
     save_playback_state: function (state_data, callback, error_callback) {
         this.make_request('/media_player/save_playback_state', state_data, _.bind(function (response) {
@@ -2763,6 +3683,54 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             }
             callback && callback(response);
         }, this), error_callback);
+    },
+
+    // ==========
+    // = Listen =
+    // ==========
+
+    // assetmodel.js: Listen (apps/listen) requests go through the unqueued 'rapid' group so a
+    // segment request never waits behind mark-as-read or other queued calls, and they don't
+    // auto-retry: listen_engine.js decides when a retry is safe.
+    listen_request: function (url, data, callback, error_callback, options) {
+        this.make_request(url, data, callback, error_callback, _.extend({
+            ajax_group: 'rapid',
+            retry: false,
+            timeout: 30000
+        }, options));
+    },
+
+    listen_manifest: function (params, callback, error_callback) {
+        this.listen_request('/listen/manifest', params, callback, error_callback, { timeout: 60000 });
+    },
+
+    listen_segment: function (manifest_id, index, callback, error_callback) {
+        this.listen_request('/listen/segment', {
+            manifest_id: manifest_id,
+            index: index
+        }, callback, error_callback, { timeout: 60000 });
+    },
+
+    listen_voice_preview: function (params, callback, error_callback) {
+        this.listen_request('/listen/preview', params, callback, error_callback, { timeout: 60000 });
+    },
+
+    listen_voices: function (language, callback, error_callback) {
+        var params = language ? { language: language } : {};
+        this.listen_request('/listen/voices', params, callback, error_callback, { request_type: 'GET' });
+    },
+
+    listen_library: function (params, callback, error_callback) {
+        this.listen_request('/listen/library', params, callback, error_callback, { request_type: 'GET' });
+    },
+
+    listen_usage: function (callback, error_callback) {
+        this.listen_request('/listen/usage', {}, callback, error_callback, { request_type: 'GET' });
+    },
+
+    // assetmodel.js: Listening analytics (listen_engine.js send_progress); never shown to anyone.
+    listen_progress: function (params, callback, error_callback) {
+        this.listen_request('/listen/progress', params, callback, error_callback, { timeout: 15000 });
     }
 
 });

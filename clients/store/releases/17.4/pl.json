@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "whats_new": "Usuń powtarzający się tekst z kanałów bez ukrywania artykułów. Zaznacz wiersz, np. „Wyświetl tę wiadomość w przeglądarce”, i wybierz „Ukryj ten tekst”. Edytuj wzorzec i przed zapisaniem sprawdź na podglądzie, co zniknie. Zamiast zmiennego fragmentu wstaw gwiazdkę (*). Aby znów zobaczyć oryginał, wybierz „Pokaż ukryty tekst”. Funkcja jest dostępna w planach Premium Archive i Premium Pro.\n\nFunkcja „Zreorganizuj z pomocą AI” podpowiada, w których folderach umieścić witryny. Każdy może przejrzeć jedną propozycję miesięcznie. W planie Premium Archive lub Premium Pro możesz osobno zaakceptować lub odrzucić każde przeniesienie, a następnie zastosować tylko wybrane zmiany.\n\nW sekcji „Kredyty za użycie” zobaczysz teraz, jaka część Twojego miesięcznego budżetu została już wykorzystana. Wliczają się w to kredyty zużyte przez kanały X i klasyfikatory języka naturalnego."
+  },
+  "macos": {
+    "whats_new": "Usuń powtarzający się tekst z kanałów bez ukrywania artykułów. Zaznacz wiersz, np. „Wyświetl tę wiadomość w przeglądarce”, i wybierz „Ukryj ten tekst”. Edytuj wzorzec i przed zapisaniem sprawdź na podglądzie, co zniknie. Zamiast zmiennego fragmentu wstaw gwiazdkę (*). Aby znów zobaczyć oryginał, wybierz „Pokaż ukryty tekst”. Funkcja jest dostępna w planach Premium Archive i Premium Pro.\n\nFunkcja „Zreorganizuj z pomocą AI” podpowiada, w których folderach umieścić witryny. Każdy może przejrzeć jedną propozycję miesięcznie. W planie Premium Archive lub Premium Pro możesz osobno zaakceptować lub odrzucić każde przeniesienie, a następnie zastosować tylko wybrane zmiany.\n\nW sekcji „Kredyty za użycie” zobaczysz teraz, jaka część Twojego miesięcznego budżetu została już wykorzystana. Wliczają się w to kredyty zużyte przez kanały X i klasyfikatory języka naturalnego."
+  },
+  "android": {
+    "release_notes": "Zaznacz w artykule powtarzający się wiersz i wybierz „Ukryj ten tekst”. Sprawdź podgląd i edytuj wzorzec przed zapisaniem. Artykuł pozostanie w kanale. W planie Premium Archive lub Premium Pro możesz ukrywać tekst i stosować zmiany folderów sugerowane przez funkcję „Zreorganizuj za pomocą AI”. Każdy może przejrzeć jedną propozycję miesięcznie. W sekcji „Kredyty za użycie” zobaczysz teraz, jaka część Twojego miesięcznego budżetu została już wykorzystana."
+  }
+}

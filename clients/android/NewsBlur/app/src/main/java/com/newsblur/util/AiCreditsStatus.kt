@@ -1,0 +1,319 @@
+package com.newsblur.util
+
+import com.newsblur.network.domain.AiCredits
+import com.newsblur.network.domain.UsageInvoice
+import kotlin.math.roundToInt
+
+/** Which usage credit state a reader is in this month. */
+enum class AiCreditsStage {
+    // No credits to show: a self-hosted server that counts none, or nothing synced yet.
+    HIDDEN,
+
+    // A free account without usage billing: classifiers save and test, but only run on Premium.
+    FREE,
+    RUNNING,
+
+    // Near the end of the plan's credits, where classifiers will pause.
+    WARNING,
+
+    // Usage billing keeps classifiers and X feeds running past the plan's credits.
+    USAGE_BILLING,
+
+    // The month's credits are used and classifiers wait for the 1st.
+    PAUSED_CREDITS,
+
+    // Usage billing reached the reader's monthly limit.
+    PAUSED_LIMIT,
+}
+
+/** Where a credit state's button leads. */
+enum class AiCreditsAction {
+    // The Premium upgrade screen, through Google Play.
+    UPGRADE,
+
+    // activity/AiCreditsActivity.kt's usage billing card, to set it up on Stripe.
+    SET_UP_BILLING,
+
+    // AiCreditsActivity.kt's monthly limit field.
+    CHANGE_LIMIT,
+}
+
+/** The plan whose credits a month includes, named in "100 came with Premium Archive". */
+enum class AiCreditsPlan {
+    PREMIUM,
+    ARCHIVE,
+    PRO,
+}
+
+/** Who pays for the month's credits, for a reader with usage billing. */
+enum class AiCreditsExplain {
+    // A plan without credits: every credit is billed.
+    BILLED_ONLY,
+
+    // Everything so far came with the plan.
+    WITHIN_PLAN,
+
+    // The plan's credits are used and the rest are billed.
+    PAST_PLAN,
+}
+
+/** Where the plan's credits end at the reader's pace, for a reader without usage billing. */
+sealed interface AiCreditsForecastLine {
+    data class RunsOut(
+        val date: String,
+    ) : AiCreditsForecastLine
+
+    data class Pace(
+        val credits: Double,
+    ) : AiCreditsForecastLine
+}
+
+/**
+ * The pause or warning for a month and its one action, as describe() in
+ * media/js/newsblur/reader/reader_ai_credits.js decides it: a pause names when classifiers run
+ * again, usage billing near its limit says so, and otherwise the plan's pace. [keepsRunning] marks
+ * the warning's offer, worded "Keep classifiers running" rather than "Turn on usage billing".
+ */
+data class AiCreditsDescription(
+    val pause: AiCreditsStage? = null,
+    val closeToLimit: Boolean = false,
+    val forecast: AiCreditsForecastLine? = null,
+    val action: AiCreditsAction? = null,
+    val keepsRunning: Boolean = false,
+) {
+    val isEmpty: Boolean
+        get() = pause == null && !closeToLimit && forecast == null && action == null
+}
+
+/** A row of the rate card, in credits. */
+enum class AiCreditsRateKind {
+    X_POST,
+    X_MEDIA_POST,
+    X_QUOTED_POST,
+
+    // The amount is stories per credit.
+    TEXT_CLASSIFIER,
+    IMAGE_CLASSIFIER,
+}
+
+data class AiCreditsRate(
+    val kind: AiCreditsRateKind,
+    val amount: Double,
+)
+
+/**
+ * AiCreditsStatus.kt: reads network/domain/AiCredits.kt into what the trainer's natural language
+ * classifier card (fragment/AiClassifierSections.kt), the usage credits screen
+ * (activity/AiCreditsActivity.kt) and the Premium screen show, so every screen agrees on the state.
+ * The words live in util/AiCreditsText.kt and the meter in util/AiCreditsMeter.kt. Every price and
+ * plan amount comes from the server's payload: nothing here knows one of its own.
+ */
+object AiCreditsStatus {
+    const val PAUSE_PLAN = "plan"
+    const val PAUSE_CREDITS = "credits"
+    const val PAUSE_LIMIT = "limit"
+
+    @JvmStatic
+    fun stage(credits: AiCredits?): AiCreditsStage =
+        when {
+            credits == null || credits.isUnlimited -> AiCreditsStage.HIDDEN
+            credits.pauseReason == PAUSE_PLAN -> AiCreditsStage.FREE
+            credits.pauseReason == PAUSE_LIMIT -> AiCreditsStage.PAUSED_LIMIT
+            // A pause this build doesn't know yet still says classifiers are paused.
+            credits.pauseReason == PAUSE_CREDITS || credits.isPaused -> AiCreditsStage.PAUSED_CREDITS
+            credits.isUsageBilling -> AiCreditsStage.USAGE_BILLING
+            credits.isWarning -> AiCreditsStage.WARNING
+            else -> AiCreditsStage.RUNNING
+        }
+
+    /** Whether classifiers score stories this month, so a site's estimate is worth showing. */
+    @JvmStatic
+    fun isRunning(credits: AiCredits?): Boolean =
+        when (stage(credits)) {
+            AiCreditsStage.RUNNING, AiCreditsStage.WARNING, AiCreditsStage.USAGE_BILLING -> true
+            else -> false
+        }
+
+    /**
+     * Premium Archive's monthly credits, which the server sends only while the plan is Premium
+     * alone (apps/analyzer/ai_credits.py upgrade_credits), or null for no upgrade line.
+     */
+    @JvmStatic
+    fun upgradeCredits(credits: AiCredits?): Double? = credits?.takeUnless { it.isUnlimited }?.upgradeCredits?.takeIf { it > 0 }
+
+    /** The month's credits at the last week's pace, never less than what's used. */
+    @JvmStatic
+    fun forecastCredits(credits: AiCredits): Double = maxOf(credits.forecast?.credits ?: credits.used, credits.used)
+
+    /** The monthly limit in credits, or null without usage billing or a limit. */
+    @JvmStatic
+    fun limitCredits(credits: AiCredits): Double? {
+        val limit = credits.monthlyLimit ?: return null
+        if (!credits.isUsageBilling || credits.creditUsd <= 0) return null
+        return limit / credits.creditUsd
+    }
+
+    /**
+     * Whether the month's figure counts against the plan, "85 of your plan's 100 credits used",
+     * rather than "66 credits this month". A batch of stories that crosses the plan's line is
+     * charged whole, so a paused month can end a little past it, and then it reads as the month.
+     */
+    @JvmStatic
+    fun figureCountsPlan(credits: AiCredits): Boolean = !credits.isUsageBilling && credits.included > 0 && credits.used <= credits.included
+
+    /** Who pays for the month's credits with usage billing, or null without it. */
+    @JvmStatic
+    fun explain(credits: AiCredits): AiCreditsExplain? =
+        when {
+            !credits.isUsageBilling -> null
+            credits.included <= 0 -> AiCreditsExplain.BILLED_ONLY
+            credits.billedCredits <= 0 && credits.used <= credits.included -> AiCreditsExplain.WITHIN_PLAN
+            else -> AiCreditsExplain.PAST_PLAN
+        }
+
+    /**
+     * The plan whose credits the month includes. The payload's plan_credits decide it, so it
+     * always agrees with included, as plan_name in media/js/newsblur/reader/reader_ai_credits.js
+     * does, and the account's plan when the payload can't say.
+     */
+    @JvmStatic
+    fun planName(
+        credits: AiCredits,
+        isPro: Boolean,
+        isArchive: Boolean,
+    ): AiCreditsPlan? {
+        if (credits.included <= 0) return null
+        credits.planCredits?.let {
+            if (credits.included == it.pro) return AiCreditsPlan.PRO
+            if (credits.included == it.archive) return AiCreditsPlan.ARCHIVE
+        }
+        return when {
+            isPro -> AiCreditsPlan.PRO
+            isArchive -> AiCreditsPlan.ARCHIVE
+            else -> AiCreditsPlan.PREMIUM
+        }
+    }
+
+    /** A plan's monthly credits as the server sent them, or null so the plan list names no number. */
+    @JvmStatic
+    fun planCredits(
+        credits: AiCredits?,
+        plan: AiCreditsPlan,
+    ): Double? {
+        val plans = credits?.planCredits ?: return null
+        val amount =
+            when (plan) {
+                AiCreditsPlan.PREMIUM -> plans.premium
+                AiCreditsPlan.ARCHIVE -> plans.archive
+                AiCreditsPlan.PRO -> plans.pro
+            }
+        return amount.takeIf { it > 0 }
+    }
+
+    /** Where the plan's credits end at the reader's pace, or null when there's nothing to say. */
+    @JvmStatic
+    fun forecastLine(credits: AiCredits): AiCreditsForecastLine? {
+        val forecast = credits.forecast ?: return null
+        if (credits.isPaused) return null
+        forecast.runsOutOn?.let { return AiCreditsForecastLine.RunsOut(it) }
+        val projected = Math.round(forecastCredits(credits))
+        return if (projected > Math.round(credits.used)) AiCreditsForecastLine.Pace(projected.toDouble()) else null
+    }
+
+    /** What usage billing would add this month at the reader's pace, in credits, or null for nothing. */
+    @JvmStatic
+    fun forecastOverCredits(credits: AiCredits): Double? {
+        if (credits.forecast == null) return null
+        return (forecastCredits(credits) - credits.included).takeIf { it > 0 }
+    }
+
+    /**
+     * The pause or warning for the month and its one action. [offersBilling] is
+     * util/UsageBillingFeature.kt's switch: while it's off a paused reader learns when classifiers
+     * run again and nothing more, and nothing offers usage billing or its limit.
+     */
+    @JvmStatic
+    fun describe(
+        credits: AiCredits,
+        offersBilling: Boolean = UsageBillingFeature.ENABLED,
+    ): AiCreditsDescription =
+        when (stage(credits)) {
+            AiCreditsStage.HIDDEN, AiCreditsStage.FREE -> AiCreditsDescription()
+            AiCreditsStage.PAUSED_LIMIT ->
+                AiCreditsDescription(
+                    pause = AiCreditsStage.PAUSED_LIMIT,
+                    action = AiCreditsAction.CHANGE_LIMIT.takeIf { offersBilling },
+                )
+            AiCreditsStage.PAUSED_CREDITS -> {
+                val offers = offersBilling && credits.isBillingAvailable && !credits.isUsageBilling
+                AiCreditsDescription(pause = AiCreditsStage.PAUSED_CREDITS, action = AiCreditsAction.SET_UP_BILLING.takeIf { offers })
+            }
+            AiCreditsStage.USAGE_BILLING ->
+                if (credits.isWarning && credits.monthlyLimit != null) {
+                    AiCreditsDescription(closeToLimit = true, action = AiCreditsAction.CHANGE_LIMIT.takeIf { offersBilling })
+                } else {
+                    AiCreditsDescription()
+                }
+            AiCreditsStage.RUNNING, AiCreditsStage.WARNING -> {
+                val offers = credits.isWarning && offersBilling && credits.isBillingAvailable
+                AiCreditsDescription(
+                    forecast = forecastLine(credits),
+                    action = AiCreditsAction.SET_UP_BILLING.takeIf { offers },
+                    keepsRunning = offers,
+                )
+            }
+        }
+
+    /**
+     * The rate card's rows, from the prices the server sent: X posts while the server has X feeds,
+     * then each classifier. A price the payload left out has no row.
+     */
+    @JvmStatic
+    fun rates(credits: AiCredits): List<AiCreditsRate> {
+        val prices = credits.prices ?: return emptyList()
+        return buildList {
+            if (credits.xFeeds.enabled) {
+                prices.xPostCredits?.let { add(AiCreditsRate(AiCreditsRateKind.X_POST, it)) }
+                prices.xMediaPostCredits?.let { add(AiCreditsRate(AiCreditsRateKind.X_MEDIA_POST, it)) }
+                prices.xQuotedPostCredits?.let { add(AiCreditsRate(AiCreditsRateKind.X_QUOTED_POST, it)) }
+            }
+            prices.textStoriesPerCredit?.let { add(AiCreditsRate(AiCreditsRateKind.TEXT_CLASSIFIER, it)) }
+            prices.imageStoriesPerCredit?.let { add(AiCreditsRate(AiCreditsRateKind.IMAGE_CLASSIFIER, it)) }
+        }
+    }
+
+    /** How many credits make a dollar, for "100 credits = $1", or null without a credit price. */
+    @JvmStatic
+    fun creditsPerDollar(credits: AiCredits): Int? {
+        val creditUsd = credits.prices?.creditUsd ?: return null
+        return if (creditUsd > 0) (1 / creditUsd).roundToInt() else null
+    }
+
+    /** With a limit the meter ends at the limit, so the month's pace in credits past the plan gets its own line. */
+    @JvmStatic
+    fun paceWithLimitCredits(credits: AiCredits): Double? {
+        val limit = limitCredits(credits) ?: return null
+        val paceOver = (forecastCredits(credits) - credits.included).coerceAtLeast(0.0).coerceAtMost(limit)
+        return paceOver.takeIf { it > credits.billedCredits }
+    }
+
+    /** The most recent paid usage billing charge this month, from /profile/usage_billing_history. */
+    @JvmStatic
+    fun monthCharge(
+        credits: AiCredits,
+        invoices: List<UsageInvoice>?,
+    ): UsageInvoice? {
+        val month = credits.month?.takeIf { it.isNotEmpty() } ?: return null
+        return invoices.orEmpty().firstOrNull { it.status == "paid" && it.date?.startsWith(month) == true }
+    }
+
+    /**
+     * The trainer's and the Premium screen's credits: every counted month but a free account's,
+     * whose card says so instead.
+     */
+    @JvmStatic
+    fun showsMonth(credits: AiCredits?): Boolean {
+        val stage = stage(credits)
+        return stage != AiCreditsStage.HIDDEN && stage != AiCreditsStage.FREE
+    }
+}

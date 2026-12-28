@@ -6,10 +6,10 @@
 
 - name: Template nginx.conf file
   template:
-    src: /srv/newsblur/docker/nginx/nginx.consul.conf.j2
+    src: "{{ role_path }}/../../../docker/nginx/nginx.consul.conf.j2"
     dest: /srv/newsblur/docker/nginx/nginx.consul.conf
-  notify: restart nginx
   register: updated_config
+  tags: [nginx-logging, nginx-config]
 
 - name: Start nginx docker container
   become: yes
@@ -17,6 +17,11 @@
     name: nginx
     image: nginx:1.21
     state: started
+    restart: "{{ updated_config is defined and updated_config.changed }}"
+    log_driver: json-file
+    log_options:
+      max-size: "100m"
+      max-file: "10"
     networks_cli_compatible: yes
     network_mode: default
     networks:
@@ -35,6 +40,7 @@
       port: 81
   when: 
     - disable_consul_services_ie_staging | default(false) | bool == item.disable_consul_services_ie_staging|bool
+  tags: [nginx-logging, nginx-config]
 
 - name: Register nginx in consul
   tags: consul

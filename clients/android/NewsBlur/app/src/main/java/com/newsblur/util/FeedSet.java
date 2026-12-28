@@ -21,22 +21,31 @@ import com.newsblur.network.APIConstants;
 public class FeedSet implements Serializable {
 
     private static final long serialVersionUID = 0L;
+    public static final String TRENDING_WELL_READ = "well_read";
+    public static final String TRENDING_LONG_READS = "long_reads";
+    public static final String TRENDING_GOOD_READS = "good_reads";
+    public static final String TRENDING_TIMELESS_READS = "timeless_reads";
 
     private Set<String> feeds;
     /** Mapping of social feed IDs to usernames. */
     private Map<String,String> socialFeeds;
     private Set<String> savedTags;
+    private boolean isAllHighlights;
     private boolean isAllRead;
     private boolean isGlobalShared;
     private boolean isInfrequent;
     private boolean isDailyBriefing;
     private boolean isForWidget;
+    private String trendingType;
+    private String timelessThemeSlug;
 
     private String folderName;
     private String searchQuery;
     private String searchFeedId;
     private boolean isFilterSaved = false;
     private boolean muted = false;
+    private StateFilter stateFilterOverride;
+    private ReadFilter readFilterOverride;
 
     private FeedSet() {
         // must use factory methods
@@ -104,6 +113,37 @@ public class FeedSet implements Serializable {
     }
 
     /**
+     * Convenience constructor for permanent trending story pseudo-feeds.
+     */
+    public static FeedSet trendingStories(String trendingType) {
+        FeedSet fs = new FeedSet();
+        fs.trendingType = trendingType;
+        return fs;
+    }
+
+    public static FeedSet widelyReadStories() {
+        return trendingStories(TRENDING_WELL_READ);
+    }
+
+    public static FeedSet longReads() {
+        return trendingStories(TRENDING_LONG_READS);
+    }
+
+    public static FeedSet goodReads() {
+        return trendingStories(TRENDING_GOOD_READS);
+    }
+
+    public static FeedSet timelessReads() {
+        return trendingStories(TRENDING_TIMELESS_READS);
+    }
+
+    public static FeedSet timelessTheme(@Nullable String themeSlug) {
+        FeedSet fs = trendingStories(TRENDING_TIMELESS_READS);
+        fs.timelessThemeSlug = (themeSlug != null && !themeSlug.isEmpty()) ? themeSlug : null;
+        return fs;
+    }
+
+    /**
      * Convenience constructor for read stories meta-feed.
      */
     public static FeedSet allRead() {
@@ -118,6 +158,15 @@ public class FeedSet implements Serializable {
     public static FeedSet allSaved() {
         FeedSet fs = new FeedSet();
         fs.savedTags = Collections.emptySet();
+        return fs;
+    }
+
+    /**
+     * Convenience constructor for saved stories with highlights.
+     */
+    public static FeedSet allHighlights() {
+        FeedSet fs = new FeedSet();
+        fs.isAllHighlights = true;
         return fs;
     }
 
@@ -238,12 +287,69 @@ public class FeedSet implements Serializable {
         return this.isDailyBriefing;
     }
 
+    public boolean isTrending() {
+        return this.trendingType != null;
+    }
+
+    public boolean isWidelyReadStories() {
+        return TRENDING_WELL_READ.equals(this.trendingType);
+    }
+
+    public boolean isLongReads() {
+        return TRENDING_LONG_READS.equals(this.trendingType);
+    }
+
+    public boolean isGoodReads() {
+        return TRENDING_GOOD_READS.equals(this.trendingType);
+    }
+
+    public boolean isTimelessReads() {
+        return TRENDING_TIMELESS_READS.equals(this.trendingType);
+    }
+
+    @Nullable
+    public String getTimelessThemeSlug() {
+        return this.timelessThemeSlug;
+    }
+
+    public String getTrendingType() {
+        return this.trendingType;
+    }
+
+    public String getTrendingFeedId() {
+        if (this.trendingType == null) return null;
+        if (isTimelessReads() && this.timelessThemeSlug != null && !this.timelessThemeSlug.isEmpty()) {
+            return "timeless:" + this.timelessThemeSlug;
+        }
+        return "trending:" + this.trendingType;
+    }
+
+    public String getTrendingPreferenceName() {
+        if (isLongReads()) {
+            return PrefConstants.LONG_READS_FOLDER_NAME;
+        } else if (isGoodReads()) {
+            return PrefConstants.GOOD_READS_FOLDER_NAME;
+        } else if (isTimelessReads()) {
+            return PrefConstants.TIMELESS_READS_FOLDER_NAME;
+        } else {
+            return PrefConstants.WIDELY_READ_STORIES_FOLDER_NAME;
+        }
+    }
+
     public boolean isAllRead() {
         return this.isAllRead;
     }
 
     public boolean isAllSaved() {
         return ((savedTags != null) && (savedTags.size() < 1));
+    }
+
+    public boolean isAllHighlights() {
+        return this.isAllHighlights;
+    }
+
+    public boolean isUnfilteredSavedList() {
+        return isAllSaved() && (searchQuery == null || searchQuery.isEmpty());
     }
 
     public boolean isSingleSavedTag() {
@@ -263,7 +369,7 @@ public class FeedSet implements Serializable {
     }
 
     public boolean isSingleNormal() {
-        return ((feeds != null) && (feeds.size() == 1));
+        return getSingleFeed() != null;
     }
 
     public boolean isSingleSocial() {
@@ -272,6 +378,10 @@ public class FeedSet implements Serializable {
 
     public boolean isGlobalShared() {
         return this.isGlobalShared;
+    }
+
+    public boolean canMarkStoryRead() {
+        return !isFilterSaved() && !isAllSaved() && !isAllHighlights() && getSingleSavedTag() == null && !isGlobalShared();
     }
 
     public void setFolderName(String folderName) {
@@ -312,6 +422,24 @@ public class FeedSet implements Serializable {
 
     public boolean isMuted() { return this.muted; }
 
+    public void setStateFilterOverride(@Nullable StateFilter stateFilterOverride) {
+        this.stateFilterOverride = stateFilterOverride;
+    }
+
+    @Nullable
+    public StateFilter getStateFilterOverride() {
+        return stateFilterOverride;
+    }
+
+    public void setReadFilterOverride(@Nullable ReadFilter readFilterOverride) {
+        this.readFilterOverride = readFilterOverride;
+    }
+
+    @Nullable
+    public ReadFilter getReadFilterOverride() {
+        return readFilterOverride;
+    }
+
     /**
      * Gets a flat set of feed IDs that can be passed to API calls that take raw numeric IDs or
      * social IDs prefixed with "social:". Returns an empty set for feed sets that don't track
@@ -335,7 +463,13 @@ public class FeedSet implements Serializable {
     }
 
     public static FeedSet fromCompactSerial(String s) {
-        return DatabaseConstants.JsonHelper.fromJson(s, FeedSet.class);
+        FeedSet feedSet = DatabaseConstants.JsonHelper.fromJson(s, FeedSet.class);
+        // FeedSet.java travels in reader Intents. Gson's map needs a private serialization hook
+        // that R8 removes, so restore social feeds into a platform-serializable collection.
+        if (feedSet != null && feedSet.socialFeeds != null) {
+            feedSet.socialFeeds = new HashMap<>(feedSet.socialFeeds);
+        }
+        return feedSet;
     }
 
     @Override
@@ -346,9 +480,16 @@ public class FeedSet implements Serializable {
         if ( !FeedUtils.textUtilsEquals(searchQuery, s.searchQuery)) return false;
         if ( !FeedUtils.textUtilsEquals(folderName, s.folderName)) return false;
         if ( isFilterSaved != s.isFilterSaved ) return false;
+        if ( stateFilterOverride != s.stateFilterOverride ) return false;
+        if ( readFilterOverride != s.readFilterOverride ) return false;
+        if ( isTrending() && s.isTrending() ) {
+            return FeedUtils.textUtilsEquals(trendingType, s.trendingType) &&
+                   FeedUtils.textUtilsEquals(timelessThemeSlug, s.timelessThemeSlug);
+        }
         if ( (feeds != null) && (s.feeds != null) && s.feeds.equals(feeds) ) return true;
         if ( (socialFeeds != null) && (s.socialFeeds != null) && s.socialFeeds.equals(socialFeeds) ) return true;
         if ( (savedTags != null) && (s.savedTags != null) && s.savedTags.equals(savedTags) ) return true;
+        if ( isAllHighlights && s.isAllHighlights ) return true;
         if ( isAllRead && s.isAllRead ) return true;
         if ( isGlobalShared && s.isGlobalShared ) return true;
         if ( isInfrequent && s.isInfrequent ) return true;
@@ -362,16 +503,22 @@ public class FeedSet implements Serializable {
         if (isAllNormal()) result = 11;
         if (isAllSocial()) result = 12;
         if (isAllSaved()) result = 13;
+        if (isAllHighlights) result = 20;
         if (isGlobalShared) result = 14;
         if (isAllRead) result = 15;
         if (isInfrequent) result = 16;
         if (isDailyBriefing) result = 18;
+        if (trendingType != null) result = 19;
         if (feeds != null) result = 31 * result + feeds.hashCode();
         if (socialFeeds != null) result = 37 * result + socialFeeds.hashCode();
         if (folderName != null) result = 41 * result + folderName.hashCode();
         if (searchQuery != null) result = 43 * result + searchQuery.hashCode();
         if (savedTags != null) result = 53 * result + savedTags.hashCode();
         if (isFilterSaved) result = 59 * result;
+        if (stateFilterOverride != null) result = 61 * result + stateFilterOverride.hashCode();
+        if (readFilterOverride != null) result = 67 * result + readFilterOverride.hashCode();
+        if (trendingType != null) result = 71 * result + trendingType.hashCode();
+        if (timelessThemeSlug != null) result = 73 * result + timelessThemeSlug.hashCode();
         return result;
     }
 

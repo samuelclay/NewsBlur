@@ -6,9 +6,12 @@ particularly the bug where fetching specific story hashes would trigger expensiv
 ZUNIONSTORE operations across all feeds.
 """
 
+import base64
 import datetime
+from io import BytesIO
 from unittest.mock import patch
 
+import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import connection
@@ -16,13 +19,30 @@ from django.test import TestCase, override_settings
 from django.test.client import Client
 from django.urls import reverse
 
+from apps.analyzer.models import (
+    MClassifierAuthor,
+    MClassifierFeed,
+    MClassifierPrompt,
+    MClassifierTag,
+    MClassifierText,
+    MClassifierTitle,
+    MClassifierUrl,
+)
+from apps.profile.middleware import SQLLogToConsoleMiddleware
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
+from apps.search.models import SearchStory
+from apps.social.models import MSharedStory
+from apps.statistics.rtrending import RTrendingStory
 from utils import json_functions as json
 
 
+# DEBUG_QUERIES turns on query recording and the Redis instrumentation these tests count. The console
+# logger would read the recorded queries and turn recording off at the end of each request
+# (apps/profile/middleware.py), so it passes responses through and count_queries reads them instead.
 @override_settings(DEBUG_QUERIES=True)
-class Test_RiverStories(TestCase):
+@patch.object(SQLLogToConsoleMiddleware, "process_response", lambda self, request, response: response)
+class Test_RiverStories(TransactionTestCase):
     """
     Test river stories endpoint with query counting to prevent performance regressions.
     """
@@ -37,8 +57,7 @@ class Test_RiverStories(TestCase):
     def setUp(self):
         super().setUp()
 
-        import redis
-
+        # Clear Redis keys for test feeds (using db=10 for tests)
         redis_story_port = (
             settings.REDIS_STORY_PORT
             if hasattr(settings, "REDIS_STORY_PORT")
@@ -46,13 +65,29 @@ class Test_RiverStories(TestCase):
         )
         redis_pool = redis.ConnectionPool(host=settings.REDIS_STORY["host"], port=redis_story_port, db=10)
         self.r = redis.Redis(connection_pool=redis_pool)
-        self.r.flushdb()
+        # Clear read stories for user 3 (conesus) and test feed IDs
+        test_feed_ids = list(range(1, 11)) + [766]
+        self.r.delete("RS:3")
+        self.r.delete("lRS:3")
+        for feed_id in test_feed_ids:
+            self.r.delete(f"RS:3:{feed_id}")
+            self.r.delete(f"zF:{feed_id}")
+            self.r.delete(f"F:{feed_id}")
+            self.r.delete(f"zU:3:{feed_id}")
+            self.r.delete(f"uU:3:{feed_id}")
+
+        # Clear dashboard caches for both current and legacy key formats.
+        dashboard_feeds = list(range(1, 11))
+        dashboard_key, dashboard_unread_key = UserSubscription.get_river_cache_keys(
+            3, dashboard_feeds, "dashboard:"
+        )
+        self.r.delete(dashboard_key)
+        self.r.delete(dashboard_unread_key)
+        self.r.delete("dashboard:zU:3:feeds:1,2,3,4,5,6,7,8,9,10")
+        self.r.delete("dashboard:zhU:3:feeds:1,2,3,4,5,6,7,8,9,10")
 
         self.client = Client()
         self.user = User.objects.get(username="conesus")
-
-        # Create test stories dynamically (10+ stories across 5+ feeds)
-        import time
 
         from django.utils import timezone as django_tz
 
@@ -76,24 +111,33 @@ class Test_RiverStories(TestCase):
         # Create 3 stories per feed (15 total)
         for feed_id in self.test_feeds:
             for i in range(3):
-                unique_id = f"{int(time.time() * 1000000)}{feed_id}{i}"
-                story_hash = f"{feed_id}:test{unique_id}"
+                story_guid_base = f"river-test-{feed_id}-{i}"
+                story_guid = story_guid_base
+                suffix = 0
+
+                while (
+                    MStory.objects(story_hash=MStory.feed_guid_hash_unsaved(feed_id, story_guid))
+                    .only("story_hash")
+                    .first()
+                ):
+                    suffix += 1
+                    story_guid = f"{story_guid_base}-{suffix}"
+
                 story = MStory(
-                    story_hash=story_hash,
                     story_feed_id=feed_id,
                     story_date=django_tz.now(),
                     story_title=f"Test Story {feed_id}-{i}",
                     story_content=f"Content {i}",
-                    story_guid=f"guid-{unique_id}",
-                    story_permalink=f"http://example.com/{unique_id}",
+                    story_guid=story_guid,
+                    story_permalink=f"http://example.com/{story_guid}",
                     story_author_name=f"Author {i}",
                 )
                 story.save()
-                self.test_story_hashes.append(story_hash)
+                self.test_story_hashes.append(story.story_hash)
 
                 # Add to Redis zF: set to simulate fresh feed data
                 timestamp = int(django_tz.now().timestamp())
-                self.r.zadd(f"zF:{feed_id}", {story_hash: timestamp})
+                self.r.zadd(f"zF:{feed_id}", {story.story_hash: timestamp})
 
         print(f"\n>>> Created {len(self.test_story_hashes)} test stories across {len(self.test_feeds)} feeds")
 
@@ -191,6 +235,331 @@ class Test_RiverStories(TestCase):
             f">>> Normal aggregation used redis_story: {counts['redis_story']} queries (expected for multi-feed)"
         )
 
+    @patch.object(SearchStory, "query_tag", create=True)
+    def test_river_tag_filter_queries_matching_tags_instead_of_recent_story_batch(self, query_tag):
+        """Folder tag filters should paginate indexed matches, not post-filter a raw river window."""
+        self.client.login(username="conesus", password="test")
+        self.user.profile.is_premium = True
+        self.user.profile.is_archive = True
+        self.user.profile.save()
+
+        source_story = MStory.objects.get(story_hash=self.test_story_hashes[0])
+        source_story.story_tags = ["deep-folder-tag"]
+        source_story.save()
+        indexed_story_hashes = self.test_story_hashes[1:13]
+        for indexed_story in MStory.objects(story_hash__in=indexed_story_hashes):
+            indexed_story.story_tags = ["deep-folder-tag"]
+            indexed_story.save()
+        # Simulate a full search-index page that does not yet contain the
+        # story whose tag the user just clicked.
+        query_tag.return_value = indexed_story_hashes
+
+        response = self.client.post(
+            reverse("load-river-stories"),
+            {
+                "feeds": self.test_feeds,
+                "read_filter": "all",
+                "page": 1,
+                "classifier_filter_type": "tag",
+                "classifier_filter_value": "deep-folder-tag",
+                "classifier_filter_scope": "folder",
+                "classifier_filter_source_story": source_story.story_hash,
+            },
+        )
+        content = json.decode(response.content)
+
+        self.assertEqual(response.status_code, 200)
+        query_tag.assert_called_once_with(
+            self.test_feeds,
+            "deep-folder-tag",
+            order="newest",
+            offset=0,
+            limit=12,
+        )
+        self.assertEqual(
+            len(content["stories"]),
+            13,
+        )
+        self.assertEqual(
+            {story["story_hash"] for story in content["stories"]},
+            set(indexed_story_hashes) | {source_story.story_hash},
+        )
+
+    def test_trending_stories__training_applies_to_well_read_and_long_reads(self):
+        """Widely Read and Long Reads should include story classifier scores."""
+        self.client.login(username="conesus", password="test")
+
+        self.user.profile.is_archive = True
+        self.user.profile.save()
+
+        feed_id = self.test_feeds[0]
+        story_hash = self.test_story_hashes[0]
+        story_date = int(MStory.objects.get(story_hash=story_hash).story_date.timestamp())
+        MClassifierTitle.objects(user_id=self.user.pk, feed_id=feed_id, title="Test Story").delete()
+        MClassifierPrompt.objects(
+            user_id=self.user.pk, feed_id=feed_id, prompt="stories about test content"
+        ).delete()
+        self.addCleanup(
+            lambda: MClassifierTitle.objects(
+                user_id=self.user.pk, feed_id=feed_id, title="Test Story"
+            ).delete()
+        )
+        self.addCleanup(
+            lambda: MClassifierPrompt.objects(
+                user_id=self.user.pk, feed_id=feed_id, prompt="stories about test content"
+            ).delete()
+        )
+        UserSubscription.objects.filter(user=self.user, feed_id=feed_id).update(is_trained=True)
+
+        r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        r_stats.delete(RTrendingStory.WELL_READ_KEY)
+        r_stats.delete(RTrendingStory.LONG_READS_KEY)
+        self.addCleanup(lambda: r_stats.delete(RTrendingStory.WELL_READ_KEY, RTrendingStory.LONG_READS_KEY))
+        r_stats.zadd(RTrendingStory.WELL_READ_KEY, {story_hash: story_date})
+        r_stats.zadd(RTrendingStory.LONG_READS_KEY, {story_hash: story_date})
+
+        MClassifierTitle(
+            user_id=self.user.pk,
+            feed_id=feed_id,
+            title="Test Story",
+            score=1,
+        ).save()
+        prompt = MClassifierPrompt(
+            user_id=self.user.pk,
+            feed_id=feed_id,
+            prompt="stories about test content",
+            classifier_type="focus",
+        ).save()
+        self.addCleanup(MClassifierPrompt.invalidate_cache, self.user.pk, str(prompt.id))
+        MClassifierPrompt.set_cached_scores(
+            self.user.pk,
+            str(prompt.id),
+            feed_id,
+            {story_hash: 1},
+        )
+
+        for trending_type in ["well_read", "long_reads"]:
+            response = self.client.get(
+                reverse("load-trending-stories"),
+                {"trending_type": trending_type, "read_filter": "all"},
+            )
+            content = json.decode(response.content)
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(len(content["stories"]), 1)
+            story = content["stories"][0]
+            self.assertEqual(story["story_hash"], story_hash)
+            self.assertEqual(story["intelligence"]["title"], 1)
+            self.assertEqual(story["intelligence"]["prompt"], 1)
+            self.assertEqual(
+                story["prompt_classifiers"],
+                [
+                    {
+                        "prompt": "stories about test content",
+                        "score": 1,
+                        "include_images": False,
+                    }
+                ],
+            )
+
+    def test_good_reads_loads_for_everyone(self):
+        """Good Reads is open to every reader, not just staff."""
+        self.client.login(username="conesus", password="test")
+
+        story_hash = self.test_story_hashes[0]
+        story_date = int(MStory.objects.get(story_hash=story_hash).story_date.timestamp())
+        r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        r_stats.delete(RTrendingStory.GOOD_READS_KEY, RTrendingStory.GOOD_READS_DIVERSE_KEY)
+        self.addCleanup(
+            lambda: r_stats.delete(RTrendingStory.GOOD_READS_KEY, RTrendingStory.GOOD_READS_DIVERSE_KEY)
+        )
+        r_stats.zadd(RTrendingStory.GOOD_READS_KEY, {story_hash: story_date})
+
+        self.user.is_staff = False
+        self.user.save(update_fields=["is_staff"])
+        response = self.client.get(
+            reverse("load-trending-stories"),
+            {"trending_type": "good_reads", "read_filter": "all"},
+        )
+        content = json.decode(response.content)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([story["story_hash"] for story in content["stories"]], [story_hash])
+
+        # test_river_stories.py exercises the thumbnail and feed metadata used for an unsubscribed widget row.
+        UserSubscription.objects.filter(user=self.user, feed_id=self.test_feeds[0]).delete()
+        MStory.objects(story_hash=story_hash).update(set__image_urls=["https://example.com/thumbnail.png"])
+        with patch("urllib.request.urlopen", return_value=BytesIO(b"thumbnail")):
+            response = self.client.get(
+                reverse("load-trending-stories"), {"trending_type": "good_reads", "widget": "true"}
+            )
+        widget = json.decode(response.content)
+        self.assertEqual(base64.b64decode(widget["stories"][0]["select_thumbnail_data"]), b"thumbnail")
+        self.assertEqual(widget["feeds"][0]["id"], self.test_feeds[0])
+
+    def test_trending_stories__feed_classifiers_apply_without_subscription(self):
+        """Widely Read and Long Reads should apply feed-scoped classifiers to unsubscribed feeds."""
+        self.client.login(username="conesus", password="test")
+
+        self.user.profile.is_premium = True
+        self.user.profile.is_archive = True
+        self.user.profile.is_pro = True
+        self.user.profile.has_scoped_classifiers = False
+        self.user.profile.save()
+
+        feed_id = self.test_feeds[0]
+        story_hash = self.test_story_hashes[0]
+        story = MStory.objects.get(story_hash=story_hash)
+        story.story_tags = ["test-tag"]
+        story.save()
+        story_date = int(story.story_date.timestamp())
+
+        UserSubscription.objects.filter(user=self.user, feed_id=feed_id).delete()
+
+        r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        r_stats.delete(RTrendingStory.WELL_READ_KEY)
+        r_stats.delete(RTrendingStory.LONG_READS_KEY)
+        self.addCleanup(lambda: r_stats.delete(RTrendingStory.WELL_READ_KEY, RTrendingStory.LONG_READS_KEY))
+        r_stats.zadd(RTrendingStory.WELL_READ_KEY, {story_hash: story_date})
+        r_stats.zadd(RTrendingStory.LONG_READS_KEY, {story_hash: story_date})
+
+        created_classifiers = [
+            MClassifierFeed(
+                user_id=self.user.pk,
+                feed_id=feed_id,
+                social_user_id=0,
+                score=-1,
+            ).save(),
+            MClassifierTitle(
+                user_id=self.user.pk,
+                feed_id=feed_id,
+                social_user_id=0,
+                title="Test Story",
+                score=-2,
+            ).save(),
+            MClassifierTitle(
+                user_id=self.user.pk,
+                feed_id=feed_id,
+                social_user_id=0,
+                title=r"^Test Story",
+                score=-2,
+                is_regex=True,
+            ).save(),
+            MClassifierAuthor(
+                user_id=self.user.pk,
+                feed_id=feed_id,
+                social_user_id=0,
+                author="Author 0",
+                score=-2,
+            ).save(),
+            MClassifierAuthor(
+                user_id=self.user.pk,
+                feed_id=feed_id,
+                social_user_id=0,
+                author=r"^Author",
+                score=-2,
+                is_regex=True,
+            ).save(),
+            MClassifierTag(
+                user_id=self.user.pk,
+                feed_id=feed_id,
+                social_user_id=0,
+                tag="test-tag",
+                score=-2,
+            ).save(),
+            MClassifierText(
+                user_id=self.user.pk,
+                feed_id=feed_id,
+                social_user_id=0,
+                text="Content 0",
+                score=-2,
+            ).save(),
+            MClassifierText(
+                user_id=self.user.pk,
+                feed_id=feed_id,
+                social_user_id=0,
+                text=r"Content\s+0",
+                score=-2,
+                is_regex=True,
+            ).save(),
+            MClassifierUrl(
+                user_id=self.user.pk,
+                feed_id=feed_id,
+                social_user_id=0,
+                url="example.com",
+                score=-2,
+            ).save(),
+            MClassifierUrl(
+                user_id=self.user.pk,
+                feed_id=feed_id,
+                social_user_id=0,
+                url=r"example\.com",
+                score=-2,
+                is_regex=True,
+            ).save(),
+        ]
+        self.addCleanup(lambda: [classifier.delete() for classifier in created_classifiers])
+
+        for trending_type in ["well_read", "long_reads"]:
+            response = self.client.get(
+                reverse("load-trending-stories"),
+                {"trending_type": trending_type, "read_filter": "all"},
+            )
+            content = json.decode(response.content)
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(len(content["stories"]), 1)
+            returned_story = content["stories"][0]
+            self.assertEqual(returned_story["story_hash"], story_hash)
+            self.assertEqual(
+                returned_story["intelligence"],
+                {
+                    "feed": -1,
+                    "author": -2,
+                    "author_regex": -2,
+                    "tags": -2,
+                    "title": -2,
+                    "title_regex": -2,
+                    "text": -2,
+                    "text_regex": -2,
+                    "url": -2,
+                    "url_regex": -2,
+                    "prompt": 0,
+                },
+            )
+            # Super dislikes ship their real -2 in the API (so clients can tell
+            # them apart from a -1 dislike) instead of collapsing to -1.
+            self.assertEqual(returned_story["score"], -2)
+
+            widget_response = self.client.get(
+                reverse("load-trending-stories"),
+                {"trending_type": trending_type, "widget": "true"},
+            )
+            widget = json.decode(widget_response.content)
+            self.assertEqual(widget["stories"], [])
+            self.assertEqual(widget["hidden_stories_removed"], 1)
+
+        author_regex_classifier = next(
+            classifier
+            for classifier in created_classifiers
+            if isinstance(classifier, MClassifierAuthor) and classifier.is_regex
+        )
+        for classifier in created_classifiers:
+            if classifier != author_regex_classifier:
+                classifier.delete()
+
+        for trending_type in ["well_read", "long_reads"]:
+            response = self.client.get(
+                reverse("load-trending-stories"),
+                {"trending_type": trending_type, "read_filter": "all"},
+            )
+            content = json.decode(response.content)
+            returned_story = content["stories"][0]
+
+            self.assertEqual(returned_story["intelligence"]["author"], 0)
+            self.assertEqual(returned_story["intelligence"]["author_regex"], -2)
+            self.assertEqual(returned_story["score"], -2)
+
     def test_river_stories__newest_backfills_past_stale_redis_hashes(self):
         """Newest river loads should skip stale Redis hashes that no longer exist in Mongo."""
         self.client.login(username="conesus", password="test")
@@ -239,6 +608,147 @@ class Test_RiverStories(TestCase):
                 set(returned_hashes) & set(stale_story_hashes),
                 f"Newest/{read_filter} should not return stale Redis hashes",
             )
+
+    def test_river_stories__all_filter_marks_older_unread_on_later_page(self):
+        """All-story river pages should mark returned stories unread using the all-story page."""
+        self.user.profile.is_premium = True
+        self.user.profile.save()
+        self.client.login(username="conesus", password="test")
+
+        from django.utils import timezone as django_tz
+
+        feed_id = self.test_feeds[0]
+        feed = Feed.objects.get(pk=feed_id)
+        base_date = django_tz.now()
+        story_hashes = []
+        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+
+        r.delete(f"F:{feed_id}")
+        r.delete(f"zF:{feed_id}")
+        r.delete(f"zU:{self.user.pk}:{feed_id}")
+        r.delete(f"RS:{self.user.pk}:{feed_id}")
+        r.delete(f"RS:{self.user.pk}")
+        ranked_key, unread_key = UserSubscription.get_river_cache_keys(self.user.pk, [feed_id], "")
+        r.delete(ranked_key)
+        r.delete(unread_key)
+
+        UserSubscription.objects.filter(user=self.user, feed=feed).update(
+            unread_count_neutral=1,
+            unread_count_positive=0,
+            unread_count_negative=0,
+            needs_unread_recalc=True,
+            mark_read_date=base_date - datetime.timedelta(days=10),
+        )
+
+        for i in range(4):
+            story_guid_base = f"river-all-read-status-{feed_id}-{i}"
+            story_guid = story_guid_base
+            suffix = 0
+            while (
+                MStory.objects(story_hash=MStory.feed_guid_hash_unsaved(feed_id, story_guid))
+                .only("story_hash")
+                .first()
+            ):
+                suffix += 1
+                story_guid = f"{story_guid_base}-{suffix}"
+
+            story_date = base_date - datetime.timedelta(minutes=i)
+            story = MStory(
+                story_feed_id=feed_id,
+                story_date=story_date,
+                story_title=f"All filter read status {i}",
+                story_content=f"Content {i}",
+                story_guid=story_guid,
+                story_permalink=f"http://example.com/{story_guid}",
+                story_author_name=f"Author {i}",
+            )
+            story.save()
+            story_hashes.append(story.story_hash)
+
+            timestamp = int(story_date.timestamp())
+            r.sadd(f"F:{feed_id}", story.story_hash)
+            r.zadd(f"zF:{feed_id}", {story.story_hash: timestamp})
+
+        for read_hash in story_hashes[:3]:
+            r.sadd(f"RS:{self.user.pk}", read_hash)
+            r.sadd(f"RS:{self.user.pk}:{feed_id}", read_hash)
+
+        usersub = UserSubscription.objects.get(user=self.user, feed=feed)
+        page_hashes, unread_hashes = UserSubscription.feed_stories(
+            user_id=self.user.pk,
+            feed_ids=[feed_id],
+            offset=3,
+            limit=3,
+            order="newest",
+            read_filter="all",
+            usersubs=[usersub],
+            cutoff_date=self.user.profile.unread_cutoff,
+        )
+        page_hashes = [h.decode() if isinstance(h, bytes) else h for h in page_hashes]
+        unread_hashes = [h.decode() if isinstance(h, bytes) else h for h in unread_hashes]
+
+        self.assertIn(story_hashes[3], page_hashes)
+        self.assertNotIn(story_hashes[0], unread_hashes)
+        self.assertNotIn(story_hashes[1], unread_hashes)
+        self.assertNotIn(story_hashes[2], unread_hashes)
+        self.assertIn(story_hashes[3], unread_hashes)
+
+        cached_page_hashes, cached_unread_hashes = UserSubscription.feed_stories(
+            user_id=self.user.pk,
+            feed_ids=[feed_id],
+            offset=3,
+            limit=3,
+            order="newest",
+            read_filter="all",
+            usersubs=[usersub],
+            cutoff_date=self.user.profile.unread_cutoff,
+        )
+        cached_page_hashes = [h.decode() if isinstance(h, bytes) else h for h in cached_page_hashes]
+        cached_unread_hashes = [h.decode() if isinstance(h, bytes) else h for h in cached_unread_hashes]
+
+        self.assertIn(story_hashes[3], cached_page_hashes)
+        self.assertIn(story_hashes[3], cached_unread_hashes)
+
+    def test_feed_stories__all_filter_does_not_build_unread_river_cache(self):
+        """
+        All-story river pages only need read status for returned stories.
+
+        Building a full unread companion river on every all-story page causes
+        large accounts to repeatedly rebuild per-feed unread caches.
+        """
+        self.user.profile.is_premium = True
+        self.user.profile.save()
+
+        usersubs = list(
+            UserSubscription.subs_for_feeds(self.user.pk, feed_ids=self.test_feeds, read_filter="all")
+        )
+        feed_ids = [sub.feed_id for sub in usersubs]
+
+        with patch(
+            "apps.reader.models.UserSubscription.story_hashes",
+            wraps=UserSubscription.story_hashes,
+        ) as story_hashes:
+            page_hashes, unread_hashes = UserSubscription.feed_stories(
+                user_id=self.user.pk,
+                feed_ids=feed_ids,
+                offset=3,
+                limit=3,
+                order="newest",
+                read_filter="all",
+                usersubs=usersubs,
+                cutoff_date=self.user.profile.unread_cutoff,
+            )
+
+        unread_calls = [
+            call for call in story_hashes.call_args_list if call.kwargs.get("read_filter") == "unread"
+        ]
+
+        self.assertTrue(page_hashes)
+        self.assertIsNotNone(unread_hashes)
+        self.assertFalse(
+            unread_calls,
+            f"All-story read-status checks should not build unread river caches: {unread_calls}",
+        )
 
     def test_river_stories__free_user_first_page_is_capped_at_three_stories(self):
         """Free users should only receive the first three river stories on page one."""
@@ -320,6 +830,56 @@ class Test_RiverStories(TestCase):
                 for message in logged_messages
             )
         )
+
+    def test_river_stories__over_page_limit_returns_404_without_aggregation(self):
+        """River pages past the reader safety limit should stop before aggregation."""
+        self.client.login(username="conesus", password="test")
+
+        self.user.profile.is_premium = True
+        self.user.profile.save()
+
+        with patch("apps.reader.views.UserSubscription.feed_stories", return_value=([], [])) as feed_stories:
+            response = self.client.post(
+                reverse("load-river-stories"),
+                {
+                    "feeds": self.test_feeds,
+                    "read_filter": "all",
+                    "page": 401,
+                },
+            )
+
+        self.assertEqual(response.status_code, 404)
+        feed_stories.assert_not_called()
+
+    def test_river_stories__scores_without_content(self):
+        """include_story_content=false keeps each story's scores and drops its content, the way
+        load_single_feed's flag does, for the iOS score refresh after a classifier save."""
+        self.client.login(username="conesus", password="test")
+        if not self.test_story_hashes:
+            self.skipTest("No test stories created in setUp")
+        hashes = self.test_story_hashes[:3]
+
+        with_content = json.decode(
+            self.client.post(reverse("load-river-stories"), {"h": hashes, "include_hidden": "true"}).content
+        )
+        without_content = json.decode(
+            self.client.post(
+                reverse("load-river-stories"),
+                {"h": hashes, "include_hidden": "true", "include_story_content": "false"},
+            ).content
+        )
+
+        self.assertTrue(with_content["stories"])
+        self.assertTrue(all("story_content" in story for story in with_content["stories"]))
+        self.assertEqual(
+            sorted(story["story_hash"] for story in without_content["stories"]),
+            sorted(story["story_hash"] for story in with_content["stories"]),
+        )
+        for story in without_content["stories"]:
+            self.assertNotIn("story_content", story)
+            self.assertIn("intelligence", story)
+            self.assertIn("score", story)
+            self.assertIn("prompt_classifiers", story)
 
     def test_river_stories__specific_story_hashes(self):
         """
@@ -497,6 +1057,111 @@ class Test_RiverStories(TestCase):
 
         # Should not increase significantly with date filter
         self.assertLess(counts["total"], 30, "Single feed with date filter should be reasonable")
+
+    def test_search_and_old_date_ranges_use_all_story_read_status_in_feeds_and_blurblogs(self):
+        self.client.force_login(self.user)
+        self.user.profile.is_premium = True
+        self.user.profile.is_archive = True
+        self.user.profile.days_of_unread = 14
+        self.user.profile.save()
+        feed_id = self.test_feeds[0]
+        read_hash, unread_hash = self.test_story_hashes[:2]
+        expected_statuses = {read_hash: 1, unread_hash: 0}
+        for story in MStory.objects(story_hash__in=list(expected_statuses)):
+            share = MSharedStory.objects.create(
+                user_id=self.user.pk,
+                story_guid=story.story_guid,
+                story_feed_id=feed_id,
+                story_date=story.story_date,
+                story_title=story.story_title,
+            )
+            self.addCleanup(share.delete)
+        self.client.post(reverse("mark-story-hashes-as-read"), {"story_hash": read_hash})
+        query = f"Test Story {feed_id}-"
+        old_start = (self.user.profile.unread_cutoff - datetime.timedelta(days=1)).date().isoformat()
+
+        for url, context in (
+            (reverse("load-single-feed", args=[feed_id]), "single_feed"),
+            (reverse("load-social-stories", args=[self.user.pk]), f"social:{self.user.pk}"),
+        ):
+            for options, expected_context in (
+                ({"read_filter": "unread"}, None),
+                ({"read_filter": "starred"}, None),
+                ({"read_filter": "unread", "query": query}, context),
+                ({"read_filter": "starred", "query": query}, context),
+                ({"read_filter": "unread", "date_filter_start": old_start}, context),
+            ):
+                with self.subTest(url=url, options=options), patch.object(
+                    SearchStory, "query", return_value=list(expected_statuses)
+                ):
+                    data = json.decode(self.client.get(url, {**options, "limit": 100}).content)
+                    self.assertEqual(data["read_context"], expected_context)
+                    if expected_context:
+                        rows = {row["story_hash"]: row["read_status"] for row in data["stories"]}
+                        for story_hash, status in expected_statuses.items():
+                            self.assertEqual(rows[story_hash], status)
+                            lookup = self.client.get(
+                                reverse("story-read-status"),
+                                {"story_hash": story_hash, "read_context": expected_context},
+                            )
+                            self.assertEqual(json.decode(lookup.content)["read_status"], status)
+
+    def train_author_regex(self, is_pro):
+        """Like the "^Author 0$" author regex on the first test feed. Returns that feed's
+        three test stories' hashes, the first by "Author 0"."""
+        feed_id = self.test_feeds[0]
+        self.user.profile.is_pro = is_pro
+        self.user.profile.save()
+        MClassifierAuthor.objects(user_id=self.user.pk, feed_id=feed_id).delete()
+        self.addCleanup(lambda: MClassifierAuthor.objects(user_id=self.user.pk, feed_id=feed_id).delete())
+        MClassifierAuthor.objects.create(
+            user_id=self.user.pk,
+            feed_id=feed_id,
+            social_user_id=0,
+            author="^Author 0$",
+            is_regex=True,
+            score=1,
+        )
+        UserSubscription.objects.filter(user=self.user, feed_id=feed_id).update(is_trained=True)
+        return self.test_story_hashes[:3]
+
+    def author_regex_intelligence(self, stories, story_hashes):
+        by_hash = {story["story_hash"]: story for story in stories}
+        return [(by_hash[h]["intelligence"]["author_regex"], by_hash[h]["score"]) for h in story_hashes]
+
+    def river_author_regex(self, story_hashes):
+        response = self.client.post(
+            reverse("load-river-stories"), {"h": story_hashes, "include_hidden": "true"}
+        )
+        self.assertEqual(response.status_code, 200)
+        return self.author_regex_intelligence(json.decode(response.content)["stories"], story_hashes)
+
+    def single_feed_author_regex(self, story_hashes):
+        response = self.client.get(
+            reverse("load-single-feed", kwargs={"feed_id": self.test_feeds[0]}),
+            {"read_filter": "all", "include_hidden": "true"},
+        )
+        self.assertEqual(response.status_code, 200)
+        return self.author_regex_intelligence(json.decode(response.content)["stories"], story_hashes)
+
+    def test_river_and_single_feed__pro_author_regex_scores_the_story(self):
+        """/reader/river_stories and /reader/feed used to leave author_regex out of each story's
+        intelligence, so a Pro user's author regex never scored a story and the clients'
+        scorers read it as 0."""
+        self.client.login(username="conesus", password="test")
+        story_hashes = self.train_author_regex(is_pro=True)
+
+        expected = [(1, 1), (0, 0), (0, 0)]
+        self.assertEqual(self.river_author_regex(story_hashes), expected)
+        self.assertEqual(self.single_feed_author_regex(story_hashes), expected)
+
+    def test_river_and_single_feed__author_regex_needs_pro(self):
+        self.client.login(username="conesus", password="test")
+        story_hashes = self.train_author_regex(is_pro=False)
+
+        expected = [(0, 0), (0, 0), (0, 0)]
+        self.assertEqual(self.river_author_regex(story_hashes), expected)
+        self.assertEqual(self.single_feed_author_regex(story_hashes), expected)
 
     def test_starred_stories__normal_load(self):
         """Test loading starred stories."""
@@ -695,6 +1360,41 @@ class Test_RiverStories(TestCase):
 
         print(f">>> ✓ Cache key generation is consistent")
 
+    def test_cache_key_consistency__large_feed_lists_do_not_collide(self):
+        """
+        Large river feed lists that only differ after the first few ids must not
+        share the same cache key.
+        """
+        from apps.reader.models import UserSubscription
+
+        print(f"\n>>> Testing cache key helper method for large feed list collisions")
+
+        shared_prefix_feeds = list(range(1, 17))
+        feeds1 = shared_prefix_feeds + [1001]
+        feeds2 = shared_prefix_feeds + [2002]
+
+        old_prefix1 = ",".join(str(f) for f in sorted(feeds1))[:30]
+        old_prefix2 = ",".join(str(f) for f in sorted(feeds2))[:30]
+        self.assertEqual(
+            old_prefix1,
+            old_prefix2,
+            "Sanity check failed: these feed lists should collide with the old 30-char prefix",
+        )
+
+        key1, unread_key1 = UserSubscription.get_river_cache_keys(3, feeds1, "")
+        key2, unread_key2 = UserSubscription.get_river_cache_keys(3, feeds2, "")
+
+        print(f">>> Colliding old prefix: {old_prefix1}")
+        print(f">>> New key from {feeds1[-1]}: {key1}")
+        print(f">>> New key from {feeds2[-1]}: {key2}")
+
+        self.assertNotEqual(key1, key2, "Distinct large feed lists should not share a cache key")
+        self.assertNotEqual(
+            unread_key1, unread_key2, "Distinct large feed lists should not share unread cache keys"
+        )
+
+        print(f">>> ✓ Large river feed lists now generate distinct cache keys")
+
     def test_cache_key_consistency__feed_validation(self):
         """
         Test that invalid feed IDs don't affect cache key generation.
@@ -750,7 +1450,6 @@ class Test_RiverStories(TestCase):
         # The fix: both now use settings.REDIS_STORY_HASH_POOL
         # Before: feed_stories used POOL, truncate_river used TEMP_POOL (different DBs!)
 
-        import redis
         from django.conf import settings
 
         pool_story = settings.REDIS_STORY_HASH_POOL
@@ -947,7 +1646,6 @@ class Test_RiverStories(TestCase):
         (single-pass fetch of all stories). The bug causes page 2 to skip
         stories because the offset is applied to a shifted unread list.
         """
-        import redis
         from django.conf import settings
 
         r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
@@ -1041,6 +1739,394 @@ class Test_RiverStories(TestCase):
         )
 
         print(f">>> Pagination stable after mark-read: " f"p1={len(p1)}, p2={len(p2)}, ground truth matched")
+
+    def test_lazy_merge__pagination_stable_when_unread_feed_drops_out(self):
+        """
+        A folder river's cache key must stay anchored to the validated requested
+        feed set even when one feed reaches zero unread stories between pages.
+        """
+        from django.utils import timezone as django_tz
+
+        feed_ids = self.test_feeds[:3]
+        dropped_feed_id = feed_ids[0]
+        active_feed_ids = feed_ids[1:]
+        test_limit = 4
+        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+
+        class RedisWithDecodedRiverCache:
+            def __init__(self, redis_client, decoded_key):
+                self.redis_client = redis_client
+                self.decoded_key = decoded_key
+                self.full_cache_reads = 0
+
+            def __getattr__(self, name):
+                return getattr(self.redis_client, name)
+
+            def zrange(self, key, *args, **kwargs):
+                values = self.redis_client.zrange(key, *args, **kwargs)
+                if key == self.decoded_key:
+                    if args[:2] == (0, -1):
+                        self.full_cache_reads += 1
+                    return [v.decode("utf-8") if isinstance(v, bytes) else v for v in values]
+                return values
+
+        def normalize(story_hash):
+            return story_hash.decode("utf-8") if isinstance(story_hash, bytes) else story_hash
+
+        def story_feed_id(story_hash):
+            return int(story_hash.split(":")[0])
+
+        r.delete(f"RS:{self.user.pk}")
+        for river_feed_ids in (feed_ids, active_feed_ids):
+            ranked_key, unread_key = UserSubscription.get_river_cache_keys(self.user.pk, river_feed_ids, "")
+            r.delete(ranked_key)
+            r.delete(unread_key)
+        for feed_id in feed_ids:
+            r.delete(f"RS:{self.user.pk}:{feed_id}")
+            r.delete(f"zF:{feed_id}")
+            r.delete(f"zU:{self.user.pk}:{feed_id}")
+
+        now = django_tz.now()
+        for i in range(15):
+            feed_id = feed_ids[i % len(feed_ids)]
+            story_guid = f"river-dropout-page-{feed_id}-{now.timestamp()}-{i}"
+            story = MStory(
+                story_feed_id=feed_id,
+                story_date=now - datetime.timedelta(seconds=i),
+                story_title=f"Dropout River Story {i}",
+                story_content=f"Content {i}",
+                story_guid=story_guid,
+                story_permalink=f"http://example.com/{story_guid}",
+                story_author_name=f"Author {i}",
+            )
+            story.save()
+            r.zadd(f"zF:{feed_id}", {story.story_hash: int(story.story_date.timestamp())})
+
+        UserSubscription.objects.filter(user=self.user, feed_id__in=feed_ids).update(
+            needs_unread_recalc=True,
+            unread_count_neutral=5,
+            unread_count_positive=0,
+            unread_count_negative=0,
+        )
+        usersubs = UserSubscription.subs_for_feeds(self.user.pk, feed_ids=feed_ids, read_filter="unread")
+        truth_hashes, _ = UserSubscription.feed_stories(
+            user_id=self.user.pk,
+            feed_ids=feed_ids,
+            all_feed_ids=feed_ids,
+            offset=0,
+            limit=15,
+            order="newest",
+            read_filter="unread",
+            usersubs=usersubs,
+            cutoff_date=self.user.profile.unread_cutoff,
+        )
+        truth = [normalize(h) for h in truth_hashes]
+        self.assertGreaterEqual(len(truth), test_limit * 2)
+
+        ranked_key, unread_key = UserSubscription.get_river_cache_keys(self.user.pk, feed_ids, "")
+        r.delete(ranked_key)
+        r.delete(unread_key)
+        self.assertEqual(r.zcard(ranked_key), 0)
+
+        page1_hashes, _ = UserSubscription.feed_stories(
+            user_id=self.user.pk,
+            feed_ids=feed_ids,
+            all_feed_ids=feed_ids,
+            offset=0,
+            limit=test_limit,
+            order="newest",
+            read_filter="unread",
+            usersubs=usersubs,
+            cutoff_date=self.user.profile.unread_cutoff,
+        )
+        page1 = [normalize(h) for h in page1_hashes]
+        self.assertEqual(page1, truth[:test_limit])
+        self.assertEqual(r.zcard(ranked_key), test_limit)
+
+        for story_hash in truth:
+            if story_feed_id(story_hash) == dropped_feed_id:
+                r.sadd(f"RS:{self.user.pk}", story_hash)
+                r.sadd(f"RS:{self.user.pk}:{dropped_feed_id}", story_hash)
+
+        UserSubscription.objects.filter(user=self.user, feed_id=dropped_feed_id).update(
+            needs_unread_recalc=False,
+            unread_count_neutral=0,
+            unread_count_positive=0,
+        )
+        UserSubscription.objects.filter(user=self.user, feed_id__in=active_feed_ids).update(
+            needs_unread_recalc=True
+        )
+        for feed_id in active_feed_ids:
+            r.delete(f"zU:{self.user.pk}:{feed_id}")
+
+        expected_page2 = [
+            story_hash
+            for story_hash in truth
+            if story_feed_id(story_hash) in active_feed_ids and story_hash not in page1
+        ][:test_limit]
+        usersubs = UserSubscription.subs_for_feeds(
+            self.user.pk, feed_ids=active_feed_ids, read_filter="unread"
+        )
+        stable_ranked_key, _ = UserSubscription.get_river_cache_keys(self.user.pk, feed_ids, "")
+
+        redis_wrapper = RedisWithDecodedRiverCache(r, stable_ranked_key)
+        with patch("apps.reader.models.redis.Redis", return_value=redis_wrapper):
+            page2_hashes, _ = UserSubscription.feed_stories(
+                user_id=self.user.pk,
+                feed_ids=active_feed_ids,
+                all_feed_ids=feed_ids,
+                offset=test_limit,
+                limit=test_limit,
+                order="newest",
+                read_filter="unread",
+                usersubs=usersubs,
+                cutoff_date=self.user.profile.unread_cutoff,
+            )
+
+        page2 = [normalize(h) for h in page2_hashes]
+        self.assertEqual(page2, expected_page2)
+        self.assertEqual(
+            redis_wrapper.full_cache_reads,
+            0,
+            "River page extension should not reread the full cached page set.",
+        )
+
+    def test_single_feed_unread_paging_stable_after_mark_read_cache_rebuild(self):
+        """
+        Single-feed unread pagination should not skip stories when read marks
+        make the unread cache dirty between page loads.
+        """
+        from django.utils import timezone as django_tz
+
+        feed_id = self.test_feeds[0]
+        feed = Feed.objects.get(pk=feed_id)
+        usersub = UserSubscription.objects.get(user=self.user, feed=feed)
+        test_limit = 4
+        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+
+        r.delete(f"RS:{self.user.pk}")
+        r.delete(f"RS:{self.user.pk}:{feed_id}")
+        r.delete(f"zF:{feed_id}")
+        r.delete(f"zU:{self.user.pk}:{feed_id}")
+        r.delete(f"zUP:{self.user.pk}:{feed_id}")
+
+        now = django_tz.now()
+        story_hashes = []
+        story_scores = {}
+        for i in range(12):
+            story_guid = f"single-feed-page-{feed_id}-{now.timestamp()}-{i}"
+            story = MStory(
+                story_feed_id=feed_id,
+                story_date=now - datetime.timedelta(seconds=i),
+                story_title=f"Single Feed Story {i}",
+                story_content=f"Content {i}",
+                story_guid=story_guid,
+                story_permalink=f"http://example.com/{story_guid}",
+                story_author_name=f"Author {i}",
+            )
+            story.save()
+            story_hashes.append(story.story_hash)
+            story_scores[story.story_hash] = int(story.story_date.timestamp())
+
+        r.delete(f"zF:{feed_id}")
+        r.zadd(f"zF:{feed_id}", story_scores)
+
+        UserSubscription.objects.filter(pk=usersub.pk).update(
+            needs_unread_recalc=True,
+            unread_count_neutral=len(story_hashes),
+            unread_count_positive=0,
+            unread_count_negative=0,
+        )
+        usersub.refresh_from_db()
+
+        truth = story_hashes[: test_limit * 2]
+        page1 = [
+            story["story_hash"]
+            for story in usersub.get_stories(offset=0, limit=test_limit, read_filter="unread")
+        ]
+        self.assertEqual(page1, truth[:test_limit])
+
+        for story_hash in page1:
+            r.sadd(f"RS:{self.user.pk}", story_hash)
+            r.sadd(f"RS:{self.user.pk}:{feed_id}", story_hash)
+
+        UserSubscription.objects.filter(pk=usersub.pk).update(needs_unread_recalc=True)
+        usersub.refresh_from_db()
+        r.delete(f"zU:{self.user.pk}:{feed_id}")
+
+        page2 = [
+            story["story_hash"]
+            for story in usersub.get_stories(offset=test_limit, limit=test_limit, read_filter="unread")
+        ]
+
+        self.assertEqual(
+            page2,
+            truth[test_limit : test_limit * 2],
+            "Page 2 should be anchored to already-returned stories, not a shifted unread offset.",
+        )
+
+    def test_single_feed_unread_paging_extends_page_cache_from_existing_unread_cache(self):
+        """
+        Page 2 should extend the single-feed page cache from the existing zU key.
+
+        Opening page 1 marks the subscription dirty at the end of the request,
+        but mark-read intentionally leaves zU intact while the user is paging.
+        Rebuilding zU on page 2 adds avoidable Redis work.
+        """
+        from django.utils import timezone as django_tz
+
+        feed_id = self.test_feeds[0]
+        feed = Feed.objects.get(pk=feed_id)
+        usersub = UserSubscription.objects.get(user=self.user, feed=feed)
+        test_limit = 4
+        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+
+        r.delete(f"RS:{self.user.pk}")
+        r.delete(f"RS:{self.user.pk}:{feed_id}")
+        r.delete(f"zF:{feed_id}")
+        r.delete(f"zU:{self.user.pk}:{feed_id}")
+        r.delete(f"zUP:{self.user.pk}:{feed_id}")
+
+        now = django_tz.now()
+        story_hashes = []
+        story_scores = {}
+        for i in range(12):
+            story_guid = f"single-feed-page-cache-{feed_id}-{now.timestamp()}-{i}"
+            story = MStory(
+                story_feed_id=feed_id,
+                story_date=now - datetime.timedelta(seconds=i),
+                story_title=f"Single Feed Page Cache Story {i}",
+                story_content=f"Content {i}",
+                story_guid=story_guid,
+                story_permalink=f"http://example.com/{story_guid}",
+                story_author_name=f"Author {i}",
+            )
+            story.save()
+            story_hashes.append(story.story_hash)
+            story_scores[story.story_hash] = int(story.story_date.timestamp())
+
+        r.zadd(f"zF:{feed_id}", story_scores)
+        UserSubscription.objects.filter(pk=usersub.pk).update(
+            needs_unread_recalc=True,
+            unread_count_neutral=len(story_hashes),
+            unread_count_positive=0,
+            unread_count_negative=0,
+        )
+        usersub.refresh_from_db()
+
+        truth = story_hashes[: test_limit * 2]
+        page1 = [
+            story["story_hash"]
+            for story in usersub.get_stories(offset=0, limit=test_limit, read_filter="unread")
+        ]
+        self.assertEqual(page1, truth[:test_limit])
+        self.assertTrue(r.exists(f"zU:{self.user.pk}:{feed_id}"))
+        self.assertTrue(r.exists(f"zUP:{self.user.pk}:{feed_id}"))
+
+        for story_hash in page1:
+            r.sadd(f"RS:{self.user.pk}", story_hash)
+            r.sadd(f"RS:{self.user.pk}:{feed_id}", story_hash)
+
+        UserSubscription.objects.filter(pk=usersub.pk).update(needs_unread_recalc=True)
+        usersub.refresh_from_db()
+
+        with patch(
+            "apps.reader.models.UserSubscription.story_hashes",
+            wraps=UserSubscription.story_hashes,
+        ) as story_hashes_method:
+            page2 = [
+                story["story_hash"]
+                for story in usersub.get_stories(offset=test_limit, limit=test_limit, read_filter="unread")
+            ]
+
+        self.assertEqual(page2, truth[test_limit : test_limit * 2])
+        self.assertEqual(
+            story_hashes_method.call_count,
+            0,
+            "Page 2 should not rebuild zU while the preserved unread cache can extend zUP.",
+        )
+
+    def test_single_feed_unread_paging_handles_decoded_page_cache_hashes(self):
+        """
+        Staging Redis can return decoded strings for cached hashes. Keep
+        membership checks type-normalized so page 2 does not collapse to 1 story.
+        """
+        from django.utils import timezone as django_tz
+
+        feed_id = self.test_feeds[0]
+        feed = Feed.objects.get(pk=feed_id)
+        usersub = UserSubscription.objects.get(user=self.user, feed=feed)
+        test_limit = 4
+        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+
+        class RedisWithDecodedPageCache:
+            def __init__(self, redis_client):
+                self.redis_client = redis_client
+
+            def __getattr__(self, name):
+                return getattr(self.redis_client, name)
+
+            def zrange(self, key, *args, **kwargs):
+                values = self.redis_client.zrange(key, *args, **kwargs)
+                if key == f"zUP:{usersub.user_id}:{usersub.feed_id}":
+                    return [v.decode("utf-8") if isinstance(v, bytes) else v for v in values]
+                return values
+
+        r.delete(f"RS:{self.user.pk}")
+        r.delete(f"RS:{self.user.pk}:{feed_id}")
+        r.delete(f"zF:{feed_id}")
+        r.delete(f"zU:{self.user.pk}:{feed_id}")
+        r.delete(f"zUP:{self.user.pk}:{feed_id}")
+
+        now = django_tz.now()
+        story_hashes = []
+        story_scores = {}
+        for i in range(12):
+            story_guid = f"single-feed-decoded-page-{feed_id}-{now.timestamp()}-{i}"
+            story = MStory(
+                story_feed_id=feed_id,
+                story_date=now - datetime.timedelta(seconds=i),
+                story_title=f"Decoded Page Story {i}",
+                story_content=f"Content {i}",
+                story_guid=story_guid,
+                story_permalink=f"http://example.com/{story_guid}",
+                story_author_name=f"Author {i}",
+            )
+            story.save()
+            story_hashes.append(story.story_hash)
+            story_scores[story.story_hash] = int(story.story_date.timestamp())
+
+        r.delete(f"zF:{feed_id}")
+        r.zadd(f"zF:{feed_id}", story_scores)
+
+        UserSubscription.objects.filter(pk=usersub.pk).update(
+            needs_unread_recalc=True,
+            unread_count_neutral=len(story_hashes),
+            unread_count_positive=0,
+            unread_count_negative=0,
+        )
+        usersub.refresh_from_db()
+
+        truth = story_hashes[: test_limit * 2]
+        page1 = [
+            story["story_hash"]
+            for story in usersub.get_stories(offset=0, limit=test_limit, read_filter="unread")
+        ]
+        self.assertEqual(page1, truth[:test_limit])
+
+        r.sadd(f"RS:{self.user.pk}", page1[0])
+        r.sadd(f"RS:{self.user.pk}:{feed_id}", page1[0])
+        UserSubscription.objects.filter(pk=usersub.pk).update(needs_unread_recalc=True)
+        usersub.refresh_from_db()
+        r.delete(f"zU:{self.user.pk}:{feed_id}")
+
+        with patch("apps.reader.models.redis.Redis", return_value=RedisWithDecodedPageCache(r)):
+            page2 = [
+                story["story_hash"]
+                for story in usersub.get_stories(offset=test_limit, limit=test_limit, read_filter="unread")
+            ]
+
+        self.assertEqual(page2, truth[test_limit : test_limit * 2])
 
     def test_lazy_merge__single_feed_folder(self):
         """
@@ -1199,3 +2285,154 @@ class Test_RiverStories(TestCase):
             all(hash_.startswith(f"{dirty_feed}:") for hash_ in unread_story_hashes),
             f"Unread hashes should come from dirty feed {dirty_feed}, got {unread_story_hashes}",
         )
+
+    def _seed_paging_feed(self, count, tagged=()):
+        """Replace feed 1's stories with `count` stories a minute apart and return their hashes,
+        newest first. Story clustering is turned off so every story comes back on its own."""
+        from django.utils import timezone as django_tz
+
+        feed_id = self.test_feeds[0]
+        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        MStory.objects(story_feed_id=feed_id).delete()
+        # setUp only clears the db=10 copies, so these story-pool keys would leak into later tests.
+        keys = [
+            f"F:{feed_id}",
+            f"zF:{feed_id}",
+            f"zU:{self.user.pk}:{feed_id}",
+            f"zUP:{self.user.pk}:{feed_id}",
+            f"RS:{self.user.pk}:{feed_id}",
+        ]
+        for feed_ids in ([feed_id], self.test_feeds):
+            keys.extend(UserSubscription.get_river_cache_keys(self.user.pk, feed_ids, ""))
+        r.delete(*keys)
+        self.addCleanup(r.delete, *keys)
+
+        preferences = json.decode(self.user.profile.preferences or "{}")
+        preferences["story_clustering"] = False
+        self.user.profile.preferences = json.encode(preferences)
+        self.user.profile.save()
+
+        base_date = django_tz.now()
+        story_hashes = []
+        for i in range(count):
+            story_date = base_date - datetime.timedelta(minutes=i)
+            story_guid = f"paging-{feed_id}-{base_date.timestamp()}-{i}"
+            story = MStory(
+                story_feed_id=feed_id,
+                story_date=story_date,
+                story_title=f"Paging story {i}",
+                story_content=f"Content {i}",
+                story_guid=story_guid,
+                story_permalink=f"http://example.com/{story_guid}",
+                story_author_name=f"Author {i}",
+                story_tags=["rare-tag"] if i in tagged else [],
+            )
+            story.save()
+            r.sadd(f"F:{feed_id}", story.story_hash)
+            r.zadd(f"zF:{feed_id}", {story.story_hash: int(story_date.timestamp())})
+            story_hashes.append(story.story_hash)
+        return story_hashes
+
+    def _load_pages(self, url, params, pages):
+        """GET pages 1 to `pages` and return each page's story hashes and has_more."""
+        page_hashes, has_more = [], []
+        for page in range(1, pages + 1):
+            response = self.client.get(url, {**params, "page": page})
+            self.assertEqual(response.status_code, 200)
+            content = json.decode(response.content)
+            page_hashes.append([story["story_hash"] for story in content["stories"]])
+            has_more.append(content.get("has_more"))
+        return page_hashes, has_more
+
+    def _river_params(self, **params):
+        return {"feeds": [self.test_feeds[0]], "read_filter": "all", "include_hidden": "true", **params}
+
+    def test_read_stories__pages_tile_in_both_orders(self):
+        """Every read story lands on exactly one page, newest first and oldest first."""
+        self.client.login(username="conesus", password="test")
+        read_hashes = self.test_story_hashes[:7]
+        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        key = f"lRS:{self.user.pk}"
+        # lRS is newest first, the way RUserStory.mark_read pushes it (apps/reader/models.py).
+        r.delete(key)
+        r.rpush(key, *read_hashes)
+        self.addCleanup(r.delete, key)
+
+        for order, expected in (("newest", read_hashes), ("oldest", read_hashes[::-1])):
+            pages, has_more = self._load_pages(
+                reverse("load-read-stories"), {"limit": 3, "order": order}, pages=3
+            )
+            self.assertEqual(pages, [expected[:3], expected[3:6], expected[6:]], order)
+            self.assertEqual(has_more, [True, True, False], order)
+
+    def test_single_feed_and_river__limit_pages_tile(self):
+        """Both endpoints page by `limit`, repeat nothing, and say has_more until the last page."""
+        self.client.login(username="conesus", password="test")
+        self.user.profile.is_premium = True
+        self.user.profile.save()
+        story_hashes = self._seed_paging_feed(8)
+        single_feed_url = reverse("load-single-feed", kwargs={"feed_id": self.test_feeds[0]})
+        endpoints = (
+            (single_feed_url, {"limit": 3, "include_hidden": "true"}),
+            (reverse("load-river-stories"), self._river_params(limit=3)),
+        )
+
+        for url, params in endpoints:
+            with self.subTest(url):
+                pages, has_more = self._load_pages(url, params, pages=3)
+                self.assertEqual(pages, [story_hashes[:3], story_hashes[3:6], story_hashes[6:]])
+                self.assertEqual(has_more, [True, True, False])
+
+    def test_unread_river_honors_mark_older_read_between_pages(self):
+        """Page three must honor a cutoff set after page two, even when the merge read ahead."""
+        self.client.login(username="conesus", password="test")
+        self.user.profile.is_premium = True
+        self.user.profile.save()
+        hashes = self._seed_paging_feed(10)
+        url = reverse("load-river-stories")
+        params = self._river_params(limit=3, read_filter="unread")
+        pages, _ = self._load_pages(url, params, pages=2)
+        self.assertEqual(pages, [hashes[:3], hashes[3:6]])
+
+        cutoff = MStory.objects.get(story_hash=hashes[7]).story_date
+        response = self.client.post(
+            "/reader/mark_feed_as_read/",
+            {
+                "feed_id": self.test_feeds[0],
+                "cutoff_timestamp": int(cutoff.timestamp()),
+                "direction": "older",
+            },
+        )
+        self.assertEqual(json.decode(response.content)["code"], 1)
+
+        page = json.decode(self.client.get(url, {**params, "page": 3}).content)
+        self.assertEqual([story["story_hash"] for story in page["stories"]], [hashes[6]])
+        self.assertFalse(page["has_more"])
+
+    def test_river_stories__free_user_has_more_is_false(self):
+        """Free users cannot open page 2, so a full first page must not advertise it."""
+        self.client.login(username="conesus", password="test")
+        self.user.profile.is_premium = False
+        self.user.profile.is_archive = False
+        self.user.profile.is_pro = False
+        self.user.profile.save()
+        self._seed_paging_feed(8)
+
+        pages, has_more = self._load_pages(reverse("load-river-stories"), self._river_params(), pages=1)
+
+        self.assertEqual(len(pages[0]), 3)
+        self.assertEqual(has_more, [False])
+
+    def test_river_stories__classifier_filtered_page_still_has_more(self):
+        """has_more counts the stories scanned before the classifier filter, so a page with no
+        match still leads to the match on the next page."""
+        self.client.login(username="conesus", password="test")
+        self.user.profile.is_premium = True
+        self.user.profile.save()
+        story_hashes = self._seed_paging_feed(21, tagged=(20,))
+        params = self._river_params(limit=1, classifier_filter_type="tag", classifier_filter_value="rare-tag")
+
+        pages, has_more = self._load_pages(reverse("load-river-stories"), params, pages=2)
+
+        self.assertEqual(pages, [[], [story_hashes[20]]])
+        self.assertEqual(has_more, [True, False])

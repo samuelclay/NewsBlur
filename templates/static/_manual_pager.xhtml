@@ -1,0 +1,6 @@
+{% load i18n %}
+{% comment %}_manual_pager.xhtml: the links that close a manual page, back to its hub and on to the next page in sidebar order.{% endcomment %}
+<nav class="NB-manual-pager" aria-label="{% trans "More pages" %}">
+    <a href="{% url "features" %}">{% trans "All features" %}</a>
+    {% if next_page %}<a href="{{ next_page.url }}">{% blocktrans with name=next_page.label %}Next: {{ name }}{% endblocktrans %}</a>{% endif %}
+</nav>

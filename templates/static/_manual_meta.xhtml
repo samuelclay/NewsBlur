@@ -1,0 +1,14 @@
+{% comment %}_manual_meta.xhtml: description and sharing tags for a manual page, from its entry in apps/static/manual_copy.py.{% endcomment %}
+{% if page and page.description %}
+    <meta name="description" content="{{ page.description }}">
+    <meta property="og:title" content="{{ page.title }}">
+    <meta property="og:description" content="{{ page.description }}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:image" content="{{ image_url }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@newsblur">
+    <meta name="twitter:title" content="{{ page.title }}">
+    <meta name="twitter:description" content="{{ page.description }}">
+    <meta name="twitter:image" content="{{ image_url }}">
+{% endif %}

@@ -29,6 +29,7 @@
 @property (nonatomic) NewsBlurAppDelegate *appDelegate;
 @property (nonatomic) NSString *feedTitle;
 @property (nonatomic) UIImage *feedFavicon;
+@property (nonatomic) BOOL feedFaviconPrepared;
 @property (assign, nonatomic) int positiveCount;
 @property (assign, nonatomic) int neutralCount;
 @property (assign, nonatomic) int negativeCount;
@@ -36,10 +37,20 @@
 @property (assign, nonatomic) BOOL isSocial;
 @property (assign, nonatomic) BOOL isSearch;
 @property (assign, nonatomic) BOOL isSaved;
+@property (assign, nonatomic) BOOL isTimelessTheme;
 @property (assign, nonatomic) BOOL isInactive;
 @property (nonatomic) NSString *searchQuery;
 @property (nonatomic) NSString *negativeCountStr;
+@property (nonatomic, copy) NSString *timelessCountStr;
 @property (nonatomic) UnreadCountView *unreadCount;
+// FeedTableCell.h: what the feed list layouts (FeedListLayout.swift) draw with: the site's own color, whether
+// the row is inside one of Cards' cards, and how far its content is moved over when the row draws in its own
+// indent (Tree's guides, Cards' edges).
+@property (nonatomic) UIColor *siteColor;
+@property (assign, nonatomic) BOOL inCard;
+// FeedTableCell.h: the last site showing in a card (FeedListLayout.swift) draws the card's rounded foot.
+@property (assign, nonatomic) BOOL closesCard;
+@property (assign, nonatomic) CGFloat contentIndent;
 
 - (void)setupGestures;
 - (void)redrawUnreadCounts;

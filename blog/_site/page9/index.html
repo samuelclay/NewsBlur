@@ -3,13 +3,14 @@
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="shortcut icon" href="https://newsblur.com/media/img/favicon.ico" type="image/png" />
+  <link rel="shortcut icon" href="https://newsblur.com/media/img/favicon.ico" type="image/x-icon" />
   <link rel="icon" href="https://newsblur.com/media/img/favicon_32.png" sizes="32x32"/>
   <link rel="icon" href="https://newsblur.com/media/img/favicon_64.png" sizes="64x64"/>
+  <link rel="icon" href="/assets/window-light.svg" type="image/svg+xml" sizes="any"/>
   <link rel="alternate" type="application/rss+xml" 
   title="The NewsBlur Blog RSS feed" 
   href="/feed.xml" /><!-- Begin Jekyll SEO tag v2.8.0 -->
-<title>Page 9 of 13 for The NewsBlur Blog | A new sound of an old instrument</title>
+<title>Page 9 of 16 for The NewsBlur Blog | A new sound of an old instrument</title>
 <meta name="generator" content="Jekyll v4.3.4" />
 <meta property="og:title" content="The NewsBlur Blog" />
 <meta property="og:locale" content="en_US" />
@@ -27,8 +28,9 @@
 {"@context":"https://schema.org","@type":"WebPage","description":"NewsBlur is a personal news reader that brings people together to talk about the world. A new sound of an old instrument.","headline":"The NewsBlur Blog","publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://blog.newsblur.com/assets/newsblur_logo_512.png"}},"url":"https://blog.newsblur.com/page9/"}</script>
 <!-- End Jekyll SEO tag -->
 <link rel="stylesheet" href="/assets/main.css">
+  
   <link rel="stylesheet" type="text/css" href="https://cloud.typography.com/6565292/711824/css/fonts.css" />
-   <link rel="stylesheet" type="text/css" href="https://cloud.typography.com/6565292/731824/css/fonts.css" /></head>
+  <link rel="stylesheet" type="text/css" href="https://cloud.typography.com/6565292/731824/css/fonts.css" /></head>
 <body>
     <script>(function(){var t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';if(t==='dark')document.body.classList.add('NB-dark');document.body.classList.add('at-top-init')})()</script>
 
@@ -36,7 +38,7 @@
 
   <div class="wrapper"><a class="site-title" rel="author" href="/">
       <div class="site-title-image">
-        <img src="/assets/newsblur_logo_512.png">
+        <img src="/assets/window-light.svg" alt="">
       </div>
       <div class="site-title-text">The NewsBlur Blog</div>
     </a>
@@ -81,295 +83,309 @@
       <div class="wrapper">
         <div class="home">
     <ul class="post-list"><li><div class="post-header-sticky">
-          <span class="post-meta">Aug 21, 2014</span>
+          <span class="post-meta">Mar 9, 2017</span>
           <h3>
-            <a class="post-link" href="/2014/08/21/a-downtime-irony/">
-              A Downtime Irony
+            <a class="post-link" href="/2017/03/09/last-day-to-back-turn-touch-newsblurs-beautiful/">
+              Last day to back Turn Touch: NewsBlur’s beautiful remote
             </a>
           </h3>
         </div>
         <div class="post-content e-content" itemprop="articleBody">
-          <p>So many things can go wrong and often do, but I spend a good third of my time working on infrastructure, monitoring, and analytics so that they don’t.</p>
+          <p><strong>This is it, the final countdown!</strong></p>
 
-<p>Here’s what happened: At approximately 4:30pm PT feed fetching ceased. The feed fetchers were still working, which is why my monitors didn’t fire and alert anybody. But I have a second large Mongo database server used exclusively for collecting data about feeds being fetched. There are approximately 75 servers dedicated to feed fetching. These analytics look at average fetch times on a per task server basis. I use these analytics to ensure that my task servers are humming along, as they each use a ton of network, cpu, and memory.</p>
+<p>Tonight at 8pm PT the <a href="https://www.kickstarter.com/projects/samuelclay/turn-touch-beautiful-control/">Turn Touch campaign</a> will end and the project will be successfully funded. Judging from the $50,000 raised already, I think Turn Touch has a long life ahead of it.</p>
 
-<p>This Mongo analytics servers works in a curious way. If you right-click on a feed and go to Statistics you’ll see the feed fetch history for a feed, stretching back a hundred fetches if the feed has had any issues in fetching. I keep these statistics on an analytics server separate from the regular Mongo server. I do this so that if the mongo analytics server goes down, everything will operate normally.</p>
+<p><a href="https://www.kickstarter.com/projects/samuelclay/turn-touch-beautiful-control/"><img src="https://s3.amazonaws.com/static.newsblur.com/turntouch/animated-newsblur-live.gif" alt="" /></a></p>
 
-<p>But the mongo server didn’t go down. It merely gave this error:</p>
+<h5 id="watch-the-2-minute-demo-on-vimeo"><a href="https://vimeo.com/207556527">Watch the 2 minute demo on Vimeo</a></h5>
 
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>OperationError: Could not save document (Can't take a write lock while out of disk space)
-</code></pre></div></div>
+<p>Apart from being the only remote control in the world built for a news reader, Turn Touch is the handiest shortcut for your lights, music, and apps. It’s basically a customizable remote with a knack for smart homes.</p>
 
-<p>Mongo continues serving read queries while not allowing write queries. I didn’t plan for that! And it gets worse. The way MongoDB stores data is that is just keeps growing, even as you delete data. NewsBlur only saves the last few fetches, but deleting old fetches doesn’t give you back any disk space. Every other database server I use has an autovacuum process that takes care of this maintenance work (PostgreSQL, Redis, Elasticsearch, but not MongoDB). It’s unfortunate that this is yet another instance of MongoDB being the cause of downtime, even though the fault lies with me.</p>
+<p>Supporting Turn Touch is a way of supporting NewsBlur. They are part of the same suite of productivity tools made by the <a href="https://twitter.com/samuelclay">same person</a>. By buying a Turn Touch and backing this Kickstarter, you’re continuing to fund the development of great tools.</p>
 
-<p>The server that is meant to only be used to ensure things are working correctly was itself the culprit for feeds no longer being fetched. This is the ironic part.</p>
+<p>So please <a href="https://www.kickstarter.com/projects/samuelclay/turn-touch-beautiful-control/">head to Kickstarter and buy yourself the $59 mahogany remote</a>, even if you do not yet have any smart home devices. This remote is the easiest way to start connecting your home.</p>
 
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/Big%20Sur.jpg" alt="" /></p>
-
-<h6 id="newsblurs-developer-during-happier-times-wearing-the-2013-newsblur-t-shirt-in-big-sur">NewsBlur’s developer during happier times wearing the 2013 NewsBlur t-shirt in Big Sur</h6>
-
-<p>Now comes the painful part. On Wednesday morning (yesterday) I packed my car and headed down to Big Sur to go backpack camping for the first time. I’ve car camped plenty of times, but I felt confident enough to pack my sleeping bag and tent into a big bag and head ten miles into the woods of coastal California.</p>
-
-<p>I headed out, away from cellular service, at 4pm PT, half an hour before the analytics server ran out of disk space. And then returned nearly 24 hours later to a bevy of alarmed tweets, emails, direct messages, and a voicemail letting me know that things were haywire.</p>
-
-<p>But the real problem is that I set a vacation reply on both my personal and work email accounts to say that I’d be out until September 3rd. Now, I hired a firm to watch the servers while I’m at Burning Man starting this Saturday. But I figured I could get away with leaving the servers for twenty four hours. And I neglected to tweet out that I’d be gone for a day, so theories cropped up that I was injured, dead, or worse, ignoring the service.</p>
-
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/Brittany%20in%20Big%20Sur.jpg" alt="" /></p>
-
-<h6 id="brittany-newsblurs-developers-girlfriend-can-handle-any-situation-including-driving-a-hysterical-developer-three-hours-back-to-san-francisco-without-breaking-a-sweat">Brittany, NewsBlur’s developer’s girlfriend, can handle any situation, including driving a hysterical developer three hours back to San Francisco without breaking a sweat.</h6>
-
-<p>If you’re wondering, I think about NewsBlur first thing in the morning and last thing at night when I check Twitter for mentions. It’s my life and I would never just give up on it. I just got cocky after a year and a half of nearly uninterrupted service. NewsBlur requires next to no maintenance, apart from handling support requests and building new features (and occasionally fixing old ones). So I figured what harm could 24 hours of away time be? Boy was I wrong.</p>
-
-<p>If you made it this far then you probably care about NewsBlur’s future. I want to not only assure you that I will be building better monitoring to ensure this never happens again, but to also offer anybody who feels that they are not getting their money’s worth a refund. Even if you are months away from payment, if you aren’t completely satisfied and think NewsBlur’s just about the best thing to happen to RSS since Brent Simmons released NetNewsWire back in 2004, then I want to give you your money back and let you keep your premium account until it expires.</p>
-
-<p>I would like to also mention how much I appreciate the more light-hearted tweets that I read while on the frenetic three hour drive back to San Francisco from Big Sur. I do this for all of your happiness. If I did it for the money I’d probably find a way to juice the data so that I could at least afford to hire an employee. This is a labor of love and your payment goes directly into supporting it.</p>
-
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/Tent%20in%20Big%20Sur.jpg" alt="" /></p>
-
-<h6 id="big-sur-is-where-a-good-many-new-ideas-are-thought">Big Sur is where a good many new ideas are thought.</h6>
-
-        </div>
-      </li><li><div class="post-header-sticky">
-          <span class="post-meta">Jul 23, 2014</span>
-          <h3>
-            <a class="post-link" href="/2014/07/23/reeder-and-newsblur-sitting-in-a-tree/">
-              Reeder and NewsBlur, sitting in a tree...
-            </a>
-          </h3>
-        </div>
-        <div class="post-content e-content" itemprop="articleBody">
-          <p>…S-Y-N-C-I-N-G.</p>
-
-<p>First comes feeds, then comes training, then comes social for those days when its raining.</p>
-
-<p>That’s not it! That’s not all! Runs on <a href="http://reederapp.com/ios/">iOS</a> and <a href="http://reederapp.com/mac/">Mac</a>, so have a ball!</p>
-
-<p><a href="http://reederapp.com/mac/"><img src="https://s3.amazonaws.com/static.newsblur.com/blog/reeder-mac.png" alt="" /></a><a href="http://reederapp.com/ios/"><img src="https://s3.amazonaws.com/static.newsblur.com/blog/reeder-ios.png" alt="" /></a></p>
-
-<p>The world’s most popular RSS feed reader now supports the world’s best RSS feed reader backend. <a href="http://reederapp.com/">Download Reeder 2 for Mac and iOS</a>.</p>
+<p><a href="https://www.kickstarter.com/projects/samuelclay/turn-touch-beautiful-control/"><img src="https://s3.amazonaws.com/static.newsblur.com/turntouch/padauk-book.jpg" alt="" /></a></p>
 
 
         </div>
       </li><li><div class="post-header-sticky">
-          <span class="post-meta">Jul 22, 2014</span>
+          <span class="post-meta">Feb 7, 2017</span>
           <h3>
-            <a class="post-link" href="/2014/07/22/adjust-the-font-size-of-feed-and-story-titles/">
-              Adjust the font size of feed and story titles
+            <a class="post-link" href="/2017/02/07/introducing-turn-touch-a-beautiful-wooden-remote/">
+              Introducing Turn Touch, a beautiful wooden remote for lights, devices, apps, and NewsBlur
             </a>
           </h3>
         </div>
         <div class="post-content e-content" itemprop="articleBody">
-          <p>It was only a few months ago back in April that I launched <a href="http://blog.newsblur.com/2021/06/21/2014-04-10-the-new-font-and-style-manager.html">the new font and style manager</a>. Today I’m coming back to finish the job.</p>
+          <figure class="tmblr-full" data-orig-height="1333" data-orig-width="2000" data-orig-src="https://turntouch.com/static/images/media-kit/photos/Turn%20Touch-3259c.jpg"><img style="width: 650px;border: 1px solid #909090;" data-orig-height="1333" data-orig-width="2000" src="https://turntouch.com/static/images/media-kit/photos/Turn%20Touch-3259c.jpg" /></figure>
 
-<p>The style manager now has a new control for choosing the font size of feed titles and story titles.</p>
+<p><a href="https://turntouch.com/kickstarter">Turn Touch</a> is a solid wood remote… and it’s about to change the way you use NewsBlur.</p>
 
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/feed_size_style.png" alt="" /></p>
+<p><strong>Change how?</strong></p>
 
-<p>Choose from extra small to extra large. These new font sizes not only give you extra customization, but they allow you to have bigger touch sizes for folks using touch screen monitors.</p>
+<p>Here’s how. Turn Touch connects to apps and devices in your home. Think Hue lights and Sonos speakers. Your Mac, your phone, etc.</p>
 
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/feed_size_xl.png" alt="" /> <img src="https://s3.amazonaws.com/static.newsblur.com/blog/feed_size_xs.png" alt="" /></p>
+<p>It also connects to NewsBlur.</p>
 
-<p>If you spot anywhere else that you’d like to see additional customization, please shout out to the <a href="http://twitter.com/newsblur">@newsblur account on Twitter</a> or post an idea on <a href="http://getsatisfaction.com/newsblur">NewsBlur’s Get Satisfaction support site</a>.</p>
+<figure class="tmblr-full" data-orig-height="760" data-orig-width="1360" data-orig-src="https://turntouch.com/static/images/media-kit/graphics/use-case-news@2x.jpg"><img style="width: 650px;border: 1px solid #909090;" data-orig-height="760" data-orig-width="1360" src="https://turntouch.com/static/images/media-kit/graphics/use-case-news@2x.jpg" /></figure>
 
-<p>And please continue to talk about how much you use NewsBlur. <a href="https://twitter.com/newsblur/favorites">Every tweet that talks positively about NewsBlur</a> makes all of this work worthwhile.</p>
+<p>This is big. It means you can wake up in the morning, grab a cup of coffee, and cycle through news from across the room. Or, hook your Mac up to a display (maybe your living room TV) and skip through photo blogs, headlines, and the day’s best writing.</p>
+
+<p>It’s kind of like getting a new set of speakers. Where before, you’d be chained to your computer with headphones; now, you can listen to music from anywhere you’d like. With Turn Touch, you can leave your computer and read the news no matter what you’re doing— laundry, the dishes, or enjoying a lazy Sunday on your couch.</p>
+
+<figure class="tmblr-full" data-orig-height="877" data-orig-width="2000" data-orig-src="https://turntouch.com/static/images/media-kit/photos/Turn%20Touch-3248c.jpg"><img style="width: 650px;border: 1px solid #909090;" data-orig-height="877" data-orig-width="2000" src="https://turntouch.com/static/images/media-kit/photos/Turn%20Touch-3248c.jpg" /></figure>
+
+<p><strong>Get one. Or all three.</strong></p>
+
+<p><a href="https://turntouch.com/kickstarter">Turn Touch is on Kickstarter</a>. Back the project to get your very own. Or—and this is my sincere recommendation—get the complete set, save some money, and give one away to a friend.</p>
+
+<p>I’ve been working on Turn Touch for years and I hope it shows.</p>
 
 
         </div>
       </li><li><div class="post-header-sticky">
-          <span class="post-meta">Jun 27, 2014</span>
+          <span class="post-meta">Feb 2, 2017</span>
           <h3>
-            <a class="post-link" href="/2014/06/27/read-what-youve-read-recently-with-the-new/">
-              Read what you&#39;ve read recently with the new recently read stories feed
+            <a class="post-link" href="/2017/02/02/preview-newsblurs-upcoming-hardware-device-turn/">
+              Preview NewsBlur&#39;s upcoming hardware device, Turn Touch
             </a>
           </h3>
         </div>
         <div class="post-content e-content" itemprop="articleBody">
-          <p>Like it says on the tin, you can now go back and see what you’ve read with the Recently Read Stories feed. It’s on the bottom of your feed list, just above the saved stories.</p>
+          <p>I have something very exciting to share with you today. I’ve been working on a secret project called Turn Touch and I’m just about ready to show it to you. <a href="https://www.turntouch.com">Signup on turntouch.com</a> to find out.</p>
 
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/read%20stories.png" alt="" /></p>
+<p><a href="https://www.turntouch.com"><img src="https://s3.amazonaws.com/static.newsblur.com/turntouch/blog-preview-blur.jpg" alt="" /></a></p>
 
-<p>This feed records all of the stories you’ve read in feeds, shared blurblogs, and even in feeds you’re not subscribed to. It does not record stories that are marked read as part of a mark all/previous as read action.</p>
+<p>It’s a new kind of device and it’s machined out of solid wood. I built it to last, much like my other projects (for instance the news reader you’re likely reading this in). Turn Touch is built for NewsBlur, among many other things.</p>
+
+<p>Turn Touch will be launching on Kickstarter next week and I want to ask for your help. When I launch my campaign I’m going to need people like you to share it with people who look to you for recomendations on what’s good. You already use NewsBlur, so you’re already known for having good taste.</p>
+
+<p>Now, you probably want to know what Turn Touch is and actually looks like, yeah? Then <a href="https://www.turntouch.com">signup on turntouch.com</a>.</p>
+
+<p>You’ll get to preview the Kickstarter campaign and offer me any feedback you have. You’ll get to see Turn Touch and find out what it offers you.</p>
+
+<p>I’ve been working on this as a side project for that past few years. And by signing up you’ll have the first access to it.</p>
 
 
         </div>
       </li><li><div class="post-header-sticky">
-          <span class="post-meta">Jun 17, 2014</span>
+          <span class="post-meta">Jan 25, 2017</span>
           <h3>
-            <a class="post-link" href="/2014/06/17/temporarily-mute-sites/">
-              Temporarily mute sites
+            <a class="post-link" href="/2017/01/25/a-new-newsblur-android-release-for-the-new-year/">
+              A new NewsBlur Android release for the new year
             </a>
           </h3>
         </div>
         <div class="post-content e-content" itemprop="articleBody">
-          <p>You can now temporarily turn off sites by going to Manage &gt; Mute Sites. This is for those feeds you want to keep but ignore for a while.</p>
+          <p>Version 5.0 has a bunch of new features. It’s got new gestures, better looking icons and thumbnail previews, and little UI design details to better match the rest of NewsBlur.</p>
 
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/mute_sites.png" alt="" /></p>
+<p>Take a look:</p>
 
-<p>I use this to mute craigslist feeds that I no longer want to see in my unread stories list, but I want to keep just in case I need to perform a specific craigslist search without having to go through the whole process of recreating the RSS feed.</p>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/android-v5.png" alt="" /></p>
 
-<p>It’s also useful for subscribing to high volume sites and only reading them when you want to know what’s happening but without having to remember to re-subscribe. Such a simple feature but with a ton of utility.</p>
+<p>The full feature list:</p>
+
+<ul>
+  <li>New gesture to mark a story as read and unread by swiping on the story title</li>
+  <li>UI updates to story titles</li>
+  <li>New preferences for the font size of feed titles and story titles</li>
+  <li>Fleuron on the bottom of story lists better help you keep tracking of where you are in a feed.</li>
+  <li>Thumbnails in story lists</li>
+  <li>Recover a forgotten password</li>
+  <li>Higher resolution icons</li>
+  <li>Mute feeds</li>
+  <li>Option to enable confirmation for destructive mark-reads</li>
+  <li>Custom server support</li>
+</ul>
+
+<p>What a good way to close out January.</p>
 
 
         </div>
       </li><li><div class="post-header-sticky">
-          <span class="post-meta">Jun 3, 2014</span>
+          <span class="post-meta">Jan 11, 2017</span>
           <h3>
-            <a class="post-link" href="/2014/06/03/use-the-new-saved-stories-view-to-find-saved/">
-              Use the new Saved Stories view to find saved stories by site
+            <a class="post-link" href="/2017/01/11/the-dashboard-river-will-keep-you-up-to-date-in/">
+              The dashboard river will keep you up-to-date in real-time
             </a>
           </h3>
         </div>
         <div class="post-content e-content" itemprop="articleBody">
-          <p>After launching <a href="http://blog.newsblur.com/2021/06/21/2014-01-14-saved-story-tagging.html">Saved Story Tagging</a> earlier this year, I realized that there is an inherent categorization to every saved story: the site. But instead of just allowing you to search by site, I created a new view that you can now use to see stories saved by site.</p>
+          <p>This is a seriously cool feature and I’m glad it’s ready to launch. The dashboard river, the real-time stream of the top five stories of All Site Stories, is now on the dashboard of the web app.</p>
 
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/saved_stories_view.png" alt="" /></p>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/dashboard-river.png" alt="" /></p>
 
-<p>The neat thing about this new view is that it works for folders, too. If you click on a containing folder, you’ll see the saved stories from all of the sites inside that folder. And thanks to last month’s full text search, you can search all of these saved stories.</p>
+<p>After testing this feature for the past few weeks I now realize that I could not live without it. By having the latest stories always loaded and instantly ready to go, I leave NewsBlur open and just take a quick glance to see if the top of my list is interesting.</p>
 
-<p>And you should expect that these features will eventually make their way to iOS and Android.</p>
+<p>It also loads instantly, which means that if you see a story you want to read, clicking on it brings up the text without taking a single moment.</p>
+
+<p>One big change that this necessitated was the handling of the Text view when reading by folders. Used to be that a folder got its own feed/text/story view and every feed had to stay with the same story view. But on iOS and Android it’s different. Every feed gets to keep its own feed/text/story setting.</p>
+
+<p>This is now how it works on the web. If you read on feed by its Text (extracted original text) view and another by its Feed view, then you are automatically switched between the two views. Quite a bit of logic had to accomodate scrolling (you don’t automatically switch, since that would throw you from one scroll viewport into another) and switching between stories.</p>
+
+<p>Enjoy the dashboard river. And if you look closely you might even see the next big feature that itself is about to launch soon.</p>
 
 
         </div>
       </li><li><div class="post-header-sticky">
-          <span class="post-meta">Apr 29, 2014</span>
+          <span class="post-meta">Jul 14, 2016</span>
           <h3>
-            <a class="post-link" href="/2014/04/29/full-text-search-across-all-of-your-subscriptions-and/">
-              Full text search across all of your subscriptions and folders 
+            <a class="post-link" href="/2016/07/14/newsreel-is-a-newsblur-app-for-tv/">
+              Newsreel is a NewsBlur app for tv
             </a>
           </h3>
         </div>
         <div class="post-content e-content" itemprop="articleBody">
-          <p>Last Summer <a href="http://blog.newsblur.com/2021/06/21/2013-07-30-simple-search-for-feeds-saved-stories-and-blurblogs.html">Simple Search was launched</a>, giving you the ability to search a single feed at a time. Obviously not ideal, but it was far less effort than the big enchilada: full text search across every site you subscribe to. It took a few months to come back to attack the full problem, but that means I could also take the time to do it right.</p>
+          <p>Check it out, David Berlin built <a href="http://itunes.apple.com/us/app/apple-store/id1080200978?mt=8">Newsreel</a>, a NewsBlur client for Apple TV. And from my first impression, it rocks. Just take a look at these screenshots.</p>
 
-<p>Full text search works just like the old simple search did. Open a folder or site and search at the top of the screen. Results come back instantly as you type. And this will automatically search in story titles, full text content, authors, and tags.</p>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/newsreel.png" alt="" /></p>
 
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/search%20screenshot.jpg" alt="" /></p>
+<p>You can read your subscriptions as well as subscribe to new sites, right from your television.</p>
 
-<p>Because you’re searching for a story, hidden stories are also shown in the results, albeit with a red unread mark (as shown above). Also, in order to handle the demands of full text search, the first time you perform a search the system will index all of your feeds, which can take a couple minutes. It’s a one time process and you will see a progress bar that will update automatically when finished.</p>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/newsreel-add.png" alt="" /></p>
 
-<p>Since this was one of the most requested features since day one, I’m now looking to decide on the next big feature. There’s a few big ones to hit: an organizer that surfaces inactive feeds that no longer get read, a discovery platform that helps you find users, stories, and feeds related to what you like and what you may not even know you like yet, and porting many of these web-only features to Android and iOS.</p>
+<p>Not only does it look polished, but it’s smooth and seamless. Take a look at how it works in practice.</p>
+
+<p>&lt;</p>
+
+<p>video src=“https://s3.amazonaws.com/static.newsblur.com/blog/newsreel-780.mp4” style=“width: 650px; margin: 0 auto; border: 1px solid #606060” autoplay=“true” muted=“true” loop=“true”&gt;</p>
+
+<p>You can download <a href="http://itunes.apple.com/us/app/apple-store/id1080200978?mt=8">download Newsreel on the App Store</a>. What a beautiful app and it goes to show how nice it is to be able to read your news on a big screen.</p>
 
 
         </div>
       </li><li><div class="post-header-sticky">
-          <span class="post-meta">Apr 24, 2014</span>
+          <span class="post-meta">Jul 1, 2016</span>
           <h3>
-            <a class="post-link" href="/2014/04/24/unread-is-a-new-ios-app-with-newsblur-support/">
-              Unread is a new iOS app with NewsBlur support
+            <a class="post-link" href="/2016/07/01/newsletters-in-your-newsblur/">
+              Newsletters in your NewsBlur
             </a>
           </h3>
         </div>
         <div class="post-content e-content" itemprop="articleBody">
-          <p>NewsBlur has a <a href="http://www.newsblur.com/api">free and open API</a> that all of the native mobile apps and website are built on. But the API is not just for official apps. Numerous third-party developers have built apps on the API and today I’m proud to announce a new native iOS app has launched with NewsBlur support.</p>
+          <p>It’s been three years to the day that Google Reader shut down. And here’s a feature they could never build. Introducing email newsletters in your RSS reader.</p>
 
-<p><a href="http://jaredsinclair.com/unread/"><img src="https://s3.amazonaws.com/static.newsblur.com/blog/unread_app_logo.png" alt="" /></a></p>
+<p>You can now forward your email newsletters over to NewsBlur and then read your email newsletters right in your browser/phone/TV/tablet. A couple dozen users have been beta testing this feature for the last couple of months and everybody agrees, this feature is amazing.</p>
 
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/unread_app_screenshot.jpeg" alt="" /></p>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/newsletters.png" alt="" /></p>
 
-<p><a href="http://jaredsinclair.com/unread/">Unread</a>, by <a href="https://twitter.com/jaredsinclair">Jared Sinclair</a>, is a unique RSS reader, with a focus on simplicity and cleanliness. Sinclair built Unread because he wanted to see a different kind of reading experience, one where he could focus more on reading well written stories than consuming lots of content. Unread app has a different feel than any other news reader I’ve seen and I think many of the choices made by Sinclair work in a quiet harmony.</p>
+<p>Newsletters are formatted to fit all of your screens, so it looks just as good on the web as it does on your phone.</p>
 
-<p>In Sinclair’s own words:</p>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/newsletters-ios.png" alt="" /></p>
 
-<blockquote>
-  <p>Most RSS apps are patterned after email. Noisy parades of dots, dates, and tags trample over their screens. Their source lists look like overflowing inboxes instead of stately tables of contents. Toolbars bristling with options obscure the text. Putting it bluntly, using these apps feels like work.</p>
-</blockquote>
+<p>Here’s the best part. If you get a lot of newsletters, you can group them into folders and even train them to highlight the newsletters you want to read first.</p>
 
-<p>NewsBlur’s native iOS app certainly does fit this description. And if you want an incredibly well-made alternative, look no further than Unread, <a href="https://itunes.apple.com/us/app/unread-an-rss-reader/id754143884">available on the App Store</a>.</p>
+<p>Setting up newsletters on NewsBlur is easy. Just follow the personalized instructions on the web by going to Manage &gt; Email Newsletters on either the web dashboard or the manage menu.</p>
 
-<style>
-.NB-unread-app-post p {
-clear: none;
-}
-.NB-unread-app-post blockquote {
-color: #606060;
-}
-</style>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/newsletters-setup.png" alt="" /></p>
+
+<p>You might ask why not just subscribe your custom NewsBlur newsletter email address directly to the newsletter instead of forwarding copies of the newsletter. The answer is that if you want a single source of truth for where newsletters are going, you want that in your email client and not on NewsBlur. If you ever change news readers (and with new features like this, why would you want to) you’ll want to change only a single filter rule instead of dozens of newsletter emails.</p>
+
+<p>And with this huge new feature, NewsBlur just became even better. NewsBlur has branched beyond RSS for a while now, fetching Twitter and YouTube stories even without RSS. With newsletters, NewsBlur becomes your single source.</p>
+
+<p>If you have suggestions on what NewsBlur can help you read next, post an idea on the <a href="http://getsatisfaction.com/newsblur">Get Satisfaction forums</a>.</p>
 
 
         </div>
       </li><li><div class="post-header-sticky">
-          <span class="post-meta">Apr 10, 2014</span>
+          <span class="post-meta">Jun 1, 2016</span>
           <h3>
-            <a class="post-link" href="/2014/04/10/the-new-font-and-style-manager/">
-              The new font and style manager
+            <a class="post-link" href="/2016/06/01/twitters-back-baby/">
+              Twitter’s back, baby
             </a>
           </h3>
         </div>
         <div class="post-content e-content" itemprop="articleBody">
-          <p>This is not just any font and style manager. You now have control over font size, line spacing, story layout, and type faces directly in the reading view. This nifty popover gives you quick access to all of these customizable features.</p>
+          <p>It’s been too long. Twitter <a href="https://blog.twitter.com/2013/api-v1-retirement-final-dates">unceremoniously knee-capped their API</a> a few years ago and a number of solutions popped up to fix the loss. However, those stopgaps also closed and left us with no good ways to read Twitter while in NewsBlur. Until now, that is.</p>
 
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/style%20popover.png" alt="" /></p>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/twitter_api.png" alt="" /></p>
 
-<p>The type faces come from <a href="http://www.typography.com">Hoefler &amp; Co.</a> (née Hoefler &amp; Frere-Jones) which is the premier web type foundry. It’s also one of the most expensive, but that’s where the incredible font quality comes from.</p>
+<p>You can now subscribe to <strong><a href="https://twitter.com/">https://twitter.com/</a><em>username</em></strong> to get individual Twitter accounts on NewsBlur. Put them all in a folder to recreate your tweetstream.</p>
 
-<p>The four new fonts are:</p>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/twitter_add.png" alt="" /></p>
 
-<h3 id="gotham-narrow">Gotham Narrow</h3>
+<p>Not only do you get the full tweetstream for that user, but you can also filter out tweets that are replies, retweets, or contain any text in them. You can also train Twitter feeds to highlight tweets that contain photos, are retweeted or liked, or have a word you want.</p>
 
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/gotham.png" alt="" /></p>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/twitter_training.png" alt="" /></p>
 
-<h3 id="sentinel">Sentinel</h3>
+<p>YouTube also deprecated their API and NewsBlur came to the rescue with <a href="http://blog.newsblur.com/2021/06/21/2015-04-30-a-real-solution-to-the-deprecated-youtube-api.html">native YouTube API support</a>. Now Twitter joins that list of native support, giving you a better Twitter experience than ever before.</p>
 
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/sentinel.png" alt="" /></p>
-
-<h3 id="whitney">Whitney</h3>
-
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/whitney.png" alt="" /></p>
-
-<h3 id="chronicle">Chronicle</h3>
-
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/chronicle.png" alt="" /></p>
-
-<p>These new fonts are available immediately for premium users. Another great reason to pay for NewsBlur.</p>
+<p>And because this native Twitter support takes more work than normal RSS feeds do, this feature is only available to premium subscribers.</p>
 
 
         </div>
       </li><li><div class="post-header-sticky">
-          <span class="post-meta">Mar 13, 2014</span>
+          <span class="post-meta">Apr 12, 2016</span>
           <h3>
-            <a class="post-link" href="/2014/03/13/google-reader-announced-its-shutdown-exactly-a-year-ago/">
-              Google Reader announced its shutdown exactly a year ago
+            <a class="post-link" href="/2016/04/12/newsblur-goes-dark-on-ios/">
+              NewsBlur goes dark ... on iOS
             </a>
           </h3>
         </div>
         <div class="post-content e-content" itemprop="articleBody">
-          <p>In this industry, you gotta be tough.</p>
+          <p>It’s like a whole new app. There’s so much to tell you about in the latest release of the NewsBlur iOS app. This is the release of all releases.</p>
 
-<p>I’m just kidding. We’re a bunch of literates who enjoy reading so much that we built our own news readers. But when a behemoth like Google makes a call that places you at the business end of 100,000 frantic power users, reminding yourself how tough you are is one way of dealing with the madness.</p>
+<p>The biggest addition are the new themes. We have a total of four themes now: white, sepia, grey, and dark.</p>
 
-<p><a href="http://googlereader.blogspot.com/2013/03/powering-down-google-reader.html">Google announced Reader’s sunset at 4pm on March 13th, 2013</a>. At that point I had spent three and a half years building my vision of a better news reader. I clearly wasn’t doing it for the money, since my paltry salary didn’t even cover my market rate rent in San Francisco. RSS was a decidedly stupid technology to piggyback off of to try and cover that financial disconnect.</p>
+<p>The dark theme is for when the lights are low (or off) and you want to read without disturbing anybody around you.</p>
 
-<p>Take a look at this graph. It shows NewsBlur’s income versus its expenses for the past 16 months. Just look at those few months before the Google Reader shutdown announcement in March 2013.</p>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/ios-v6-dark.png" alt="" /></p>
 
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/2013%20revenue.png" alt="" /></p>
+<p>The grey theme gives you the best of both worlds. It’s a dark theme that gives you low light, but still bright enough to easily see.</p>
 
-<p>It was never hard to justify to others why I worked on a news reader for three-some years, partially because I’d been justifying it to myself for so long. I had the delusion that it would all work itself out in the end, so long as I kept pushing my hardest and shipping features users wanted. And, at the time, with 1,000 paying subscribers, it certainly felt like I was getting somewhere.</p>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/ios-v6-grey.png" alt="" /></p>
 
-<p>If you’re curious about why expenses are so high, think about what it takes to run a modern and popular news reader. This graph breaks down expenses for an average month from the past year.</p>
+<p>Sepia is the paperback you carry around everywhere so you always have something to read. Preparation pays.</p>
 
-<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/2013%20expenses.png" alt="" /></p>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/ios-v6-sepia.png" alt="" /></p>
 
-<h6 id="why-spend-all-that-money-on-subcontractors-and-new-tools-because-im-investing-in-building-an-even-better-news-reader">Why spend all that money on subcontractors and new tools? Because I’m investing in building an even better news reader.</h6>
+<p>The iPad Pro gets full support and that means that keyboard shortcuts have been instrumented all over the app.</p>
 
-<p>Fast forward a year and let hindsight tell you what’s what. I was irrational to think that I could make it on my own in a decaying market, what with all the air sucked out by Google. But that three year hallucination kept me persevering to build a better product, which positioned NewsBlur well as a strong candidate for a Reader replacement. When the sunset announcement dropped, it didn’t take long to fortify the servers and handle all the traffic. NewsBlur permanently ballooned up to 20X the number of paid users. People flocked to NewsBlur because it was among the furthest along in creating real competition. As we say on NewsBlur, <a href="http://popular.newsblur.com">the people have spoken</a>.</p>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/ios-v6-keyboard.png" alt="" /></p>
 
-<h2 id="the-post-google-reader-landscape">The post-Google Reader landscape</h2>
+<p>Maybe you’re thinking about how much the app just advanced. Maybe you’ve been waiting a long, long time for a dark theme ever since Android got it a year ago. Who knows, maybe you’re 100% on your iphone and that there’s just one or two tasks that you still need the website for.</p>
 
-<p>I run a very opinionated news reader. If you think somewhat like I do, you couldn’t be more pleased with the direction NewsBlur goes. But this is still a power tool, and in a world of casual readers who don’t care where their news is coming from so long as it’s in their interests and matches their biases, NewsBlur is the coffee equivalent of the AeroPress. Most people want drip coffee and they don’t bother wasting mental energy on caring about the difference in taste or quality. It’s a binary to them: coffee or no coffee. There’s nothing wrong with that, they just choose to focus on other things more important to them than the sourcing or control they have of their coffee.</p>
+<p>Get ready for this. The Organizer is now on the iOS app. And this isn’t just any organizer. You can see all of your feeds, sorted in or out of their folders, ordered by number of subscribers, how often you read them, how often they publish, and even how recently they published.</p>
 
-<p>Many competing news readers are visual and offer a similar experience. When you want to give up control in exchange for the digested output of sophisticated and heartless algorithms, they’re your best bet. When you want to exert control and know what you want and from which sources, NewsBlur is the only option. No other reader gives you training, statistics, and sharing in one multi-platform app. Nobody else cares so much about RSS as to work on a news reader when it was still a financial inevitability of failure.</p>
+<p>Use these lists to find feeds that no longer publish or the feeds that publish too much. Move and delete whole groups of feeds at once. This organizer is the real deal. Try finding this feature anywhere else.</p>
 
-<h2 id="future-work-on-newsblur">Future work on NewsBlur</h2>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/ios-v6-organizer.png" alt="" /></p>
 
-<p>If the past is any indication, NewsBlur is going to continue to see many more improvements. This graph of contributions from the past 365 days shows my level of unwavering dedication.</p>
+<p>And if there’s an organizer, that means there’s a way to mute and unmute sites directly from your iPhone.</p>
 
-<p><a href="http://github.com/samuelclay"><img src="https://s3.amazonaws.com/static.newsblur.com/blog/2013%20contributions.png" alt="" /></a></p>
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/ios-v6-mute.png" alt="" /></p>
 
-<h6 id="one-way-people-speak-is-by-committing-code-to-newsblurs-github-repo-try-developing-your-own-pet-feature-ill-even-do-some-of-the-hard-work-for-you-so-long-as-you-give-it-a-good-try-and-submit-a-pull-request">One way people speak is by committing code to <a href="http://github.com/samuelclay/NewsBlur">NewsBlur’s GitHub repo</a>. Try developing your own pet feature. I’ll even do some of the hard work for you, so long as you give it a good try and submit a pull request.</h6>
+<p>There’s plenty of other new features too:</p>
 
-<p>Meanwhile, I’m using the windfall to develop a secret project that will complement NewsBlur in a way that hasn’t been tried before with any reader. And if that fails, I’ll find an even better way to make my users happy with their purchase. If you thought I was relentless before March 13th, 2013, just wait until you see what I’m capable of with the finances to build all the big ticket features I’ve been imagining for years.</p>
+<ul>
+  <li>New icons app-wide</li>
+  <li>New menus for deleting and muting feeds</li>
+  <li>Custom domain support</li>
+  <li>Mark all as read by long pressing</li>
+  <li>Search and Subscribe improvements</li>
+</ul>
 
-<p>And while you’re here, do me a favor and tweet about NewsBlur. Tell your followers, who are probably looking for a better way to read news, about how much you rely on NewsBlur. Reading positive tweets about NewsBlur every morning (and afternoon and evening and before bed) make this the best job I’ve ever had.</p>
+<p>And check it out, NewsBlur now has two additional developers working on the iOS app, David Sinclair and Nicholas Riley. They have worked for the last few months on making this update the biggest yet. <a href="http://www.newsblur.com/about">Their mugs are now on the About page</a> and I’m extremely pleased with their work. Nicholas built the keyboard support that iPad Pro owners will appreciate. And David gives us the new themes, new organizer, and all of the other goodies we’ve got.</p>
+
+<p>This is the one to beat.</p>
+
+
+        </div>
+      </li><li><div class="post-header-sticky">
+          <span class="post-meta">Apr 9, 2016</span>
+          <h3>
+            <a class="post-link" href="/2016/04/09/a-heavier-lifting-android-app/">
+              A heavier lifting Android app
+            </a>
+          </h3>
+        </div>
+        <div class="post-content e-content" itemprop="articleBody">
+          <p>As performance updates go, this month’s upgrade to v4.8.0 of the NewsBlur Android app is a doozy. This one’s specifically made for those users with a heavier load of feeds.</p>
+
+<p>If you have over a hundred feeds, everything will suddenly feel smooth, just like it already does for those with only a few dozen subscriptions. And if you find yourself climbing up to several hundred feeds from only a dozen, you’ll be in good company.</p>
+
+<p><img src="https://s3.amazonaws.com/static.newsblur.com/blog/android_heavy_lifting.png" alt="" /></p>
 
 
         </div>
@@ -383,7 +399,7 @@ color: #606060;
     </a>
   
   <span class="page_number ">
-    Page: 9 of 13
+    Page: 9 of 16
   </span>
   
     <a href="/page10" class="next">Next</a>

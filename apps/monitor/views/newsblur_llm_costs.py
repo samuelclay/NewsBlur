@@ -157,6 +157,19 @@ class LLMCosts(View):
                 f"{period}_unique_users"
             ] = f'{chart_name}{{metric="unique_users",period="{period}"}} {data[f"{period}_unique_users"]}'
 
+        # The 50 readers whose AI filters cost the most over the Grafana default of 30 days,
+        # for the AI Filters row's table. Readers are labeled by id: this endpoint is
+        # scraped without a login, so it never carries usernames.
+        for user_id, stats in RLLMCosts.get_classifier_user_stats(days=30, limit=50).items():
+            label = f'classifier="user",user_id="{user_id}"'
+            formatted_data[
+                f"classifier_user_{user_id}_cost"
+            ] = f'{chart_name}{{metric="cost_usd",{label}}} {stats["cost_usd"]:.6f}'
+            for metric in ("text_requests", "image_requests"):
+                formatted_data[
+                    f"classifier_user_{user_id}_{metric}"
+                ] = f'{chart_name}{{metric="{metric}",{label}}} {stats.get(metric, 0)}'
+
         context = {
             "data": formatted_data,
             "chart_name": chart_name,

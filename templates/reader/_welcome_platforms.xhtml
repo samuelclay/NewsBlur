@@ -1,0 +1,209 @@
+{% load i18n %}
+{# _welcome_platforms.xhtml: Interactive platform showcase (Web/Mobile Web, iPhone/iPad/Mac, Android Phone/Tablet) with authentic MacBook, iPhone 17/18, tablet, and Android frames #}
+<section class="NB-wvp NB-wvp-1">
+    <div class="NB-wvp-inner">
+        <header class="NB-wvp-head">
+            <h2 class="NB-wvp-h2">{% trans "One reader. Every screen you own." %}</h2>
+        </header>
+
+        <article class="NB-wvp-card" data-wvp-switch-card>
+            <div class="NB-wvp-card-top">
+                <div class="NB-wvp-card-copy">
+                    <h3 class="NB-wvp-card-title">{% trans "Web & Mobile Web" %}</h3>
+                    <p class="NB-wvp-card-desc">{% trans "Every layout, theme, and keyboard shortcut in your browser, plus a rewritten mobile web reader that feels native." %}</p>
+                </div>
+                <div class="NB-wvp-pills" role="tablist" aria-label="{% trans "Web views" %}">
+                    <button type="button" class="NB-wvp-pill NB-active" role="tab" aria-selected="true" data-wvp-tab="desktop">{% trans "Desktop" %}</button>
+                    <button type="button" class="NB-wvp-pill" role="tab" aria-selected="false" data-wvp-tab="mweb">{% trans "Mobile Web" %}</button>
+                </div>
+            </div>
+            <div class="NB-wvp-stage" data-wvp-stage>
+                <div class="NB-wvp-shot NB-wvp-shot-device NB-active" data-wvp-pane="desktop" data-wv-zoom="{{ MEDIA_URL }}img/features/layouts.png" data-wv-zoom-title="Desktop Web" role="button" tabindex="0" aria-label="{% trans "Zoom Desktop Web screenshot" %}">
+                    <div class="NB-dev-macbook NB-dev-macbook-full">
+                        <div class="NB-dev-macbook-bezel">
+                            <div class="NB-dev-macbook-display">
+                                <div class="NB-macos-menubar" aria-hidden="true">
+                                    <div class="NB-macos-menu-left">
+                                        <svg class="NB-macos-apple" viewBox="0 0 14 17" width="9" height="11" fill="currentColor"><path d="M11.6 9.1c0-1.9 1.5-2.8 1.6-2.9-.9-1.3-2.2-1.5-2.7-1.5-1.1-.1-2.2.7-2.8.7-.6 0-1.5-.7-2.4-.7-1.3 0-2.4.7-3.1 1.9-1.3 2.3-.3 5.7.9 7.6.6.9 1.4 1.9 2.4 1.9.9 0 1.3-.6 2.5-.6 1.1 0 1.5.6 2.5.6 1 0 1.7-.9 2.3-1.8.7-1 1-2 1-2.1-.1 0-2.2-.8-2.2-3.1zM9.7 3.4c.5-.6.9-1.5.8-2.4-.8 0-1.7.5-2.2 1.1-.5.6-.9 1.5-.8 2.3.8.1 1.7-.4 2.2-1z"/></svg>
+                                        <span class="NB-macos-app">Safari</span>
+                                        <span class="NB-macos-item">File</span>
+                                        <span class="NB-macos-item">Edit</span>
+                                        <span class="NB-macos-item">View</span>
+                                        <span class="NB-macos-item NB-macos-item-wide">History</span>
+                                        <span class="NB-macos-item NB-macos-item-wide">Bookmarks</span>
+                                        <span class="NB-macos-item NB-macos-item-wide">Window</span>
+                                    </div>
+                                    <div class="NB-macos-notch"><span class="NB-macos-cam"></span></div>
+                                    <div class="NB-macos-menu-right">
+                                        <svg viewBox="0 0 16 12" width="11" height="9" fill="currentColor"><path d="M8 9.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8zm-3.2-2a4.8 4.8 0 016.4 0l-1 1a3.4 3.4 0 00-4.4 0l-1-1zm-2.4-2.4a8.2 8.2 0 0111.2 0l-1 1a6.8 6.8 0 00-9.2 0l-1-1z"/></svg>
+                                        <svg viewBox="0 0 22 11" width="16" height="8" fill="none"><rect x="0.7" y="0.9" width="17.8" height="9.2" rx="2.3" stroke="currentColor" stroke-width="1.2" opacity="0.65"/><rect x="2.4" y="2.6" width="14.4" height="5.8" rx="1" fill="currentColor"/><path d="M20 3.7v3.6c.7-.2 1.2-.9 1.2-1.8s-.5-1.6-1.2-1.8z" fill="currentColor" opacity="0.6"/></svg>
+                                        <span class="NB-macos-clock">Tue 9:41 AM</span>
+                                    </div>
+                                </div>
+                                <div class="NB-safari-bar" aria-hidden="true">
+                                    <div class="NB-safari-left">
+                                        <div class="NB-safari-lights">
+                                            <span class="NB-tl-red"></span>
+                                            <span class="NB-tl-yellow"></span>
+                                            <span class="NB-tl-green"></span>
+                                        </div>
+                                        <div class="NB-safari-nav-icons">
+                                            <svg viewBox="0 0 16 14" width="13" height="11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1.5" width="14" height="11" rx="2"/><line x1="5.2" y1="1.5" x2="5.2" y2="12.5"/></svg>
+                                            <svg viewBox="0 0 10 14" width="8" height="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 2.5L3 7l4.5 4.5"/></svg>
+                                            <svg viewBox="0 0 10 14" width="8" height="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.38"><path d="M2.5 2.5L7 7l-4.5 4.5"/></svg>
+                                        </div>
+                                    </div>
+                                    <div class="NB-safari-url">
+                                        <svg class="NB-safari-lock" viewBox="0 0 10 12" width="8" height="10" fill="currentColor"><path d="M8 5h-.5V3.5a2.5 2.5 0 10-5 0V5H2a1 1 0 00-1 1v4a1 1 0 001 1h6a1 1 0 001-1V6a1 1 0 00-1-1zM3.7 3.5a1.3 1.3 0 112.6 0V5H3.7V3.5z"/></svg>
+                                        <span>newsblur.com</span>
+                                        <svg class="NB-safari-reload" viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M9.6 5.2A3.8 3.8 0 108.9 8.5"/><path d="M9.8 2.4v2.9H6.9"/></svg>
+                                    </div>
+                                    <div class="NB-safari-right">
+                                        <svg viewBox="0 0 14 16" width="11" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10V2M4.3 4.5L7 1.8l2.7 2.7"/><path d="M2.5 7v5.5a1.5 1.5 0 001.5 1.5h6a1.5 1.5 0 001.5-1.5V7"/></svg>
+                                        <svg viewBox="0 0 14 14" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M7 2.5v9M2.5 7h9"/></svg>
+                                    </div>
+                                </div>
+                                <div class="NB-dev-macbook-viewport NB-wvp-macbook-viewport NB-themed-fill">
+                                    <img src="{{ MEDIA_URL }}img/features/layouts.png" alt="{% trans "NewsBlur desktop web Magazine layout" %}" width="1500" height="1115" loading="lazy" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="NB-wvp-shot NB-wvp-shot-phone" data-wvp-pane="mweb" data-wv-zoom="{{ MEDIA_URL }}img/features/mobile-web.jpg" data-wv-zoom-title="Mobile Web" role="button" tabindex="0" aria-label="{% trans "Zoom Mobile Web screenshot" %}">
+                    <div class="NB-dev-iphone NB-wvp-iphone">
+                        <span class="NB-iphone-side-btn NB-iphone-btn-action" aria-hidden="true"></span>
+                        <span class="NB-iphone-side-btn NB-iphone-btn-vol-up" aria-hidden="true"></span>
+                        <span class="NB-iphone-side-btn NB-iphone-btn-vol-down" aria-hidden="true"></span>
+                        <span class="NB-iphone-side-btn NB-iphone-btn-power" aria-hidden="true"></span>
+                        <div class="NB-dev-iphone-bezel">
+                            <div class="NB-dev-iphone-display">
+                                <div class="NB-ios-statusbar" aria-hidden="true">
+                                    <span class="NB-ios-time">9:41</span>
+                                    <span class="NB-iphone-island"><span class="NB-iphone-island-lens"></span></span>
+                                    <span class="NB-ios-indicators">
+                                        <svg viewBox="0 0 16 11" width="12" height="8" fill="currentColor"><rect x="0.5" y="7" width="2.4" height="3.5" rx="0.7"/><rect x="4.3" y="5" width="2.4" height="5.5" rx="0.7"/><rect x="8.1" y="2.8" width="2.4" height="7.7" rx="0.7"/><rect x="11.9" y="0.6" width="2.4" height="9.9" rx="0.7"/></svg>
+                                        <svg viewBox="0 0 15 11" width="11" height="8" fill="currentColor"><path d="M7.5 8.5a1.3 1.3 0 110 2.5 1.3 1.3 0 010-2.5zM4.6 6.7a4.3 4.3 0 015.8 0l-.9 1a3 3 0 00-4 0l-.9-1zM2.3 4.4a7.4 7.4 0 0110.4 0l-.9 1a6.1 6.1 0 00-8.6 0l-.9-1z"/></svg>
+                                        <svg viewBox="0 0 22 11" width="16" height="8" fill="none"><rect x="0.7" y="0.9" width="17.8" height="9.2" rx="2.5" stroke="currentColor" stroke-width="1.2" opacity="0.55"/><rect x="2.4" y="2.6" width="14.4" height="5.8" rx="1.2" fill="currentColor"/><path d="M20 3.7v3.6c.7-.2 1.2-.9 1.2-1.8s-.5-1.6-1.2-1.8z" fill="currentColor" opacity="0.55"/></svg>
+                                    </span>
+                                </div>
+                                <div class="NB-dev-iphone-viewport NB-wvp-phone-viewport NB-themed-fill">
+                                    <img src="{{ MEDIA_URL }}img/features/mobile-web.jpg" alt="{% trans "NewsBlur mobile web reader" %}" width="720" height="1566" loading="lazy" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <article class="NB-wvp-card" data-wvp-switch-card>
+            <div class="NB-wvp-card-top">
+                <div class="NB-wvp-card-copy">
+                    <h3 class="NB-wvp-card-title">{% trans "iPhone, iPad & Mac" %}</h3>
+                    <p class="NB-wvp-card-desc">{% trans "Native Apple apps built for one-handed swipes on iPhone, split-pane sepia reading on iPad, and full keyboard speed on Mac." %}</p>
+                </div>
+                <div class="NB-wvp-pills" role="tablist" aria-label="{% trans "Apple devices" %}">
+                    <button type="button" class="NB-wvp-pill NB-active" role="tab" aria-selected="true" data-wvp-tab="ipad">iPad</button>
+                    <button type="button" class="NB-wvp-pill" role="tab" aria-selected="false" data-wvp-tab="iphone">iPhone</button>
+                    <button type="button" class="NB-wvp-pill" role="tab" aria-selected="false" data-wvp-tab="mac">Mac</button>
+                </div>
+            </div>
+            <div class="NB-wvp-stage" data-wvp-stage>
+                <div class="NB-wvp-shot NB-wvp-shot-device NB-active" data-wvp-pane="ipad" data-wv-zoom="{{ MEDIA_URL }}img/features/apps-ipad.webp" data-wv-zoom-title="NewsBlur for iPad" role="button" tabindex="0" aria-label="{% trans "Zoom iPad screenshot" %}">
+                    <div class="NB-dev-tablet">
+                        <div class="NB-dev-tablet-screen NB-wvp-shot-wide NB-themed-fill">
+                            <img src="{{ MEDIA_URL }}img/features/apps-ipad.webp" alt="{% trans "NewsBlur on iPad" %}" width="1480" height="1028" loading="lazy" />
+                        </div>
+                    </div>
+                </div>
+
+                {# Native iPhone screenshot already includes iOS status bar (9:41 + signal/wifi/battery) with blank center gap for Dynamic Island #}
+                <div class="NB-wvp-shot NB-wvp-shot-phone" data-wvp-pane="iphone" data-wv-zoom="{{ MEDIA_URL }}img/features/ios-story-list.png" data-wv-zoom-title="NewsBlur for iPhone" role="button" tabindex="0" aria-label="{% trans "Zoom iPhone screenshot" %}">
+                    <div class="NB-dev-iphone NB-wvp-iphone NB-dev-iphone-native">
+                        <span class="NB-iphone-side-btn NB-iphone-btn-action" aria-hidden="true"></span>
+                        <span class="NB-iphone-side-btn NB-iphone-btn-vol-up" aria-hidden="true"></span>
+                        <span class="NB-iphone-side-btn NB-iphone-btn-vol-down" aria-hidden="true"></span>
+                        <span class="NB-iphone-side-btn NB-iphone-btn-power" aria-hidden="true"></span>
+                        <div class="NB-dev-iphone-bezel">
+                            <div class="NB-dev-iphone-display">
+                                <span class="NB-iphone-island NB-iphone-island-overlay" aria-hidden="true"><span class="NB-iphone-island-lens"></span></span>
+                                <div class="NB-dev-iphone-viewport NB-wvp-phone-viewport NB-wvp-phone-viewport-full NB-themed-fill">
+                                    <img src="{{ MEDIA_URL }}img/features/ios-story-list.png" alt="{% trans "NewsBlur on iPhone" %}" width="720" height="1558" loading="lazy" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {# Native Mac app inside MacBook Screen + macOS Menu Bar (active app: NewsBlur, no Safari browser chrome) #}
+                <div class="NB-wvp-shot NB-wvp-shot-device" data-wvp-pane="mac" data-wv-zoom="{{ MEDIA_URL }}img/features/apps-mac.webp" data-wv-zoom-title="NewsBlur for Mac" role="button" tabindex="0" aria-label="{% trans "Zoom Mac screenshot" %}">
+                    <div class="NB-dev-macbook NB-dev-macbook-full">
+                        <div class="NB-dev-macbook-bezel">
+                            <div class="NB-dev-macbook-display">
+                                <div class="NB-macos-menubar" aria-hidden="true">
+                                    <div class="NB-macos-menu-left">
+                                        <svg class="NB-macos-apple" viewBox="0 0 14 17" width="9" height="11" fill="currentColor"><path d="M11.6 9.1c0-1.9 1.5-2.8 1.6-2.9-.9-1.3-2.2-1.5-2.7-1.5-1.1-.1-2.2.7-2.8.7-.6 0-1.5-.7-2.4-.7-1.3 0-2.4.7-3.1 1.9-1.3 2.3-.3 5.7.9 7.6.6.9 1.4 1.9 2.4 1.9.9 0 1.3-.6 2.5-.6 1.1 0 1.5.6 2.5.6 1 0 1.7-.9 2.3-1.8.7-1 1-2 1-2.1-.1 0-2.2-.8-2.2-3.1zM9.7 3.4c.5-.6.9-1.5.8-2.4-.8 0-1.7.5-2.2 1.1-.5.6-.9 1.5-.8 2.3.8.1 1.7-.4 2.2-1z"/></svg>
+                                        <span class="NB-macos-app">NewsBlur</span>
+                                        <span class="NB-macos-item">File</span>
+                                        <span class="NB-macos-item">Edit</span>
+                                        <span class="NB-macos-item">View</span>
+                                        <span class="NB-macos-item NB-macos-item-wide">Story</span>
+                                        <span class="NB-macos-item NB-macos-item-wide">Site</span>
+                                        <span class="NB-macos-item NB-macos-item-wide">Window</span>
+                                    </div>
+                                    <div class="NB-macos-notch"><span class="NB-macos-cam"></span></div>
+                                    <div class="NB-macos-menu-right">
+                                        <svg viewBox="0 0 16 12" width="11" height="9" fill="currentColor"><path d="M8 9.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8zm-3.2-2a4.8 4.8 0 016.4 0l-1 1a3.4 3.4 0 00-4.4 0l-1-1zm-2.4-2.4a8.2 8.2 0 0111.2 0l-1 1a6.8 6.8 0 00-9.2 0l-1-1z"/></svg>
+                                        <svg viewBox="0 0 22 11" width="16" height="8" fill="none"><rect x="0.7" y="0.9" width="17.8" height="9.2" rx="2.3" stroke="currentColor" stroke-width="1.2" opacity="0.65"/><rect x="2.4" y="2.6" width="14.4" height="5.8" rx="1" fill="currentColor"/><path d="M20 3.7v3.6c.7-.2 1.2-.9 1.2-1.8s-.5-1.6-1.2-1.8z" fill="currentColor" opacity="0.6"/></svg>
+                                        <span class="NB-macos-clock">Tue 9:41 AM</span>
+                                    </div>
+                                </div>
+                                <div class="NB-dev-macbook-viewport NB-wvp-macbook-viewport NB-wvp-macbook-native NB-themed-fill">
+                                    <img src="{{ MEDIA_URL }}img/features/apps-mac.webp" alt="{% trans "NewsBlur on Mac" %}" width="1480" height="932" loading="lazy" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <article class="NB-wvp-card" data-wvp-switch-card>
+            <div class="NB-wvp-card-top">
+                <div class="NB-wvp-card-copy">
+                    <h3 class="NB-wvp-card-title">{% trans "Android Phone & Tablet" %}</h3>
+                    <p class="NB-wvp-card-desc">{% trans "Every web feature built natively for Android: fast story lists on your phone, side-by-side split reading on tablets and foldables." %}</p>
+                </div>
+                <div class="NB-wvp-pills" role="tablist" aria-label="{% trans "Android devices" %}">
+                    <button type="button" class="NB-wvp-pill NB-active" role="tab" aria-selected="true" data-wvp-tab="atablet">{% trans "Tablet" %}</button>
+                    <button type="button" class="NB-wvp-pill" role="tab" aria-selected="false" data-wvp-tab="aphone">{% trans "Phone" %}</button>
+                </div>
+            </div>
+            <div class="NB-wvp-stage" data-wvp-stage>
+                <div class="NB-wvp-shot NB-wvp-shot-device NB-active" data-wvp-pane="atablet" data-wv-zoom="{{ MEDIA_URL }}img/features/apps-android.webp" data-wv-zoom-title="NewsBlur for Android Tablet" role="button" tabindex="0" aria-label="{% trans "Zoom Android Tablet screenshot" %}">
+                    <div class="NB-dev-tablet">
+                        <div class="NB-dev-tablet-screen NB-wvp-shot-wide NB-themed-fill">
+                            <img src="{{ MEDIA_URL }}img/features/apps-android.webp" alt="{% trans "NewsBlur on Android tablet" %}" width="1440" height="900" loading="lazy" />
+                        </div>
+                    </div>
+                </div>
+
+                {# Native Android phone screenshot already includes Android status bar; overlay sleek punch-hole camera dot #}
+                <div class="NB-wvp-shot NB-wvp-shot-phone" data-wvp-pane="aphone" data-wv-zoom="{{ MEDIA_URL }}img/features/android-story-list.png" data-wv-zoom-title="NewsBlur for Android Phone" role="button" tabindex="0" aria-label="{% trans "Zoom Android Phone screenshot" %}">
+                    <div class="NB-dev-android-phone NB-wvp-iphone">
+                        <div class="NB-dev-iphone-bezel">
+                            <div class="NB-dev-iphone-display">
+                                <span class="NB-android-punchhole" aria-hidden="true"></span>
+                                <div class="NB-dev-iphone-viewport NB-wvp-phone-viewport NB-wvp-phone-viewport-full NB-themed-fill">
+                                    <img src="{{ MEDIA_URL }}img/features/android-story-list.png" alt="{% trans "NewsBlur on Android phone" %}" width="720" height="1560" loading="lazy" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </div>
+</section>

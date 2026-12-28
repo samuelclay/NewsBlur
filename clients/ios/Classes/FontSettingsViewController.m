@@ -17,12 +17,13 @@
 @interface FontSettingsViewController ()
 
 @property (nonatomic, strong) NSMutableArray *fonts;
+@property (nonatomic, strong) UISegmentedControl *duoPagedSegment;
 
 @end
 
 @implementation FontSettingsViewController
 
-#define kMenuOptionHeight 38
+#define kMenuOptionHeight 48
 
 - (BOOL)isAskAIEnabled {
     NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
@@ -33,14 +34,101 @@
     return [userPreferences boolForKey:@"show_ask_ai"];
 }
 
-- (NSInteger)adjustedRow:(NSInteger)row {
-    // If Ask AI is disabled, rows 5+ need to be shifted down by 1
-    // Row 5 is Ask AI, so rows >= 5 when Ask AI is hidden become the previous row's content
-    if (![self isAskAIEnabled] && row >= 5) {
-        return row + 1;
-    }
-    return row;
+- (BOOL)isGoToFeedEnabled {
+    BOOL isRiver = self.appDelegate.storiesCollection.isRiverView ||
+                   self.appDelegate.storiesCollection.isSocialRiverView;
+    NSString *feedId = [NSString stringWithFormat:@"%@", self.appDelegate.activeStory[@"story_feed_id"]];
+    return isRiver && [[self.appDelegate getFeed:feedId] isKindOfClass:NSDictionary.class];
 }
+
+- (BOOL)showsDuoPagedControls {
+#if TARGET_OS_MACCATALYST
+    return NO;
+#else
+    return YES;
+#endif
+}
+
+- (DuoPagedLayoutMode)activeCandidatePagedLayoutMode {
+    StoryPagesViewController *pages = self.appDelegate.storyPagesViewController;
+    if (pages) {
+        DuoPagedLayoutMode candidate = (DuoPagedLayoutMode)pages.candidatePagedLayoutModeRaw;
+        if (candidate != DuoPagedLayoutModeDisabled) {
+            return candidate;
+        }
+    }
+    return self.appDelegate.detailViewController.isDuoFullscreenReader
+        ? DuoPagedLayoutModeTwoUpSpread
+        : DuoPagedLayoutModeSinglePage;
+}
+
+- (BOOL)isPagedEnabledForCurrentLayout {
+    DuoPagedLayoutMode candidate = [self activeCandidatePagedLayoutMode];
+    BOOL isDuoDevice = self.appDelegate.detailViewController.canToggleDuoFullscreenReader;
+    return [DuoPagedReaderPreferences isPagedEnabledForLayoutMode:candidate
+                                                      isDuoDevice:isDuoDevice
+                                                         defaults:NSUserDefaults.standardUserDefaults];
+}
+
+// FontSettingsViewController.m groups actions independently of optional rows and phone-only controls.
+- (NSArray<NSArray<NSNumber *> *> *)menuGroups {
+    NSMutableArray *training = [NSMutableArray arrayWithObject:@3];
+    if ([self isAskAIEnabled]) [training addObject:@5];
+    if ([self isGoToFeedEnabled]) [training addObject:@6];
+    [training addObject:@14];
+    NSInteger last = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone ? 13 : 12;
+    // FontSettingsViewController.m: action 16 (Style) leads section 3 followed directly by action 7 (Font);
+    // actions 17 (Paged / Scroll) and 18 (Reading Footer) sit right beside Scroll Orientation (row last - 1)
+    // and switch whichever layout (1-up or 2-up) is currently active on iPhone, Duo, and iPad.
+    NSMutableArray *appearance = [NSMutableArray arrayWithObject:@16];
+    for (NSInteger row = 7; row < last; row++) [appearance addObject:@(row)];
+    if ([self showsDuoPagedControls]) {
+        [appearance addObject:@17];
+        if ([self isPagedEnabledForCurrentLayout]) {
+            [appearance addObject:@18];
+        }
+    }
+    [appearance addObject:@(last)];
+    // FontSettingsViewController.m: action 15 adds the story to Listen's Up Next (Listen/ListenQueue.swift); 14 is Keyboard Shortcuts.
+    NSMutableArray *reading = [NSMutableArray arrayWithArray:@[@1, @0]];
+    if ([ListenStoryBridge offersQueueForStory:self.appDelegate.activeStory]) [reading addObject:@15];
+    return @[reading, @[@2, @4], training, appearance];
+}
+
+// FontSettingsViewController.m names the preset in use on the Style row.
+- (NSString *)styleRowTitle {
+    return [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Style"],
+            [ReaderAppearance currentPresetTitleForArea:ReaderAppearanceAreaDetail]];
+}
+
+// FontSettingsViewController.m summarizes the left/right Duo reading footer selection on row 18.
+- (NSString *)duoFooterRowTitle {
+    return [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Reading Footer"],
+            [DuoPagedReaderPreferences footerSummaryWithDefaults:NSUserDefaults.standardUserDefaults]];
+}
+
+- (NSInteger)actionAtIndexPath:(NSIndexPath *)indexPath {
+    return [self menuGroups][indexPath.section][indexPath.row].integerValue;
+}
+
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return self.menuGroups.count; }
+
+- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
+    return section == 0 ? 0 : 12;
+}
+
+- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
+    if (section == 0) return nil;
+    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, tableView.bounds.size.width, 12)];
+    header.backgroundColor = MenuTableViewCell.menuBackgroundColor;
+    UIView *line = [[UIView alloc] initWithFrame:CGRectMake(14, 5.5, MAX(0, header.bounds.size.width - 28), 1 / MAX(1, self.traitCollection.displayScale))];
+    line.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    line.backgroundColor = MenuTableViewCell.menuSeparatorColor;
+    [header addSubview:line];
+    return header;
+}
+
+- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section { return 0; }
 
 - (id)initWithNibName:(NSString *)nibNameOrNil bundle:(NSBundle *)nibBundleOrNil {
     self = [super initWithNibName:nibNameOrNil bundle:nibBundleOrNil];
@@ -55,15 +143,17 @@
     
     self.appDelegate = [NewsBlurAppDelegate sharedAppDelegate];
     
-    self.menuTableView.backgroundColor = UIColorFromRGB(0xECEEEA);
-    self.menuTableView.separatorColor = UIColorFromRGB(0x909090);
+    self.menuTableView.backgroundColor = MenuTableViewCell.menuBackgroundColor;
+    self.menuTableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    self.menuTableView.sectionHeaderTopPadding = 0;
+    self.menuTableView.contentInset = UIEdgeInsetsMake(8, 0, 8, 0);
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     
-    self.title = @"Story Options";
-    self.navigationItem.backBarButtonItem.title = @"Options";
+    self.title = [NBLocalization text:@"Story Options"];
+    self.navigationItem.backBarButtonItem.title = [NBLocalization text:@"Options"];
     
     self.appDelegate = [NewsBlurAppDelegate sharedAppDelegate];
     self.fonts = [NSMutableArray array];
@@ -161,7 +251,9 @@
     
     // -[NewsBlurAppDelegate navigationController:willShowViewController:animated:] hides this too late, so this gets mis-measured otherwise
     self.navigationController.navigationBarHidden = YES;
-    self.navigationController.preferredContentSize = CGSizeMake(240.0, self.menuTableView.contentSize.height + (self.menuTableView.frame.origin.y * 2));
+    CGSize available = self.view.window.bounds.size;
+    if (CGSizeEqualToSize(available, CGSizeZero)) available = UIScreen.mainScreen.bounds.size;
+    self.navigationController.preferredContentSize = CGSizeMake(MIN(300, available.width - 32), MIN(self.menuTableView.contentSize.height + 16, available.height - 100));
     
     self.menuTableView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentAlways;
 }
@@ -307,19 +399,17 @@
     [userPreferences synchronize];
     [[ThemeManager themeManager] updateTheme];
 
-    self.menuTableView.backgroundColor = UIColorFromRGB(0xECEEEA);
-    self.menuTableView.separatorColor = UIColorFromRGB(0x909090);
+    self.menuTableView.backgroundColor = MenuTableViewCell.menuBackgroundColor;
+    self.menuTableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    self.menuTableView.sectionHeaderTopPadding = 0;
+    self.menuTableView.contentInset = UIEdgeInsetsMake(8, 0, 8, 0);
     [self.menuTableView reloadData];
 }
 
 #pragma mark - Table view data source
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    NSInteger baseCount = [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone ? 13 : 12;
-    if (![self isAskAIEnabled]) {
-        baseCount -= 1;
-    }
-    return baseCount;
+    return self.menuGroups[section].count;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -327,20 +417,22 @@
 
     UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:CellIndentifier];
     NSUInteger iPadOffset = [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone ? 0 : 1;
-    NSInteger adjustedRow = [self adjustedRow:indexPath.row];
+    NSInteger adjustedRow = [self actionAtIndexPath:indexPath];
 
-    if (adjustedRow == 7) {
+    if (adjustedRow == 8) {
         return [self makeFontSizeTableCell];
-    } else if (adjustedRow == 8) {
+    } else if (adjustedRow == 9) {
         return [self makeLineSpacingTableCell];
-    } else if (adjustedRow == 9 && iPadOffset == 0) {
+    } else if (adjustedRow == 10 && iPadOffset == 0) {
         return [self makeFullScreenTableCell];
-    } else if (adjustedRow == 10 - iPadOffset) {
-        return [self makeAutoscrollTableCell];
     } else if (adjustedRow == 11 - iPadOffset) {
-        return [self makeScrollOrientationTableCell];
+        return [self makeAutoscrollTableCell];
     } else if (adjustedRow == 12 - iPadOffset) {
+        return [self makeScrollOrientationTableCell];
+    } else if (adjustedRow == 13 - iPadOffset) {
         return [self makeThemeTableCell];
+    } else if (adjustedRow == 17) {
+        return [self makeDuoPagedModeTableCell];
     }
 
     if (cell == nil) {
@@ -349,6 +441,10 @@
                 reuseIdentifier:CellIndentifier];
     }
 
+    // FontSettingsViewController.m reuses font-preview cells for actions, so reset both text and font.
+    cell.textLabel.attributedText = nil;
+    cell.accessoryType = UITableViewCellAccessoryNone;
+    cell.textLabel.font = MenuTableViewCell.menuFont;
     cell.textLabel.textColor = UIColorFromRGB(0x303030);
     cell.textLabel.highlightedTextColor = UIColorFromRGB(0x303030);
     cell.textLabel.shadowColor = UIColorFromRGB(0xF0F0F0);
@@ -359,40 +455,62 @@
     if (adjustedRow == 0) {
         bool isSaved = [[self.appDelegate.activeStory objectForKey:@"starred"] boolValue];
         if (isSaved) {
-            cell.textLabel.text = @"Unsave this story";
+            cell.textLabel.text = [NBLocalization text:@"Unsave this story"];
         } else {
-            cell.textLabel.text = @"Save this story";
+            cell.textLabel.text = [NBLocalization text:@"Save this story"];
         }
         cell.imageView.image = [Utilities templateImageNamed:@"saved-stories" sized:20];
         cell.imageView.tintColor = UIColorFromRGB(0x95968F);
     } else if (adjustedRow == 1) {
         bool isRead = [[self.appDelegate.activeStory objectForKey:@"read_status"] boolValue];
         if (isRead) {
-            cell.textLabel.text = @"Mark as unread";
+            cell.textLabel.text = [NBLocalization text:@"Mark as unread"];
         } else {
-            cell.textLabel.text = @"Mark as read";
+            cell.textLabel.text = [NBLocalization text:@"Mark as read"];
         }
         cell.imageView.image = [Utilities templateImageNamed:@"indicator-unread" sized:16];
         cell.imageView.tintColor = UIColorFromRGB(0x6A6659);
     } else if (adjustedRow == 2) {
-        cell.textLabel.text = @"Send to...";
+        cell.textLabel.text = [NBLocalization text:@"Send to..."];
         cell.imageView.image = [Utilities templateImageNamed:@"sendto" sized:20];
         cell.imageView.tintColor = UIColorFromRGB(0xBD9146);
     } else if (adjustedRow == 3) {
-        cell.textLabel.text = @"Train this story";
+        cell.textLabel.text = [NBLocalization text:@"Train this story"];
         cell.imageView.image = [Utilities templateImageNamed:@"dialog-trainer" sized:20];
         cell.imageView.tintColor = UIColorFromRGB(0x689ED7);
     } else if (adjustedRow == 4) {
-        cell.textLabel.text = @"Share this story";
+        cell.textLabel.text = [NBLocalization text:@"Share on NewsBlur…"];
         cell.imageView.image = [Utilities templateImageNamed:@"share" sized:20];
         cell.imageView.tintColor = UIColorFromRGB(0x94968E);
     } else if (adjustedRow == 5) {
-        cell.textLabel.text = @"Ask AI";
+        cell.textLabel.text = [NBLocalization text:@"Ask AI"];
         if (@available(iOS 13.0, *)) {
             cell.imageView.image = [[UIImage systemImageNamed:@"sparkles"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
         }
         cell.imageView.tintColor = UIColorFromRGB(0x709E5D);
+    } else if (adjustedRow == 15) {
+        BOOL isQueued = [ListenStoryBridge isQueued:self.appDelegate.activeStory];
+        cell.textLabel.text = [ListenStoryBridge queueMenuTitleForStory:self.appDelegate.activeStory];
+        cell.imageView.image = [[UIImage systemImageNamed:isQueued ? @"text.badge.minus" : @"text.badge.plus"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+        cell.imageView.tintColor = UIColorFromRGB(0x8C59D9);
     } else if (adjustedRow == 6) {
+        cell.textLabel.text = [NBLocalization text:@"Go to feed"];
+        cell.imageView.image = [[UIImage systemImageNamed:@"newspaper"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+        cell.imageView.tintColor = UIColorFromRGB(0x95968F);
+    } else if (adjustedRow == 16) {
+        cell.textLabel.text = [self styleRowTitle];
+        cell.imageView.image = [[UIImage systemImageNamed:@"slider.horizontal.3"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+        cell.imageView.tintColor = UIColorFromRGB(0x95968F);
+    } else if (adjustedRow == 18) {
+        cell.textLabel.text = [self duoFooterRowTitle];
+        cell.imageView.image = [[UIImage systemImageNamed:@"dock.rectangle"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+        cell.imageView.tintColor = UIColorFromRGB(0x95968F);
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    } else if (adjustedRow == 14) {
+        cell.textLabel.text = [NBLocalization text:@"Keyboard Shortcuts"];
+        cell.imageView.image = [[UIImage systemImageNamed:@"keyboard"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+        cell.imageView.tintColor = UIColorFromRGB(0x95968F);
+    } else if (adjustedRow == 7) {
         NSString *fontStyle = [[NSUserDefaults standardUserDefaults] stringForKey:@"fontStyle"];
         if (!fontStyle) {
             fontStyle = @"GothamNarrow-Book";
@@ -403,9 +521,14 @@
         if (idx != NSNotFound) {
             NSDictionary *font = self.fonts[idx];
             NSAttributedString *name = font[@"name"];
-            cell.textLabel.attributedText = name;
+            cell.textLabel.text = name.string;
+            UIFont *previewFont = name.length ? [name attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL] : nil;
+            if (previewFont) {
+                cell.textLabel.font = [[UIFontMetrics metricsForTextStyle:UIFontTextStyleBody]
+                                      scaledFontForFont:previewFont];
+            }
         } else {
-            cell.textLabel.text = @"Font...";
+            cell.textLabel.text = [NBLocalization text:@"Font..."];
         }
         cell.imageView.image = [[UIImage imageNamed:@"choose_font.png"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
     }
@@ -414,20 +537,64 @@
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-    return kMenuOptionHeight;
+    NSInteger action = [self actionAtIndexPath:indexPath];
+    if (action == 14) {
+        return MAX(kMenuOptionHeight, [MenuTableViewCell heightForTitle:[NBLocalization text:@"Keyboard Shortcuts"] width:tableView.bounds.size.width]);
+    }
+    if (action == 16) {
+        return MAX(kMenuOptionHeight, [MenuTableViewCell heightForTitle:[self styleRowTitle] width:tableView.bounds.size.width]);
+    }
+    if (action == 18) {
+        return MAX(kMenuOptionHeight, [MenuTableViewCell heightForTitle:[self duoFooterRowTitle] width:tableView.bounds.size.width]);
+    }
+    if (action == 15) {
+        NSString *queueTitle = [ListenStoryBridge queueMenuTitleForStory:self.appDelegate.activeStory];
+        return MAX(kMenuOptionHeight, [MenuTableViewCell heightForTitle:queueTitle width:tableView.bounds.size.width]);
+    }
+    if (action >= 8) return kMenuOptionHeight;
+    NSArray *titles = @[[NBLocalization text:@"Unsave this story"], [NBLocalization text:@"Mark as unread"], [NBLocalization text:@"Send to…"], [NBLocalization text:@"Train this story"],
+                        [NBLocalization text:@"Share on NewsBlur…"], [NBLocalization text:@"Ask AI"], [NBLocalization text:@"Go to feed"], [NBLocalization text:@"Font…"]];
+    return MAX(kMenuOptionHeight, [MenuTableViewCell heightForTitle:titles[action] width:tableView.bounds.size.width]);
 }
 
 - (NSIndexPath *)tableView:(UITableView *)tableView willSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-    NSInteger adjustedRow = [self adjustedRow:indexPath.row];
-    if (adjustedRow >= 7) {
+    NSInteger adjustedRow = [self actionAtIndexPath:indexPath];
+    if (adjustedRow >= 8 && adjustedRow != 14 && adjustedRow != 15 && adjustedRow != 16 && adjustedRow != 18) {
         return nil;
     }
     return indexPath;
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-    NSInteger adjustedRow = [self adjustedRow:indexPath.row];
-    if (adjustedRow != 6 && adjustedRow != 3) {
+    NSInteger adjustedRow = [self actionAtIndexPath:indexPath];
+    if (adjustedRow == 18) {
+        DuoPagedFooterSettingsViewController *controller = [[DuoPagedFooterSettingsViewController alloc] init];
+        [self.navigationController pushViewController:controller animated:YES];
+        return;
+    }
+    if (adjustedRow == 14) {
+        [self.appDelegate showKeyboardShortcuts];
+        return;
+    }
+    if (adjustedRow == 16) {
+        NewsBlurAppDelegate *appDelegate = self.appDelegate;
+        [self dismissViewControllerAnimated:YES completion:^{
+            StoryPagesViewController *pages = appDelegate.storyPagesViewController;
+#if TARGET_OS_MACCATALYST
+            // FontSettingsViewController.m: the Mac's gear is a window toolbar item, so the popover points at the
+            // same spot this menu did (StoryPagesObjCViewController.m toggleFontSize).
+            UIView *storiesView = pages.navigationController.view;
+            [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaDetail fromViewController:pages
+                                        sourceView:storiesView
+                                        sourceRect:CGRectMake(storiesView.frame.size.width - 59, 0, 20, 20) barButtonItem:nil];
+#else
+            [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaDetail fromViewController:pages
+                                        sourceView:nil barButtonItem:appDelegate.isPhone ? nil : pages.settingsPresentationBarButton];
+#endif
+        }];
+        return;
+    }
+    if (adjustedRow != 7 && adjustedRow != 3) {
         [self dismissViewControllerAnimated:adjustedRow != 4 && adjustedRow != 5 completion:nil];
     }
 
@@ -437,25 +604,79 @@
         [self.appDelegate.storyPagesViewController refreshHeaders];
     } else if (adjustedRow == 1) {
         [self.appDelegate.storiesCollection toggleStoryUnread];
-        [self.appDelegate.feedDetailViewController reloadWithSizing];
+        NSString *storyHash = self.appDelegate.activeStory[@"story_hash"];
+        if (![self.appDelegate.feedDetailViewController refreshVisibleReadStateForStoryHash:storyHash]) {
+            [self.appDelegate.feedDetailViewController reloadWithSizing];
+        }
         [self.appDelegate.storyPagesViewController refreshHeaders];
     } else if (adjustedRow == 2) {
-        [self.appDelegate.storyPagesViewController openSendToDialog:self.appDelegate.storyPagesViewController.fontSettingsButton];
+        [self.appDelegate.storyPagesViewController openSendToDialog:self.appDelegate.storyPagesViewController.settingsPresentationBarButton];
     } else if (adjustedRow == 3) {
-        [self.appDelegate openTrainStory:self.appDelegate.storyPagesViewController.fontSettingsButton];
+        [self.appDelegate openTrainStory:self.appDelegate.storyPagesViewController.settingsPresentationBarButton];
     } else if (adjustedRow == 4) {
-        [self.appDelegate.storyPagesViewController.currentPage openShareDialog];
+        [self.appDelegate.storyPagesViewController openShareDialog];
     } else if (adjustedRow == 5) {
         [self.appDelegate openAskAIDialog:self.appDelegate.activeStory];
     } else if (adjustedRow == 6) {
+        [self goToFeed];
+    } else if (adjustedRow == 7) {
         [self showFontList];
+    } else if (adjustedRow == 15) {
+        [ListenStoryBridge toggleQueueForStory:self.appDelegate.activeStory];
+    }
+}
+
+- (void)goToFeed {
+    NewsBlurAppDelegate *appDelegate = self.appDelegate;
+    NSString *feedIdStr = [NSString stringWithFormat:@"%@",
+                           [appDelegate.activeStory objectForKey:@"story_feed_id"]];
+    // FontSettingsViewController.m captures social source metadata before switching to a regular feed preview.
+    NSDictionary *feed = [appDelegate getFeed:feedIdStr];
+    NSString *targetFolder = nil;
+
+    for (NSString *folderName in appDelegate.dictFoldersArray) {
+        NSArray *feeds = [appDelegate.dictFolders objectForKey:folderName];
+        for (id fId in feeds) {
+            if ([[NSString stringWithFormat:@"%@", fId] isEqualToString:feedIdStr]) {
+                targetFolder = folderName;
+                break;
+            }
+        }
+        if (targetFolder) break;
+    }
+
+    if (targetFolder || [feed isKindOfClass:NSDictionary.class]) {
+        // Clear story state so isStoryShown returns NO,
+        // preventing showColumn:Secondary from pushing storyPagesVC
+        appDelegate.activeStory = nil;
+        appDelegate.storyPagesViewController.currentPage.activeStoryId = nil;
+        appDelegate.storyPagesViewController.currentPage.view.hidden = YES;
+        // Reset river view so it loads as a single feed, not a folder
+        appDelegate.storiesCollection.isRiverView = NO;
+        appDelegate.storiesCollection.isSocialRiverView = NO;
+        appDelegate.storiesCollection.isSocialView = NO;
+
+        if (targetFolder) {
+            [appDelegate.feedsNavigationController popToRootViewControllerAnimated:NO];
+            [appDelegate loadFolder:targetFolder feedID:feedIdStr];
+        } else {
+            [appDelegate loadTryFeedDetailView:feedIdStr withStory:nil isSocial:NO
+                                     withUser:feed showFindingStory:NO];
+        }
     }
 }
 
 - (void)deleteSite {
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = @"Deleting...";
+    [ReaderToastCardView showInView:self.view
+                              title:[NBLocalization text:@"Deleting..."]
+                           subtitle:nil
+                              style:ReaderToastStyleLoading
+                        accentColor:nil
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:0
+                       bottomOffset:18.0];
     
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/delete_feed",
                            self.appDelegate.url];
@@ -469,9 +690,9 @@
          popToViewController:[self.appDelegate.feedsNavigationController.viewControllers
                               objectAtIndex:0]
          animated:YES];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
         NSLog(@"Error: %@", error);
         [self.appDelegate informError:error];
     }];
@@ -490,14 +711,14 @@
     cell.frame = CGRectMake(0, 0, 240, kMenuOptionHeight);
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
     cell.separatorInset = UIEdgeInsetsZero;
-    cell.backgroundColor = UIColorFromRGB(0xffffff);
+    cell.backgroundColor = MenuTableViewCell.menuBackgroundColor;
     
     self.fontSizeSegment.frame = CGRectMake(8, 7, cell.frame.size.width - 8*2, kMenuOptionHeight - 7*2);
-    [self.fontSizeSegment setTitle:@"XS" forSegmentAtIndex:0];
-    [self.fontSizeSegment setTitle:@"S" forSegmentAtIndex:1];
-    [self.fontSizeSegment setTitle:@"M" forSegmentAtIndex:2];
-    [self.fontSizeSegment setTitle:@"L" forSegmentAtIndex:3];
-    [self.fontSizeSegment setTitle:@"XL" forSegmentAtIndex:4];
+    // FontSettingsViewController.m keeps the size abbreviations language-neutral, like clothing sizes.
+    NSArray<NSString *> *sizeTitles = @[@"XS", @"S", @"M", @"L", @"XL"];
+    for (NSUInteger index = 0; index < sizeTitles.count; index++) {
+        [self.fontSizeSegment setTitle:sizeTitles[index] forSegmentAtIndex:index];
+    }
 #if !TARGET_OS_MACCATALYST
     self.fontSizeSegment.backgroundColor = UIColorFromRGB(0xeeeeee);
 #endif
@@ -510,6 +731,7 @@
     
     [[ThemeManager themeManager] updateSegmentedControl:self.fontSizeSegment];
     
+    self.fontSizeSegment.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     [cell.contentView addSubview:self.fontSizeSegment];
     
     return cell;
@@ -520,7 +742,7 @@
     cell.frame = CGRectMake(0, 0, 240, kMenuOptionHeight);
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
     cell.separatorInset = UIEdgeInsetsZero;
-    cell.backgroundColor = UIColorFromRGB(0xffffff);
+    cell.backgroundColor = MenuTableViewCell.menuBackgroundColor;
     
     self.lineSpacingSegment.frame = CGRectMake(8, 7, cell.frame.size.width - 8*2, kMenuOptionHeight - 7*2);
     [self.lineSpacingSegment setImage:[UIImage imageNamed:@"line_spacing_xs"] forSegmentAtIndex:0];
@@ -534,6 +756,7 @@
     
     [[ThemeManager themeManager] updateSegmentedControl:self.lineSpacingSegment];
     
+    self.lineSpacingSegment.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     [cell.contentView addSubview:self.lineSpacingSegment];
     
     return cell;
@@ -544,11 +767,11 @@
     cell.frame = CGRectMake(0, 0, 240, kMenuOptionHeight);
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
     cell.separatorInset = UIEdgeInsetsZero;
-    cell.backgroundColor = UIColorFromRGB(0xffffff);
+    cell.backgroundColor = MenuTableViewCell.menuBackgroundColor;
     
     self.fullscreenSegment.frame = CGRectMake(8, 7, cell.frame.size.width - 8*2, kMenuOptionHeight - 7*2);
-    [self.fullscreenSegment setTitle:@"Full Screen" forSegmentAtIndex:0];
-    [self.fullscreenSegment setTitle:@"Toolbar" forSegmentAtIndex:1];
+    [self.fullscreenSegment setTitle:[NBLocalization text:@"Full Screen"] forSegmentAtIndex:0];
+    [self.fullscreenSegment setTitle:[NBLocalization text:@"Toolbar"] forSegmentAtIndex:1];
 #if !TARGET_OS_MACCATALYST
     self.fullscreenSegment.backgroundColor = UIColorFromRGB(0xeeeeee);
 #endif
@@ -558,6 +781,7 @@
     
     [[ThemeManager themeManager] updateSegmentedControl:self.fullscreenSegment];
     
+    self.fullscreenSegment.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     [cell.contentView addSubview:self.fullscreenSegment];
     
     return cell;
@@ -568,11 +792,11 @@
     cell.frame = CGRectMake(0, 0, 240, kMenuOptionHeight);
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
     cell.separatorInset = UIEdgeInsetsZero;
-    cell.backgroundColor = UIColorFromRGB(0xffffff);
+    cell.backgroundColor = MenuTableViewCell.menuBackgroundColor;
     
     self.autoscrollSegment.frame = CGRectMake(8, 7, cell.frame.size.width - 8*2, kMenuOptionHeight - 7*2);
-    [self.autoscrollSegment setTitle:@"Manual scroll" forSegmentAtIndex:0];
-    [self.autoscrollSegment setTitle:@"Auto scroll" forSegmentAtIndex:1];
+    [self.autoscrollSegment setTitle:[NBLocalization text:@"Manual scroll"] forSegmentAtIndex:0];
+    [self.autoscrollSegment setTitle:[NBLocalization text:@"Auto scroll"] forSegmentAtIndex:1];
 #if !TARGET_OS_MACCATALYST
     self.autoscrollSegment.backgroundColor = UIColorFromRGB(0xeeeeee);
 #endif
@@ -582,8 +806,55 @@
     
     [[ThemeManager themeManager] updateSegmentedControl:self.autoscrollSegment];
     
+    self.autoscrollSegment.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     [cell.contentView addSubview:self.autoscrollSegment];
     
+    return cell;
+}
+
+- (IBAction)changeDuoPagedMode:(UISegmentedControl *)sender {
+    BOOL paged = (sender.selectedSegmentIndex == 0);
+    DuoPagedLayoutMode candidate = [self activeCandidatePagedLayoutMode];
+    BOOL isDuoDevice = self.appDelegate.detailViewController.canToggleDuoFullscreenReader;
+    [DuoPagedReaderPreferences setPagedEnabled:paged
+                                 forLayoutMode:candidate
+                                   isDuoDevice:isDuoDevice
+                                      defaults:NSUserDefaults.standardUserDefaults];
+    [self.appDelegate.storyPagesViewController changedDuoPagedMode];
+    [self.menuTableView reloadData];
+    CGSize available = self.view.window.bounds.size;
+    if (CGSizeEqualToSize(available, CGSizeZero)) available = UIScreen.mainScreen.bounds.size;
+    self.navigationController.preferredContentSize = CGSizeMake(
+        MIN(300, available.width - 32),
+        MIN(self.menuTableView.contentSize.height + 16, available.height - 100)
+    );
+}
+
+- (UITableViewCell *)makeDuoPagedModeTableCell {
+    UITableViewCell *cell = [[UITableViewCell alloc] init];
+    cell.frame = CGRectMake(0, 0, 240, kMenuOptionHeight);
+    cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    cell.separatorInset = UIEdgeInsetsZero;
+    cell.backgroundColor = MenuTableViewCell.menuBackgroundColor;
+
+    if (!self.duoPagedSegment) {
+        self.duoPagedSegment = [[UISegmentedControl alloc] initWithItems:@[
+            [NBLocalization text:@"Paged"],
+            [NBLocalization text:@"Scroll"]
+        ]];
+        self.duoPagedSegment.accessibilityIdentifier = @"duo-paged-mode-segment";
+        [self.duoPagedSegment addTarget:self action:@selector(changeDuoPagedMode:) forControlEvents:UIControlEventValueChanged];
+    }
+    self.duoPagedSegment.selectedSegmentIndex = [self isPagedEnabledForCurrentLayout] ? 0 : 1;
+    self.duoPagedSegment.frame = CGRectMake(8, 7, cell.frame.size.width - 8*2, kMenuOptionHeight - 7*2);
+#if !TARGET_OS_MACCATALYST
+    self.duoPagedSegment.backgroundColor = UIColorFromRGB(0xeeeeee);
+#endif
+    [self.duoPagedSegment setTitleTextAttributes:@{NSFontAttributeName:[UIFont fontWithName:@"WhitneySSm-Medium" size:12.0f]} forState:UIControlStateNormal];
+    [[ThemeManager themeManager] updateSegmentedControl:self.duoPagedSegment];
+    self.duoPagedSegment.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    [cell.contentView addSubview:self.duoPagedSegment];
+
     return cell;
 }
 
@@ -592,20 +863,21 @@
     cell.frame = CGRectMake(0, 0, 240, kMenuOptionHeight);
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
     cell.separatorInset = UIEdgeInsetsZero;
-    cell.backgroundColor = UIColorFromRGB(0xffffff);
+    cell.backgroundColor = MenuTableViewCell.menuBackgroundColor;
     
     self.scrollOrientationSegment.frame = CGRectMake(8, 7, cell.frame.size.width - 8*2, kMenuOptionHeight - 7*2);
-    [self.scrollOrientationSegment setTitle:@"⏩ Horizontal" forSegmentAtIndex:0];
-    [self.scrollOrientationSegment setTitle:@"⏬ Vertical" forSegmentAtIndex:1];
+    UIImageSymbolConfiguration *scrollIconConfig = [UIImageSymbolConfiguration configurationWithPointSize:14 weight:UIImageSymbolWeightMedium];
+    [self.scrollOrientationSegment setImage:[[UIImage systemImageNamed:@"arrow.left.and.right" withConfiguration:scrollIconConfig] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] forSegmentAtIndex:0];
+    [self.scrollOrientationSegment setImage:[[UIImage systemImageNamed:@"arrow.up.and.down" withConfiguration:scrollIconConfig] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] forSegmentAtIndex:1];
 #if !TARGET_OS_MACCATALYST
     self.scrollOrientationSegment.backgroundColor = UIColorFromRGB(0xeeeeee);
 #endif
-    [self.scrollOrientationSegment setTitleTextAttributes:@{NSFontAttributeName:[UIFont fontWithName:@"WhitneySSm-Medium" size:12.0f]} forState:UIControlStateNormal];
     [self.scrollOrientationSegment setContentOffset:CGSizeMake(0, 1) forSegmentAtIndex:0];
     [self.scrollOrientationSegment setContentOffset:CGSizeMake(0, 1) forSegmentAtIndex:1];
     
     [[ThemeManager themeManager] updateSegmentedControl:self.scrollOrientationSegment];
     
+    self.scrollOrientationSegment.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     [cell.contentView addSubview:self.scrollOrientationSegment];
     
     return cell;
@@ -616,7 +888,7 @@
     cell.frame = CGRectMake(0, 0, 240, kMenuOptionHeight);
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
     cell.separatorInset = UIEdgeInsetsZero;
-    cell.backgroundColor = UIColorFromRGB(0xffffff);
+    cell.backgroundColor = MenuTableViewCell.menuBackgroundColor;
 
     UIImage *lightImage = [self themeImageWithName:@"theme_color_light" selected:NO];
     UIImage *sepiaImage = [self themeImageWithName:@"theme_color_sepia" selected:NO];
@@ -624,7 +896,7 @@
     UIImage *darkImage = [self themeImageWithName:@"theme_color_dark" selected:NO];
 
     self.themeSegment.frame = CGRectMake(8, 7, cell.frame.size.width - 8*2, kMenuOptionHeight - 7*2);
-    [self.themeSegment setTitle:@"Auto" forSegmentAtIndex:0];
+    [self.themeSegment setTitle:[NBLocalization text:@"Auto"] forSegmentAtIndex:0];
     [self.themeSegment setImage:lightImage forSegmentAtIndex:1];
     [self.themeSegment setImage:sepiaImage forSegmentAtIndex:2];
     [self.themeSegment setImage:mediumImage forSegmentAtIndex:3];
@@ -641,6 +913,7 @@
     // Show white pill for all selections (Auto and color themes)
     self.themeSegment.selectedSegmentTintColor = UIColorFromLightSepiaMediumDarkRGB(0xdce6f0, 0xFAF5ED, 0xbbbbbb, 0x888890);
 
+    self.themeSegment.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     [cell.contentView addSubview:self.themeSegment];
 
     return cell;

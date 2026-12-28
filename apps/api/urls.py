@@ -1,8 +1,20 @@
 from django.urls import re_path
 
-from apps.api import views
+from apps.api import social_auth, views
 
 urlpatterns = [
+    re_path(
+        r"^social/delete_password_account/?$",
+        social_auth.delete_password_account,
+        name="social-delete-password-account",
+    ),
+    re_path(r"^social/account/?$", social_auth.account, name="social-account"),
+    re_path(r"^social/delete_account/?$", social_auth.delete_account, name="social-delete-account"),
+    re_path(r"^social/start/?$", social_auth.start, name="social-start"),
+    re_path(r"^social/apple/callback/?$", social_auth.apple_callback, name="social-apple-callback"),
+    re_path(r"^social/apple/?$", social_auth.apple, name="social-apple"),
+    re_path(r"^social/google/callback/?$", social_auth.google_callback, name="social-google-callback"),
+    re_path(r"^social/complete/?$", social_auth.complete, name="social-complete"),
     re_path(r"^logout", views.logout, name="api-logout"),
     re_path(r"^login", views.login, name="api-login"),
     re_path(r"^signup", views.signup, name="api-signup"),

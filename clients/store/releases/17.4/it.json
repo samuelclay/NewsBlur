@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "whats_new": "Rimuovi il testo che si ripete nei tuoi feed senza nascondere gli articoli. Seleziona una riga come “Visualizza questa email nel browser” e scegli “Nascondi questo testo”. Modifica il pattern e controlla in anteprima cosa verrà rimosso prima di salvare. Sostituisci la parte che cambia con un asterisco (*). Scegli “Mostra il testo nascosto” per rivedere l’originale. Disponibile con Premium Archive e Premium Pro.\n\n“Riorganizza con l’IA” ti suggerisce in quali cartelle inserire i tuoi siti. Tutti possono esaminare una proposta al mese. Con Premium Archive o Premium Pro puoi accettare o rifiutare ogni singolo spostamento e applicare solo quelli che vuoi.\n\nIn “Crediti a consumo” ora puoi vedere quanto hai speso del tuo budget mensile, inclusi i crediti usati dai feed di X e dai classificatori in linguaggio naturale."
+  },
+  "macos": {
+    "whats_new": "Rimuovi il testo che si ripete nei tuoi feed senza nascondere gli articoli. Seleziona una riga come “Visualizza questa email nel browser” e scegli “Nascondi questo testo”. Modifica il pattern e controlla in anteprima cosa verrà rimosso prima di salvare. Sostituisci la parte che cambia con un asterisco (*). Scegli “Mostra il testo nascosto” per rivedere l’originale. Disponibile con Premium Archive e Premium Pro.\n\n“Riorganizza con l’IA” ti suggerisce in quali cartelle inserire i tuoi siti. Tutti possono esaminare una proposta al mese. Con Premium Archive o Premium Pro puoi accettare o rifiutare ogni singolo spostamento e applicare solo quelli che vuoi.\n\nIn “Crediti a consumo” ora puoi vedere quanto hai speso del tuo budget mensile, inclusi i crediti usati dai feed di X e dai classificatori in linguaggio naturale."
+  },
+  "android": {
+    "release_notes": "Seleziona una riga che si ripete in un articolo e scegli “Nascondi questo testo”. Controlla l’anteprima e modifica il pattern prima di salvare. L’articolo resta nel feed. Con Premium Archive o Premium Pro puoi nascondere il testo e applicare gli spostamenti tra cartelle suggeriti da “Riorganizza con l'IA”. Tutti possono esaminare una proposta al mese. “Crediti a consumo” ora mostra quanto hai speso del tuo budget mensile."
+  }
+}

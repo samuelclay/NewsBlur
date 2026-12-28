@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_reader_style_image_small_left.xml: the "image-small-left" glyph of the web's style menu (media/js/newsblur/views/appearance_popover.js
+     icon()), drawn on the same 16 unit grid for the Style screen (ReaderStyleSheet.kt), which tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M3,4.5h2.5a1,1 0 0 1 1,1v5a1,1 0 0 1 -1,1h-2.5a1,1 0 0 1 -1,-1v-5a1,1 0 0 1 1,-1z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.4"
+        android:pathData="M8.8,4h4.4a0.8,0.8 0 0 1 0.8,0.8v0a0.8,0.8 0 0 1 -0.8,0.8h-4.4a0.8,0.8 0 0 1 -0.8,-0.8v-0a0.8,0.8 0 0 1 0.8,-0.8z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.4"
+        android:pathData="M8.8,7.2h4.4a0.8,0.8 0 0 1 0.8,0.8v0a0.8,0.8 0 0 1 -0.8,0.8h-4.4a0.8,0.8 0 0 1 -0.8,-0.8v-0a0.8,0.8 0 0 1 0.8,-0.8z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.4"
+        android:pathData="M8.8,10.4h2.4a0.8,0.8 0 0 1 0.8,0.8v0a0.8,0.8 0 0 1 -0.8,0.8h-2.4a0.8,0.8 0 0 1 -0.8,-0.8v-0a0.8,0.8 0 0 1 0.8,-0.8z" />
+</vector>

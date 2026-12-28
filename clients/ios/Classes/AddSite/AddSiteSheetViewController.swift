@@ -11,14 +11,18 @@ import SwiftUI
 @available(iOS 15.0, *)
 @objc class AddSiteSheetViewController: BaseViewController {
     private static var sharedViewModel: AddSiteViewModel?
+    static var viewModelFactory: (() -> AddSiteViewModel)?
 
     private var hostingController: UIHostingController<AddSiteView>?
     private var viewModel: AddSiteViewModel?
     private weak var sheetController: UISheetPresentationController?
+    private var compactDetentIdentifier: UISheetPresentationController.Detent.Identifier = .medium
+    private var isEditingInput = false
 
     @objc var initialFeedAddress: String?
     @objc var onDismiss: (() -> Void)?
     @objc var onSuccess: (() -> Void)?
+    @objc var shouldReloadFeedsOnSuccess = true
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -38,7 +42,7 @@ import SwiftUI
             viewModel.errorMessage = nil
             viewModel.addedSuccess = false
         } else {
-            viewModel = AddSiteViewModel()
+            viewModel = Self.viewModelFactory?() ?? AddSiteViewModel()
             if let address = initialFeedAddress, !address.isEmpty {
                 viewModel.searchText = address
             }
@@ -50,15 +54,44 @@ import SwiftUI
             self?.expandSheet()
         }
         viewModel.onResultsCleared = { [weak self] in
-            self?.shrinkSheet()
+            guard let self, !self.isEditingInput else { return }
+            self.shrinkSheet()
         }
 
         let addSiteView = AddSiteView(
             viewModel: viewModel,
             onDismiss: { [weak self] in
                 self?.dismiss(animated: true)
+            },
+            onEditingChanged: { [weak self] isEditing in
+                guard let self else { return }
+                self.isEditingInput = isEditing
+                if isEditing {
+                    self.expandSheet()
+                } else if self.viewModel?.autocompleteResults.isEmpty == true {
+                    self.shrinkSheet()
+                }
+            },
+            onDiscover: { [weak self] tab in
+                self?.dismiss(animated: true) {
+                    let discover = DiscoverSitesViewController()
+                    discover.initialTab = tab
+                    NewsBlurAppDelegate.shared()?.detailViewController.showDiscoverSites(discover)
+                }
+            },
+            onDescribe: { [weak self] prompt in
+                // AddSiteSheetViewController.swift hands the description to Discover Sites and leaves the sheet clean.
+                self?.dismiss(animated: true) {
+                    Self.sharedViewModel?.searchText = ""
+                    Self.sharedViewModel?.autocompleteResults = []
+                    let discover = DiscoverSitesViewController()
+                    discover.initialTab = .describe
+                    discover.initialDescribePrompt = prompt
+                    NewsBlurAppDelegate.shared()?.detailViewController.showDiscoverSites(discover)
+                }
             }
         )
+
 
         let hostingController = UIHostingController(rootView: addSiteView)
         hostingController.view.backgroundColor = .clear
@@ -81,21 +114,36 @@ import SwiftUI
 
     @objc func setSheetController(_ sheet: UISheetPresentationController?) {
         self.sheetController = sheet
+        if #available(iOS 16.0, *), UIDevice.current.userInterfaceIdiom == .pad {
+            compactDetentIdentifier = .init("add-site-compact")
+            sheet?.detents = [
+                .custom(identifier: compactDetentIdentifier) { context in
+                    // AddSiteSheetViewController.swift fits the Dual-Hero + 3x2 discovery layout comfortably on iPad.
+                    min(context.maximumDetentValue, max(450, context.maximumDetentValue * 0.46))
+                },
+                .large()
+            ]
+        } else {
+            compactDetentIdentifier = .medium
+            sheet?.detents = [.medium(), .large()]
+        }
+        sheet?.selectedDetentIdentifier = compactDetentIdentifier
+        sheet?.prefersGrabberVisible = true
+        sheet?.prefersScrollingExpandsWhenScrolledToEdge = true
+        sheet?.preferredCornerRadius = nil
     }
 
     private func expandSheet() {
         guard let sheet = sheetController ?? navigationController?.sheetPresentationController else { return }
         sheet.animateChanges {
-            sheet.selectedDetentIdentifier = .medium
+            sheet.selectedDetentIdentifier = .large
         }
     }
 
     private func shrinkSheet() {
         guard let sheet = sheetController ?? navigationController?.sheetPresentationController else { return }
-        if #available(iOS 16.0, *) {
-            sheet.animateChanges {
-                sheet.selectedDetentIdentifier = UISheetPresentationController.Detent.Identifier("addSiteSmall")
-            }
+        sheet.animateChanges {
+            sheet.selectedDetentIdentifier = compactDetentIdentifier
         }
     }
 
@@ -112,25 +160,15 @@ import SwiftUI
                 Self.sharedViewModel = nil
                 self.dismiss(animated: true) {
                     self.onSuccess?()
-                    self.appDelegate?.reloadFeedsView(false)
+                    if self.shouldReloadFeedsOnSuccess {
+                        self.appDelegate?.reloadFeedsView(false)
+                    }
                 }
             }
         }
     }
 
     private func updateBackgroundColor() {
-        let theme = ThemeManager.shared?.effectiveTheme ?? ThemeStyleLight
-        let backgroundColor: UIColor
-        switch theme {
-        case ThemeStyleSepia:
-            backgroundColor = UIColor(red: 0.96, green: 0.90, blue: 0.83, alpha: 1.0)
-        case ThemeStyleMedium:
-            backgroundColor = UIColor(red: 0.24, green: 0.24, blue: 0.24, alpha: 1.0)
-        case ThemeStyleDark:
-            backgroundColor = UIColor(red: 0.10, green: 0.10, blue: 0.10, alpha: 1.0)
-        default:
-            backgroundColor = UIColor(red: 0.92, green: 0.93, blue: 0.90, alpha: 1.0)
-        }
-        view.backgroundColor = backgroundColor
+        view.backgroundColor = WindowLightSheetPalette.uiBackground
     }
 }

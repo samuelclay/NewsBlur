@@ -21,11 +21,15 @@
 @property (nonatomic, readonly) BOOL fromDashboardStory;
 @property (nonatomic, readonly) BOOL isFeedShown;
 @property (nonatomic, readonly) BOOL isStoryShown;
+- (BOOL)readerKeyboardContextAvailable;
 
 - (void)informError:(id)error;
 - (void)informError:(id)error statusCode:(NSInteger)statusCode;
 - (void)informMessage:(NSString *)message;
 - (void)informLoadingMessage:(NSString *)message;
+- (UIView *)readerToastHostView;
+- (CGFloat)readerToastBottomOffset;
+- (UIColor *)readerToastAccentColor;
 
 - (void)addKeyCommandWithInput:(NSString *)input modifierFlags:(UIKeyModifierFlags)modifierFlags action:(SEL)action discoverabilityTitle:(NSString *)discoverabilityTitle;
 - (void)addKeyCommandWithInput:(NSString *)input modifierFlags:(UIKeyModifierFlags)modifierFlags action:(SEL)action discoverabilityTitle:(NSString *)discoverabilityTitle wantPriority:(BOOL)wantPriority;
@@ -69,6 +73,10 @@
 - (IBAction)chooseGridHeight:(id)sender;
 - (IBAction)chooseFontSize:(id)sender;
 - (IBAction)chooseSpacing:(id)sender;
+- (IBAction)showReaderStyle:(id)sender;
+- (IBAction)showFeedsStyle:(id)sender;
+- (IBAction)showStoryTitlesStyle:(id)sender;
+- (IBAction)showStoryStyle:(id)sender;
 - (IBAction)chooseTheme:(id)sender;
 - (IBAction)toggleFeeds:(id)sender;
 - (IBAction)toggleTemporaryFullScreen:(id)sender;
@@ -97,6 +105,9 @@
 - (IBAction)showSendTo:(id)sender;
 - (IBAction)showTrain:(id)sender;
 - (IBAction)showShare:(id)sender;
+- (IBAction)toggleListen:(id)sender;
+- (IBAction)toggleListenPlayback:(id)sender;
+- (IBAction)toggleListenQueue:(id)sender;
 - (IBAction)nextUnreadStory:(id)sender;
 - (IBAction)nextStory:(id)sender;
 - (IBAction)previousStory:(id)sender;

@@ -6,6 +6,7 @@
 //
 
 #import "NewsBlurAppDelegate.h"
+#import <WebKit/WebKit.h>
 #import "ActivitiesViewController.h"
 #import "MarkReadMenuViewController.h"
 #import "FirstTimeUserViewController.h"
@@ -93,12 +94,54 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     }
 }
 
+static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
+    NSString *trimmedURLString = [rawURLString stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (!trimmedURLString.length) {
+        return nil;
+    }
+
+    if ([trimmedURLString rangeOfString:@"://"].location == NSNotFound) {
+        trimmedURLString = [@"https://" stringByAppendingString:trimmedURLString];
+    }
+
+    NSURLComponents *components = [NSURLComponents componentsWithString:trimmedURLString];
+    if (!components.scheme.length || !components.host.length) {
+        return nil;
+    }
+
+    components.path = @"";
+    components.query = nil;
+    components.fragment = nil;
+
+    NSString *normalizedURLString = components.URL.absoluteString;
+    while ([normalizedURLString hasSuffix:@"/"]) {
+        normalizedURLString = [normalizedURLString substringToIndex:normalizedURLString.length - 1];
+    }
+
+    return normalizedURLString.length ? normalizedURLString : nil;
+}
+
 @interface NewsBlurAppDelegate () <UIViewControllerTransitioningDelegate, UNUserNotificationCenterDelegate>
 
 @property (nonatomic, strong) NSString *cachedURL;
+@property (nonatomic, strong) NSString *customDomainOverrideForTesting;
 @property (nonatomic, strong) UIApplicationShortcutItem *launchedShortcutItem;
 @property (nonatomic, strong) SFSafariViewController *safariViewController;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *networkBackgroundTasks;
+@property (nonatomic, copy) NSArray<Class> *networkProtocolClassesForTesting;
+@property (nonatomic, strong) NSCache<NSString *, NSNumber *> *missingFavicons;
+@property (atomic, strong) NSCache<NSString *, NSNumber *> *missingStoryImages;
+@property (nonatomic, strong) NSCache<NSString *, NSArray *> *storyImageSources;
+@property (nonatomic, strong) NSCache<NSString *, NSDictionary *> *storyImageRequests;
+@property (nonatomic) NSUInteger storyImageRequestRevision;
+@property (nonatomic) NSUInteger storyImageCacheGeneration;
+@property (nonatomic) NSUInteger faviconCacheGeneration;
+@property (nonatomic) NSUInteger faviconWriteGeneration;
+@property (nonatomic, strong) FeedIconRenderer *feedIconRenderer;
+@property (nonatomic, copy) NSDictionary<NSString *, NSString *> *pendingNotificationStory;
+@property (nonatomic, copy) NSDictionary<NSString *, NSString *> *pendingWidgetNavigation;
+@property (nonatomic, copy) NSDictionary<NSString *, NSString *> *openingWidgetNavigation;
+@property (nonatomic, strong, readwrite) StoryScoreRefresher *storyScoreRefresher;
 
 - (void)presentFeedDetailAfterFeedSelection;
 
@@ -147,6 +190,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 @synthesize networkManager;
 @synthesize feedDetailPortraitYCoordinate;
 @synthesize cachedFavicons;
+@synthesize missingFavicons = _missingFavicons;
+@synthesize feedIconRenderer = _feedIconRenderer;
 @synthesize cachedStoryImages;
 @synthesize cachedUserAvatars;
 @synthesize activeUsername;
@@ -197,13 +242,16 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 @synthesize dictTextFeeds;
 @synthesize isPremium;
 @synthesize isPremiumArchive;
+@synthesize isPremiumArchiveExtra;
 @synthesize isPremiumPro;
+@synthesize isStaff;
 @synthesize briefingEnabled;
 @synthesize premiumExpire;
 @synthesize userInteractionsArray;
 @synthesize userActivitiesArray;
 @synthesize dictFoldersArray;
 @synthesize notificationFeedIds;
+@synthesize pendingDailyBriefingStoryHash;
 
 @synthesize database;
 @synthesize categories;
@@ -253,12 +301,16 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     cachedStoryImages = [[PINCache alloc] initWithName:@"NBStoryImages"];
     cachedStoryImages.memoryCache.removeAllObjectsOnEnteringBackground = NO;
     cachedStoryImages.memoryCache.costLimit = 20 * 1024 * 1024; // 20 MB
+    cachedStoryImages.diskCache.byteLimit = 64 * 1024 * 1024;
+    cachedStoryImages.diskCache.ageLimit = 30 * 24 * 60 * 60;
     cachedUserAvatars = [[PINCache alloc] initWithName:@"NBUserAvatars"];
     cachedUserAvatars.memoryCache.removeAllObjectsOnEnteringBackground = NO;
     cachedUserAvatars.memoryCache.costLimit = 10 * 1024 * 1024; // 10 MB
     isPremium = NO;
     isPremiumArchive = NO;
+    isPremiumArchiveExtra = NO;
     isPremiumPro = NO;
+    isStaff = [[NSUserDefaults standardUserDefaults] boolForKey:@"is_staff"];
     briefingEnabled = NO;
     premiumExpire = 0;
     
@@ -282,6 +334,10 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+    [NBLocalization configureDirection];
+    [ReaderPerformance install];
+    // NewsBlurAppDelegate.m: style choices (ReaderAppearance.swift) redraw the reader as they change.
+    [[ReaderAppearanceRefresher shared] start];
     if ([UIApplicationShortcutItem class] && launchOptions[UIApplicationLaunchOptionsShortcutItemKey]) {
         self.launchedShortcutItem = launchOptions[UIApplicationLaunchOptionsShortcutItemKey];
         return NO;
@@ -311,6 +367,9 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)applicationDidBecomeActive:(UIApplication *)application {
+    [self resumeFeedSubscription];
+    [self.detailViewController restoreDuoPagedReaderAfterActivation];
+    (void)StoryFirstPageCache.shared;
     if (self.launchedShortcutItem) {
         [self handleShortcutItem:self.launchedShortcutItem];
         self.launchedShortcutItem = nil;
@@ -480,7 +539,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     
-    self.title = @"All";
+    self.title = [NBLocalization text:@"All"];
 }
 
 - (void)registerBackgroundTask {
@@ -520,6 +579,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)registerDefaultsFromSettingsBundle {
+    [GesturePreferences migrateLegacyPreferences];
+    [StoryTitleSwipePreference migrateLegacyStyle];
     NSString *settingsBundle = [[NSBundle mainBundle] pathForResource:@"Settings" ofType:@"bundle"];
     if(!settingsBundle) {
         NSLog(@"Could not find Settings.bundle");
@@ -540,9 +601,10 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSString *version = [[[NSBundle mainBundle] infoDictionary] objectForKey:@"CFBundleShortVersionString"];
     NSInteger release = [[[[NSBundle mainBundle] infoDictionary] objectForKey:@"CFBundleVersion"] integerValue];
     [[NSUserDefaults standardUserDefaults] setObject:version forKey:@"version"];
-    [[NSUserDefaults standardUserDefaults] setInteger:release forKey:@"release"];
-    
-    [self.helper upgradeSettingsFrom:release];
+
+    // Reads the previously stored release, runs any pending migrations, then
+    // stores the current release. See AppDelegateHelper.applyReleaseUpgrade.
+    [self.helper applyReleaseUpgradeWithCurrentRelease:release];
 }
 
 - (void)registerDefaultsFromSettingsBundle:(NSString *)settingsPath withPlistName:(NSString *)name {
@@ -575,13 +637,13 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     //                                                                            title:@"View story"
     //                                                                          options:UNNotificationActionOptionForeground];
     UNNotificationAction *readAction = [UNNotificationAction actionWithIdentifier:@"MARK_READ_IDENTIFIER"
-                                                                            title:@"Mark read"
+                                                                            title:[NBLocalization text:@"Mark read"]
                                                                           options:UNNotificationActionOptionNone];
     UNNotificationAction *starAction = [UNNotificationAction actionWithIdentifier:@"STAR_IDENTIFIER"
-                                                                            title:@"Save story"
+                                                                            title:[NBLocalization text:@"Save story"]
                                                                           options:UNNotificationActionOptionNone];
     UNNotificationAction *dismissAction = [UNNotificationAction actionWithIdentifier:@"DISMISS_IDENTIFIER"
-                                                                               title:@"Dismiss"
+                                                                               title:[NBLocalization text:@"Dismiss"]
                                                                              options:UNNotificationActionOptionDestructive];
     UNNotificationCategory *storyCategory = [UNNotificationCategory categoryWithIdentifier:@"STORY_CATEGORY"
                                                                                    actions:@[readAction, starAction, dismissAction]
@@ -631,33 +693,33 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
             }];
         } else if ([action isEqualToString:@"VIEW_STORY_IDENTIFIER"] ||
                    [action isEqualToString:@"com.apple.UNNotificationDefaultActionIdentifier"]) {
-            [self popToRootWithCompletion:^{
-                // Check if user has any feeds with notifications enabled
-                NSMutableArray *notificationFeeds = [NSMutableArray array];
-                for (NSString *fid in self.dictActiveFeeds) {
-                    NSDictionary *feed = [self.dictActiveFeeds objectForKey:fid];
-                    if (![feed isKindOfClass:[NSDictionary class]]) continue;
-                    NSArray *types = [feed objectForKey:@"notification_types"];
-                    if (types && [types count] > 0) {
-                        [notificationFeeds addObject:fid];
-                    }
-                }
-
-                if (notificationFeeds.count > 0) {
-                    // Open notification river with story finding mode
-                    self.inFindingStoryMode = YES;
-                    self.findingStoryStartDate = [NSDate date];
-                    self.findingStoryDictionary = nil;
-                    self.tryFeedStoryId = storyHash;
-                    self.tryFeedFeedId = feedIdStr;
-                    self.tryFeedStoryTitle = nil;
-                    [self loadRiverFeedDetailView:self.feedDetailViewController withFolder:@"notifications"];
-                } else {
-                    // Fallback: no notification feeds, open individual feed
-                    [self loadFeed:feedIdStr withStory:storyHash animated:NO];
-                }
+            self.pendingWidgetNavigation = nil;
+            BOOL isDailyBriefing = [[content objectForKey:@"is_daily_briefing"] boolValue];
+#if TARGET_OS_MACCATALYST
+            if (!self.window) {
+                // NewsBlurAppDelegate.m waits for SceneDelegate.swift to replace the reader retained after Command-W.
+                self.pendingFolder = nil;
+                self.pendingNotificationStory = isDailyBriefing ? nil : @{@"feedId": feedIdStr, @"storyHash": storyHash ?: @""};
+                self.pendingDailyBriefingStoryHash = isDailyBriefing ?
+                    [DailyBriefingStartupDecision pendingStoryHashForStoryHash:storyHash] : nil;
                 if (completionHandler) completionHandler();
-            }];
+                return;
+            }
+#endif
+            if (isDailyBriefing) {
+                self.pendingNotificationStory = nil;
+                [self openDailyBriefingWithStoryHash:storyHash];
+                if (completionHandler) completionHandler();
+            } else {
+                [self popToRootWithCompletion:^{
+                    // NewsBlurAppDelegate.m keeps a notification's lookup within its source feed.
+                    self.pendingFolder = nil;
+                    self.pendingDailyBriefingStoryHash = nil;
+                    self.pendingNotificationStory = @{@"feedId": feedIdStr, @"storyHash": storyHash ?: @""};
+                    [self loadFeed:feedIdStr withStory:storyHash animated:NO];
+                    if (completionHandler) completionHandler();
+                }];
+            }
         } else if ([action isEqualToString:@"DISMISS_IDENTIFIER"]) {
             if (completionHandler) completionHandler();
         }
@@ -706,49 +768,87 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (BOOL)openURL:(NSURL *)url {
-    if (self.activeUsername && [url.scheme isEqualToString:@"newsblurwidget"]) {
+    if ([self handleFeedSubscriptionURL:url]) return YES;
+    if ([url.scheme isEqualToString:@"newsblurwidget"]) {
         NSMutableDictionary *query = [NSMutableDictionary dictionary];
         
-        for (NSString *component in [url.query componentsSeparatedByString:@"&"]) {
-            NSArray *keyAndValue = [component componentsSeparatedByString:@"="];
-            
-            [query setObject:keyAndValue.lastObject forKey:keyAndValue.firstObject];
+        for (NSURLQueryItem *item in [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO].queryItems) {
+            if (item.name && item.value) query[item.name] = item.value;
         }
-        
+
         NSString *feedId = query[@"feedId"];
         NSString *storyHash = query[@"storyHash"];
         NSString *error = query[@"error"];
         
-        if (error.length) {
-            [self popToRootWithCompletion:^{
-                [self showWidgetSites];
-            }];
-            
+        BOOL opensConfiguredSource = [query[@"source"] length] &&
+            ([error isEqualToString:@"noStories"] || [error isEqualToString:@"loading"]);
+        if (error.length && !opensConfiguredSource) {
+            if (self.activeUsername.length && ![error isEqualToString:@"notLoggedIn"]) {
+                [self popToRootWithCompletion:^{ [self showWidgetSites]; }];
+            }
             return YES;
         }
         
-        if (!feedId.length || !storyHash.length) {
-            return NO;
-        }
-        
-        self.inFindingStoryMode = YES;
-        self.findingStoryStartDate = [NSDate date];
-        self.findingStoryDictionary = nil;
-        self.tryFeedStoryId = storyHash;
-        self.tryFeedFeedId = nil;
-        self.tryFeedStoryTitle = nil;
-        
-        [self.storiesCollection reset];
-        
-        storiesCollection.isSocialView = YES;
-        storiesCollection.activeFolder = @"widget_stories";
-        
-        [self reloadFeedsView:NO];
-        
+        if ((![query[@"source"] length] && !feedId.length) || (feedId.length > 0) != (storyHash.length > 0)) return NO;
+
+        self.pendingNotificationStory = nil;
+        self.pendingDailyBriefingStoryHash = nil;
+        self.pendingFolder = nil;
+        self.pendingWidgetNavigation = query;
+        [self openPendingWidgetNavigation];
         return YES;
     }
-    
+
     return NO;
+}
+
+- (void)openPendingWidgetNavigation {
+    NSDictionary *query = self.pendingWidgetNavigation;
+    // SceneDelegate.swift may deliver the URL before the account and its folder paths are available.
+    if (!query || !self.activeUsername.length || !self.feedsViewController || !self.dictFoldersArray.count) return;
+#if TARGET_OS_MACCATALYST
+    if (!self.window) return;
+#endif
+    self.pendingWidgetNavigation = nil;
+    self.pendingFolder = nil;
+    NSString *feedId = query[@"feedId"];
+    NSString *source = query[@"source"];
+    NSString *siteSource = feedId.length ? [@"feed:" stringByAppendingString:feedId] : nil;
+    [self cleanUpTryFeed];
+    self.openingWidgetNavigation = query;
+    BOOL selected = [self.feedsViewController selectWidgetSource:source ?: siteSource];
+    if (!selected && siteSource && ![source isEqualToString:siteSource]) {
+        // NewsBlurAppDelegate.m can still open a story after its widget folder was renamed or deleted.
+        selected = [self.feedsViewController selectWidgetSource:siteSource];
+    }
+    if (!selected && feedId.length) {
+        if (![self getFeed:feedId] && [query[@"siteTitle"] length]) {
+            NSDictionary *site = @{@"id": feedId, @"feed_title": query[@"siteTitle"],
+                                   @"feed_address": query[@"siteAddress"] ?: @""};
+            [self.storiesCollection reset];
+            [self prepareWidgetStoryLookup];
+            [self loadTryFeedDetailView:feedId withStory:query[@"storyHash"] isSocial:NO withUser:site showFindingStory:YES];
+        } else {
+            [self loadFeed:feedId withStory:query[@"storyHash"] animated:NO];
+        }
+    }
+    self.openingWidgetNavigation = nil;
+}
+
+- (void)prepareWidgetStoryLookup {
+    NSDictionary *query = self.openingWidgetNavigation;
+    if (!query) return;
+    NSString *hash = query[@"storyHash"];
+    self.tryFeedFeedId = query[@"feedId"];
+    self.tryFeedStoryId = hash;
+    self.tryFeedStoryTitle = nil;
+    self.inFindingStoryMode = hash.length > 0;
+    self.findingStoryStartDate = hash.length ? [NSDate date] : nil;
+    self.findingStoryDictionary = nil;
+    if (hash.length) {
+        self.storiesCollection.notificationStoryHash = hash;
+        self.storiesCollection.readFilterOverride = @"all";
+    }
 }
 
 - (void)didReceiveMemoryWarning {
@@ -758,8 +858,18 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 #if !TARGET_OS_MACCATALYST
     // Release any cached data, images, etc that aren't in use.
     // Only clear memory caches, not disk caches
-    [cachedStoryImages.memoryCache removeAllObjects];
-    [cachedFavicons.memoryCache removeAllObjects];
+    @synchronized (cachedStoryImages) {
+        // NewsBlurAppDelegate.m releases bitmaps in publication order without discarding verified source metadata.
+        self.storyImageCacheGeneration++;
+        [cachedStoryImages.memoryCache removeAllObjects];
+    }
+    NSCache *missingFavicons = self.missingFavicons;
+    @synchronized (missingFavicons) {
+        self.faviconCacheGeneration++;
+        [missingFavicons removeAllObjects];
+        [cachedFavicons.memoryCache removeAllObjects];
+        [self.feedIconRenderer removeAllImages];
+    }
     [cachedUserAvatars.memoryCache removeAllObjects];
     [activeCachedImages removeAllObjects];
     [recentlyReadStories removeAllObjects];
@@ -771,7 +881,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(reachabilityChanged:)
                                                  name:kReachabilityChangedNotification
-                                               object:nil];
+                                               object:reach];
     reach.reachableBlock = ^(Reachability *reach) {
         NSLog(@"Reachable: %@", reach);
     };
@@ -784,45 +894,67 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     [reach startNotifier];
 }
 
-- (void)reachabilityChanged:(id)something {
-    NSLog(@"Reachability changed: %@", something);
-    //    Reachability* reach = [Reachability reachabilityWithHostname:self.host];
-    
-    //    if (reach.isReachable && feedsViewController.isOffline) {
-    //        [feedsViewController loadOfflineFeeds:NO];
-    ////    } else {
-    ////        [feedsViewController loadOfflineFeeds:NO];
-    //    }
+- (void)reachabilityChanged:(NSNotification *)notification {
+    Reachability *reach = notification.object;
+    if (reach.isReachable) [self.feedsViewController retryOfflineFeedList];
 }
 
 - (NSString *)url {
     if (!self.cachedURL) {
-        NSString *url = [[NSUserDefaults standardUserDefaults] objectForKey:@"custom_domain"];
-        
-        if (url.length) {
-            if ([url rangeOfString:@"://"].location == NSNotFound) {
-                url = [@"https://" stringByAppendingString:url];
-            }
-        } else {
+        NSString *customDomain = self.customDomainOverrideForTesting;
+        if (!customDomain.length) {
+            customDomain = [[NSUserDefaults standardUserDefaults] objectForKey:@"custom_domain"];
+        }
+
+        NSString *url = NBNormalizedServerURLString(customDomain);
+        if (!url.length) {
             url = DEFAULT_NEWSBLUR_URL;
         }
-        
+
         self.cachedURL = url;
     }
     
     return self.cachedURL;
 }
 
-- (NSString *)host {
-    NSString *url = self.url;
-    NSString *host = nil;
-    NSRange range = [url rangeOfString:@"://"];
-    
-    if (url.length && range.location != NSNotFound) {
-        host = [url substringFromIndex:range.location + range.length];
++ (NSString *)normalizedServerURLString:(NSString *)urlString {
+    return NBNormalizedServerURLString(urlString);
+}
+
+- (void)setCustomDomainPreference:(NSString *)urlString {
+    NSString *trimmedURLString = [urlString stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSString *previousURL = self.url;
+
+    if (trimmedURLString.length) {
+        [defaults setObject:trimmedURLString forKey:@"custom_domain"];
+    } else {
+        [defaults removeObjectForKey:@"custom_domain"];
     }
-    
-    return host;
+
+    self.cachedURL = nil;
+    if (![self.url isEqualToString:previousURL]) {
+        // NewsBlurAppDelegate.m cancels old-server requests before login accepts credentials again.
+        [ListenStoryBridge stopForAccountChange];
+        [ReaderAppearance resetForAccountChange];
+        [[TimelessReadsStore shared] resetForAccountChange];
+        [self clearNetworkManager];
+    }
+}
+
+- (NSString *)host {
+    NSURL *url = [NSURL URLWithString:self.url];
+    if (url.host.length) {
+        return url.host;
+    }
+
+    NSString *urlString = self.url;
+    NSRange range = [urlString rangeOfString:@"://"];
+    if (urlString.length && range.location != NSNotFound) {
+        return [urlString substringFromIndex:range.location + range.length];
+    }
+
+    return nil;
 }
 
 #pragma mark -
@@ -918,16 +1050,24 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)popToRootWithCompletion:(void (^)(void))completion {
-    if (completion) {
-        [CATransaction begin];
-        [CATransaction setCompletionBlock:completion];
-    }
-    
     [self.splitViewController dismissViewControllerAnimated:NO completion:nil];
     [self showColumn:UISplitViewControllerColumnPrimary debugInfo:@"popToRootWithCompletion" animated:YES];
-    
-    if (completion) {
-        [CATransaction commit];
+
+    if (!completion) return;
+
+    // NewsBlurAppDelegate.m waits for navigation, independent of repeating loading or toolbar animations.
+    id<UIViewControllerTransitionCoordinator> coordinator = self.detailViewController.isCompact ?
+        self.feedsNavigationController.transitionCoordinator : self.splitViewController.transitionCoordinator;
+    __block BOOL completed = NO;
+    void (^completeOnce)(void) = ^{
+        if (completed) return;
+        completed = YES;
+        completion();
+    };
+    if (![coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+        completeOnce();
+    }]) {
+        completeOnce();
     }
 }
 
@@ -940,42 +1080,97 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)showPremiumDialog {
-    [self showPremiumDialogScrollTo:nil];
+    [self showPremiumDialogScrollTo:PremiumTierPremium];
+}
+
+// NewsBlurAppDelegate.m reads the tier flags from /reader/feeds (FeedsObjCViewController.m) and from
+// /profile/save_ios_receipt (PremiumManager.m). Premium Archive Extra is Premium Archive with more Listen time,
+// so an Extra subscriber passes every Archive check.
+- (void)updatePremiumTiersFromProfile:(NSDictionary *)profile {
+    self.isPremium = [[profile objectForKey:@"is_premium"] integerValue] == 1;
+    self.isPremiumArchiveExtra = [[profile objectForKey:@"is_archive_extra"] integerValue] == 1;
+    self.isPremiumArchive = [[profile objectForKey:@"is_archive"] integerValue] == 1 || self.isPremiumArchiveExtra;
+    self.isPremiumPro = [[profile objectForKey:@"is_pro"] integerValue] == 1;
+    id premiumExpire = [profile objectForKey:@"premium_expire"];
+    if (premiumExpire && ![premiumExpire isKindOfClass:[NSNull class]] && premiumExpire != 0) {
+        self.premiumExpire = [premiumExpire integerValue];
+    }
+}
+
+- (BOOL)isTimelessReadsVisible {
+    if (!self.isStaff) {
+        return NO;
+    }
+    NSUserDefaults *prefs = [NSUserDefaults standardUserDefaults];
+    if ([prefs objectForKey:@"show_timeless_reads"] != nil &&
+        ![prefs boolForKey:@"show_timeless_reads"]) {
+        return NO;
+    }
+    return YES;
 }
 
 - (void)showPremiumDialogForArchive {
-    [self showPremiumDialogScrollTo:@"archive"];
+    [self showPremiumDialogScrollTo:PremiumTierArchive];
+}
+
+- (void)showPremiumDialogForArchiveExtra {
+    [self showPremiumDialogScrollTo:PremiumTierArchiveExtra];
 }
 
 - (void)showPremiumDialogForPro {
-    [self showPremiumDialogScrollTo:@"pro"];
+    [self showPremiumDialogScrollTo:PremiumTierPro];
 }
 
-- (void)showPremiumDialogScrollTo:(NSString *)section {
+- (void)showPremiumDialogScrollTo:(PremiumTier)section {
     if (self.premiumNavigationController == nil) {
         self.premiumNavigationController = [[UINavigationController alloc]
                                             initWithRootViewController:self.premiumViewController];
     }
     self.premiumNavigationController.navigationBarHidden = YES;
 
-    BOOL scrollToArchive = [section isEqualToString:@"archive"];
-    BOOL scrollToPro = [section isEqualToString:@"pro"];
-    [self.premiumViewController configureScrollToArchive:scrollToArchive scrollToPro:scrollToPro];
+    [self.premiumViewController configureForSection:section];
 
     [self.splitViewController dismissViewControllerAnimated:NO completion:nil];
     premiumNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
     if (premiumNavigationController.sheetPresentationController) {
-        premiumNavigationController.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-        premiumNavigationController.sheetPresentationController.prefersGrabberVisible = YES;
-        premiumNavigationController.sheetPresentationController.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureLargeSheet:premiumNavigationController.sheetPresentationController];
     }
     [self.splitViewController presentViewController:premiumNavigationController animated:YES completion:nil];
     [self.premiumViewController.view setNeedsLayout];
 }
 
+// NewsBlurAppDelegate.m opens the AI credits screen (AICreditsView.swift) from the settings menu and the trainer's AI
+// sections, replacing whatever sheet or popover is showing. startingSetup goes straight on to Stripe checkout for usage
+// billing, which AICreditsView.swift only does while UsageBillingFeature.swift lets the app open Stripe.
+- (void)showAICreditsDialogStartingSetup:(BOOL)startingSetup {
+    UIViewController *credits = [AICreditsViewController makePresentableWithStartingSetup:startingSetup];
+    [self.splitViewController dismissViewControllerAnimated:NO completion:nil];
+    [self.splitViewController presentViewController:credits animated:YES completion:nil];
+}
+
 - (void)updateSplitBehavior:(BOOL)refresh {
-    NSUserDefaults *preferences = [NSUserDefaults standardUserDefaults];
-    NSString *behavior = [preferences stringForKey:@"split_behavior"] ?: @"auto";
+    if (self.detailViewController.isDuoFullscreenReader) {
+        [self.detailViewController updateDuoFullscreenSplitBehavior];
+        return;
+    }
+    if (self.detailViewController.isBrowsingDuoSources) {
+        // NewsBlurAppDelegate.m reserves the second Duo column for titles until an explicit story selection needs the reader.
+        self.splitViewController.preferredSplitBehavior = UISplitViewControllerSplitBehaviorTile;
+        self.splitViewController.preferredDisplayMode = UISplitViewControllerDisplayModeOneBesideSecondary;
+        if (refresh) [self.storyPagesViewController refreshPages];
+        return;
+    }
+    if (self.detailViewController.preservesExpandedFeedsReveal) {
+        // NewsBlurAppDelegate.m refreshes source content without superseding the user's newer Feeds navigation.
+        if (refresh) [self.storyPagesViewController refreshPages];
+        return;
+    }
+    if (self.detailViewController.isDiscoverSitesVisible && !self.detailViewController.isPhoneOrCompact) {
+        self.splitViewController.preferredSplitBehavior = UISplitViewControllerSplitBehaviorTile;
+        self.splitViewController.preferredDisplayMode = UISplitViewControllerDisplayModeOneBesideSecondary;
+        return;
+    }
+    NSString *behavior = self.detailViewController.behaviorString;
     
     if (self.detailViewController.storyTitlesOnLeft) {
         CGSize screenSize = self.splitViewController.view.bounds.size;
@@ -991,8 +1186,17 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
                                                                                                              width:screenSize.width
                                                                                                             height:screenSize.height
                                                                                                              isMac:detailViewController.isMac];
-        self.splitViewController.preferredSplitBehavior = NBSplitBehaviorFromDecision(preferredBehavior);
-        self.splitViewController.preferredDisplayMode = NBSplitDisplayModeFromDecision(preferredDisplayMode);
+        if (self.detailViewController.isPhone && !self.detailViewController.isPhoneOrCompact &&
+            self.splitViewController.style == UISplitViewControllerStyleDoubleColumn &&
+            (self.storiesCollection.activeFeed != nil || self.storiesCollection.activeFolder != nil) &&
+            preferredBehavior == StorySplitPreferredBehaviorDisplace) {
+            // NewsBlurAppDelegate.m preserves DetailViewController.swift's native Duo overlay for selected sources, leaving the empty launch layout unchanged.
+            self.splitViewController.preferredDisplayMode = NBSplitDisplayModeFromDecision(preferredDisplayMode);
+            self.splitViewController.preferredSplitBehavior = UISplitViewControllerSplitBehaviorOverlay;
+        } else {
+            self.splitViewController.preferredSplitBehavior = NBSplitBehaviorFromDecision(preferredBehavior);
+            self.splitViewController.preferredDisplayMode = NBSplitDisplayModeFromDecision(preferredDisplayMode);
+        }
 
         if (preferredDisplayMode == StorySplitPreferredDisplayModeTwoBesideSecondary &&
             !self.splitViewController.isCollapsed) {
@@ -1023,9 +1227,9 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 - (void)addSplitControlToMenuController:(MenuViewController *)menuViewController {
     NSString *preferenceKey = @"split_behavior";
 #if TARGET_OS_MACCATALYST
-    NSArray *titles = @[@"Auto", @"columns_triple.png", @"columns_double.png", @"Full window"];
+    NSArray *titles = @[[NBLocalization text:@"Auto"], @"columns_triple.png", @"columns_double.png", [NBLocalization text:@"Full window"]];
 #else
-    NSArray *titles = @[@"Auto", @"columns_triple.png", @"columns_double.png", @"Full screen"];
+    NSArray *titles = @[[NBLocalization text:@"Auto"], @"columns_triple.png", @"columns_double.png", [NBLocalization text:@"Full screen"]];
 #endif
     NSArray *values = @[@"auto", @"tile", @"displace", @"overlay"];
     
@@ -1038,47 +1242,75 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)showPreferences {
+    UIViewController *presenter = self.feedsNavigationController;
+    BOOL presentsOverLogin = NO;
     if (self.isMac) {
-        return;
+        // NewsBlurAppDelegate.m keeps server settings reachable when full-screen login hides the reader.
+        LoginViewController *login = self.loginViewController;
+        if (login.viewIfLoaded.window && login.presentingViewController && !login.isBeingDismissed) {
+            if (login.presentedViewController || login.isBeingPresented) {
+                return;
+            }
+            presenter = login;
+            presentsOverLogin = YES;
+        } else if (!self.splitViewController.viewIfLoaded.window ||
+                   self.splitViewController.presentedViewController) {
+            return;
+        }
     }
 
     [self hidePopover];
 
-    [[NSUserDefaults standardUserDefaults] setObject:@"Delete offline stories..."
+    [[NSUserDefaults standardUserDefaults] setObject:[NBLocalization text:@"Delete offline stories..."]
                                               forKey:@"offline_cache_empty_stories"];
 
     if (@available(iOS 15.0, *)) {
         PreferencesViewHostingController *swiftUIPrefs = [[PreferencesViewHostingController alloc] init];
-
-        swiftUIPrefs.modalPresentationStyle = UIModalPresentationPageSheet;
-        if (swiftUIPrefs.sheetPresentationController) {
-            swiftUIPrefs.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-            swiftUIPrefs.sheetPresentationController.prefersGrabberVisible = YES;
-            swiftUIPrefs.sheetPresentationController.preferredCornerRadius = 12.0;
+        if (presentsOverLogin) {
+            __weak NewsBlurAppDelegate *weakSelf = self;
+            [swiftUIPrefs configureForLoginPresentation:^{
+                NewsBlurAppDelegate *appDelegate = weakSelf;
+                if (!appDelegate) {
+                    return;
+                }
+                [appDelegate setCustomDomainPreference:[[NSUserDefaults standardUserDefaults] stringForKey:@"custom_domain"]];
+                if ([appDelegate.loginViewController isKindOfClass:[OnboardingAccountViewController class]]) {
+                    [(OnboardingAccountViewController *)appDelegate.loginViewController customServerDidChange];
+                }
+            }];
         }
 
-        [feedsNavigationController presentViewController:swiftUIPrefs animated:YES completion:^{
-            [swiftUIPrefs configureDelegate:(id<PreferencesViewDelegate>)self.feedsViewController];
+        swiftUIPrefs.modalPresentationStyle = self.isMac ? UIModalPresentationFormSheet : UIModalPresentationPageSheet;
+        if (self.isMac) {
+            swiftUIPrefs.preferredContentSize = CGSizeMake(720.0, 800.0);
+        }
+        if (swiftUIPrefs.sheetPresentationController) {
+            [WindowLightSheetHelper configureLargeSheet:swiftUIPrefs.sheetPresentationController];
+        }
+
+        [presenter presentViewController:swiftUIPrefs animated:YES completion:^{
+            if (!presentsOverLogin) {
+                [swiftUIPrefs configureDelegate:(id<PreferencesViewDelegate>)self.feedsViewController];
+            }
             [[ThemeManager themeManager] addThemeGestureRecognizerToView:swiftUIPrefs.view];
         }];
     }
 }
 
 - (void)showKeyboardShortcuts {
-    [self hidePopover];
-
     if (@available(iOS 15.0, *)) {
         KeyboardShortcutsHostingController *shortcutsVC = [[KeyboardShortcutsHostingController alloc] init];
 
         shortcutsVC.modalPresentationStyle = UIModalPresentationPageSheet;
         if (shortcutsVC.sheetPresentationController) {
-            shortcutsVC.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.mediumDetent];
-            shortcutsVC.sheetPresentationController.prefersGrabberVisible = YES;
-            shortcutsVC.sheetPresentationController.preferredCornerRadius = 12.0;
+            [WindowLightSheetHelper configureMediumSheet:shortcutsVC.sheetPresentationController];
         }
 
-        [feedsNavigationController presentViewController:shortcutsVC animated:YES completion:^{
-            [[ThemeManager themeManager] addThemeGestureRecognizerToView:shortcutsVC.view];
+        // NewsBlurAppDelegate.m waits for the story settings popover before presenting its shortcuts dialog.
+        [self hidePopoverAnimated:YES completion:^{
+            [self.navigationControllerForPopover presentViewController:shortcutsVC animated:YES completion:^{
+                [[ThemeManager themeManager] addThemeGestureRecognizerToView:shortcutsVC.view];
+            }];
         }];
     }
 }
@@ -1097,9 +1329,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 
     nav.modalPresentationStyle = UIModalPresentationPageSheet;
     if (nav.sheetPresentationController) {
-        nav.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-        nav.sheetPresentationController.prefersGrabberVisible = YES;
-        nav.sheetPresentationController.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureLargeSheet:nav.sheetPresentationController];
     }
 
     [self.splitViewController presentViewController:modalNavigationController animated:YES completion:nil];
@@ -1109,12 +1339,43 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     [self showFeedChooserForOperation:FeedChooserOperationMuteSites dashboardRiverId:nil];
 }
 
+// NewsBlurAppDelegate.m opens Organize Sites on ReorganizeViewController.swift, whose "Reorganize with AI |
+// Manually Organize" switch shows the AI tab first and FeedChooserViewController.m's organize mode as the other.
 - (void)showOrganizeSites {
-    [self showFeedChooserForOperation:FeedChooserOperationOrganizeSites dashboardRiverId:nil];
+    [self hidePopover];
+
+    FeedChooserViewController *manualViewController = [FeedChooserViewController new];
+    manualViewController.operation = FeedChooserOperationOrganizeSites;
+    self.feedChooserViewController = manualViewController;
+
+    ReorganizeViewController *reorganizeViewController = [ReorganizeViewController new];
+    reorganizeViewController.manualViewController = manualViewController;
+
+    UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:reorganizeViewController];
+    self.modalNavigationController = nav;
+    self.modalNavigationController.navigationBar.translucent = NO;
+
+    nav.modalPresentationStyle = UIModalPresentationPageSheet;
+    if (nav.sheetPresentationController) {
+        nav.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
+        nav.sheetPresentationController.prefersGrabberVisible = YES;
+        nav.sheetPresentationController.preferredCornerRadius = 12.0;
+        // The review puts its list and sidebar side by side, so on iPad and Mac the sheet takes the window's width.
+        if (!self.isPhone) {
+            nav.sheetPresentationController.prefersPageSizing = NO;
+        }
+    }
+    nav.preferredContentSize = CGSizeMake(1100, 820);
+
+    [self.splitViewController presentViewController:modalNavigationController animated:YES completion:nil];
 }
 
 - (void)showWidgetSites {
-    [self showFeedChooserForOperation:FeedChooserOperationWidgetSites dashboardRiverId:nil];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:[NBLocalization text:@"Widgets"]
+        message:[NBLocalization text:@"Touch and hold a NewsBlur widget, or right-click it on Mac, then choose Edit Widget. Choose a folder or site for each widget."]
+        preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:[NBLocalization text:@"OK"] style:UIAlertActionStyleDefault handler:nil]];
+    [self.splitViewController presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)showDashboardSites:(NSString *)selectedRiverId {
@@ -1125,7 +1386,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     [self hidePopover];
     
     FriendsListViewController *friendsBVC = [[FriendsListViewController alloc] init];
-    UINavigationController *friendsNav = [[UINavigationController alloc] initWithRootViewController:friendsListViewController];
+    UINavigationController *friendsNav = [[UINavigationController alloc] initWithRootViewController:friendsBVC];
     
     self.friendsListViewController = friendsBVC;
     self.modalNavigationController = friendsNav;
@@ -1134,9 +1395,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     [self.splitViewController dismissViewControllerAnimated:NO completion:nil];
     self.modalNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
     if (self.modalNavigationController.sheetPresentationController) {
-        self.modalNavigationController.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-        self.modalNavigationController.sheetPresentationController.prefersGrabberVisible = YES;
-        self.modalNavigationController.sheetPresentationController.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureLargeSheet:self.modalNavigationController.sheetPresentationController];
     }
     [self.splitViewController presentViewController:modalNavigationController animated:YES completion:nil];
     
@@ -1144,6 +1403,10 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)showSendTo:(UIViewController *)vc sender:(id)sender {
+    [self showSendTo:vc sender:sender quotedText:nil];
+}
+
+- (void)showSendTo:(UIViewController *)vc sender:(id)sender quotedText:(NSString *)quotedText {
     NSString *authorName = [activeStory objectForKey:@"story_authors"];
     NSString *text = [activeStory objectForKey:@"story_content"];
     NSString *title = [[activeStory objectForKey:@"story_title"] stringByDecodingHTMLEntities];
@@ -1152,11 +1415,11 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSString *feedId = [NSString stringWithFormat:@"%@", [activeStory objectForKey:@"story_feed_id"]];
     NSDictionary *feed = [self getFeed:feedId];
     NSString *feedTitle = [feed objectForKey:@"feed_title"];
-    
+
     if ([activeStory objectForKey:@"original_text"]) {
         text = [activeStory objectForKey:@"original_text"];
     }
-    
+
     return [self showSendTo:vc
                      sender:sender
                     withUrl:url
@@ -1164,7 +1427,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
                        text:text
                       title:title
                   feedTitle:feedTitle
-                     images:images];
+                     images:images
+                 quotedText:quotedText];
 }
 
 - (void)showSendTo:(UIViewController *)vc sender:(id)sender
@@ -1174,35 +1438,63 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
              title:(NSString *)title
          feedTitle:(NSString *)feedTitle
             images:(NSArray *)images {
+    [self showSendTo:vc
+              sender:sender
+             withUrl:url
+          authorName:authorName
+                text:text
+               title:title
+           feedTitle:feedTitle
+              images:images
+          quotedText:nil];
+}
+
+- (void)showSendTo:(UIViewController *)vc sender:(id)sender
+           withUrl:(NSURL *)url
+        authorName:(NSString *)authorName
+              text:(NSString *)text
+             title:(NSString *)title
+         feedTitle:(NSString *)feedTitle
+            images:(NSArray *)images
+        quotedText:(NSString *)quotedText {
     if (url == nil) {
         return;
     }
-    
-    if (text) {
-        NSString *maybeFeedTitle = feedTitle ? [NSString stringWithFormat:@" via %@", feedTitle] : @"";
+
+    NSString *trimmedQuote = [quotedText stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    BOOL hasQuote = trimmedQuote.length > 0;
+
+    if (text && !hasQuote) {
+        NSString *maybeFeedTitle = feedTitle ? [NSString stringWithFormat:[NBLocalization text:@" via %@"], feedTitle] : @"";
         text = [NSString stringWithFormat:@"<html><body><br><br><hr style=\"border: none; overflow: hidden; height: 1px;width: 100%%;background-color: #C0C0C0;\"><br><a href=\"%@\">%@</a>%@<br>%@</body></html>", [url absoluteString], title, maybeFeedTitle, text];
     }
-    
-    NBActivityItemSource *activityItemSource = [[NBActivityItemSource alloc] initWithUrl:url authorName:authorName text:text title:title feedTitle:feedTitle];
-    NSArray *activityItems = @[activityItemSource, url];
-    
+
+    NBActivityItemSource *activityItemSource = [[NBActivityItemSource alloc] initWithUrl:url
+                                                                              authorName:authorName
+                                                                                    text:text
+                                                                                   title:title
+                                                                               feedTitle:feedTitle
+                                                                              quotedText:hasQuote ? trimmedQuote : nil];
+    // NewsBlurAppDelegate.m omits the duplicate raw URL item when sharing a quote so Messages, Copy, Mail, and Notes get exact formatted text.
+    NSArray *activityItems = hasQuote ? @[activityItemSource] : @[activityItemSource, url];
+
     NSMutableArray *appActivities = [[NSMutableArray alloc] init];
-    if (url) [appActivities addObject:[[TUSafariActivity alloc] init]];
-    if (url) [appActivities addObject:[[ARChromeActivity alloc]
-                                       initWithCallbackURL:[NSURL URLWithString:@"newsblur://"]]];
-    if (url) [appActivities addObject:[[NBCopyLinkActivity alloc] init]];
-    
+    if (url && !hasQuote) [appActivities addObject:[[TUSafariActivity alloc] init]];
+    if (url && !hasQuote) [appActivities addObject:[[ARChromeActivity alloc]
+                                                    initWithCallbackURL:[NSURL URLWithString:@"newsblur://"]]];
+    if (url && !hasQuote) [appActivities addObject:[[NBCopyLinkActivity alloc] init]];
+
     UIActivityViewController *activityViewController = [[UIActivityViewController alloc]
                                                         initWithActivityItems:activityItems
                                                         applicationActivities:appActivities];
     [activityViewController setTitle:title];
     [activityViewController setCompletionWithItemsHandler:^(NSString *activityType, BOOL completed, NSArray *returnedItems, NSError *activityError) {
         self.isPresentingActivities = NO;
-        
+
         NSString *_completedString;
         NSLog(@"activityType: %@", activityType);
         if (!activityType) return;
-        
+
         if ([activityType isEqualToString:UIActivityTypePostToTwitter]) {
             _completedString = @"Posted";
         } else if ([activityType isEqualToString:UIActivityTypePostToFacebook]) {
@@ -1228,16 +1520,33 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
         [MBProgressHUD hideHUDForView:vc.view animated:NO];
         if (completed) {
-            MBProgressHUD *storyHUD = [MBProgressHUD showHUDAddedTo:vc.view animated:YES];
-            storyHUD.customView = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"37x-Checkmark.png"]];
-            storyHUD.mode = MBProgressHUDModeCustomView;
-            storyHUD.removeFromSuperViewOnHide = YES;
-            storyHUD.labelText = _completedString;
-            [storyHUD hide:YES afterDelay:1];
+            UIView *host = vc.view;
+            CGFloat bottomOffset = 14.0;
+            UIColor *accent = nil;
+            if ([vc isKindOfClass:[BaseViewController class]]) {
+                BaseViewController *baseVC = (BaseViewController *)vc;
+                host = [baseVC readerToastHostView] ?: vc.view;
+                bottomOffset = [baseVC readerToastBottomOffset];
+                accent = [baseVC readerToastAccentColor];
+            }
+            ReaderToastStyle style = [_completedString isEqualToString:@"Saved"]
+                ? ReaderToastStyleSaved
+                : ReaderToastStyleSuccess;
+            // NewsBlurAppDelegate.m presents share-sheet completion in the unified 6F Top Band-Strip card.
+            [ReaderToastCardView showInView:host
+                                      title:_completedString ?: @""
+                                   subtitle:nil
+                                      style:style
+                                accentColor:accent
+                              cancelHandler:nil
+                         showsDismissButton:NO
+                           autoDismissAfter:1.35
+                               bottomOffset:bottomOffset];
         }
     }];
-    
-    if (!self.isPhone) {
+
+    BOOL usesCompactPhonePresentation = self.isPhone && (!self.detailViewController || self.detailViewController.isPhoneOrCompact);
+    if (!usesCompactPhonePresentation) {
         BOOL fromPopover = [self hidePopoverAnimated:NO];
         // Configure popover BEFORE presenting so the anchor is applied on Catalyst
         activityViewController.modalPresentationStyle = UIModalPresentationPopover;
@@ -1248,17 +1557,39 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         if ([sender isKindOfClass:[UIBarButtonItem class]]) {
             popPC.barButtonItem = sender;
         } else if ([sender isKindOfClass:[NSValue class]]) {
-            CGPoint pt = [(NSValue *)sender CGPointValue];
-            CGRect rect = CGRectMake(pt.x, pt.y, 1, 1);
-            popPC.sourceRect = rect;
-            popPC.sourceView = self.storyPagesViewController.view;
+            NSValue *value = (NSValue *)sender;
+            if (strcmp(value.objCType, @encode(CGRect)) == 0) {
+                popPC.sourceRect = [value CGRectValue];
+                popPC.sourceView = self.storyPagesViewController.currentPage.webView ?: self.storyPagesViewController.view;
+            } else {
+                CGPoint pt = [value CGPointValue];
+                popPC.sourceRect = CGRectMake(pt.x, pt.y, 1, 1);
+                popPC.sourceView = self.storyPagesViewController.view;
+            }
+        } else if ([sender isKindOfClass:[UIView class]]) {
+            UIView *senderView = (UIView *)sender;
+            if (senderView.superview) {
+                popPC.sourceRect = senderView.frame;
+                popPC.sourceView = senderView.superview;
+            } else {
+                popPC.sourceRect = senderView.bounds;
+                popPC.sourceView = senderView;
+            }
         } else {
-            popPC.sourceRect = [sender frame];
-            popPC.sourceView = (UIView *)[sender superview];
+            popPC.sourceView = vc.view;
+            popPC.sourceRect = CGRectMake(CGRectGetMidX(vc.view.bounds), CGRectGetMidY(vc.view.bounds), 1, 1);
         }
-        [self.splitViewController presentViewController:activityViewController animated:!fromPopover completion:nil];
+        UIViewController *presenter = self.splitViewController;
+        while (presenter.presentedViewController != nil && !presenter.presentedViewController.isBeingDismissed) {
+            presenter = presenter.presentedViewController;
+        }
+        [presenter presentViewController:activityViewController animated:!fromPopover completion:nil];
     } else {
-        [self.feedsNavigationController presentViewController:activityViewController animated:YES completion:^{}];
+        UIViewController *presenter = self.feedsNavigationController;
+        while (presenter.presentedViewController != nil && !presenter.presentedViewController.isBeingDismissed) {
+            presenter = presenter.presentedViewController;
+        }
+        [presenter presentViewController:activityViewController animated:YES completion:^{}];
     }
     self.isPresentingActivities = YES;
 }
@@ -1267,7 +1598,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
             setUserId:(NSString *)userId
           setUsername:(NSString *)username
            setReplyId:(NSString *)replyId {
-    [self showShareView:type setUserId:userId setUsername:username setReplyId:replyId sourceRect:nil];
+    [self showShareView:type setUserId:userId setUsername:username setReplyId:replyId sourceRect:nil quotedText:nil];
 }
 
 - (void)showShareView:(NSString *)type
@@ -1275,50 +1606,44 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
           setUsername:(NSString *)username
            setReplyId:(NSString *)replyId
            sourceRect:(NSValue *)sourceRectValue {
+    [self showShareView:type setUserId:userId setUsername:username setReplyId:replyId sourceRect:sourceRectValue quotedText:nil];
+}
 
-    [self.shareViewController setCommentType:type];
-
-    if (!self.isPhone && sourceRectValue != nil) {
-        CGRect sourceRect = [sourceRectValue CGRectValue];
-        if (!CGRectIsEmpty(sourceRect)) {
-            [self.shareViewController loadViewIfNeeded];
-            [self.shareViewController setSiteInfo:type setUserId:userId setUsername:username setReplyId:replyId];
-            [self showPopoverWithViewController:self.shareViewController contentSize:CGSizeMake(380, 220) sourceView:self.storyPagesViewController.currentPage.webView sourceRect:sourceRect];
-            return;
-        }
-    }
-
-    if (self.shareNavigationController == nil) {
-        UINavigationController *shareNav = [[UINavigationController alloc]
-                                            initWithRootViewController:self.shareViewController];
-        self.shareNavigationController = shareNav;
-    }
-    self.shareNavigationController.navigationBarHidden = YES;
-    self.shareNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
-
-    UISheetPresentationController *sheet = self.shareNavigationController.sheetPresentationController;
-    sheet.detents = @[UISheetPresentationControllerDetent.largeDetent];
-    sheet.prefersGrabberVisible = YES;
-    sheet.preferredCornerRadius = 12.0;
-
-    [self.feedsNavigationController presentViewController:self.shareNavigationController animated:YES completion:^{
-        [self.shareViewController setSiteInfo:type setUserId:userId setUsername:username setReplyId:replyId];
-    }];
+- (void)showShareView:(NSString *)type
+            setUserId:(NSString *)userId
+          setUsername:(NSString *)username
+           setReplyId:(NSString *)replyId
+           sourceRect:(NSValue *)sourceRectValue
+           quotedText:(NSString *)quotedText {
+    // NewsBlurAppDelegate.m presents S10 undimmed Story Share slide-over via StoryShareSlideOverPresenter.swift.
+    [[StoryShareSlideOverPresenter shared] presentForAppDelegate:self
+                                                            type:type
+                                                          userId:userId
+                                                        username:username
+                                                         replyId:replyId
+                                                      quotedText:quotedText];
 }
 
 - (void)hideShareView:(BOOL)resetComment {
     if (resetComment) {
         self.shareViewController.commentField.text = @"";
         self.shareViewController.currentType = nil;
+        if ([self.shareViewController respondsToSelector:@selector(setQuotedText:)]) {
+            self.shareViewController.quotedText = nil;
+        }
     }
 
     if (!self.showingSafariViewController) {
-        // Try popover dismissal first (iPad/Mac with sourceRect)
+        if ([[StoryShareSlideOverPresenter shared] isFloatingOverlayVisibleFor:self.shareViewController]) {
+            [[StoryShareSlideOverPresenter shared] dismissFloatingOverlayWithAnimated:YES];
+        }
+        // NewsBlurAppDelegate.m only closes the share composer; story preparation must leave other dialogs open.
         if (self.shareViewController.presentingViewController &&
             self.shareViewController.modalPresentationStyle == UIModalPresentationPopover) {
-            [self hidePopoverAnimated:YES];
-        } else {
-            [self.feedsNavigationController dismissViewControllerAnimated:YES completion:nil];
+            [self.shareViewController dismissViewControllerAnimated:YES completion:nil];
+        } else if (self.shareViewController && self.shareNavigationController.presentingViewController &&
+                   [self.shareNavigationController.viewControllers containsObject:self.shareViewController]) {
+            [self.shareNavigationController dismissViewControllerAnimated:YES completion:nil];
         }
         [self.shareViewController.commentField resignFirstResponder];
     }
@@ -1358,7 +1683,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     self.activitiesViewController = [ActivitiesViewController new];
     self.friendsListViewController = [FriendsListViewController new];
     self.storyDetailViewController = [StoryDetailViewController new];
-    self.loginViewController = [LoginViewController new];
+    self.loginViewController = [OnboardingAccountViewController new];
     self.addSiteViewController = [AddSiteViewController new];
     self.moveSiteViewController = [MoveSiteViewController new];
     self.trainerViewController = [TrainerViewController new];
@@ -1371,6 +1696,15 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     self.firstTimeUserAddSitesViewController = [FirstTimeUserAddSitesViewController new];
     self.firstTimeUserAddFriendsViewController = [FirstTimeUserAddFriendsViewController new];
     self.firstTimeUserAddNewsBlurViewController = [FirstTimeUserAddNewsBlurViewController new];
+
+    NSUserDefaults *preferences = NSUserDefaults.standardUserDefaults;
+    BOOL restoredDuoFullscreen = [self.detailViewController restoreDuoFullscreenReaderForAccount:[preferences stringForKey:@"active_username"]];
+    if (restoredDuoFullscreen && !self.pendingNotificationStory && !self.pendingDailyBriefingStoryHash &&
+        !self.inFindingStoryMode && !self.tryFeedFeedId &&
+        [self.pendingFolder isEqualToString:[preferences stringForKey:@"app_opening"]]) {
+        // NewsBlurAppDelegate.m starts restored fullscreen at Feeds, while explicit notification and deep-link requests keep their destinations.
+        self.pendingFolder = nil;
+    }
     
     [self updateSplitBehavior:NO];
     
@@ -1395,6 +1729,14 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)showLogin {
+    [self resetFeedSubscriptionForAccountChange];
+    // NewsBlurAppDelegate.m closes the realtime socket so the next account never hears this one's updates.
+    [RealtimeUpdates.shared stop];
+    // NewsBlurAppDelegate.m stops a story being read aloud so it can't carry over to the next account.
+    [ListenStoryBridge stopForAccountChange];
+    [ReaderAppearance resetForAccountChange];
+    [[TimelessReadsStore shared] resetForAccountChange];
+    [self.detailViewController resetDiscoveryForAccountChange];
     if (self.loginViewController.view.window != nil) {
         return;
     }
@@ -1410,6 +1752,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     self.userInteractionsArray = nil;
     self.dictUnreadCounts = nil;
     self.dictTextFeeds = nil;
+    self.isStaff = NO;
+    [[NSUserDefaults standardUserDefaults] removeObjectForKey:@"is_staff"];
     
     [self popToRootWithCompletion:^{
         [self.feedsViewController.feedTitlesTable reloadData];
@@ -1435,24 +1779,21 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)showFirstTimeUser {
+    if (self.ftuxNavigationController.presentingViewController) return;
     //    [self.feedsViewController changeToAllMode];
     
-    UINavigationController *ftux = [[UINavigationController alloc] initWithRootViewController:self.firstTimeUserViewController];
+    UINavigationController *ftux = [[UINavigationController alloc] initWithRootViewController:[OnboardingViewController new]];
     
     self.ftuxNavigationController = ftux;
     self.ftuxNavigationController.navigationBar.translucent = NO;
     
     [self.splitViewController dismissViewControllerAnimated:NO completion:nil];
-    self.ftuxNavigationController.modalPresentationStyle = UIModalPresentationFullScreen;
+    // NewsBlurAppDelegate.m keeps import and discovery dismissible over the current reader.
+    self.ftuxNavigationController.modalPresentationStyle = self.isPhone ? UIModalPresentationPageSheet : UIModalPresentationFormSheet;
+    self.ftuxNavigationController.preferredContentSize = CGSizeMake(760, 900);
+    self.ftuxNavigationController.sheetPresentationController.prefersGrabberVisible = YES;
     [self.splitViewController presentViewController:self.ftuxNavigationController animated:YES completion:nil];
     
-    self.ftuxNavigationController.view.superview.frame = CGRectMake(0, 0, 540, 540);//it's important to do this after
-    UIInterfaceOrientation orientation = self.window.windowScene.interfaceOrientation;
-    if (UIInterfaceOrientationIsPortrait(orientation)) {
-        self.ftuxNavigationController.view.superview.center = self.view.center;
-    } else {
-        self.ftuxNavigationController.view.superview.center = CGPointMake(self.view.center.y, self.view.center.x);
-    }
 }
 
 - (void)showMoveSite {
@@ -1480,10 +1821,11 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     trainerViewController.isFeedLoaded = feedLoaded;
     [trainerViewController reload];
     
-    if (!self.isPhone) {
-        //        trainerViewController.modalPresentationStyle=UIModalPresentationFormSheet;
-        //        [navController presentViewController:trainerViewController animated:YES completion:nil];
-        [self showPopoverWithViewController:self.trainerViewController contentSize:CGSizeMake(500, 630) sender:sender];
+    BOOL usesCompactPhonePresentation = self.isPhone && (!self.detailViewController || self.detailViewController.isPhoneOrCompact);
+    if (!usesCompactPhonePresentation) {
+        // NewsBlurAppDelegate.m preserves a trainer's existing navigation parent when reopening after a fold.
+        UIViewController *presentation = self.trainNavigationController ?: self.trainerViewController;
+        [self showPopoverWithViewController:presentation contentSize:CGSizeMake(500, 630) sender:sender];
     } else {
         if (self.trainNavigationController == nil) {
             self.trainNavigationController = [[UINavigationController alloc]
@@ -1493,23 +1835,24 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         self.trainNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
 
         UISheetPresentationController *sheet = self.trainNavigationController.sheetPresentationController;
-        sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-        sheet.prefersGrabberVisible = YES;
-        sheet.prefersScrollingExpandsWhenScrolledToEdge = YES;
-        sheet.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureMediumSheet:sheet];
 
         [navController presentViewController:self.trainNavigationController animated:YES completion:nil];
     }
 }
 
 - (void)openTrainStory:(id)sender {
-    UINavigationController *navController = self.feedsNavigationController;
-    trainerViewController.isStoryTrainer = YES;
-    trainerViewController.isFeedLoaded = YES;
-    [trainerViewController reload];
+    [self openTrainStory:sender hiddenText:nil];
+}
 
-    if (!self.isPhone) {
-        [self showPopoverWithViewController:self.trainerViewController contentSize:CGSizeMake(500, 630) sender:sender];
+- (void)openTrainStory:(id)sender hiddenText:(NSString *)text {
+    UINavigationController *navController = self.feedsNavigationController;
+    [trainerViewController beginStoryTrainingWithHiddenText:text];
+
+    BOOL usesCompactPhonePresentation = self.isPhone && (!self.detailViewController || self.detailViewController.isPhoneOrCompact);
+    if (!usesCompactPhonePresentation) {
+        UIViewController *presentation = self.trainNavigationController ?: self.trainerViewController;
+        [self showPopoverWithViewController:presentation contentSize:CGSizeMake(500, 630) sender:sender];
     } else {
         // Dismiss any existing presented controller (e.g. font settings popover adapted to modal on iPhone)
         void (^presentTrainer)(void) = ^{
@@ -1521,10 +1864,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
             self.trainNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
 
             UISheetPresentationController *sheet = self.trainNavigationController.sheetPresentationController;
-            sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-            sheet.prefersGrabberVisible = YES;
-            sheet.prefersScrollingExpandsWhenScrolledToEdge = YES;
-            sheet.preferredCornerRadius = 12.0;
+            [WindowLightSheetHelper configureMediumSheet:sheet];
 
             [navController presentViewController:self.trainNavigationController animated:YES completion:nil];
         };
@@ -1549,14 +1889,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         askAINavController.navigationBarHidden = YES;
 
         UISheetPresentationController *sheet = askAINavController.sheetPresentationController;
-        // Start with only medium detent - AskAIViewController will add large when answer mode
-        sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-        sheet.prefersGrabberVisible = YES;
-        sheet.prefersScrollingExpandsWhenScrolledToEdge = NO;
-        // Allow interaction with story content behind the sheet when at medium height
-        sheet.largestUndimmedDetentIdentifier = UISheetPresentationControllerDetentIdentifierMedium;
-        // Set fixed corner radius to prevent iOS 26 liquid glass scaling effect on touch
-        sheet.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureSheet:sheet halfHeight:YES undimmedMedium:YES scrollsExpand:NO];
 
         [navController presentViewController:askAINavController animated:YES completion:^{
             // Add tap gesture to container view to dismiss on tap outside sheet (iOS only)
@@ -1572,10 +1905,10 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }];
     } else {
         // iOS 14 fallback - show alert that feature requires iOS 15
-        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Ask AI"
-                                                                       message:@"This feature requires iOS 15 or later."
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:[NBLocalization text:@"Ask AI"]
+                                                                       message:[NBLocalization text:@"This feature requires iOS 15 or later."]
                                                                 preferredStyle:UIAlertControllerStyleAlert];
-        [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+        [alert addAction:[UIAlertAction actionWithTitle:[NBLocalization text:@"OK"] style:UIAlertActionStyleDefault handler:nil]];
         [self.feedsNavigationController presentViewController:alert animated:YES completion:nil];
     }
 }
@@ -1607,23 +1940,49 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     }
 }
 
-- (void)openDiscoverFeedsDialog:(NSString *)feedId {
-    if (@available(iOS 15.0, *)) {
-        UINavigationController *navController = self.feedsNavigationController;
-        DiscoverFeedsViewController *discoverVC = [[DiscoverFeedsViewController alloc] initWithFeedId:feedId];
-        UINavigationController *discoverNavController = [[UINavigationController alloc] initWithRootViewController:discoverVC];
+- (void)presentDiscoverFeedsController:(DiscoverFeedsViewController *)discoverVC sourceView:(UIView *)sourceView API_AVAILABLE(ios(15.0)) {
+    UINavigationController *presenter = self.navigationControllerForPopover;
+    CGSize presenterSize = presenter.view.bounds.size;
+    BOOL phoneLandscape = self.isPhone && presenterSize.width > presenterSize.height;
 
-        discoverNavController.modalPresentationStyle = UIModalPresentationPageSheet;
-        discoverNavController.navigationBarHidden = YES;
-
-        UISheetPresentationController *sheet = discoverNavController.sheetPresentationController;
-        sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-        sheet.prefersGrabberVisible = YES;
-        sheet.prefersScrollingExpandsWhenScrolledToEdge = YES;
-        sheet.preferredCornerRadius = 12.0;
-
-        [navController presentViewController:discoverNavController animated:YES completion:nil];
+    if (!self.isPhone || phoneLandscape) {
+        StoryTitlesHeaderBar *header = self.feedDetailViewController.storyTitlesHeaderBar;
+        UIView *anchorView = sourceView;
+        CGRect anchorRect = sourceView.bounds;
+        UIPopoverArrowDirection arrows = UIPopoverArrowDirectionAny;
+        if (sourceView.window && [sourceView isDescendantOfView:header.headerContainer]) {
+            // NewsBlurAppDelegate.m anchors Related Sites outside the glass so the footer stays available for dismissal.
+            anchorView = header.headerContainer;
+            CGRect buttonRect = [sourceView convertRect:sourceView.bounds toView:anchorView];
+            CGFloat anchorY = header.usesFloatingBottomBar
+                ? [header popoverSourceRectFor:anchorView].origin.y
+                : CGRectGetMaxY(buttonRect) + 8;
+            anchorRect = CGRectMake(CGRectGetMinX(buttonRect), anchorY, CGRectGetWidth(buttonRect), 1);
+            arrows = header.usesFloatingBottomBar ? UIPopoverArrowDirectionDown : UIPopoverArrowDirectionUp;
+        } else if (!sourceView.window) {
+            anchorView = presenter.view;
+            anchorRect = CGRectMake(CGRectGetMidX(anchorView.bounds), CGRectGetMaxY(anchorView.bounds) - 16, 1, 1);
+        }
+        [self showPopoverWithViewController:discoverVC contentSize:CGSizeMake(500, 550) sourceView:anchorView sourceRect:anchorRect permittedArrowDirections:arrows];
+        return;
     }
+
+    UINavigationController *discoverNavController = [[UINavigationController alloc] initWithRootViewController:discoverVC];
+    discoverNavController.modalPresentationStyle = UIModalPresentationPageSheet;
+    discoverNavController.navigationBarHidden = YES;
+    discoverNavController.preferredContentSize = CGSizeMake(500, 550);
+
+    UISheetPresentationController *sheet = discoverNavController.sheetPresentationController;
+    [WindowLightSheetHelper configureMediumSheet:sheet];
+    // NewsBlurAppDelegate.m keeps an already-open portrait sheet dismissible when the phone rotates.
+    sheet.prefersEdgeAttachedInCompactHeight = YES;
+    sheet.widthFollowsPreferredContentSizeWhenEdgeAttached = YES;
+
+    [presenter presentViewController:discoverNavController animated:YES completion:nil];
+}
+
+- (void)openDiscoverFeedsDialog:(NSString *)feedId {
+    [self openDiscoverFeedsDialogFromSettingsButton:feedId];
 }
 
 - (void)openDiscoverFeedsDialogFromSettingsButton:(NSString *)feedId {
@@ -1632,13 +1991,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 
 - (void)openDiscoverFeedsDialogFromSettingsButton:(NSString *)feedId sourceView:(UIView *)sourceView {
     if (@available(iOS 15.0, *)) {
-        if (!self.isPhone) {
-            DiscoverFeedsViewController *discoverVC = [[DiscoverFeedsViewController alloc] initWithFeedId:feedId];
-
-            [self showPopoverWithViewController:discoverVC contentSize:CGSizeMake(500, 550) sourceView:sourceView sourceRect:sourceView.bounds];
-        } else {
-            [self openDiscoverFeedsDialog:feedId];
-        }
+        DiscoverFeedsViewController *discoverVC = [[DiscoverFeedsViewController alloc] initWithFeedId:feedId];
+        [self presentDiscoverFeedsController:discoverVC sourceView:sourceView];
     }
 }
 
@@ -1652,34 +2006,13 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         for (id feedId in feedIds) {
             [feedIdStrings addObject:[NSString stringWithFormat:@"%@", feedId]];
         }
-
-        if (!self.isPhone) {
-            DiscoverFeedsViewController *discoverVC = [[DiscoverFeedsViewController alloc] initWithFeedIds:feedIdStrings];
-
-            [self showPopoverWithViewController:discoverVC contentSize:CGSizeMake(500, 550) sourceView:sourceView sourceRect:sourceView.bounds];
-        } else {
-            [self openDiscoverFeedsDialogWithFeedIds:feedIdStrings];
-        }
+        DiscoverFeedsViewController *discoverVC = [[DiscoverFeedsViewController alloc] initWithFeedIds:feedIdStrings];
+        [self presentDiscoverFeedsController:discoverVC sourceView:sourceView];
     }
 }
 
 - (void)openDiscoverFeedsDialogWithFeedIds:(NSArray *)feedIds {
-    if (@available(iOS 15.0, *)) {
-        UINavigationController *navController = self.feedsNavigationController;
-        DiscoverFeedsViewController *discoverVC = [[DiscoverFeedsViewController alloc] initWithFeedIds:feedIds];
-        UINavigationController *discoverNavController = [[UINavigationController alloc] initWithRootViewController:discoverVC];
-
-        discoverNavController.modalPresentationStyle = UIModalPresentationPageSheet;
-        discoverNavController.navigationBarHidden = YES;
-
-        UISheetPresentationController *sheet = discoverNavController.sheetPresentationController;
-        sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-        sheet.prefersGrabberVisible = YES;
-        sheet.prefersScrollingExpandsWhenScrolledToEdge = YES;
-        sheet.preferredCornerRadius = 12.0;
-
-        [navController presentViewController:discoverNavController animated:YES completion:nil];
-    }
+    [self openDiscoverFeedsDialogFromSettingsButtonWithFeedIds:feedIds];
 }
 
 - (void)openAddSiteWithFeedAddress:(NSString *)feedAddress {
@@ -1695,17 +2028,21 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         nav.navigationBarHidden = YES;
 
         UISheetPresentationController *sheet = nav.sheetPresentationController;
-        UISheetPresentationControllerDetent *smallDetent = [UISheetPresentationControllerDetent customDetentWithIdentifier:@"addSiteSmall" resolver:^CGFloat(id<UISheetPresentationControllerDetentResolutionContext> context) {
-            return 200.0;
-        }];
-        sheet.detents = @[smallDetent, UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-        sheet.prefersGrabberVisible = YES;
-        sheet.prefersScrollingExpandsWhenScrolledToEdge = YES;
-        sheet.preferredCornerRadius = 12.0;
-
         [addSiteVC setSheetController:sheet];
 
         [self.feedsNavigationController presentViewController:nav animated:YES completion:nil];
+    }
+}
+
+- (void)openDiscoverSitesView {
+    if (@available(iOS 15.0, *)) {
+        if (self.detailViewController.canReturnToDiscoverSites) {
+            [self.detailViewController returnToDiscoverSites];
+            return;
+        }
+        DiscoverSitesViewController *discoverVC = [[DiscoverSitesViewController alloc] init];
+
+        [self.detailViewController showDiscoverSites:discoverVC];
     }
 }
 
@@ -1744,8 +2081,11 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     UINavigationController *navController = self.feedsNavigationController;
     self.notificationsViewController.feedId = feedId;
     
-    if (!self.isPhone) {
-        [self showPopoverWithViewController:self.notificationsViewController contentSize:CGSizeMake(420, 382) sender:sender];
+    BOOL usesCompactPhonePresentation = self.isPhone && (!self.detailViewController || self.detailViewController.isPhoneOrCompact);
+    if (!usesCompactPhonePresentation) {
+        // NewsBlurAppDelegate.m reuses a compact notification sheet's wrapper as the expanded popover owner.
+        UIViewController *presentation = self.notificationsNavigationController ?: self.notificationsViewController;
+        [self showPopoverWithViewController:presentation contentSize:CGSizeMake(420, 382) sender:sender];
     } else {
         if (self.notificationsNavigationController == nil) {
             self.notificationsNavigationController = [[UINavigationController alloc]
@@ -1755,10 +2095,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         self.notificationsNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
 
         UISheetPresentationController *sheet = self.notificationsNavigationController.sheetPresentationController;
-        sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-        sheet.prefersGrabberVisible = YES;
-        sheet.prefersScrollingExpandsWhenScrolledToEdge = YES;
-        sheet.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureMediumSheet:sheet];
 
         [navController presentViewController:self.notificationsNavigationController animated:YES completion:nil];
     }
@@ -1854,17 +2191,66 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     [self clearNetworkManager];
 }
 
+- (void)resetNetworkManagerForTesting {
+    [self clearNetworkManager];
+}
+
+- (void)setCustomDomainForTesting:(NSString *)urlString {
+    if (urlString.length) {
+        self.customDomainOverrideForTesting = urlString;
+    } else {
+        self.customDomainOverrideForTesting = nil;
+    }
+    self.cachedURL = nil;
+}
+
+- (void)setNetworkProtocolClassesForTesting:(NSArray<Class> *)protocolClasses {
+    _networkProtocolClassesForTesting = [protocolClasses copy];
+}
+
+- (void)replaceUnreadCountsForTesting:(NSArray<NSDictionary *> *)unreadRows {
+    [self.database inTransaction:^(FMDatabase *db, BOOL *rollback) {
+        for (NSDictionary *row in unreadRows) {
+            NSString *feedId = [NSString stringWithFormat:@"%@", row[@"feed_id"] ?: @""];
+            NSNumber *positive = row[@"ps"] ?: @0;
+            NSNumber *neutral = row[@"nt"] ?: @0;
+            NSNumber *negative = row[@"ng"] ?: @0;
+
+            [db executeUpdate:@"DELETE FROM unread_counts WHERE feed_id = ?", feedId];
+            [db executeUpdate:@"INSERT INTO unread_counts (feed_id, ps, nt, ng) VALUES (?, ?, ?, ?)",
+             feedId, positive, neutral, negative];
+        }
+    }];
+}
+
 - (void)clearNetworkManager {
-    for (NSString *networkOperationIdentifier in self.networkBackgroundTasks) {
+    // NewsBlurAppDelegate.m walks a copy, since ending each operation removes it from networkBackgroundTasks.
+    for (NSString *networkOperationIdentifier in self.networkBackgroundTasks.allKeys) {
         [self endNetworkOperation:networkOperationIdentifier];
     }
     
     self.networkBackgroundTasks = [NSMutableDictionary new];
     
     [networkManager invalidateSessionCancelingTasks:YES];
-    networkManager = [AFHTTPSessionManager manager];
+
+    NSURLSessionConfiguration *configuration = nil;
+    if (self.networkProtocolClassesForTesting.count) {
+        configuration = [NSURLSessionConfiguration ephemeralSessionConfiguration];
+        configuration.protocolClasses = self.networkProtocolClassesForTesting;
+    }
+
+    networkManager = [[AFHTTPSessionManager alloc] initWithSessionConfiguration:configuration];
     networkManager.responseSerializer = [AFJSONResponseSerializer serializer];
     [networkManager.requestSerializer setCachePolicy:NSURLRequestReloadIgnoringLocalCacheData];
+
+    // NewsBlurAppDelegate.m: a simulator build pointed at a local stack accepts its self-signed certificate
+    // (DevelopmentServerTrust.swift answers no for every other host and outside the simulator).
+    if ([DevelopmentServerTrust allowsUntrustedCertificatesForHost:self.host]) {
+        AFSecurityPolicy *developmentPolicy = [AFSecurityPolicy defaultPolicy];
+        developmentPolicy.allowInvalidCertificates = YES;
+        developmentPolicy.validatesDomainName = NO;
+        networkManager.securityPolicy = developmentPolicy;
+    }
     
     NSString *currentVersion = [[[NSBundle mainBundle] infoDictionary]
                                 objectForKey:@"CFBundleVersion"];
@@ -1879,6 +2265,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         UA = [NSString stringWithFormat:@"NewsBlur iPad App v%@", currentVersion];
     }
     [networkManager.requestSerializer setValue:UA forHTTPHeaderField:@"User-Agent"];
+    [networkManager.requestSerializer setValue:[NBLocalization resolvedLanguage] forHTTPHeaderField:@"Accept-Language"];
 }
 
 - (NSString *)beginNetworkOperation {
@@ -2038,19 +2425,30 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         feed = [dictSocialFeeds objectForKey:feedIdStr];
         storiesCollection.isSocialView = YES;
         storiesCollection.isSavedView = NO;
+        storiesCollection.isHighlightsView = NO;
     } else if ([self isSavedFeed:feedIdStr]) {
         feed = [dictSavedStoryTags objectForKey:feedIdStr];
         storiesCollection.isSocialView = NO;
         storiesCollection.isSavedView = YES;
-        storiesCollection.activeSavedStoryTag = [feed objectForKey:@"tag"];
+        BOOL isHighlights = feed
+            ? [[feed objectForKey:@"is_highlights"] boolValue]
+            : [feedIdStr isEqualToString:@"saved-highlights"];
+        storiesCollection.isHighlightsView = isHighlights;
+        NSString *fallbackTag = [feedIdStr hasPrefix:@"saved:"] ? [feedIdStr substringFromIndex:[@"saved:" length]] : nil;
+        storiesCollection.activeSavedStoryTag = isHighlights ? nil : ([feed objectForKey:@"tag"] ?: fallbackTag);
     } else {
         feed = [dictFeeds objectForKey:feedIdStr];
         storiesCollection.isSocialView = NO;
         storiesCollection.isSavedView = NO;
+        storiesCollection.isHighlightsView = NO;
     }
     
     [storiesCollection setActiveFeed:feed];
     [storiesCollection setActiveFolder:folder];
+    if (self.openingWidgetNavigation) {
+        [self prepareWidgetStoryLookup];
+        self.skipTryFeedCleanup = YES;
+    }
     readStories = [NSMutableArray array];
     if (folder != nil) {
         [folderCountCache removeObjectForKey:folder];
@@ -2060,12 +2458,93 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     [self loadFeedDetailView];
 }
 
+- (void)finishAuthentication {
+    // NewsBlurAppDelegate.m starts a new browsing session only after authentication succeeds.
+    [RealtimeUpdates.shared stop];
+    [self.detailViewController resetDiscoveryForAccountChange];
+    [self.feedsViewController resetForAccountChange];
+    [self cancelOfflineQueue];
+
+    self.activeUsername = nil;
+    // FeedsObjCViewController.m selects persisted accounts using this key. Until /reader/feeds
+    // identifies the new account, a relaunch must not restore an earlier account's subscriptions.
+    [[NSUserDefaults standardUserDefaults] removeObjectForKey:@"active_username"];
+    self.pendingFolder = nil;
+    self.pendingDailyBriefingStoryHash = nil;
+    self.pendingNotificationStory = nil;
+    self.pendingWidgetNavigation = nil;
+    self.tryFeedFeedId = nil;
+    self.tryFeedStoryId = nil;
+    self.tryFeedStoryTitle = nil;
+    self.tryFeedCategory = nil;
+    self.isTryFeedView = NO;
+    self.skipTryFeedCleanup = NO;
+    self.inFindingStoryMode = NO;
+    self.findingStoryStartDate = nil;
+    self.findingStoryDictionary = nil;
+    self.inFeedDetail = NO;
+    self.inStoryDetail = NO;
+    self.detailViewController.storyTitlesFromDashboardStory = NO;
+    self.activeOriginalStoryURL = nil;
+    self.activeComment = nil;
+    self.activeShareType = nil;
+    self.activeUserProfileId = nil;
+    self.activeUserProfileName = nil;
+
+    [self.feedDetailViewController resetForAccountChange];
+    self.activeStory = nil;
+    self.dictFeeds = nil; // NewsBlurAppDelegate.m's setter invalidates account-owned image generations.
+    self.dictFeeds = [NSMutableDictionary dictionary];
+    self.dictInactiveFeeds = [NSMutableDictionary dictionary];
+    self.dictActiveFeeds = [NSMutableDictionary dictionary];
+    self.dictFolders = @{};
+    self.dictFoldersArray = [NSMutableArray array];
+    self.dictSubfolders = @{};
+    self.dictSocialFeeds = @{};
+    self.dictSocialProfile = nil;
+    self.dictUserProfile = nil;
+    [NBLocalization resetForAccountChange];
+    [ReaderAppearance resetForAccountChange];
+    [[TimelessReadsStore shared] resetForAccountChange];
+    self.dictSocialServices = nil;
+    self.dictSavedStoryTags = @{};
+    self.dictSavedStoryFeedCounts = @{};
+    self.dictUnreadCounts = [NSMutableDictionary dictionary];
+    self.dictTextFeeds = [NSMutableDictionary dictionary];
+    self.dictFolderIcons = @{};
+    self.dictFeedIcons = @{};
+    self.userInteractionsArray = @[];
+    self.userActivitiesArray = @[];
+    self.dashboardArray = @[];
+    self.notificationFeedIds = @[];
+    self.savedSearchesCount = 0;
+    self.savedStoriesCount = 0;
+    self.hasNoSites = NO;
+    [self.folderCountCache removeAllObjects];
+
+    [self.feedsViewController calculateFeedLocations];
+    [self.feedsViewController reloadFeedTitlesTable];
+    [self.feedsViewController refreshHeaderCounts];
+    [self.feedsNavigationController popToRootViewControllerAnimated:NO];
+    [self showColumn:UISplitViewControllerColumnPrimary debugInfo:@"finishAuthentication" animated:NO];
+    [self reloadFeedsView:YES];
+}
+
 - (void)reloadFeedsView:(BOOL)showLoader {
     [feedsViewController fetchFeedList:showLoader];
 }
 
 - (void)loadFeedDetailView {
     [self loadFeedDetailView:YES];
+}
+
+- (void)updateFeedDetailTitleView {
+    detailViewController.navigationItem.titleView = [self makeFeedTitle:storiesCollection.activeFeed];
+    self.feedDetailViewController.navigationItem.titleView = [self makeFeedTitle:storiesCollection.activeFeed];
+    // NewsBlurAppDelegate.m updates the visible Duo overlay immediately when a source or favicon changes without a navigation layout pass.
+    if ([self.feedsNavigationController isKindOfClass:CompactPhoneNavigationController.class]) {
+        [(CompactPhoneNavigationController *)self.feedsNavigationController updateFullscreenTitleRendering];
+    }
 }
 
 - (void)loadFeedDetailView:(BOOL)transition {
@@ -2081,15 +2560,16 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 
     [self.feedDetailViewController resetFeedDetail];
     self.feedDetailViewController.storiesCollection = storiesCollection;
+    [ReaderAppearance refreshActiveScope];
+    [self updateFeedDetailTitleView];
     
     if (transition) {
         UIBarButtonItem *newBackButton = [[UIBarButtonItem alloc]
-                                          initWithTitle: @"All"
+                                          initWithTitle: [NBLocalization text:@"All"]
                                           style: UIBarButtonItemStylePlain
                                           target: nil
                                           action: nil];
         [feedsViewController.navigationItem setBackBarButtonItem:newBackButton];
-        detailViewController.navigationItem.titleView = [self makeFeedTitle:storiesCollection.activeFeed];
         
         [self.feedDetailViewController checkScroll];
         
@@ -2100,15 +2580,26 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         [self adjustStoryDetailWebView];
         [self.feedDetailViewController loadingFeed];
         
-        [self showColumn:UISplitViewControllerColumnSecondary debugInfo:@"loadFeedDetailView" animated:YES];
+        if (!self.detailViewController.isBrowsingDuoSources) {
+            [self showColumn:UISplitViewControllerColumnSecondary debugInfo:@"loadFeedDetailView" animated:YES];
+        }
         [self.detailViewController dismissFullscreenSidebarOverlayAfterFeedSelection];
     }
     
+    FeedDetailViewController *feedDetailView = self.feedDetailViewController;
+    StoryFirstPageLoad *firstPageLoad = [feedDetailView prepareCachedFirstPage];
     [self flushQueuedReadStories:NO withCallback:^{
+        [StoryFirstPageLoad continueOnMain:^{
+        if (firstPageLoad && ![feedDetailView isCurrentFirstPageLoad:firstPageLoad]) return;
         [self flushQueuedSavedStories:NO withCallback:^{
+            [StoryFirstPageLoad continueOnMain:^{
+            if (firstPageLoad && ![feedDetailView isCurrentFirstPageLoad:firstPageLoad]) return;
             dispatch_async(dispatch_get_main_queue(), ^{
-                [self.feedDetailViewController fetchFeedDetail:1 withCallback:nil];
+                if (firstPageLoad && ![feedDetailView isCurrentFirstPageLoad:firstPageLoad]) return;
+                [feedDetailView fetchFeedDetail:1 withCallback:nil];
             });
+            }];
+        }];
         }];
     }];
 }
@@ -2123,11 +2614,14 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
        withStory:(NSString *)contentId
       storyTitle:(NSString *)storyTitle
         animated:(BOOL)animated {
+    BOOL openingNotification = [self.pendingNotificationStory[@"feedId"] isEqualToString:feedId] &&
+                               [self.pendingNotificationStory[@"storyHash"] isEqualToString:contentId];
+    if (!openingNotification) self.pendingNotificationStory = nil;
     NSDictionary *feed = [self getFeed:feedId];
     NSLog(@"loadFeed: %@", feed);
     
     if (!feed || [feed isKindOfClass:[NSNull class]]) {
-        if (self.tryFeedFeedId) {
+        if (self.tryFeedFeedId && !openingNotification) {
             self.tryFeedStoryId = nil;
             self.tryFeedFeedId = nil;
             self.tryFeedStoryTitle = nil;
@@ -2148,6 +2642,12 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     self.tryFeedStoryTitle = storyTitle;
     
     [self.storiesCollection reset];
+    [self prepareWidgetStoryLookup];
+    if (openingNotification) {
+        self.storiesCollection.readFilterOverride = @"all";
+        self.storiesCollection.notificationStoryHash = contentId;
+        self.pendingNotificationStory = nil;
+    }
     
     storiesCollection.isSocialView = NO;
     storiesCollection.activeFeed = feed;
@@ -2178,7 +2678,9 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)presentFeedDetailAfterFeedSelection {
-    FeedSelectionPresentation presentation = [FeedSelectionPresentationDecision presentationWithIsPhone:self.isPhone
+    // NewsBlurAppDelegate.m keeps the regular-width phone reader in its split columns when selecting a feed.
+    BOOL usesPhoneNavigation = self.isPhone && (!self.detailViewController || self.detailViewController.isPhoneOrCompact);
+    FeedSelectionPresentation presentation = [FeedSelectionPresentationDecision presentationWithIsPhone:usesPhoneNavigation
                                                                                   userInterfaceIdiomPhone:[[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone];
 
     if (presentation == FeedSelectionPresentationLoadFeedDetail) {
@@ -2233,8 +2735,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     storiesCollection.activeFolder = nil;
     storiesCollection.isRiverView = NO;
 
-    // Add try feed temporarily to sidebar
-    if (self.isTryFeedView) {
+    // NewsBlurAppDelegate.m keeps subscribed and unsubscribed Discovery previews under the same sidebar heading.
+    if (self.isTryFeedView || self.detailViewController.canReturnToDiscoverSites) {
         [self addTryFeedToSidebar:feed];
     }
 
@@ -2251,8 +2753,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
                     if (favicon) {
                         dispatch_async(dispatch_get_main_queue(), ^{
                             [self saveFavicon:favicon feedId:feedIdStr];
-                            self.feedDetailViewController.navigationItem.titleView =
-                                [self makeFeedTitle:self.storiesCollection.activeFeed];
+                            [self updateFeedDetailTitleView];
                             [self.feedsViewController reloadFeedTitlesTable];
                             // Update the try-feed subscribe banner favicon
                             UIImageView *bannerFavicon = [self.feedDetailViewController.tryFeedBannerView viewWithTag:1001];
@@ -2267,6 +2768,14 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     }
 
     self.skipTryFeedCleanup = YES;
+    if (@available(iOS 15.0, *)) {
+        if ([self.feedsNavigationController.topViewController isKindOfClass:DiscoverSitesViewController.class] ||
+            self.detailViewController.canReturnToDiscoverSites) {
+            // NewsBlurAppDelegate.m keeps Discover beneath its preview instead of starting a competing pop to root.
+            [self loadFeedDetailView];
+            return;
+        }
+    }
     [self presentFeedDetailAfterFeedSelection];
 }
 
@@ -2286,30 +2795,32 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         self.dictFeeds[feedIdStr] = mutableFeed;
     }
 
-    // Add a "try_feed" section at position 0
-    if (self.dictFoldersArray) {
-        [self.dictFoldersArray removeObject:@"try_feed"];
-        [self.dictFoldersArray insertObject:@"try_feed" atIndex:0];
-    }
-
-    NSMutableDictionary *mutableFolders = [self.dictFolders mutableCopy];
-    mutableFolders[@"try_feed"] = @[feedIdStr];
+    // NewsBlurAppDelegate.m uses the existing Discover section so fixed sidebar section indexes stay intact.
+    NSMutableDictionary *mutableFolders = [self.dictFolders mutableCopy] ?: [NSMutableDictionary dictionary];
+    mutableFolders[@"discover_sites"] = @[feedIdStr];
     self.dictFolders = mutableFolders;
 
     // Select the try feed cell in the sidebar
-    self.feedsViewController.currentRowAtIndexPath = [NSIndexPath indexPathForRow:0 inSection:0];
+    NSUInteger discoverySection = self.dictFoldersArray ?
+        [self.dictFoldersArray indexOfObject:@"discover_sites"] : NSNotFound;
+    self.feedsViewController.currentRowAtIndexPath = discoverySection == NSNotFound ? nil :
+        [NSIndexPath indexPathForRow:0 inSection:discoverySection];
     self.feedsViewController.currentSection = -1;
     [self.feedsViewController reloadFeedTitlesTable];
 }
 
 - (void)removeTryFeedFromSidebar {
     NSString *feedIdStr = self.tryFeedFeedId;
+    NSIndexPath *selectedRow = self.feedsViewController.currentRowAtIndexPath;
+    BOOL selectedPreview = selectedRow && selectedRow.section < self.dictFoldersArray.count &&
+        [self.dictFoldersArray[selectedRow.section] isEqualToString:@"discover_sites"];
 
-    // Remove "try_feed" section
+    // NewsBlurAppDelegate.m also removes the legacy section when replacing an older preview.
     [self.dictFoldersArray removeObject:@"try_feed"];
 
     NSMutableDictionary *mutableFolders = [self.dictFolders mutableCopy];
     [mutableFolders removeObjectForKey:@"try_feed"];
+    [mutableFolders removeObjectForKey:@"discover_sites"];
     self.dictFolders = mutableFolders;
 
     // Remove temp feed from dictFeeds (only if it was temporary)
@@ -2320,6 +2831,9 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
     }
 
+    if (selectedPreview) {
+        [self.feedsViewController highlightDiscoverySelection];
+    }
     [self.feedsViewController reloadFeedTitlesTable];
 }
 
@@ -2328,13 +2842,46 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     if (self.tryFeedFeedId) {
         [self removeTryFeedFromSidebar];
     }
+    if (self.pendingNotificationStory) {
+        self.pendingNotificationStory = nil;
+        self.tryFeedFeedId = nil;
+        self.tryFeedStoryId = nil;
+        self.inFindingStoryMode = NO;
+        self.findingStoryStartDate = nil;
+        self.findingStoryDictionary = nil;
+    }
     self.tryFeedStoryTitle = nil;
     self.isTryFeedView = NO;
 }
 
 - (void)backgroundLoadNotificationStory {
-    if (self.inFindingStoryMode) {
-        if ([storiesCollection.activeFolder isEqualToString:@"widget_stories"]) {
+#if TARGET_OS_MACCATALYST
+    // NewsBlurAppDelegate.m preserves pending navigation when a late feed refresh finishes after the window closes.
+    if (!self.window) return;
+#endif
+    if (self.pendingWidgetNavigation) {
+        [self openPendingWidgetNavigation];
+        return;
+    }
+    NSString *startupFolder = [DailyBriefingStartupDecision startupFolderWithPendingStoryHash:self.pendingDailyBriefingStoryHash
+                                                                                pendingFolder:self.pendingFolder];
+
+    if (self.pendingDailyBriefingStoryHash != nil && [startupFolder isEqualToString:@"daily_briefing"]) {
+        NSString *storyHash = self.pendingDailyBriefingStoryHash.length ? self.pendingDailyBriefingStoryHash : nil;
+        self.pendingDailyBriefingStoryHash = nil;
+        self.pendingFolder = nil;
+        [self openDailyBriefingWithStoryHash:storyHash];
+    } else if (self.pendingNotificationStory) {
+        [self loadFeed:self.pendingNotificationStory[@"feedId"]
+            withStory:self.pendingNotificationStory[@"storyHash"] animated:NO];
+    } else if (self.inFindingStoryMode) {
+        if (storiesCollection.readFilterOverride &&
+            ([storiesCollection.notificationStoryHash isEqualToString:self.tryFeedStoryId] ||
+             (!storiesCollection.isRiverOrSocial && [storiesCollection.activeFeedIdStr isEqualToString:self.tryFeedFeedId]))) {
+            // NewsBlurAppDelegate.m leaves an active notification lookup on its current page while feeds refresh.
+            self.pendingFolder = nil;
+            return;
+        } else if ([storiesCollection.activeFolder isEqualToString:@"widget_stories"]) {
             if (!self.isPhone) {
                 [self.feedsViewController selectWidgetStories];
             } else {
@@ -2350,8 +2897,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         [self loadFeed:self.tryFeedFeedId withStory:self.tryFeedStoryId animated:NO];
     } else if (!self.isPhone && !self.isCompactWidth && self.storiesCollection == nil) {
         [self loadRiverFeedDetailView:self.feedDetailViewController withFolder:storiesCollection.activeFolder];
-    } else if (self.pendingFolder != nil) {
-        [self loadRiverFeedDetailView:self.feedDetailViewController withFolder:self.pendingFolder];
+    } else if (startupFolder != nil) {
+        [self loadRiverFeedDetailView:self.feedDetailViewController withFolder:startupFolder];
     }
     
     self.pendingFolder = nil;
@@ -2390,10 +2937,17 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     
     if (showHUD) {
         if (!self.isPhone) {
-            [self.storyPagesViewController showShareHUD:@"Finding story..."];
+            [self.storyPagesViewController showShareHUD:[NBLocalization text:@"Finding story..."]];
         } else {
-            MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.feedDetailViewController.view animated:YES];
-            HUD.labelText = @"Finding story...";
+            [ReaderToastCardView showInView:self.feedDetailViewController.view
+                                      title:[NBLocalization text:@"Finding story..."]
+                                   subtitle:nil
+                                      style:ReaderToastStyleLoading
+                                accentColor:[self.feedDetailViewController readerToastAccentColor]
+                              cancelHandler:nil
+                         showsDismissButton:NO
+                           autoDismissAfter:0
+                               bottomOffset:[self.feedDetailViewController readerToastBottomOffset]];
         }
     }
 }
@@ -2413,7 +2967,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (BOOL)isSavedFeed:(NSString *)feedIdStr {
-    return [feedIdStr startsWith:@"saved:"];
+    return [feedIdStr startsWith:@"saved:"] || [feedIdStr isEqualToString:@"saved-highlights"];
 }
 
 - (NSInteger)savedStoriesCountForFeed:(NSString *)feedIdStr {
@@ -2438,9 +2992,81 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     return mutableFeedIds;
 }
 
+- (BOOL)shouldIncludeFeedIdInUnreadTopLevelRiver:(NSString *)feedId {
+    NSDictionary *feed = self.dictFeeds[feedId];
+    if (![feed isKindOfClass:[NSDictionary class]] || [feed[@"temp"] boolValue]) {
+        return NO;
+    }
+
+    if (self.dictInactiveFeeds[feedId] != nil) {
+        return NO;
+    }
+
+    NSDictionary *unreadCounts = self.dictUnreadCounts[feedId];
+    NSInteger positiveCount = [unreadCounts[@"ps"] integerValue];
+    NSInteger neutralCount = [unreadCounts[@"nt"] integerValue];
+    NSInteger negativeCount = [unreadCounts[@"ng"] integerValue];
+
+    if (self.feedsViewController.viewShowingAllFeeds) {
+        return positiveCount > 0 || neutralCount > 0 || negativeCount > 0;
+    }
+
+    if (self.selectedIntelligence >= 1) {
+        return positiveCount > 0;
+    }
+
+    return positiveCount > 0 || neutralCount > 0;
+}
+
+- (NSArray *)feedIdsForTopLevelRiverWithReadFilter:(NSString *)readFilter {
+    NSMutableArray *mutableFeedIds = [NSMutableArray array];
+    NSMutableSet<NSString *> *seenFeedIds = [NSMutableSet set];
+    NSSet<NSString *> *subscribedFeedIds = [self subscribedFeedIdsForStoryClusters];
+    BOOL unreadOnly = [readFilter isEqualToString:@"unread"];
+    // Note: "everything" is the renamed key for top-level unfoldered feeds (flat_folders_with_inactive's " " bucket),
+    // so it must NOT be excluded — otherwise the All Site Stories river silently drops every unfoldered feed.
+    NSSet<NSString *> *excludedFolders = [NSSet setWithObjects:
+                                          @"dashboard",
+                                          @"infrequent",
+                                          @"daily_briefing",
+                                          @"read_stories",
+                                          @"saved_searches",
+                                          @"saved_stories",
+                                          @"river_global",
+                                          @"river_blurblogs",
+                                          @"trending:well_read",
+                                          @"trending:long_reads",
+                                          @"trending:good_reads",
+                                          @"trending:timeless_reads",
+                                          @"widget_stories",
+                                          nil];
+
+    for (NSString *folderName in self.dictFoldersArray) {
+        if ([excludedFolders containsObject:folderName]) continue;
+
+        NSArray *folderFeedIds = self.dictFolders[folderName];
+        if (![folderFeedIds isKindOfClass:[NSArray class]]) continue;
+
+        for (id feedId in folderFeedIds) {
+            NSString *normalizedFeedId = [NSString stringWithFormat:@"%@", feedId ?: @""];
+            if (!normalizedFeedId.length) continue;
+            if (![subscribedFeedIds containsObject:normalizedFeedId]) continue;
+            if ([seenFeedIds containsObject:normalizedFeedId]) continue;
+            if (unreadOnly && ![self shouldIncludeFeedIdInUnreadTopLevelRiver:normalizedFeedId]) continue;
+
+            [seenFeedIds addObject:normalizedFeedId];
+            [mutableFeedIds addObject:feedId];
+        }
+    }
+
+    return mutableFeedIds;
+}
+
 - (NSArray *)feedIdsForFolderTitle:(NSString *)folderTitle {
     if ([folderTitle isEqualToString:@"dashboard"] || [folderTitle isEqualToString:@"everything"] || [folderTitle isEqualToString:@"infrequent"]) {
         return @[folderTitle];
+    } else if ([folderTitle hasPrefix:@"trending:"]) {
+        return @[];
     } else if ([folderTitle isEqualToString:@"daily_briefing"]) {
         return @[];
     } else if ([folderTitle isEqualToString:@"widget_stories"]) {
@@ -2459,9 +3085,9 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)confirmLogout {
-    UIAlertController *alertController = [UIAlertController alertControllerWithTitle:@"Positive?" message:nil preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *alertController = [UIAlertController alertControllerWithTitle:[NBLocalization text:@"Positive?"] message:nil preferredStyle:UIAlertControllerStyleAlert];
     
-    [alertController addAction:[UIAlertAction actionWithTitle: @"Logout" style:UIAlertActionStyleDefault handler:^(UIAlertAction * action) {
+    [alertController addAction:[UIAlertAction actionWithTitle:[NBLocalization text:@"Logout"] style:UIAlertActionStyleDefault handler:^(UIAlertAction * action) {
         [alertController dismissViewControllerAnimated:YES completion:nil];
         [self actuallyLogout];
     }]];
@@ -2473,7 +3099,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 //        [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
 //    }]];
 //#endif
-    [alertController addAction:[UIAlertAction actionWithTitle:@"Cancel"
+    [alertController addAction:[UIAlertAction actionWithTitle:[NBLocalization text:@"Cancel"]
                                                         style:UIAlertActionStyleCancel handler:nil]];
     [self.feedsViewController presentViewController:alertController animated:YES completion:nil];
 }
@@ -2484,14 +3110,23 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
                            self.url];
     [self GET:urlString parameters:nil success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
         [self showLogin];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     }];
     
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = @"Logging out...";
+    [ReaderToastCardView showInView:self.view
+                              title:[NBLocalization text:@"Logging out..."]
+                           subtitle:nil
+                              style:ReaderToastStyleLoading
+                        accentColor:nil
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:0
+                       bottomOffset:18.0];
 }
 
 - (void)showConnectToService:(NSString *)serviceName {
@@ -2555,11 +3190,15 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     }
     
     [feedDetailView.storiesCollection reset];
-    
+    [self prepareWidgetStoryLookup];
+
     if ([folder isEqualToString:@"river_global"]) {
         feedDetailView.storiesCollection.isSocialRiverView = YES;
         feedDetailView.storiesCollection.isRiverView = YES;
         [feedDetailView.storiesCollection setActiveFolder:@"river_global"];
+    } else if ([folder hasPrefix:@"trending:"]) {
+        feedDetailView.storiesCollection.isRiverView = YES;
+        [feedDetailView.storiesCollection setActiveFolder:folder];
     } else if ([folder isEqualToString:@"river_blurblogs"]) {
         feedDetailView.storiesCollection.isSocialRiverView = YES;
         feedDetailView.storiesCollection.isRiverView = YES;
@@ -2576,23 +3215,9 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
     } else if ([folder isEqualToString:@"everything"] || [folder isEqualToString:@"infrequent"]) {
         feedDetailView.storiesCollection.isRiverView = YES;
-        // add all the feeds from every NON blurblog folder
         [feedDetailView.storiesCollection setActiveFolder:folder];
-        for (NSString *folderName in self.feedsViewController.activeFeedLocations) {
-            if ([folderName isEqualToString:@"river_blurblogs"]) continue;
-            if ([folderName isEqualToString:@"read_stories"]) continue;
-            if ([folderName isEqualToString:@"saved_searches"]) continue;
-            if ([folderName isEqualToString:@"saved_stories"]) continue;
-            NSArray *originalFolder = [self.dictFolders objectForKey:folderName];
-            NSArray *folderFeeds = [self.feedsViewController.activeFeedLocations objectForKey:folderName];
-            for (int l=0; l < [folderFeeds count]; l++) {
-                id feed = [originalFolder safeObjectAtIndex:[[folderFeeds objectAtIndex:l] intValue]];
-                
-                if (feed != nil) {
-                    [feeds addObject:feed];
-                }
-            }
-        }
+        // Snapshot top-level rivers from model unread counts, not sidebar visibility state.
+        [feeds addObjectsFromArray:[self feedIdsForTopLevelRiverWithReadFilter:feedDetailView.storiesCollection.activeReadFilter]];
         [self.folderCountCache removeAllObjects];
     } else {
         feedDetailView.storiesCollection.isRiverView = YES;
@@ -2665,10 +3290,11 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         [self.folderCountCache removeObjectForKey:feedDetailView.storiesCollection.activeFolder];
     }
     
-    detailViewController.navigationItem.titleView = [self makeFeedTitle:storiesCollection.activeFeed];
+    [ReaderAppearance refreshActiveScope];
+    [self updateFeedDetailTitleView];
     
     if (self.isCompactWidth && feedDetailView == self.feedDetailViewController && feedDetailView.view.window == nil) {
-        UIBarButtonItem *newBackButton = [[UIBarButtonItem alloc] initWithTitle: @"All"
+        UIBarButtonItem *newBackButton = [[UIBarButtonItem alloc] initWithTitle: [NBLocalization text:@"All"]
                                                                           style: UIBarButtonItemStylePlain
                                                                          target: nil
                                                                          action: nil];
@@ -2680,14 +3306,24 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
     }
     
-    [self showColumn:UISplitViewControllerColumnSecondary debugInfo:@"loadRiverFeedDetailView" animated:YES];
+    if (!self.detailViewController.isBrowsingDuoSources) {
+        [self showColumn:UISplitViewControllerColumnSecondary debugInfo:@"loadRiverFeedDetailView" animated:YES];
+    }
     [self.detailViewController dismissFullscreenSidebarOverlayAfterFeedSelection];
     
+    StoryFirstPageLoad *firstPageLoad = [feedDetailView prepareCachedFirstPage];
     [self flushQueuedReadStories:NO withCallback:^{
+        [StoryFirstPageLoad continueOnMain:^{
+        if (firstPageLoad && ![feedDetailView isCurrentFirstPageLoad:firstPageLoad]) return;
         [self flushQueuedSavedStories:NO withCallback:^{
+            [StoryFirstPageLoad continueOnMain:^{
+            if (firstPageLoad && ![feedDetailView isCurrentFirstPageLoad:firstPageLoad]) return;
             dispatch_async(dispatch_get_main_queue(), ^{
+                if (firstPageLoad && ![feedDetailView isCurrentFirstPageLoad:firstPageLoad]) return;
                 [feedDetailView fetchRiver];
             });
+            }];
+        }];
         }];
     }];
 }
@@ -2705,10 +3341,22 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     
 }
 
+- (StoryScoreRefresher *)storyScoreRefresher {
+    if (!_storyScoreRefresher) {
+        _storyScoreRefresher = [[StoryScoreRefresher alloc] initWithAppDelegate:self];
+    }
+    return _storyScoreRefresher;
+}
+
 - (void)recalculateIntelligenceScores:(id)feedId {
     NSString *feedIdStr = [NSString stringWithFormat:@"%@", feedId];
     NSMutableArray *newFeedStories = [NSMutableArray array];
-    
+    NSDictionary *classifiers = [storiesCollection.activeClassifiers objectForKey:feedIdStr];
+    StoryClassifierScorer *scorer = [[StoryClassifierScorer alloc] initWithClassifiers:classifiers
+                                                                           isPremium:self.isPremium
+                                                                    isPremiumArchive:self.isPremiumArchive
+                                                                        isPremiumPro:self.isPremiumPro];
+
     for (NSDictionary *story in storiesCollection.activeFeedStories) {
         NSString *storyFeedId = [NSString stringWithFormat:@"%@",
                                  [story objectForKey:@"story_feed_id"]];
@@ -2725,43 +3373,22 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
             [newStory setObject:[NSNumber numberWithBool:YES] forKey:@"sticky"];
         }
         
+        // NewsBlurAppDelegate.m recomputes every score the app has the story's data for: the title, author, tag,
+        // text, URL and regex scores in StoryClassifierScorer.swift, which matches them the way apps/analyzer/models.py
+        // does, and the site score below. So a removed classifier stops counting on loaded stories. A score
+        // StoryClassifierScorer.swift can't settle is left as the server sent it, and so is the AI prompt score: the
+        // app can't run the AI, so saving a classifier never drops an AI match, which computeStoryScore counts as
+        // the like or dislike it is.
         NSNumber *zero = [NSNumber numberWithInt:0];
-        NSMutableDictionary *intelligence = [NSMutableDictionary
-                                             dictionaryWithObjects:[NSArray arrayWithObjects:
-                                                                    [zero copy], [zero copy],
-                                                                    [zero copy], [zero copy], nil]
-                                             forKeys:[NSArray arrayWithObjects:
-                                                      @"author", @"feed", @"tags", @"title", nil]];
-        NSDictionary *classifiers = [storiesCollection.activeClassifiers objectForKey:feedIdStr];
-        
-        for (NSString *title in [classifiers objectForKey:@"titles"]) {
-            if ([[intelligence objectForKey:@"title"] intValue] <= 0 &&
-                [[story objectForKey:@"story_title"] containsString:title]) {
-                int score = [[[classifiers objectForKey:@"titles"] objectForKey:title] intValue];
-                [intelligence setObject:[NSNumber numberWithInt:score] forKey:@"title"];
-            }
-        }
-        
-        for (NSString *author in [classifiers objectForKey:@"authors"]) {
-            if ([[intelligence objectForKey:@"author"] intValue] <= 0 &&
-                [[story objectForKey:@"story_authors"] class] != [NSNull class] &&
-                [[story objectForKey:@"story_authors"] containsString:author]) {
-                int score = [[[classifiers objectForKey:@"authors"] objectForKey:author] intValue];
-                [intelligence setObject:[NSNumber numberWithInt:score] forKey:@"author"];
-            }
-        }
-        
-        for (NSString *tag in [classifiers objectForKey:@"tags"]) {
-            if ([[intelligence objectForKey:@"tags"] intValue] <= 0 &&
-                [[story objectForKey:@"story_tags"] class] != [NSNull class] &&
-                [[story objectForKey:@"story_tags"] containsObject:tag]) {
-                int score = [[[classifiers objectForKey:@"tags"] objectForKey:tag] intValue];
-                [intelligence setObject:[NSNumber numberWithInt:score] forKey:@"tags"];
-            }
-        }
-        
+        id existingIntelligence = [story objectForKey:@"intelligence"];
+        NSMutableDictionary *intelligence = [existingIntelligence isKindOfClass:[NSDictionary class]] ?
+                                            [existingIntelligence mutableCopy] : [NSMutableDictionary dictionary];
+        [intelligence setObject:[zero copy] forKey:@"feed"];
+        [intelligence addEntriesFromDictionary:[scorer scoresForStory:story]];
+
         for (NSString *feed in [classifiers objectForKey:@"feeds"]) {
-            if ([[intelligence objectForKey:@"feed"] intValue] <= 0 &&
+            int currentFeed = [[intelligence objectForKey:@"feed"] intValue];
+            if (currentFeed > -2 && currentFeed <= 0 &&
                 [storyFeedId isEqualToString:feed]) {
                 int score = [[[classifiers objectForKey:@"feeds"] objectForKey:feed] intValue];
                 [intelligence setObject:[NSNumber numberWithInt:score] forKey:@"feed"];
@@ -2771,8 +3398,30 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         [newStory setObject:intelligence forKey:@"intelligence"];
         [newFeedStories addObject:newStory];
     }
-    
-    storiesCollection.activeFeedStories = newFeedStories;
+
+    // StoryScoreRefresher.swift asks the server for the stories whose scores StoryClassifierScorer.swift couldn't settle.
+    [self.storyScoreRefresher noteUncertainStories:scorer.uncertainStoryHashes forFeedId:feedIdStr];
+    [self showRescoredStories:newFeedStories];
+}
+
+// NewsBlurAppDelegate.m puts the loaded stories back once recalculateIntelligenceScores: or StoryScoreRefresher.swift
+// has rescored them, and works out again which ones the list shows: a story whose score rose to the selected
+// intelligence level joins the list, and a sticky one stays though its score fell. When the stories shown change, the
+// pager lays out the open story's neighbors and scroll size again around it, so paging shows the stories the list
+// does: the open story's page moves down when one joins above it, and the next page changes when one joins after it.
+- (void)showRescoredStories:(NSArray *)stories {
+    NSArray *shownStoryHashes = [storiesCollection.activeFeedStoryLocationIds copy];
+    storiesCollection.activeFeedStories = stories;
+    storiesCollection.storyCount = (int)stories.count;
+    [storiesCollection calculateStoryLocations];
+    if ([storiesCollection.activeFeedStoryLocationIds isEqualToArray:shownStoryHashes]) return;
+
+    StoryPagesViewController *pages = self.storyPagesViewController;
+    if (pages.retainsDuoSourceArticle || [self.feedDetailViewController hasRetainedFirstPageStory]) return;
+    NSInteger openLocation = [storiesCollection locationOfStoryId:pages.currentPage.activeStoryId];
+    if (openLocation >= 0) {
+        [pages relayoutPagesKeepingCurrentPageAtLocation:openLocation];
+    }
 }
 
 - (void)changeActiveFeedDetailRow {
@@ -2824,13 +3473,25 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     }
 
     [MBProgressHUD hideHUDForView:self.storyPagesViewController.view animated:YES];
+    if (self.storyPagesViewController.view) {
+        [ReaderToastCardView hideInView:self.storyPagesViewController.view animated:YES];
+    }
 }
 
 - (void)deferredChangePage:(NSDictionary *)params {
-    [self.storyPagesViewController changePage:[params[@"location"] integerValue] animated:[params[@"animated"] boolValue]];
-    [self.storyPagesViewController animateIntoPlace:YES];
-    [self showDetailViewController:self.detailViewController sender:self];
-    [self.detailViewController collapseFeedListIfNeededForStory];
+    __weak typeof(self) weakSelf = self;
+    BOOL openingReader = [self.storyPagesViewController shouldOpenReaderImmediately];
+    [self.storyPagesViewController preparePageForPresentation:[params[@"location"] integerValue] animated:[params[@"animated"] boolValue] openReaderImmediately:openingReader completion:^(NSInteger location) {
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (!strongSelf) return;
+        [strongSelf.storyPagesViewController changePage:location animated:[params[@"animated"] boolValue]];
+        [strongSelf.storyPagesViewController animateIntoPlace:YES];
+        // NewsBlurAppDelegate.m keeps the loaded article behind an explicitly reopened Duo feed sidebar.
+        if (!strongSelf.detailViewController.preservesExpandedFeedsReveal) {
+            [strongSelf showDetailViewController:strongSelf.detailViewController sender:strongSelf];
+        }
+        [strongSelf.detailViewController collapseFeedListIfNeededForStory];
+    }];
 }
 
 - (void)setTitle:(NSString *)title {
@@ -2853,11 +3514,11 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSUserDefaults *preferences = [NSUserDefaults standardUserDefaults];
     
     if (!url) {
-        UIAlertController* alert = [UIAlertController alertControllerWithTitle:@"Nowhere to go"
-                                                                       message:@"The story doesn't link anywhere."
+        UIAlertController* alert = [UIAlertController alertControllerWithTitle:[NBLocalization text:@"Nowhere to go"]
+                                                                       message:[NBLocalization text:@"The story doesn't link anywhere."]
                                                                 preferredStyle:UIAlertControllerStyleAlert];
         
-        UIAlertAction* defaultAction = [UIAlertAction actionWithTitle:@"Oh well" style:UIAlertActionStyleDefault
+        UIAlertAction* defaultAction = [UIAlertAction actionWithTitle:[NBLocalization text:@"Oh well"] style:UIAlertActionStyleDefault
                                                               handler:^(UIAlertAction * action) {}];
         
         [alert addAction:defaultAction];
@@ -2941,7 +3602,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     self.activeOriginalStoryURL = url;
     originalStoryViewController.customPageTitle = customTitle;
     
-    if (!self.isPhone) {
+    BOOL usesCompactPhoneNavigation = self.isPhone && (!self.detailViewController || self.detailViewController.isPhoneOrCompact);
+    if (!usesCompactPhoneNavigation) {
         if ([sender isKindOfClass:[UIBarButtonItem class]]) {
             [originalStoryViewController view]; // Force viewDidLoad
             [originalStoryViewController loadInitialStory];
@@ -3036,9 +3698,9 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)closeOriginalStory {
-    if (!self.isPhone) {
-        //        [self.masterContainerViewController transitionFromOriginalView];
-    } else {
+    if (self.originalStoryViewController.presentingViewController) {
+        [self.originalStoryViewController dismissViewControllerAnimated:YES completion:nil];
+    } else if (self.isPhone) {
         if ([[feedsNavigationController viewControllers] containsObject:originalStoryViewController]) {
             [feedsNavigationController popToViewController:self.storyPagesViewController animated:YES];
         }
@@ -3050,10 +3712,12 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)showFeedsListAnimated:(BOOL)animated {
+    [self.detailViewController cancelCompactNavigationRestoration];
+    [self.storyPagesViewController cancelPendingStoryPresentation];
     if (self.splitViewController.isCollapsed) {
-        [self.feedsNavigationController popToRootViewControllerAnimated:YES];
+        [self.feedsNavigationController popToRootViewControllerAnimated:animated];
     } else {
-        [self showColumn:UISplitViewControllerColumnPrimary debugInfo:@"showFeedsListAnimated" animated:YES];
+        [self showColumn:UISplitViewControllerColumnPrimary debugInfo:@"showFeedsListAnimated" animated:animated];
     }
 }
 
@@ -3071,14 +3735,16 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 #pragma mark Siri Shortcuts
 
 - (void)handleUserActivity:(NSUserActivity *)activity {
-    if ([activity.activityType isEqualToString:@"com.newsblur.refresh"]) {
+    if ([activity.activityType isEqualToString:NSUserActivityTypeBrowsingWeb]) {
+        [self handleUniversalLink:activity.webpageURL];
+    } else if ([activity.activityType isEqualToString:@"com.newsblur.refresh"]) {
         //        [self.feedsNavigationController popToRootViewControllerAnimated:NO];
         //        [self.splitViewController showColumn:UISplitViewControllerColumnPrimary];
         [self showFeedsListAnimated:NO];
         [self.feedsViewController refreshFeedList];
     } else if ([activity.activityType isEqualToString:@"com.newsblur.gotoFolder"]) {
         NSString *folder = activity.userInfo[@"folder"];
-        
+
         //        [self.feedsNavigationController popToRootViewControllerAnimated:NO];
         //        [self.splitViewController showColumn:UISplitViewControllerColumnPrimary];
         [self showFeedsListAnimated:NO];
@@ -3086,21 +3752,60 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     } else if ([activity.activityType isEqualToString:@"com.newsblur.gotoFeed"]) {
         NSString *folder = activity.userInfo[@"folder"];
         NSString *feedID = activity.userInfo[@"feedID"];
-        
+
         //        [self.feedsNavigationController popToRootViewControllerAnimated:NO];
         //        [self.splitViewController showColumn:UISplitViewControllerColumnPrimary];
         [self showFeedsListAnimated:NO];
-        
+
         if (folder != nil) {
             [self loadFolder:folder feedID:feedID];
         }
     }
 }
 
+- (void)handleUniversalLink:(NSURL *)url {
+    if (!url) return;
+
+    NSString *path = url.path;
+    if ([path hasPrefix:@"/briefing"]) {
+        // Extract story hash from query parameter: /briefing?story=hash
+        NSURLComponents *components = [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO];
+        NSString *storyHash = nil;
+        for (NSURLQueryItem *item in components.queryItems) {
+            if ([item.name isEqualToString:@"story"]) {
+                storyHash = item.value;
+                break;
+            }
+        }
+        [self openDailyBriefingWithStoryHash:storyHash];
+    }
+}
+
+- (void)openDailyBriefingWithStoryHash:(NSString *)storyHash {
+    if (!self.activeUsername) {
+        self.pendingDailyBriefingStoryHash = [DailyBriefingStartupDecision pendingStoryHashForStoryHash:storyHash];
+        return;
+    }
+
+    self.pendingDailyBriefingStoryHash = nil;
+
+    [self popToRootWithCompletion:^{
+        if (storyHash.length > 0) {
+            self.inFindingStoryMode = YES;
+            self.findingStoryStartDate = [NSDate date];
+            self.findingStoryDictionary = nil;
+            self.tryFeedStoryId = storyHash;
+            self.tryFeedFeedId = nil;
+            self.tryFeedStoryTitle = nil;
+        }
+        [self loadRiverFeedDetailView:self.feedDetailViewController withFolder:@"daily_briefing"];
+    }];
+}
+
 - (void)donateRefresh {
     NSUserActivity *activity = [[NSUserActivity alloc] initWithActivityType:@"com.newsblur.refresh"];
     
-    activity.title = @"Refresh NewsBlur";
+    activity.title = [NBLocalization text:@"Refresh NewsBlur"];
     activity.userInfo = @{};
     activity.requiredUserInfoKeys = [NSSet new];
     activity.eligibleForSearch = YES;
@@ -3125,27 +3830,35 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     if (folder == nil || title == nil) {
         return;
     } else if ([folder isEqualToString:@"river_blurblogs"]) {
-        activity.title = @"Read All Shared Stories";
+        activity.title = [NBLocalization text:@"Read All Shared Stories"];
     } else if ([folder isEqualToString:@"river_global"]) {
-        activity.title = @"Read Global Shared Stories";
+        activity.title = [NBLocalization text:@"Read Global Shared Stories"];
+    } else if ([folder isEqualToString:@"trending:well_read"]) {
+        activity.title = [NBLocalization text:@"Read Widely Read Stories"];
+    } else if ([folder isEqualToString:@"trending:long_reads"]) {
+        activity.title = [NBLocalization text:@"Read Long Reads"];
+    } else if ([folder isEqualToString:@"trending:good_reads"]) {
+        activity.title = [NBLocalization text:@"Read Good Reads"];
     } else if ([folder isEqualToString:@"dashboard"]) {
-        activity.title = @"NewsBlur Dashboard";
+        activity.title = [NBLocalization text:@"NewsBlur Dashboard"];
     } else if ([folder isEqualToString:@"everything"]) {
-        activity.title = @"Read All the Stories";
+        activity.title = [NBLocalization text:@"Read All the Stories"];
     } else if ([folder isEqualToString:@"infrequent"]) {
-        activity.title = @"Read Infrequent Site Stories";
+        activity.title = [NBLocalization text:@"Read Infrequent Site Stories"];
+    } else if (storiesCollection.isSavedView && storiesCollection.isHighlightsView) {
+        activity.title = [NSString stringWithFormat:[NBLocalization text:@"Read %@"], [NBLocalization text:@"Highlights"]];
     } else if (storiesCollection.isSavedView && storiesCollection.activeSavedStoryTag) {
-        activity.title = [NSString stringWithFormat:@"Read %@", storiesCollection.activeSavedStoryTag];
+        activity.title = [NSString stringWithFormat:[NBLocalization text:@"Read %@"], storiesCollection.activeSavedStoryTag];
     } else if ([folder isEqualToString:@"widget_stories"]) {
-        activity.title = @"Read Widget Site Stories";
+        activity.title = [NBLocalization text:@"Read Widget Site Stories"];
     } else if ([folder isEqualToString:@"read_stories"]) {
-        activity.title = @"Re-read Stories";
+        activity.title = [NBLocalization text:@"Re-read Stories"];
     } else if ([folder isEqualToString:@"saved_searches"]) {
-        activity.title = @"Re-read Saved Searches";
+        activity.title = [NBLocalization text:@"Re-read Saved Searches"];
     } else if ([folder isEqualToString:@"saved_stories"]) {
-        activity.title = @"Re-read Saved Stories";
+        activity.title = [NBLocalization text:@"Re-read Saved Stories"];
     } else {
-        activity.title = [NSString stringWithFormat:@"Read %@", title];
+        activity.title = [NSString stringWithFormat:[NBLocalization text:@"Read %@"], title];
     }
     
     activity.userInfo = @{@"folder" : folder};
@@ -3156,7 +3869,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     
     CSSearchableItemAttributeSet *attributes = [[CSSearchableItemAttributeSet alloc] initWithItemContentType:(NSString *)kUTTypeItem];
     
-    attributes.contentDescription = [NSString stringWithFormat:@"Go to the %@ folder in NewsBlur.", title];
+    attributes.contentDescription = [NSString stringWithFormat:[NBLocalization text:@"Go to the %@ folder in NewsBlur."], title];
     
     activity.contentAttributeSet = attributes;
     
@@ -3171,7 +3884,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSString *title = storiesCollection.activeTitle;
     NSString *feedID = [NSString stringWithFormat:@"%@", feed[@"id"]];
     
-    activity.title = [NSString stringWithFormat:@"Read %@", title];
+    activity.title = [NSString stringWithFormat:[NBLocalization text:@"Read %@"], title];
     activity.eligibleForSearch = YES;
     
     if (folder != nil) {
@@ -3191,7 +3904,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     UIImage *thumbnailImage = [self getFavicon:feedID isSocial:isSocial isSaved:isSaved];
     UIImage *scaledImage = [Utilities imageWithImage:thumbnailImage convertToSize:CGSizeMake(128, 128)];
     
-    attributes.contentDescription = [NSString stringWithFormat:@"Go to the %@ feed in NewsBlur.", title];
+    attributes.contentDescription = [NSString stringWithFormat:[NBLocalization text:@"Go to the %@ feed in NewsBlur."], title];
     attributes.thumbnailData = UIImagePNGRepresentation(scaledImage);
     
     activity.contentAttributeSet = attributes;
@@ -3280,15 +3993,17 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSDictionary *feed;
     
     if (feedId) {
-        NSString *feedIdStr = [NSString stringWithFormat:@"%@",feedId];
-        if ([feedIdStr containsString:@"social:"]) {
+        NSString *feedIdStr = [feedId isKindOfClass:[NSString class]] ? feedId : [NSString stringWithFormat:@"%@", feedId];
+        // NewsBlurAppDelegate.m uses hasPrefix: instead of containsString: to avoid StringHelper's lowercaseString allocations.
+        if ([feedIdStr hasPrefix:@"social:"]) {
             feed = [self.dictSocialFeeds objectForKey:feedIdStr];
         } else {
             feed = [self.dictUnreadCounts objectForKey:feedIdStr];
         }
         
     } else {
-        NSString *feedIdStr = [NSString stringWithFormat:@"%@", [storiesCollection.activeFeed objectForKey:@"id"]];
+        id activeId = [storiesCollection.activeFeed objectForKey:@"id"];
+        NSString *feedIdStr = [activeId isKindOfClass:[NSString class]] ? activeId : [NSString stringWithFormat:@"%@", activeId];
         feed = [self.dictUnreadCounts objectForKey:feedIdStr];
     }
     
@@ -3297,10 +4012,11 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         NSInteger savedCount = [self.dictSavedStoryFeedCounts[feedId] integerValue];
         total += savedCount;
     }
-    if ([self selectedIntelligence] <= 0) {
+    NSInteger intelligence = [self selectedIntelligence];
+    if (intelligence <= 0) {
         total += [[feed objectForKey:@"nt"] intValue];
     }
-    if ([self selectedIntelligence] <= -1) {
+    if (intelligence <= -1) {
         total += [[feed objectForKey:@"ng"] intValue];
     }
     
@@ -3319,15 +4035,35 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     } else if ([folderName isEqual:@"river_global"] ||
                (!folderName && [storiesCollection.activeFolder isEqual:@"river_global"])) {
         total = 0;
+    } else if ([folderName hasPrefix:@"trending:"] ||
+               (!folderName && [storiesCollection.activeFolder hasPrefix:@"trending:"])) {
+        total = 0;
     } else if ([folderName isEqual:@"dashboard"] ||
                [folderName isEqual:@"everything"] ||
                [folderName isEqual:@"infrequent"] ||
                (!folderName && ([storiesCollection.activeFolder isEqual:@"dashboard"] ||
                                 [storiesCollection.activeFolder isEqual:@"everything"] ||
                                 [storiesCollection.activeFolder isEqual:@"infrequent"]))) {
-        // TODO: Fix race condition where self.dictUnreadCounts can be changed while being updated.
-        for (id feedId in self.dictUnreadCounts) {
-            total += [self unreadCountForFeed:feedId];
+        NSInteger intelligence = [self selectedIntelligence];
+        BOOL savedMode = self.isSavedStoriesIntelligenceMode;
+        NSDictionary *unreadCounts = self.dictUnreadCounts;
+        if (!savedMode) {
+            NSDictionary *socialFeeds = self.dictSocialFeeds;
+            for (id feedId in unreadCounts) {
+                NSDictionary *feed = ([feedId isKindOfClass:[NSString class]] && [feedId hasPrefix:@"social:"]) ?
+                    [socialFeeds objectForKey:feedId] : [unreadCounts objectForKey:feedId];
+                total += [[feed objectForKey:@"ps"] intValue];
+                if (intelligence <= 0) {
+                    total += [[feed objectForKey:@"nt"] intValue];
+                }
+                if (intelligence <= -1) {
+                    total += [[feed objectForKey:@"ng"] intValue];
+                }
+            }
+        } else {
+            for (id feedId in unreadCounts) {
+                total += [self unreadCountForFeed:feedId];
+            }
         }
     } else {
         if (!folderName) {
@@ -3388,6 +4124,9 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     } else if ([folderName isEqual:@"river_global"] ||
                (!folderName && [storiesCollection.activeFolder isEqual:@"river_global"])) {
         // Nothing for global
+    } else if ([folderName hasPrefix:@"trending:"] ||
+               (!folderName && [storiesCollection.activeFolder hasPrefix:@"trending:"])) {
+        // Nothing for trending
     } else if ([folderName isEqual:@"dashboard"] ||
                [folderName isEqual:@"everything"] ||
                [folderName isEqual:@"infrequent"] ||
@@ -3397,7 +4136,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         NSMutableSet *uniqueFeeds = [NSMutableSet new];
         for (NSArray *folder in [self.dictFolders allValues]) {
             for (id feedId in folder) {
-                if ([feedId isKindOfClass:[NSString class]] && [feedId startsWith:@"saved:"]) {
+                if ([feedId isKindOfClass:[NSString class]] && [self isSavedFeed:feedId]) {
                     // Skip saved feeds which have fake unread counts.
                     continue;
                 }
@@ -3497,6 +4236,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)markFeedAllRead:(id)feedId {
+    // NewsBlurAppDelegate.m applies bulk reads optimistically, including when their requests fail offline.
+    [[StoryFirstPageCache shared] invalidateSnapshotsForAccount:self.activeUsername host:self.url];
     NSString *feedIdStr = [NSString stringWithFormat:@"%@",feedId];
     NSMutableDictionary *unreadCounts = [NSMutableDictionary dictionary];
     
@@ -3508,6 +4249,9 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)markFeedReadInCache:(NSArray *)feedIds {
+    if (feedIds.count) {
+        [[StoryFirstPageCache shared] invalidateSnapshotsForAccount:self.activeUsername host:self.url];
+    }
     dispatch_queue_t queue = dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0ul);
     dispatch_async(queue, ^{
         [self.database inTransaction:^(FMDatabase *db, BOOL *rollback) {
@@ -3528,19 +4272,36 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)markFeedReadInCache:(NSArray *)feedIds cutoffTimestamp:(NSInteger)cutoff older:(BOOL)older {
+    if (feedIds.count) {
+        [[StoryFirstPageCache shared] invalidateSnapshotsForAccount:self.activeUsername host:self.url];
+    }
+    // NewsBlurAppDelegate.m includes the selected story, matching reader/models.py's cutoff adjustment.
+    NSString *direction = older ? @"<=" : @">=";
+    // NewsBlurAppDelegate.m finds the feeds with a cached unread story in range in one query, so marking a river of
+    // hundreds of feeds only reads and writes the few that have something to change.
+    NSMutableSet *feedIdsInRange = [NSMutableSet set];
+    [self.database inDatabase:^(FMDatabase *db) {
+        NSString *sql = [NSString stringWithFormat:@"SELECT DISTINCT story_feed_id FROM unread_hashes "
+                         "WHERE story_timestamp %@ ?", direction];
+        FMResultSet *cursor = [db executeQuery:sql, @(cutoff)];
+        while ([cursor next]) {
+            NSString *feedIdInRange = [cursor stringForColumnIndex:0];
+            if (feedIdInRange) [feedIdsInRange addObject:feedIdInRange];
+        }
+        [cursor close];
+    }];
     for (NSString *feedId in feedIds) {
         NSString *feedIdString = [NSString stringWithFormat:@"%@", feedId];
+        if (![feedIdsInRange containsObject:feedIdString]) continue;
         NSDictionary *unreadCounts = [self.dictUnreadCounts objectForKey:feedIdString];
-        NSMutableDictionary *newUnreadCounts = [unreadCounts mutableCopy];
+        NSMutableDictionary *newUnreadCounts = [unreadCounts mutableCopy] ?: [@{@"ps": @0, @"nt": @0, @"ng": @0} mutableCopy];
         NSMutableArray *stories = [NSMutableArray array];
-        NSString *direction = older ? @"<" : @">";
         
         [self.database inDatabase:^(FMDatabase *db) {
             NSString *sql = [NSString stringWithFormat:@"SELECT * FROM stories s "
                              "INNER JOIN unread_hashes uh ON s.story_hash = uh.story_hash "
-                             "WHERE s.story_feed_id = %@ AND s.story_timestamp %@ %ld",
-                             feedIdString, direction, (long)cutoff];
-            FMResultSet *cursor = [db executeQuery:sql];
+                             "WHERE s.story_feed_id = ? AND s.story_timestamp %@ ?", direction];
+            FMResultSet *cursor = [db executeQuery:sql, feedIdString, @(cutoff)];
             
             while ([cursor next]) {
                 NSDictionary *story = [cursor resultDictionary];
@@ -3579,10 +4340,9 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
             }
             NSString *deleteSql = [NSString
                                    stringWithFormat:@"DELETE FROM unread_hashes "
-                                   "WHERE story_feed_id = \"%@\" "
-                                   "AND story_timestamp < %ld",
-                                   feedIdString, (long)cutoff];
-            [db executeUpdate:deleteSql];
+                                   "WHERE story_feed_id = ? "
+                                   "AND story_timestamp %@ ?", direction];
+            [db executeUpdate:deleteSql, feedIdString, @(cutoff)];
             [db executeUpdate:@"UPDATE unread_counts SET ps = ?, nt = ?, ng = ? WHERE feed_id = ?",
              [newUnreadCounts objectForKey:@"ps"],
              [newUnreadCounts objectForKey:@"nt"],
@@ -3590,6 +4350,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
              feedIdString];
         }];
     }
+    [self.folderCountCache removeAllObjects];
 }
 
 - (void)markStoryAsRead:(NSString *)storyHash inFeed:(NSString *)feed withCallback:(void(^)(void))callback {
@@ -3618,6 +4379,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         NSLog(@"Marked as starred: %@", storyHash);
+        [[TimelessReadsStore shared] recordSaved:YES forStoryHash:storyHash appDelegate:self];
         callback();
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         NSLog(@"Failed marked as starred: %@", storyHash);
@@ -3640,7 +4402,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
                              "FROM unread_hashes u WHERE u.story_feed_id IN (\"%@\")",
                              [feeds componentsJoinedByString:@"\",\""]];
             if (cutoff) {
-                sql = [NSString stringWithFormat:@"%@ AND u.story_timestamp < %ld", sql, (long)cutoff];
+                sql = [NSString stringWithFormat:@"%@ AND u.story_timestamp <= %ld", sql, (long)cutoff];
             }
             FMResultSet *cursor = [db executeQuery:sql];
             
@@ -3672,35 +4434,59 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)finishMarkAsRead:(NSDictionary *)story {
-    if (!self.storyPagesViewController.previousPage || !self.storyPagesViewController.currentPage || !self.storyPagesViewController.nextPage) return;
-    for (StoryDetailViewController *page in @[self.storyPagesViewController.previousPage,
-                                              self.storyPagesViewController.currentPage,
-                                              self.storyPagesViewController.nextPage]) {
+    StoryDetailViewController *pages[] = {self.storyPagesViewController.previousPage,
+                                        self.storyPagesViewController.currentPage,
+                                        self.storyPagesViewController.nextPage};
+    for (NSUInteger index = 0; index < 3; index++) {
+        StoryDetailViewController *page = pages[index];
+        if (!page) continue;
         if ([[page.activeStory objectForKey:@"story_hash"]
-             isEqualToString:[story objectForKey:@"story_hash"]] && page.isRecentlyUnread) {
+             isEqualToString:[story objectForKey:@"story_hash"]] &&
+            (page.isRecentlyUnread || self.feedDetailViewController.isMarkReadManually)) {
             page.isRecentlyUnread = NO;
             [self.storyPagesViewController refreshHeaders];
         }
     }
     
+    // NewsBlurAppDelegate.m updates traversal after the read count changes, deferring off-screen toolbar work
+    // while the story titles table is actively scrolling.
+    UITableView *titlesTable = self.feedDetailViewController.storyTitlesTable;
+    BOOL activelyScrollingTitles = titlesTable.window != nil && (titlesTable.dragging || titlesTable.decelerating);
+    if (activelyScrollingTitles && self.storyPagesViewController.viewIfLoaded.window == nil) {
+        self.storyPagesViewController.needsNextPreviousButtonsUpdate = YES;
+    } else {
+        [self.storyPagesViewController setNextPreviousButtons];
+    }
     [self.feedsViewController deferredReloadFeedTitlesTable];
     
     [self.storyPagesViewController reloadWidget];
 }
 
 - (void)finishMarkAsUnread:(NSDictionary *)story {
-    if (!self.storyPagesViewController.previousPage || !self.storyPagesViewController.currentPage || !self.storyPagesViewController.nextPage) return;
-    for (StoryDetailViewController *page in @[self.storyPagesViewController.previousPage,
-                                              self.storyPagesViewController.currentPage,
-                                              self.storyPagesViewController.nextPage]) {
+    StoryDetailViewController *pages[] = {self.storyPagesViewController.previousPage,
+                                        self.storyPagesViewController.currentPage,
+                                        self.storyPagesViewController.nextPage};
+    for (NSUInteger index = 0; index < 3; index++) {
+        StoryDetailViewController *page = pages[index];
+        if (!page) continue;
         if ([[page.activeStory objectForKey:@"story_hash"]
              isEqualToString:[story objectForKey:@"story_hash"]]) {
             page.isRecentlyUnread = YES;
             [self.storyPagesViewController refreshHeaders];
         }
     }
-    [self.storyPagesViewController setNextPreviousButtons];
-    originalStoryCount += 1;
+    BOOL storyIsInCurrentCollection = self.storiesCollection == nil;
+    for (NSDictionary *listedStory in self.storiesCollection.activeFeedStories) {
+        if ([[listedStory objectForKey:@"story_hash"] isEqualToString:[story objectForKey:@"story_hash"]]) {
+            storyIsInCurrentCollection = YES;
+            break;
+        }
+    }
+    // NewsBlurAppDelegate.m must not change source progress for an article retained outside the browsed collection.
+    if (storyIsInCurrentCollection) {
+        [self.storyPagesViewController setNextPreviousButtons];
+        originalStoryCount += 1;
+    }
     
     [self.feedsViewController reloadFeedTitlesTable];
 }
@@ -3771,6 +4557,12 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     return newCount;
 }
 
+// NewsBlurAppDelegate.m reloads the interactions list when RealtimeUpdates.swift hears of a new one while it's showing.
+- (void)refreshVisibleInteractions {
+    if (!self.activitiesViewController.isViewLoaded || !self.activitiesViewController.view.window) return;
+    [self.activitiesViewController refreshInteractions];
+}
+
 - (NSArray *)updateStarredStoryCounts:(NSDictionary *)results {
     if ([results objectForKey:@"starred_count"]) {
         self.savedStoriesCount = [[results objectForKey:@"starred_count"] intValue];
@@ -3794,6 +4586,24 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
             NSString *feedIdStr = [NSString stringWithFormat:@"%@", feedId];
             savedStoryFeedCounts[feedIdStr] = userTag[@"count"];
             
+            continue;
+        }
+
+        // NewsBlurAppDelegate.m pins Highlights first under Saved Stories whenever count > 0.
+        if ([[userTag objectForKey:@"is_highlights"] boolValue]) {
+            NSInteger count = [[userTag objectForKey:@"count"] integerValue];
+            if (count <= 0) continue;
+            NSString *savedHighlightsId = @"saved-highlights";
+            NSDictionary *highlightsEntry = @{@"ps": [userTag objectForKey:@"count"],
+                                              @"feed_title": [NBLocalization text:@"Highlights"],
+                                              @"id": savedHighlightsId,
+                                              @"is_highlights": @YES};
+            [savedStories insertObject:savedHighlightsId atIndex:0];
+            [savedStoryDict setObject:highlightsEntry forKey:savedHighlightsId];
+            [self.dictUnreadCounts setObject:@{@"ps": [userTag objectForKey:@"count"],
+                                               @"nt": [NSNumber numberWithInt:0],
+                                               @"ng": [NSNumber numberWithInt:0]}
+                                      forKey:savedHighlightsId];
             continue;
         }
         
@@ -3833,6 +4643,13 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         
         if ([feedStr isEqualToString:@"river:"]) {
             feedStr = @"river:everything";
+        } else if ([feedStr isEqualToString:@"starred"]) {
+            feedStr = @"river:saved_stories";
+        } else if ([feedStr isEqualToString:@"starred-highlights"] ||
+                   ([feedStr isEqualToString:@"starred:highlights"] && ![self.dictSavedStoryTags objectForKey:@"saved:highlights"])) {
+            feedStr = @"saved-highlights";
+        } else if ([feedStr hasPrefix:@"starred:"]) {
+            feedStr = [@"saved:" stringByAppendingString:[feedStr substringFromIndex:[@"starred:" length]]];
         }
         
         NSString *feedId = [NSString stringWithFormat:@"%@?%@", feedStr, search[@"query"]];
@@ -3891,6 +4708,13 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)showPopoverWithViewController:(UIViewController *)viewController contentSize:(CGSize)contentSize sender:(id)sender {
+#if TARGET_OS_MACCATALYST
+    if ([sender conformsToProtocol:@protocol(UIPopoverPresentationControllerSourceItem)] &&
+        ![sender isKindOfClass:[UIBarButtonItem class]] && ![sender isKindOfClass:[UIView class]]) {
+        [self showPopoverWithViewController:viewController contentSize:contentSize barButtonItem:nil sourceItem:sender sourceView:nil sourceRect:CGRectZero permittedArrowDirections:UIPopoverArrowDirectionAny];
+        return;
+    }
+#endif
     if ([sender isKindOfClass:[UITableViewCell class]]) {
         UITableViewCell *cell = (UITableViewCell *)sender;
 
@@ -3923,11 +4747,13 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)showPopoverWithViewController:(UIViewController *)viewController contentSize:(CGSize)contentSize barButtonItem:(UIBarButtonItem *)barButtonItem sourceView:(UIView *)sourceView sourceRect:(CGRect)sourceRect permittedArrowDirections:(UIPopoverArrowDirection)permittedArrowDirections {
+    [self showPopoverWithViewController:viewController contentSize:contentSize barButtonItem:barButtonItem sourceItem:nil sourceView:sourceView sourceRect:sourceRect permittedArrowDirections:permittedArrowDirections];
+}
+
+- (void)showPopoverWithViewController:(UIViewController *)viewController contentSize:(CGSize)contentSize barButtonItem:(UIBarButtonItem *)barButtonItem sourceItem:(id<UIPopoverPresentationControllerSourceItem>)sourceItem sourceView:(UIView *)sourceView sourceRect:(CGRect)sourceRect permittedArrowDirections:(UIPopoverArrowDirection)permittedArrowDirections {
     if (viewController == self.navigationControllerForPopover.presentedViewController) {
         return; // nothing to do, already showing this controller
     }
-    
-    [self hidePopoverAnimated:YES];
     
     viewController.modalPresentationStyle = UIModalPresentationPopover;
     viewController.preferredContentSize = contentSize;
@@ -3960,17 +4786,21 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     }
 #endif
     
-    if (barButtonItem) {
+    if (sourceItem) {
+        // NewsBlurAppDelegate.m lets Catalyst track the native toolbar item through window and sidebar changes.
+        popoverPresentationController.sourceItem = sourceItem;
+    } else if (barButtonItem) {
         popoverPresentationController.barButtonItem = barButtonItem;
     } else {
         popoverPresentationController.sourceView = sourceView;
         popoverPresentationController.sourceRect = sourceRect;
     }
     
-    [self.navigationControllerForPopover presentViewController:viewController animated:YES completion:^{
-        popoverPresentationController.passthroughViews = nil;
-        // NSLog(@"%@ canBecomeFirstResponder? %d", viewController, viewController.canBecomeFirstResponder);
-//        [viewController becomeFirstResponder];
+    // NewsBlurAppDelegate.m waits for the previous menu to finish dismissing before opening its destination.
+    [self hidePopoverAnimated:YES completion:^{
+        [self.navigationControllerForPopover presentViewController:viewController animated:YES completion:^{
+            popoverPresentationController.passthroughViews = nil;
+        }];
     }];
 }
 
@@ -4018,6 +4848,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     int title = [[intelligence objectForKey:@"title"] intValue];
     int titleRegex = [[intelligence objectForKey:@"title_regex"] intValue];
     int author = [[intelligence objectForKey:@"author"] intValue];
+    int authorRegex = [[intelligence objectForKey:@"author_regex"] intValue];
     int tags = [[intelligence objectForKey:@"tags"] intValue];
     int text = [[intelligence objectForKey:@"text"] intValue];
     int textRegex = [[intelligence objectForKey:@"text_regex"] intValue];
@@ -4025,14 +4856,15 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     int urlRegex = [[intelligence objectForKey:@"url_regex"] intValue];
     int prompt = [[intelligence objectForKey:@"prompt"] intValue];
 
-    // AI prompt classifier takes absolute priority
-    if (prompt != 0) return prompt;
+    // NewsBlurAppDelegate.m: Same order as compute_story_score in apps/analyzer/models.py. The AI prompt score
+    // is a classifier like any other: +1 for a focus match, -1 for a hidden match, 0 when it didn't match.
+    int score_max = MAX(title, MAX(titleRegex, MAX(author, MAX(authorRegex, MAX(tags, MAX(text, MAX(textRegex, MAX(url, MAX(urlRegex, prompt)))))))));
+    int score_min = MIN(title, MIN(titleRegex, MIN(author, MIN(authorRegex, MIN(tags, MIN(text, MIN(textRegex, MIN(url, MIN(urlRegex, prompt)))))))));
 
-    int score_max = MAX(title, MAX(titleRegex, MAX(author, MAX(tags, MAX(text, MAX(textRegex, MAX(url, urlRegex)))))));
-    int score_min = MIN(title, MIN(titleRegex, MIN(author, MIN(tags, MIN(text, MIN(textRegex, MIN(url, urlRegex)))))));
+    // A Hide (-2) on any classifier always wins, even over likes
+    if (score_min <= -2) return score_min;
 
-    if (score_min <= -2) score = score_min;
-    else if (score_max > 0)      score = score_max;
+    if (score_max > 0)      score = score_max;
     else if (score_min < 0) score = score_min;
 
     if (score == 0) score = [[intelligence objectForKey:@"feed"] intValue];
@@ -4067,6 +4899,10 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (NSString *)extractFolderName:(NSString *)folderName {
+    if (folderName == nil) {
+        return @"";
+    }
+
     if ([folderName containsString:@"Top Level"] ||
         [folderName isEqual:@"dashboard"] ||
         [folderName isEqual:@"everything"] ||
@@ -4157,6 +4993,42 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSDictionary *feed = self.dictFeeds[normalizedFeedId];
 
     return [feed isKindOfClass:[NSDictionary class]] && ![feed[@"temp"] boolValue];
+}
+
+- (NSDictionary *)feedMetadataForStory:(NSDictionary *)story preferActiveFeeds:(BOOL)preferActiveFeeds {
+    if (![story isKindOfClass:[NSDictionary class]]) {
+        return nil;
+    }
+
+    id feedId = story[@"story_feed_id"];
+    NSString *feedIdStr = [self feedIdWithoutSearchQuery:[NSString stringWithFormat:@"%@", feedId ?: @""]];
+    if (!feedIdStr.length) {
+        return nil;
+    }
+
+    NSDictionary *activeFeed = [self.dictActiveFeeds[feedIdStr] isKindOfClass:[NSDictionary class]] ?
+        self.dictActiveFeeds[feedIdStr] : nil;
+    NSDictionary *subscribedFeed = [self.dictFeeds[feedIdStr] isKindOfClass:[NSDictionary class]] ?
+        self.dictFeeds[feedIdStr] : nil;
+
+    if (preferActiveFeeds) {
+        if (activeFeed) return activeFeed;
+        if (subscribedFeed) return subscribedFeed;
+    } else {
+        if (subscribedFeed) return subscribedFeed;
+        if (activeFeed) return activeFeed;
+    }
+
+    NSMutableDictionary *storyFeed = [@{@"id": feedIdStr} mutableCopy];
+    NSArray *keys = @[@"feed_title", @"favicon_fade", @"favicon_color", @"favicon_border", @"favicon_text_color", @"favicon_url", @"favicon"];
+    for (NSString *key in keys) {
+        id value = story[key];
+        if (value && value != [NSNull null]) {
+            storyFeed[key] = value;
+        }
+    }
+
+    return storyFeed[@"feed_title"] ? storyFeed : nil;
 }
 
 - (NSDictionary *)getFeedWithId:(id)feedId {
@@ -4295,21 +5167,13 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
         titleLabel.numberOfLines = 1;
         titleLabel.font = [UIFont fontWithName:@"WhitneySSm-Medium" size:13.0];
+        titleLabel.textColor = [StoryHeaderLayout feedTitleInkForBar:gradientView
+                                                              paper:UIColorFromRGB(NEWSBLUR_WHITE_COLOR)
+                                                       prefersBlack:[feed[@"favicon_text_color"] isEqual:@"black"]];
         titleLabel.shadowOffset = CGSizeMake(0, 1);
-        if ([[feed objectForKey:@"favicon_text_color"] class] != [NSNull class]) {
-            BOOL lightText = [[feed objectForKey:@"favicon_text_color"]
-                              isEqualToString:@"white"];
-            UIColor *fadeColor = [NewsBlurAppDelegate faviconColor:[feed objectForKey:@"favicon_fade"]];
-            UIColor *borderColor = [NewsBlurAppDelegate faviconColor:[feed objectForKey:@"favicon_border"]];
-
-            titleLabel.textColor = lightText ?
-            UIColorFromFixedRGB(NEWSBLUR_WHITE_COLOR) :
-            UIColorFromFixedRGB(NEWSBLUR_BLACK_COLOR);
-            titleLabel.shadowColor = lightText ? borderColor : fadeColor;
-        } else {
-            titleLabel.textColor = UIColorFromFixedRGB(NEWSBLUR_WHITE_COLOR);
-            titleLabel.shadowColor = UIColorFromFixedRGB(NEWSBLUR_BLACK_COLOR);
-        }
+        titleLabel.shadowColor = [titleLabel.textColor isEqual:UIColor.blackColor]
+            ? [UIColor.whiteColor colorWithAlphaComponent:0.2]
+            : [UIColor.blackColor colorWithAlphaComponent:0.2];
         titleLabel.frame = CGRectMake(32, 2, rect.size.width-32, 22);
         
         NSString *feedIdStr = [NSString stringWithFormat:@"%@", [feed objectForKey:@"id"]];
@@ -4335,42 +5199,63 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (UIView *)makeFeedTitle:(NSDictionary *)feed {
+    // FeedsViewController.swift reuses the active collection for each background dashboard module.
+    BOOL isDashboard = self.detailViewController.storyTitlesInDashboard ||
+        (storiesCollection.isRiverView && [storiesCollection.activeFolder isEqualToString:@"dashboard"]);
     // Return nil if no feed is provided and no special folder is active
-    if (!feed && !storiesCollection.activeFolder) {
+    if (!feed && !storiesCollection.activeFolder && !isDashboard) {
         return nil;
     }
 
     UILabel *titleLabel = [[UILabel alloc] init];
-    if (storiesCollection.isSocialRiverView &&
+    // NewsBlurAppDelegate.m indents titles in code so each title reuses its unpadded translation.
+    if (isDashboard) {
+        titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"NewsBlur Dashboard"]];
+    } else if (storiesCollection.isSocialRiverView &&
         [storiesCollection.activeFolder isEqualToString:@"river_blurblogs"]) {
-        titleLabel.text = [NSString stringWithFormat:@"     All Shared Stories"];
+        titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"All Shared Stories"]];
     } else if (storiesCollection.isSocialRiverView &&
                [storiesCollection.activeFolder isEqualToString:@"river_global"]) {
-            titleLabel.text = [NSString stringWithFormat:@"     Global Shared Stories"];
+            titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"Global Shared Stories"]];
     } else if (storiesCollection.isRiverView &&
-               [storiesCollection.activeFolder isEqualToString:@"dashboard"]) {
-        titleLabel.text = [NSString stringWithFormat:@"     NewsBlur Dashboard"];
+               [storiesCollection.activeFolder isEqualToString:@"trending:well_read"]) {
+        titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"Widely Read Stories"]];
+    } else if (storiesCollection.isRiverView &&
+               [storiesCollection.activeFolder isEqualToString:@"trending:long_reads"]) {
+        titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"Long Reads"]];
+    } else if (storiesCollection.isRiverView &&
+               [storiesCollection.activeFolder isEqualToString:@"trending:good_reads"]) {
+        titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"Good Reads"]];
+    } else if (storiesCollection.isRiverView &&
+               [TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+        titleLabel.text = [@"     " stringByAppendingString:[TimelessReadsStore folderTitleFor:storiesCollection.activeFolder]];
     } else if (storiesCollection.isRiverView &&
                [storiesCollection.activeFolder isEqualToString:@"everything"]) {
-        titleLabel.text = [NSString stringWithFormat:@"     All Site Stories"];
+        titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"All Site Stories"]];
     } else if (storiesCollection.isRiverView &&
                [storiesCollection.activeFolder isEqualToString:@"infrequent"]) {
-        titleLabel.text = [NSString stringWithFormat:@"     Infrequent Site Stories"];
+        titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"Infrequent Site Stories"]];
     } else if (storiesCollection.isRiverView &&
                [storiesCollection.activeFolder isEqualToString:@"daily_briefing"]) {
-        titleLabel.text = [NSString stringWithFormat:@"     Daily Briefing"];
+        titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"Daily Briefing"]];
+    } else if (storiesCollection.isSavedView && storiesCollection.isHighlightsView) {
+        if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone) {
+            titleLabel.text = [NSString stringWithFormat:@"     %@", [NBLocalization text:@"Highlights"]];
+        } else {
+            titleLabel.text = [NSString stringWithFormat:[NBLocalization text:@"     Saved Stories - %@"], [NBLocalization text:@"Highlights"]];
+        }
     } else if (storiesCollection.isSavedView && storiesCollection.activeSavedStoryTag) {
         if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone) {
             titleLabel.text = [NSString stringWithFormat:@"     %@", storiesCollection.activeSavedStoryTag];
         } else {
-            titleLabel.text = [NSString stringWithFormat:@"     Saved Stories - %@", storiesCollection.activeSavedStoryTag];
+            titleLabel.text = [NSString stringWithFormat:[NBLocalization text:@"     Saved Stories - %@"], storiesCollection.activeSavedStoryTag];
         }
     } else if ([storiesCollection.activeFolder isEqualToString:@"widget_stories"]) {
-        titleLabel.text = [NSString stringWithFormat:@"     Widget Site Stories"];
+        titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"Widget Site Stories"]];
     } else if ([storiesCollection.activeFolder isEqualToString:@"read_stories"]) {
-        titleLabel.text = [NSString stringWithFormat:@"     Read Stories"];
+        titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"Read Stories"]];
     } else if ([storiesCollection.activeFolder isEqualToString:@"saved_stories"]) {
-        titleLabel.text = [NSString stringWithFormat:@"     Saved Stories"];
+        titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"Saved Stories"]];
     } else if (storiesCollection.isSocialView) {
         NSString *feedTitle = [feed objectForKey:@"feed_title"];
         if (!feedTitle || [feedTitle isKindOfClass:[NSNull class]]) {
@@ -4395,13 +5280,27 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     titleLabel.shadowColor = UIColorFromRGB(0xF0F0F0);
     titleLabel.shadowOffset = CGSizeMake(0, 1);
     titleLabel.center = CGPointMake(0, -2);
-    if (!storiesCollection.isSocialView) {
+    if (!storiesCollection.isSocialView || isDashboard) {
         titleLabel.center = CGPointMake(28, -2);
         NSString *feedIdStr = [NSString stringWithFormat:@"%@", [feed objectForKey:@"id"]];
         UIImage *titleImage;
-        if (storiesCollection.isSocialRiverView &&
+        if (isDashboard) {
+            titleImage = [UIImage imageNamed:@"saved-stories"];
+        } else if (storiesCollection.isSocialRiverView &&
             [storiesCollection.activeFolder isEqualToString:@"river_global"]) {
             titleImage = [UIImage imageNamed:@"global-shares"];
+        } else if (storiesCollection.isRiverView &&
+                   [storiesCollection.activeFolder isEqualToString:@"trending:well_read"]) {
+            titleImage = [UIImage imageNamed:@"trending-well-read"];
+        } else if (storiesCollection.isRiverView &&
+                   [storiesCollection.activeFolder isEqualToString:@"trending:long_reads"]) {
+            titleImage = [UIImage imageNamed:@"trending-long-reads"];
+        } else if (storiesCollection.isRiverView &&
+                   [storiesCollection.activeFolder isEqualToString:@"trending:good_reads"]) {
+            titleImage = [UIImage systemImageNamed:@"star.fill"];
+        } else if (storiesCollection.isRiverView &&
+                   [TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+            titleImage = [TimelessReadsStore folderIconFor:storiesCollection.activeFolder];
         } else if (storiesCollection.isSocialRiverView &&
                    [storiesCollection.activeFolder isEqualToString:@"river_blurblogs"]) {
             titleImage = [UIImage imageNamed:@"all-shares"];
@@ -4409,14 +5308,13 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
                    [storiesCollection.activeFolder isEqualToString:@"everything"]) {
             titleImage = [UIImage imageNamed:@"all-stories"];
         } else if (storiesCollection.isRiverView &&
-                   [storiesCollection.activeFolder isEqualToString:@"dashboard"]) {
-            titleImage = [UIImage imageNamed:@"saved-stories"];
-        } else if (storiesCollection.isRiverView &&
                    [storiesCollection.activeFolder isEqualToString:@"infrequent"]) {
             titleImage = [UIImage imageNamed:@"ak-icon-infrequent.png"];
         } else if (storiesCollection.isRiverView &&
                    [storiesCollection.activeFolder isEqualToString:@"daily_briefing"]) {
             titleImage = [UIImage imageNamed:@"briefing"];
+        } else if (storiesCollection.isSavedView && storiesCollection.isHighlightsView) {
+            titleImage = [UIImage imageNamed:@"highlights"];
         } else if (storiesCollection.isSavedView && storiesCollection.activeSavedStoryTag) {
             titleImage = [UIImage imageNamed:@"tag.png"];
         } else if ([storiesCollection.activeFolder isEqualToString:@"widget_stories"]) {
@@ -4459,6 +5357,14 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         return @"All Shared Stories";
     } else if ([folder isEqualToString:@"river_global"]) {
         return @"Global Shared Stories";
+    } else if ([folder isEqualToString:@"trending:well_read"]) {
+        return @"Widely Read Stories";
+    } else if ([folder isEqualToString:@"trending:long_reads"]) {
+        return @"Long Reads";
+    } else if ([folder isEqualToString:@"trending:good_reads"]) {
+        return @"Good Reads";
+    } else if ([TimelessReadsStore isTimelessFolder:folder]) {
+        return [TimelessReadsStore folderTitleFor:folder];
     } else if ([folder isEqualToString:@"dashboard"]) {
         return @"NewsBlur Dashboard";
     } else if ([folder isEqualToString:@"everything"] || [folder isEqualToString:@" "]) {
@@ -4483,6 +5389,14 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 - (UIImage *)folderIcon:(NSString *)folder {
     if ([folder isEqualToString:@"river_global"]) {
         return [UIImage imageNamed:@"global-shares"];
+    } else if ([folder isEqualToString:@"trending:well_read"]) {
+        return [UIImage imageNamed:@"trending-well-read"];
+    } else if ([folder isEqualToString:@"trending:long_reads"]) {
+        return [UIImage imageNamed:@"trending-long-reads"];
+    } else if ([folder isEqualToString:@"trending:good_reads"]) {
+        return [UIImage systemImageNamed:@"star.fill"];
+    } else if ([TimelessReadsStore isTimelessFolder:folder]) {
+        return [TimelessReadsStore folderIconFor:folder];
     } else if ([folder isEqualToString:@"river_blurblogs"]) {
         return [UIImage imageNamed:@"all-shares"];
     } else if ([folder isEqualToString:@"dashboard"]) {
@@ -4514,12 +5428,131 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     }
 }
 
+- (NSCache<NSString *, NSNumber *> *)missingFavicons {
+    @synchronized (self) {
+        if (!_missingFavicons) {
+            _missingFavicons = [[NSCache alloc] init];
+            _missingFavicons.countLimit = 4096;
+        }
+        return _missingFavicons;
+    }
+}
+
+- (void)setDictFeeds:(NSMutableDictionary *)feeds {
+    dictFeeds = feeds;
+    [_feedIconRenderer cancelPreparation];
+    NSCache *missingFavicons = self.missingFavicons;
+    @synchronized (missingFavicons) {
+        self.faviconCacheGeneration++;
+        [missingFavicons removeAllObjects];
+        if (!feeds) {
+            [self.cachedFavicons.memoryCache removeAllObjects];
+            [self.feedIconRenderer removeAllImages];
+        }
+    }
+    if (!feeds) {
+        [self.feedDetailViewController resetStoryImageSources];
+        @synchronized (self.cachedStoryImages) {
+            self.storyImageCacheGeneration++;
+            [self.storyImageSources removeAllObjects];
+            [self.storyImageRequests removeAllObjects];
+        }
+    }
+}
+
+- (FeedIconRenderer *)feedIconRenderer {
+    @synchronized (self) {
+        if (!_feedIconRenderer) {
+            _feedIconRenderer = [[FeedIconRenderer alloc] init];
+        }
+        return _feedIconRenderer;
+    }
+}
+
+- (UIImage *)preparedFavicon:(NSString *)filename size:(CGSize)size {
+    if (!filename.length) return nil;
+    // NewsBlurAppDelegate.m retains the original for larger uses and caches only the cell's exact rounded artwork.
+    return [self.feedIconRenderer imageForKey:filename size:size loader:^UIImage *{
+        return [self faviconImageForKey:filename];
+    }];
+}
+
+- (void)prepareFavicons:(NSArray<FeedIconPreparationRequest *> *)requests {
+    [self prepareFavicons:requests maximumRequestCount:1024];
+}
+
+- (NSObject *)prepareFavicons:(NSArray<FeedIconPreparationRequest *> *)requests maximumRequestCount:(NSInteger)maximumRequestCount {
+    __weak typeof(self) weakSelf = self;
+    return [self.feedIconRenderer prepare:requests maximumRequestCount:maximumRequestCount loader:^UIImage *(NSString *key) {
+        return [weakSelf faviconImageForKey:key promoteOriginal:NO];
+    }];
+}
+
+- (void)cancelFaviconPreparation {
+    [_feedIconRenderer cancelPreparation];
+}
+
+- (void)cancelFaviconPreparation:(NSObject *)preparation {
+    if (preparation) [_feedIconRenderer cancelPreparation:preparation];
+}
+
+- (NSUInteger)faviconMemoryCost:(UIImage *)image {
+    if (image.CGImage) {
+        return CGImageGetBytesPerRow(image.CGImage) * CGImageGetHeight(image.CGImage);
+    }
+    return (NSUInteger)(image.size.width * image.scale * image.size.height * image.scale * 4);
+}
+
+- (UIImage *)faviconImageForKey:(NSString *)filename {
+    return [self faviconImageForKey:filename promoteOriginal:YES];
+}
+
+- (UIImage *)faviconImageForKey:(NSString *)filename promoteOriginal:(BOOL)promoteOriginal {
+    if (![filename isKindOfClass:[NSString class]] || filename.length == 0) return nil;
+
+    // NewsBlurAppDelegate.m bypasses PINCache's disk timestamp write on every memory hit.
+    UIImage *image = [self.cachedFavicons.memoryCache objectForKey:filename];
+    if (image) return image;
+
+    NSCache *missingFavicons = self.missingFavicons;
+    NSUInteger generation;
+    NSUInteger writeGeneration;
+    @synchronized (missingFavicons) {
+        generation = self.faviconCacheGeneration;
+        writeGeneration = self.faviconWriteGeneration;
+        if ([missingFavicons objectForKey:filename]) return nil;
+    }
+
+    // NewsBlurAppDelegate.m keeps a synchronous cold fallback so existing icons never flash placeholders.
+    image = [self.cachedFavicons.diskCache objectForKey:filename];
+    @synchronized (missingFavicons) {
+        if (generation != self.faviconCacheGeneration) return nil;
+        UIImage *newerImage = [self.cachedFavicons.memoryCache objectForKey:filename];
+        if (newerImage) return newerImage;
+        // NewsBlurAppDelegate.m must not publish an old disk result over a concurrent favicon save.
+        if (writeGeneration != self.faviconWriteGeneration) return image;
+        if (image) {
+            // NewsBlurAppDelegate.m keeps proactive preparation from filling memory with large originals.
+            if (promoteOriginal) {
+                [self.cachedFavicons.memoryCache setObject:image forKey:filename withCost:[self faviconMemoryCost:image]];
+            }
+        } else {
+            [missingFavicons setObject:@YES forKey:filename];
+        }
+    }
+    return image;
+}
+
 - (void)saveFavicon:(UIImage *)image feedId:(NSString *)filename {
     if (image && filename && ![image isKindOfClass:[NSNull class]] &&
         [filename class] != [NSNull class]) {
-        // Set cost based on image memory size for proper cache eviction
-        NSUInteger cost = (NSUInteger)(image.size.width * image.size.height * 4);
-        [self.cachedFavicons.memoryCache setObject:image forKey:filename withCost:cost];
+        NSCache *missingFavicons = self.missingFavicons;
+        @synchronized (missingFavicons) {
+            self.faviconWriteGeneration++;
+            [missingFavicons removeObjectForKey:filename];
+            [self.cachedFavicons.memoryCache setObject:image forKey:filename withCost:[self faviconMemoryCost:image]];
+            [self.feedIconRenderer removeImageForKey:filename];
+        }
         [self.cachedFavicons.diskCache setObject:image forKey:filename];
     }
 }
@@ -4533,7 +5566,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (UIImage *)getFavicon:(NSString *)filename isSocial:(BOOL)isSocial isSaved:(BOOL)isSaved {
-    UIImage *image = [self.cachedFavicons objectForKey:filename];
+    UIImage *image = [self faviconImageForKey:filename];
     
     if (image) {
         return image;
@@ -4542,7 +5575,10 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
             //            return [UIImage imageNamed:@"user_light.png"];
             return nil;
         } else if (isSaved) {
-            return [UIImage imageNamed:@"tag.png"];            
+            if ([filename isEqualToString:@"saved-highlights"]) {
+                return [UIImage imageNamed:@"highlights"];
+            }
+            return [UIImage imageNamed:@"tag.png"];
         } else {
             return [UIImage imageNamed:@"world.png"];
         }
@@ -4573,20 +5609,43 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 #pragma mark -
 #pragma mark Classifiers
 
-- (void)failedClassifierSave:(NSURLSessionDataTask *)task {
+// NewsBlurAppDelegate.m shows why a classifier save failed, and still asks the server for the site's loaded stories'
+// scores: StoryScoreRefresher.swift explains why a failed save refreshes too.
+- (void)failedClassifierSave:(NSURLSessionDataTask *)task feedId:(NSString *)feedId {
     BaseViewController *view;
     if (self.trainerViewController.isViewLoaded && self.trainerViewController.view.window) {
         view = self.trainerViewController;
     } else {
         view = self.storyPagesViewController.currentPage;
     }
-    
+
     NSHTTPURLResponse *response = (NSHTTPURLResponse *)task.response;
     if (response.statusCode == 503) {
         [view informError:@"In maintenance mode"];
     } else {
         [view informError:@"The server barfed!"];
     }
+    [self.storyScoreRefresher saveDidFailForFeedId:feedId];
+}
+
+// NewsBlurAppDelegate.m calls this just before sending each classifier save, so a score refresh asked for before the
+// change can't land over its local recalculation.
+- (void)startingClassifierSave:(NSString *)feedId {
+    [self startingClassifierSave:feedId changesScoresOnlyTheServerKnows:NO];
+}
+
+// An AI prompt save or a scope move changes scores recalculateIntelligenceScores: can't work out, so
+// StoryScoreRefresher.swift asks the server for the stories near the screen once it lands.
+- (void)startingClassifierSave:(NSString *)feedId changesScoresOnlyTheServerKnows:(BOOL)serverOnly {
+    [self.storyScoreRefresher saveWillStartForFeedId:feedId changesScoresOnlyTheServerKnows:serverOnly];
+}
+
+// NewsBlurAppDelegate.m refreshes the site's unread counts once a classifier save lands, then asks the server for
+// loaded stories' scores if the save changed any the app couldn't settle: recalculateIntelligenceScores: can't run
+// AI prompts and keeps the server's old score wherever StoryClassifierScorer.swift can't tell.
+- (void)finishedClassifierSave:(NSString *)feedId {
+    [self.feedsViewController refreshFeedList:feedId];
+    [self.storyScoreRefresher saveDidEndForFeedId:feedId];
 }
 
 - (void)toggleAuthorClassifier:(NSString *)author feedId:(NSString *)feedId {
@@ -4594,16 +5653,24 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)toggleAuthorClassifier:(NSString *)author feedId:(NSString *)feedId scope:(NSString *)scope folderName:(NSString *)folderName {
+    [self.trainerViewController restoreRetainedStoryClassifiers];
     int authorScore = [[[[storiesCollection.activeClassifiers objectForKey:feedId]
                          objectForKey:@"authors"]
                         objectForKey:author] intValue];
-    if (authorScore > 0) {
-        authorScore = -1;
-    } else if (authorScore < 0) {
-        authorScore = 0;
-    } else {
-        authorScore = 1;
+    authorScore = (authorScore > 0) ? -1 : (authorScore < 0) ? 0 : 1;
+    [self _applyAuthorClassifier:author feedId:feedId score:authorScore scope:scope folderName:folderName];
+}
+
+- (void)toggleAuthorClassifier:(NSString *)author feedId:(NSString *)feedId score:(NSInteger)explicitScore scope:(NSString *)scope folderName:(NSString *)folderName {
+    int authorScore = (int)explicitScore;
+    if (authorScore == 0) {
+        [self toggleAuthorClassifier:author feedId:feedId scope:scope folderName:folderName];
+        return;
     }
+    [self _applyAuthorClassifier:author feedId:feedId score:authorScore scope:scope folderName:folderName];
+}
+
+- (void)_applyAuthorClassifier:(NSString *)author feedId:(NSString *)feedId score:(int)authorScore scope:(NSString *)scope folderName:(NSString *)folderName {
     NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
                                             mutableCopy];
     if (!feedClassifiers) feedClassifiers = [NSMutableDictionary dictionary];
@@ -4612,6 +5679,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     [authors setObject:[NSNumber numberWithInt:authorScore] forKey:author];
     [feedClassifiers setObject:authors forKey:@"authors"];
     [storiesCollection.activeClassifiers setObject:feedClassifiers forKey:feedId];
+    [self.trainerViewController captureRetainedStoryContext];
     [self.storyPagesViewController refreshHeaders];
     [self.trainerViewController reload];
 
@@ -4620,6 +5688,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
     [params setObject:author
                forKey:authorScore >= 1 ? @"like_author" :
+     authorScore <= -2 ? @"super_dislike_author" :
      authorScore <= -1 ? @"dislike_author" :
      @"remove_like_author"];
     [params setObject:feedId forKey:@"feed_id"];
@@ -4630,10 +5699,100 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
     }
 
+    [self startingClassifierSave:feedId];
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        [self.feedsViewController refreshFeedList:feedId];
+        [self finishedClassifierSave:feedId];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        [self failedClassifierSave:task];
+        [self failedClassifierSave:task feedId:feedId];
+    }];
+
+    [self recalculateIntelligenceScores:feedId];
+    [self.feedDetailViewController reload];
+}
+
+- (void)toggleAuthorRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId {
+    [self toggleAuthorRegexClassifier:pattern feedId:feedId scope:@"feed" folderName:@""];
+}
+
+- (void)toggleAuthorRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId scope:(NSString *)scope folderName:(NSString *)folderName {
+    int score = [[[[storiesCollection.activeClassifiers objectForKey:feedId]
+                   objectForKey:@"author_regex"]
+                  objectForKey:pattern] intValue];
+    score = (score > 0) ? 0 : 1;
+    NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
+                                            mutableCopy];
+    if (!feedClassifiers) feedClassifiers = [NSMutableDictionary dictionary];
+    NSMutableDictionary *items = [[feedClassifiers objectForKey:@"author_regex"] mutableCopy];
+    if (!items) items = [NSMutableDictionary dictionary];
+    [items setObject:[NSNumber numberWithInt:score] forKey:pattern];
+    [feedClassifiers setObject:items forKey:@"author_regex"];
+    [storiesCollection.activeClassifiers setObject:feedClassifiers forKey:feedId];
+    [self.storyPagesViewController refreshHeaders];
+    [self.trainerViewController reload];
+
+    NSString *urlString = [NSString stringWithFormat:@"%@/classifier/save", self.url];
+    NSMutableDictionary *params = [NSMutableDictionary dictionary];
+    [params setObject:pattern
+               forKey:score >= 1 ? @"like_author_regex" :
+     score <= -2 ? @"super_dislike_author_regex" :
+     score <= -1 ? @"dislike_author_regex" :
+     @"remove_like_author_regex"];
+    [params setObject:feedId forKey:@"feed_id"];
+    if (scope && ![scope isEqualToString:@"feed"]) {
+        [params setObject:scope forKey:@"scope"];
+        if ([scope isEqualToString:@"folder"] && folderName.length > 0) {
+            [params setObject:folderName forKey:@"folder_name"];
+        }
+    }
+
+    [self startingClassifierSave:feedId];
+    [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+        [self finishedClassifierSave:feedId];
+    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+        [self failedClassifierSave:task feedId:feedId];
+    }];
+
+    [self recalculateIntelligenceScores:feedId];
+    [self.feedDetailViewController reload];
+}
+
+- (void)toggleAuthorRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId score:(NSInteger)explicitScore scope:(NSString *)scope folderName:(NSString *)folderName {
+    int score = (int)explicitScore;
+    if (score == 0) {
+        [self toggleAuthorRegexClassifier:pattern feedId:feedId scope:scope folderName:folderName];
+        return;
+    }
+    NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
+                                            mutableCopy];
+    if (!feedClassifiers) feedClassifiers = [NSMutableDictionary dictionary];
+    NSMutableDictionary *items = [[feedClassifiers objectForKey:@"author_regex"] mutableCopy];
+    if (!items) items = [NSMutableDictionary dictionary];
+    [items setObject:[NSNumber numberWithInt:score] forKey:pattern];
+    [feedClassifiers setObject:items forKey:@"author_regex"];
+    [storiesCollection.activeClassifiers setObject:feedClassifiers forKey:feedId];
+    [self.storyPagesViewController refreshHeaders];
+    [self.trainerViewController reload];
+
+    NSString *urlString = [NSString stringWithFormat:@"%@/classifier/save", self.url];
+    NSMutableDictionary *params = [NSMutableDictionary dictionary];
+    [params setObject:pattern
+               forKey:score >= 1 ? @"like_author_regex" :
+     score <= -2 ? @"super_dislike_author_regex" :
+     score <= -1 ? @"dislike_author_regex" :
+     @"remove_like_author_regex"];
+    [params setObject:feedId forKey:@"feed_id"];
+    if (scope && ![scope isEqualToString:@"feed"]) {
+        [params setObject:scope forKey:@"scope"];
+        if ([scope isEqualToString:@"folder"] && folderName.length > 0) {
+            [params setObject:folderName forKey:@"folder_name"];
+        }
+    }
+
+    [self startingClassifierSave:feedId];
+    [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+        [self finishedClassifierSave:feedId];
+    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+        [self failedClassifierSave:task feedId:feedId];
     }];
 
     [self recalculateIntelligenceScores:feedId];
@@ -4645,19 +5804,24 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)toggleTagClassifier:(NSString *)tag feedId:(NSString *)feedId scope:(NSString *)scope folderName:(NSString *)folderName {
-    NSLog(@"toggleTagClassifier: %@", tag);
+    [self.trainerViewController restoreRetainedStoryClassifiers];
     int tagScore = [[[[storiesCollection.activeClassifiers objectForKey:feedId]
                       objectForKey:@"tags"]
                      objectForKey:tag] intValue];
+    tagScore = (tagScore > 0) ? -1 : (tagScore < 0) ? 0 : 1;
+    [self _applyTagClassifier:tag feedId:feedId score:tagScore scope:scope folderName:folderName];
+}
 
-    if (tagScore > 0) {
-        tagScore = -1;
-    } else if (tagScore < 0) {
-        tagScore = 0;
-    } else {
-        tagScore = 1;
+- (void)toggleTagClassifier:(NSString *)tag feedId:(NSString *)feedId score:(NSInteger)explicitScore scope:(NSString *)scope folderName:(NSString *)folderName {
+    int tagScore = (int)explicitScore;
+    if (tagScore == 0) {
+        [self toggleTagClassifier:tag feedId:feedId scope:scope folderName:folderName];
+        return;
     }
+    [self _applyTagClassifier:tag feedId:feedId score:tagScore scope:scope folderName:folderName];
+}
 
+- (void)_applyTagClassifier:(NSString *)tag feedId:(NSString *)feedId score:(int)tagScore scope:(NSString *)scope folderName:(NSString *)folderName {
     NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
                                             mutableCopy];
     if (!feedClassifiers) feedClassifiers = [NSMutableDictionary dictionary];
@@ -4666,6 +5830,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     [tags setObject:[NSNumber numberWithInt:tagScore] forKey:tag];
     [feedClassifiers setObject:tags forKey:@"tags"];
     [storiesCollection.activeClassifiers setObject:feedClassifiers forKey:feedId];
+    [self.trainerViewController captureRetainedStoryContext];
     [self.storyPagesViewController refreshHeaders];
     [self.trainerViewController reload];
 
@@ -4674,6 +5839,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
     [params setObject:tag
                forKey:tagScore >= 1 ? @"like_tag" :
+     tagScore <= -2 ? @"super_dislike_tag" :
      tagScore <= -1 ? @"dislike_tag" :
      @"remove_like_tag"];
     [params setObject:feedId forKey:@"feed_id"];
@@ -4684,10 +5850,11 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
     }
 
+    [self startingClassifierSave:feedId];
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        [self.feedsViewController refreshFeedList:feedId];
+        [self finishedClassifierSave:feedId];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        [self failedClassifierSave:task];
+        [self failedClassifierSave:task feedId:feedId];
     }];
 
     [self recalculateIntelligenceScores:feedId];
@@ -4707,13 +5874,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     if (score) {
         titleScore = score;
     } else {
-        if (titleScore > 0) {
-            titleScore = -1;
-        } else if (titleScore < 0) {
-            titleScore = 0;
-        } else {
-            titleScore = 1;
-        }
+        titleScore = (titleScore > 0) ? 0 : 1;
     }
 
     NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
@@ -4732,6 +5893,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
     [params setObject:title
                forKey:titleScore >= 1 ? @"like_title" :
+     titleScore <= -2 ? @"super_dislike_title" :
      titleScore <= -1 ? @"dislike_title" :
      @"remove_like_title"];
     [params setObject:feedId forKey:@"feed_id"];
@@ -4742,10 +5904,11 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
     }
 
+    [self startingClassifierSave:feedId];
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        [self.feedsViewController refreshFeedList:feedId];
+        [self finishedClassifierSave:feedId];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        [self failedClassifierSave:task];
+        [self failedClassifierSave:task feedId:feedId];
     }];
 
     [self recalculateIntelligenceScores:feedId];
@@ -4784,10 +5947,12 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
                           @"remove_like_feed"];
     [params setObject:feedId forKey:@"feed_id"];
     
+    [self startingClassifierSave:feedId];
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        [self.feedsViewController refreshFeedList:feedId];
+        [self finishedClassifierSave:feedId];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [self failedRequest:task.response];
+        [self.storyScoreRefresher saveDidFailForFeedId:feedId];
     }];
 
     [self recalculateIntelligenceScores:feedId];
@@ -4803,12 +5968,49 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     int score = [[[[storiesCollection.activeClassifiers objectForKey:feedId]
                    objectForKey:@"title_regex"]
                   objectForKey:pattern] intValue];
-    if (score > 0) {
-        score = -1;
-    } else if (score < 0) {
-        score = 0;
-    } else {
-        score = 1;
+    score = (score > 0) ? 0 : 1;
+    NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
+                                            mutableCopy];
+    if (!feedClassifiers) feedClassifiers = [NSMutableDictionary dictionary];
+    NSMutableDictionary *items = [[feedClassifiers objectForKey:@"title_regex"] mutableCopy];
+    if (!items) items = [NSMutableDictionary dictionary];
+    [items setObject:[NSNumber numberWithInt:score] forKey:pattern];
+    [feedClassifiers setObject:items forKey:@"title_regex"];
+    [storiesCollection.activeClassifiers setObject:feedClassifiers forKey:feedId];
+    [self.storyPagesViewController refreshHeaders];
+    [self.trainerViewController reload];
+
+    NSString *urlString = [NSString stringWithFormat:@"%@/classifier/save", self.url];
+    NSMutableDictionary *params = [NSMutableDictionary dictionary];
+    [params setObject:pattern
+               forKey:score >= 1 ? @"like_title_regex" :
+     score <= -2 ? @"super_dislike_title_regex" :
+     score <= -1 ? @"dislike_title_regex" :
+     @"remove_like_title_regex"];
+    [params setObject:feedId forKey:@"feed_id"];
+    if (scope && ![scope isEqualToString:@"feed"]) {
+        [params setObject:scope forKey:@"scope"];
+        if ([scope isEqualToString:@"folder"] && folderName.length > 0) {
+            [params setObject:folderName forKey:@"folder_name"];
+        }
+    }
+
+    [self startingClassifierSave:feedId];
+    [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+        [self finishedClassifierSave:feedId];
+    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+        [self failedClassifierSave:task feedId:feedId];
+    }];
+
+    [self recalculateIntelligenceScores:feedId];
+    [self.feedDetailViewController reload];
+}
+
+- (void)toggleTitleRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId score:(NSInteger)explicitScore scope:(NSString *)scope folderName:(NSString *)folderName {
+    int score = (int)explicitScore;
+    if (score == 0) {
+        [self toggleTitleRegexClassifier:pattern feedId:feedId scope:scope folderName:folderName];
+        return;
     }
     NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
                                             mutableCopy];
@@ -4825,6 +6027,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
     [params setObject:pattern
                forKey:score >= 1 ? @"like_title_regex" :
+     score <= -2 ? @"super_dislike_title_regex" :
      score <= -1 ? @"dislike_title_regex" :
      @"remove_like_title_regex"];
     [params setObject:feedId forKey:@"feed_id"];
@@ -4835,10 +6038,11 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
     }
 
+    [self startingClassifierSave:feedId];
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        [self.feedsViewController refreshFeedList:feedId];
+        [self finishedClassifierSave:feedId];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        [self failedClassifierSave:task];
+        [self failedClassifierSave:task feedId:feedId];
     }];
 
     [self recalculateIntelligenceScores:feedId];
@@ -4853,12 +6057,49 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     int score = [[[[storiesCollection.activeClassifiers objectForKey:feedId]
                    objectForKey:@"texts"]
                   objectForKey:text] intValue];
-    if (score > 0) {
-        score = -1;
-    } else if (score < 0) {
-        score = 0;
-    } else {
-        score = 1;
+    score = (score > 0) ? 0 : 1;
+    NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
+                                            mutableCopy];
+    if (!feedClassifiers) feedClassifiers = [NSMutableDictionary dictionary];
+    NSMutableDictionary *items = [[feedClassifiers objectForKey:@"texts"] mutableCopy];
+    if (!items) items = [NSMutableDictionary dictionary];
+    [items setObject:[NSNumber numberWithInt:score] forKey:text];
+    [feedClassifiers setObject:items forKey:@"texts"];
+    [storiesCollection.activeClassifiers setObject:feedClassifiers forKey:feedId];
+    [self.storyPagesViewController refreshHeaders];
+    [self.trainerViewController reload];
+
+    NSString *urlString = [NSString stringWithFormat:@"%@/classifier/save", self.url];
+    NSMutableDictionary *params = [NSMutableDictionary dictionary];
+    [params setObject:text
+               forKey:score >= 1 ? @"like_text" :
+     score <= -2 ? @"super_dislike_text" :
+     score <= -1 ? @"dislike_text" :
+     @"remove_like_text"];
+    [params setObject:feedId forKey:@"feed_id"];
+    if (scope && ![scope isEqualToString:@"feed"]) {
+        [params setObject:scope forKey:@"scope"];
+        if ([scope isEqualToString:@"folder"] && folderName.length > 0) {
+            [params setObject:folderName forKey:@"folder_name"];
+        }
+    }
+
+    [self startingClassifierSave:feedId];
+    [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+        [self finishedClassifierSave:feedId];
+    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+        [self failedClassifierSave:task feedId:feedId];
+    }];
+
+    [self recalculateIntelligenceScores:feedId];
+    [self.feedDetailViewController reload];
+}
+
+- (void)toggleTextClassifier:(NSString *)text feedId:(NSString *)feedId score:(NSInteger)explicitScore scope:(NSString *)scope folderName:(NSString *)folderName {
+    int score = (int)explicitScore;
+    if (score == 0) {
+        [self toggleTextClassifier:text feedId:feedId scope:scope folderName:folderName];
+        return;
     }
     NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
                                             mutableCopy];
@@ -4875,6 +6116,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
     [params setObject:text
                forKey:score >= 1 ? @"like_text" :
+     score <= -2 ? @"super_dislike_text" :
      score <= -1 ? @"dislike_text" :
      @"remove_like_text"];
     [params setObject:feedId forKey:@"feed_id"];
@@ -4885,10 +6127,11 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
     }
 
+    [self startingClassifierSave:feedId];
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        [self.feedsViewController refreshFeedList:feedId];
+        [self finishedClassifierSave:feedId];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        [self failedClassifierSave:task];
+        [self failedClassifierSave:task feedId:feedId];
     }];
 
     [self recalculateIntelligenceScores:feedId];
@@ -4903,12 +6146,49 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     int score = [[[[storiesCollection.activeClassifiers objectForKey:feedId]
                    objectForKey:@"text_regex"]
                   objectForKey:pattern] intValue];
-    if (score > 0) {
-        score = -1;
-    } else if (score < 0) {
-        score = 0;
-    } else {
-        score = 1;
+    score = (score > 0) ? 0 : 1;
+    NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
+                                            mutableCopy];
+    if (!feedClassifiers) feedClassifiers = [NSMutableDictionary dictionary];
+    NSMutableDictionary *items = [[feedClassifiers objectForKey:@"text_regex"] mutableCopy];
+    if (!items) items = [NSMutableDictionary dictionary];
+    [items setObject:[NSNumber numberWithInt:score] forKey:pattern];
+    [feedClassifiers setObject:items forKey:@"text_regex"];
+    [storiesCollection.activeClassifiers setObject:feedClassifiers forKey:feedId];
+    [self.storyPagesViewController refreshHeaders];
+    [self.trainerViewController reload];
+
+    NSString *urlString = [NSString stringWithFormat:@"%@/classifier/save", self.url];
+    NSMutableDictionary *params = [NSMutableDictionary dictionary];
+    [params setObject:pattern
+               forKey:score >= 1 ? @"like_text_regex" :
+     score <= -2 ? @"super_dislike_text_regex" :
+     score <= -1 ? @"dislike_text_regex" :
+     @"remove_like_text_regex"];
+    [params setObject:feedId forKey:@"feed_id"];
+    if (scope && ![scope isEqualToString:@"feed"]) {
+        [params setObject:scope forKey:@"scope"];
+        if ([scope isEqualToString:@"folder"] && folderName.length > 0) {
+            [params setObject:folderName forKey:@"folder_name"];
+        }
+    }
+
+    [self startingClassifierSave:feedId];
+    [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+        [self finishedClassifierSave:feedId];
+    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+        [self failedClassifierSave:task feedId:feedId];
+    }];
+
+    [self recalculateIntelligenceScores:feedId];
+    [self.feedDetailViewController reload];
+}
+
+- (void)toggleTextRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId score:(NSInteger)explicitScore scope:(NSString *)scope folderName:(NSString *)folderName {
+    int score = (int)explicitScore;
+    if (score == 0) {
+        [self toggleTextRegexClassifier:pattern feedId:feedId scope:scope folderName:folderName];
+        return;
     }
     NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
                                             mutableCopy];
@@ -4925,6 +6205,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
     [params setObject:pattern
                forKey:score >= 1 ? @"like_text_regex" :
+     score <= -2 ? @"super_dislike_text_regex" :
      score <= -1 ? @"dislike_text_regex" :
      @"remove_like_text_regex"];
     [params setObject:feedId forKey:@"feed_id"];
@@ -4935,10 +6216,11 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
     }
 
+    [self startingClassifierSave:feedId];
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        [self.feedsViewController refreshFeedList:feedId];
+        [self finishedClassifierSave:feedId];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        [self failedClassifierSave:task];
+        [self failedClassifierSave:task feedId:feedId];
     }];
 
     [self recalculateIntelligenceScores:feedId];
@@ -4953,12 +6235,95 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     int score = [[[[storiesCollection.activeClassifiers objectForKey:feedId]
                    objectForKey:@"urls"]
                   objectForKey:url] intValue];
-    if (score > 0) {
-        score = -1;
-    } else if (score < 0) {
-        score = 0;
-    } else {
-        score = 1;
+    score = (score > 0) ? 0 : 1;
+    NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
+                                            mutableCopy];
+    if (!feedClassifiers) feedClassifiers = [NSMutableDictionary dictionary];
+    NSMutableDictionary *items = [[feedClassifiers objectForKey:@"urls"] mutableCopy];
+    if (!items) items = [NSMutableDictionary dictionary];
+    [items setObject:[NSNumber numberWithInt:score] forKey:url];
+    [feedClassifiers setObject:items forKey:@"urls"];
+    [storiesCollection.activeClassifiers setObject:feedClassifiers forKey:feedId];
+    [self.storyPagesViewController refreshHeaders];
+    [self.trainerViewController reload];
+
+    NSString *urlString = [NSString stringWithFormat:@"%@/classifier/save", self.url];
+    NSMutableDictionary *params = [NSMutableDictionary dictionary];
+    [params setObject:url
+               forKey:score >= 1 ? @"like_url" :
+     score <= -2 ? @"super_dislike_url" :
+     score <= -1 ? @"dislike_url" :
+     @"remove_like_url"];
+    [params setObject:feedId forKey:@"feed_id"];
+    if (scope && ![scope isEqualToString:@"feed"]) {
+        [params setObject:scope forKey:@"scope"];
+        if ([scope isEqualToString:@"folder"] && folderName.length > 0) {
+            [params setObject:folderName forKey:@"folder_name"];
+        }
+    }
+
+    [self startingClassifierSave:feedId];
+    [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+        [self finishedClassifierSave:feedId];
+    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+        [self failedClassifierSave:task feedId:feedId];
+    }];
+
+    [self recalculateIntelligenceScores:feedId];
+    [self.feedDetailViewController reload];
+}
+
+- (void)toggleUrlRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId {
+    [self toggleUrlRegexClassifier:pattern feedId:feedId scope:@"feed" folderName:@""];
+}
+
+- (void)toggleUrlRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId scope:(NSString *)scope folderName:(NSString *)folderName {
+    int score = [[[[storiesCollection.activeClassifiers objectForKey:feedId]
+                   objectForKey:@"url_regex"]
+                  objectForKey:pattern] intValue];
+    score = (score > 0) ? 0 : 1;
+    NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
+                                            mutableCopy];
+    if (!feedClassifiers) feedClassifiers = [NSMutableDictionary dictionary];
+    NSMutableDictionary *items = [[feedClassifiers objectForKey:@"url_regex"] mutableCopy];
+    if (!items) items = [NSMutableDictionary dictionary];
+    [items setObject:[NSNumber numberWithInt:score] forKey:pattern];
+    [feedClassifiers setObject:items forKey:@"url_regex"];
+    [storiesCollection.activeClassifiers setObject:feedClassifiers forKey:feedId];
+    [self.storyPagesViewController refreshHeaders];
+    [self.trainerViewController reload];
+
+    NSString *urlString = [NSString stringWithFormat:@"%@/classifier/save", self.url];
+    NSMutableDictionary *params = [NSMutableDictionary dictionary];
+    [params setObject:pattern
+               forKey:score >= 1 ? @"like_url_regex" :
+     score <= -2 ? @"super_dislike_url_regex" :
+     score <= -1 ? @"dislike_url_regex" :
+     @"remove_like_url_regex"];
+    [params setObject:feedId forKey:@"feed_id"];
+    if (scope && ![scope isEqualToString:@"feed"]) {
+        [params setObject:scope forKey:@"scope"];
+        if ([scope isEqualToString:@"folder"] && folderName.length > 0) {
+            [params setObject:folderName forKey:@"folder_name"];
+        }
+    }
+
+    [self startingClassifierSave:feedId];
+    [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+        [self finishedClassifierSave:feedId];
+    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+        [self failedClassifierSave:task feedId:feedId];
+    }];
+
+    [self recalculateIntelligenceScores:feedId];
+    [self.feedDetailViewController reload];
+}
+
+- (void)toggleUrlClassifier:(NSString *)url feedId:(NSString *)feedId score:(NSInteger)explicitScore scope:(NSString *)scope folderName:(NSString *)folderName {
+    int score = (int)explicitScore;
+    if (score == 0) {
+        [self toggleUrlClassifier:url feedId:feedId scope:scope folderName:folderName];
+        return;
     }
     NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
                                             mutableCopy];
@@ -4975,6 +6340,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
     [params setObject:url
                forKey:score >= 1 ? @"like_url" :
+     score <= -2 ? @"super_dislike_url" :
      score <= -1 ? @"dislike_url" :
      @"remove_like_url"];
     [params setObject:feedId forKey:@"feed_id"];
@@ -4985,30 +6351,22 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
     }
 
+    [self startingClassifierSave:feedId];
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        [self.feedsViewController refreshFeedList:feedId];
+        [self finishedClassifierSave:feedId];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        [self failedClassifierSave:task];
+        [self failedClassifierSave:task feedId:feedId];
     }];
 
     [self recalculateIntelligenceScores:feedId];
     [self.feedDetailViewController reload];
 }
 
-- (void)toggleUrlRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId {
-    [self toggleUrlRegexClassifier:pattern feedId:feedId scope:@"feed" folderName:@""];
-}
-
-- (void)toggleUrlRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId scope:(NSString *)scope folderName:(NSString *)folderName {
-    int score = [[[[storiesCollection.activeClassifiers objectForKey:feedId]
-                   objectForKey:@"url_regex"]
-                  objectForKey:pattern] intValue];
-    if (score > 0) {
-        score = -1;
-    } else if (score < 0) {
-        score = 0;
-    } else {
-        score = 1;
+- (void)toggleUrlRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId score:(NSInteger)explicitScore scope:(NSString *)scope folderName:(NSString *)folderName {
+    int score = (int)explicitScore;
+    if (score == 0) {
+        [self toggleUrlRegexClassifier:pattern feedId:feedId scope:scope folderName:folderName];
+        return;
     }
     NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
                                             mutableCopy];
@@ -5025,6 +6383,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
     [params setObject:pattern
                forKey:score >= 1 ? @"like_url_regex" :
+     score <= -2 ? @"super_dislike_url_regex" :
      score <= -1 ? @"dislike_url_regex" :
      @"remove_like_url_regex"];
     [params setObject:feedId forKey:@"feed_id"];
@@ -5035,10 +6394,51 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
     }
 
+    [self startingClassifierSave:feedId];
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        [self.feedsViewController refreshFeedList:feedId];
+        [self finishedClassifierSave:feedId];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        [self failedClassifierSave:task];
+        [self failedClassifierSave:task feedId:feedId];
+    }];
+
+    [self recalculateIntelligenceScores:feedId];
+    [self.feedDetailViewController reload];
+}
+
+// NewsBlurAppDelegate.m saves a natural language prompt from TrainerAIPromptSection.swift. A score of 0 removes it,
+// but the trainer keeps showing it as neutral until the classifiers reload so it can be turned back on.
+- (void)savePromptClassifier:(NSString *)prompt feedId:(NSString *)feedId score:(NSInteger)score includeImages:(BOOL)includeImages scope:(NSString *)scope folderName:(NSString *)folderName {
+    if (!prompt.length || !feedId.length) return;
+    [self.trainerViewController restoreRetainedStoryClassifiers];
+    NSString *classifierKey = includeImages ? @"image_prompts" : @"prompts";
+    NSMutableDictionary *feedClassifiers = [[storiesCollection.activeClassifiers objectForKey:feedId]
+                                            mutableCopy];
+    if (!feedClassifiers) feedClassifiers = [NSMutableDictionary dictionary];
+    NSMutableDictionary *prompts = [[feedClassifiers objectForKey:classifierKey] mutableCopy];
+    if (!prompts) prompts = [NSMutableDictionary dictionary];
+    NSInteger previousScore = [[prompts objectForKey:prompt] integerValue];
+    NSDictionary *params = [PromptClassifierSave parametersWithPrompt:prompt
+                                                               feedId:feedId
+                                                                score:score
+                                                        previousScore:previousScore
+                                                        includeImages:includeImages
+                                                                scope:scope
+                                                           folderName:folderName];
+    if (!params) return;
+
+    [prompts setObject:[NSNumber numberWithInteger:score] forKey:prompt];
+    [feedClassifiers setObject:prompts forKey:classifierKey];
+    [storiesCollection.activeClassifiers setObject:feedClassifiers forKey:feedId];
+    [self.trainerViewController captureRetainedStoryContext];
+    [self.storyPagesViewController refreshHeaders];
+    [self.trainerViewController reload];
+
+    NSString *urlString = [NSString stringWithFormat:@"%@/classifier/save", self.url];
+    [self startingClassifierSave:feedId changesScoresOnlyTheServerKnows:YES];
+    [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+        [self finishedClassifierSave:feedId];
+    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+        [self failedClassifierSave:task feedId:feedId];
     }];
 
     [self recalculateIntelligenceScores:feedId];
@@ -5054,6 +6454,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSString *likeKey;
     if (score >= 1) {
         likeKey = [NSString stringWithFormat:@"like_%@", classifierType];
+    } else if (score <= -2) {
+        likeKey = [NSString stringWithFormat:@"super_dislike_%@", classifierType];
     } else if (score <= -1) {
         likeKey = [NSString stringWithFormat:@"dislike_%@", classifierType];
     } else {
@@ -5072,6 +6474,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
     }
 
+    [self startingClassifierSave:feedId changesScoresOnlyTheServerKnows:YES];
     [self POST:urlString parameters:removeParams success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         // Step 2: Add classifier at new scope after remove succeeds
         NSMutableDictionary *addParams = [NSMutableDictionary dictionary];
@@ -5085,12 +6488,12 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
 
         [self POST:urlString parameters:addParams success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-            [self.feedsViewController refreshFeedList:feedId];
+            [self finishedClassifierSave:feedId];
         } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-            [self failedClassifierSave:task];
+            [self failedClassifierSave:task feedId:feedId];
         }];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        [self failedClassifierSave:task];
+        [self failedClassifierSave:task feedId:feedId];
     }];
 
     [self recalculateIntelligenceScores:feedId];
@@ -5330,45 +6733,59 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 }
 
 - (void)cancelOfflineQueue {
-    if (offlineQueue) {
-        [offlineQueue cancelAllOperations];
-    }
-    if (offlineCleaningQueue) {
-        [offlineCleaningQueue cancelAllOperations];
+    @synchronized (self) {
+        if (offlineQueue) {
+            [offlineQueue cancelAllOperations];
+        }
+        if (offlineCleaningQueue) {
+            [offlineCleaningQueue cancelAllOperations];
+        }
     }
 }
 
 - (void)startOfflineQueue {
-    if (!offlineQueue) {
-        offlineQueue = [NSOperationQueue new];
+    @synchronized (self) {
+        if (self.clearingOfflineCache) return;
+        if (!offlineQueue) {
+            offlineQueue = [NSOperationQueue new];
+        }
+        offlineQueue.name = @"Offline Queue";
+    //    NSLog(@"Operation queue: %lu", (unsigned long)offlineQueue.operationCount);
+        [offlineQueue cancelAllOperations];
+        [offlineQueue setMaxConcurrentOperationCount:1];
+        OfflineSyncUnreads *operationSyncUnreads = [[OfflineSyncUnreads alloc] init];
+
+        [offlineQueue addOperation:operationSyncUnreads];
     }
-    offlineQueue.name = @"Offline Queue";
-//    NSLog(@"Operation queue: %lu", (unsigned long)offlineQueue.operationCount);
-    [offlineQueue cancelAllOperations];
-    [offlineQueue setMaxConcurrentOperationCount:1];
-    OfflineSyncUnreads *operationSyncUnreads = [[OfflineSyncUnreads alloc] init];
-    
-    [offlineQueue addOperation:operationSyncUnreads];
 }
 
 - (void)startOfflineFetchStories {
-    OfflineFetchStories *operationFetchStories = [[OfflineFetchStories alloc] init];
-    
-    [offlineQueue addOperation:operationFetchStories];
-    
-//    NSLog(@"Done start offline fetch stories");
+    @synchronized (self) {
+        if (self.clearingOfflineCache) return;
+        OfflineFetchStories *operationFetchStories = [[OfflineFetchStories alloc] init];
+
+        [offlineQueue addOperation:operationFetchStories];
+
+    //    NSLog(@"Done start offline fetch stories");
+    }
 }
 
 - (void)startOfflineFetchText {
-    OfflineFetchText *operationFetchText = [[OfflineFetchText alloc] init];
-    
-    [offlineQueue addOperation:operationFetchText];
+    @synchronized (self) {
+        if (self.clearingOfflineCache) return;
+        OfflineFetchText *operationFetchText = [[OfflineFetchText alloc] init];
+
+        [offlineQueue addOperation:operationFetchText];
+    }
 }
 
 - (void)startOfflineFetchImages {
-    OfflineFetchImages *operationFetchImages = [[OfflineFetchImages alloc] init];
-    
-    [offlineQueue addOperation:operationFetchImages];
+    @synchronized (self) {
+        if (self.clearingOfflineCache) return;
+        OfflineFetchImages *operationFetchImages = [[OfflineFetchImages alloc] init];
+
+        [offlineQueue addOperation:operationFetchImages];
+    }
 }
 
 - (BOOL)isReachableForOffline {
@@ -5512,6 +6929,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
     [params setObject:[hashes JSONRepresentation] forKey:@"feeds_stories"];
     
+    NSString *cacheAccount = [self.activeUsername copy];
+    NSString *cacheHost = [self.url copy];
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         NSLog(@"Completed clearing %@ hashes", completedHashesStr);
         [db executeUpdate:[NSString stringWithFormat:@"DELETE FROM queued_read_hashes "
@@ -5522,7 +6941,9 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         NSLog(@"Failed mark read queued.");
         self.hasQueuedReadStories = YES;
         [self pruneQueuedReadHashes];
-        if (callback) callback();
+        [StoryFirstPageCache.shared reassertFields:@[@"read_status"] storyHashes:completedHashes account:cacheAccount host:cacheHost completion:^{
+            if (callback) callback();
+        }];
     }];
 }
 
@@ -5545,23 +6966,32 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 - (void)queueSavedStory:(NSDictionary *)story {
     NSString *storyHash = [story objectForKey:@"story_hash"];
     NSString *storyFeedId = [story objectForKey:@"story_feed_id"];
-    
-    if ([self dequeueSavedStoryHash:storyHash inFeed:storyFeedId]) {
+    if (!storyHash || !storyFeedId) {
         return;
     }
-    
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT,
-                                             (unsigned long)NULL), ^(void) {
-        [self.database inTransaction:^(FMDatabase *db, BOOL *rollback) {
-            BOOL isSaved = [[story objectForKey:@"starred"] boolValue];
-            NSArray *userTags = [[story objectForKey:@"user_tags"] copy];
-            NSDictionary *info = @{@"user_tags" : userTags}; // A dictionary to enable easily adding future properties (highlights?)
-            
-            [db executeUpdate:@"INSERT INTO queued_saved_hashes "
-             "(story_feed_id, story_hash, saved, info_json) VALUES "
-             "(?, ?, ?, ?)", storyFeedId, storyHash, @(isSaved), info.JSONRepresentation];
-        }];
-    });
+    BOOL isSaved = [[story objectForKey:@"starred"] boolValue];
+    NSArray *userTags = [[story objectForKey:@"user_tags"] copy] ?: @[];
+    NSMutableDictionary *info = [NSMutableDictionary dictionaryWithObject:userTags forKey:@"user_tags"];
+    id rawHighlights = [story objectForKey:@"highlights"];
+    if ([rawHighlights isKindOfClass:[NSArray class]]) {
+        [info setObject:[rawHighlights copy] forKey:@"highlights"];
+    }
+    id userNotes = [story objectForKey:@"user_notes"];
+    if ([userNotes isKindOfClass:[NSString class]] && [(NSString *)userNotes length] > 0) {
+        [info setObject:[userNotes copy] forKey:@"user_notes"];
+    }
+    NSString *infoJSON = info.JSONRepresentation;
+
+    // NewsBlurAppDelegate.m: replace any previously queued save/unsave for the same story so
+    // successive offline highlight/tag edits and later unsaves converge to the user's final state.
+    [self.database inTransaction:^(FMDatabase *db, BOOL *rollback) {
+        [db executeUpdate:@"DELETE FROM queued_saved_hashes "
+         "WHERE story_hash = ? AND story_feed_id = ?",
+         storyHash, storyFeedId];
+        [db executeUpdate:@"INSERT INTO queued_saved_hashes "
+         "(story_feed_id, story_hash, saved, info_json) VALUES "
+         "(?, ?, ?, ?)", storyFeedId, storyHash, @(isSaved), infoJSON];
+    }];
     self.hasQueuedSavedStories = YES;
 }
 
@@ -5611,12 +7041,20 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
                     
                     NSMutableDictionary *params = [NSMutableDictionary dictionary];
                     NSArray *userTags = info[@"user_tags"];
+                    NSArray *highlights = info[@"highlights"];
+                    NSString *userNotes = info[@"user_notes"];
                     
                     [params setObject:storyHash forKey:@"story_id"];
                     [params setObject:storyFeedId forKey:@"feed_id"];
                     
                     if (saved) {
-                        [params setObject:userTags forKey:@"user_tags"];
+                        [params setObject:(userTags ?: @[]) forKey:@"user_tags"];
+                        if ([highlights isKindOfClass:[NSArray class]] && highlights.count > 0) {
+                            [params setObject:highlights forKey:@"highlights"];
+                        }
+                        if ([userNotes isKindOfClass:[NSString class]] && userNotes.length > 0) {
+                            [params setObject:userNotes forKey:@"user_notes"];
+                        }
                     }
                     
                     [requests addObject:params];
@@ -5652,6 +7090,8 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
     NSString *endpoint = saved ? @"mark_story_as_starred" : @"mark_story_as_unstarred";
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/%@", self.url, endpoint];
     
+    NSString *cacheAccount = [self.activeUsername copy];
+    NSString *cacheHost = [self.url copy];
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         NSString *storyHash = [params objectForKey:@"story_id"];
         NSString *storyFeedId = [params objectForKey:@"feed_id"];
@@ -5659,29 +7099,36 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         if (callback) callback();
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         self.hasQueuedSavedStories = YES;
-        if (callback) callback();
+        NSString *storyHash = params[@"story_id"];
+        NSArray *storyHashes = [storyHash isKindOfClass:[NSString class]] ? @[storyHash] : @[];
+        [StoryFirstPageCache.shared reassertFields:@[@"starred", @"starred_date", @"user_tags", @"highlights"] storyHashes:storyHashes account:cacheAccount host:cacheHost completion:^{
+            if (callback) callback();
+        }];
     }];
 }
 
-- (void)fetchTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId checkCache:(BOOL)checkCache withCallback:(void(^)(NSString *))callback {
-    if (checkCache) {
-        [self privateGetCachedTextForStory:storyHash inFeed:feedId withCallback:^(NSString *text) {
+// NewsBlurAppDelegate.m answers with the article text and whether the reader's Hide Text patterns took text out of
+// it (apps/rss_feeds/views.py original_text). showHiddenText asks for that text marked instead, which is never cached.
+- (void)fetchTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId checkCache:(BOOL)checkCache showHiddenText:(BOOL)showHiddenText withCallback:(void(^)(NSString *text, BOOL hasHiddenText))callback {
+    if (checkCache && !showHiddenText) {
+        [self privateGetCachedTextForStory:storyHash inFeed:feedId withCallback:^(NSString *text, BOOL hasHiddenText) {
             if (text != nil) {
                 if (callback) {
-                    callback(text);
+                    callback(text, hasHiddenText);
                 }
             } else {
-                [self privateFetchTextForStory:storyHash inFeed:feedId withCallback:callback];
+                [self privateFetchTextForStory:storyHash inFeed:feedId showHiddenText:showHiddenText withCallback:callback];
             }
         }];
     } else {
-        [self privateFetchTextForStory:storyHash inFeed:feedId withCallback:callback];
+        [self privateFetchTextForStory:storyHash inFeed:feedId showHiddenText:showHiddenText withCallback:callback];
     }
 }
 
-- (void)privateGetCachedTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId withCallback:(void(^)(NSString *))callback {
+- (void)privateGetCachedTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId withCallback:(void(^)(NSString *text, BOOL hasHiddenText))callback {
     [self.database inDatabase:^(FMDatabase *db) {
         NSString *text = nil;
+        BOOL hasHiddenText = NO;
         FMResultSet *cursor = [db executeQuery:@"SELECT * FROM cached_text "
                                "WHERE story_hash = ? AND story_feed_id = ? LIMIT 1",
                                storyHash, feedId];
@@ -5695,6 +7142,7 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
                                                              dataUsingEncoding:NSUTF8StringEncoding]
                                          options:0 error:nil];
                 text = results[@"text"];
+                hasHiddenText = [results[@"has_hidden_text"] boolValue];
                 
                 if (text) {
                     NSLog(@"Found cached text: %@ bytes", @(text.length));
@@ -5706,16 +7154,17 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         [cursor close];
         
         if (callback) {
-            callback(text);
+            callback(text, hasHiddenText);
         }
     }];
 }
 
-- (void)privateFetchTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId withCallback:(void(^)(NSString *))callback {
+- (void)privateFetchTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId showHiddenText:(BOOL)showHiddenText withCallback:(void(^)(NSString *text, BOOL hasHiddenText))callback {
     NSString *urlString = [NSString stringWithFormat:@"%@/rss_feeds/original_text", self.url];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
     [params setObject:storyHash forKey:@"story_id"];
     [params setObject:feedId forKey:@"feed_id"];
+    [params setObject:showHiddenText ? @"true" : @"false" forKey:@"show_hidden_text"];
     
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         NSString *text = [responseObject objectForKey:@"original_text"];
@@ -5725,11 +7174,11 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
         }
         
         if (callback) {
-            callback(text);
+            callback(text, [[responseObject objectForKey:@"has_hidden_text"] boolValue]);
         }
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         if (callback) {
-            callback(nil);
+            callback(nil, NO);
         }
     }];
 }
@@ -5764,86 +7213,269 @@ static UISplitViewControllerDisplayMode NBSplitDisplayModeFromDecision(StorySpli
 //    NSLog(@"Pre-cached %d images", cached);
 }
 
+- (NSUInteger)storyImageMemoryCost:(UIImage *)image {
+    CGImageRef bitmap = image.CGImage;
+    if (bitmap) return CGImageGetBytesPerRow(bitmap) * CGImageGetHeight(bitmap);
+    return MAX(1, (NSUInteger)(image.size.width * image.scale * image.size.height * image.scale * 4));
+}
+
+// NewsBlurAppDelegate.m: a story whose image was looked for and not found. FeedDetailObjCViewController.m
+// sizes such a row for text alone.
+- (BOOL)isStoryImageKnownMissingForStoryHash:(NSString *)storyHash {
+    return storyHash.length && [self.missingStoryImages objectForKey:storyHash] != nil;
+}
+
 - (UIImage *)cachedImageForStoryHash:(NSString *)storyHash {
-    return self.cachedStoryImages[storyHash];
+    if (!storyHash.length) return nil;
+
+    PINCache *cache = self.cachedStoryImages;
+    id image = [cache.memoryCache objectForKey:storyHash];
+    if ([image isKindOfClass:[UIImage class]] && [StoryThumbnailPrefetcher imageMatchesCurrentDisplay:image]) {
+        return image;
+    }
+    if (image == [NSNull null] && [self.missingStoryImages objectForKey:storyHash]) {
+        return nil;
+    }
+
+    // NewsBlurAppDelegate.m resolves legacy placeholders once; memory eviction also invalidates known misses.
+    @synchronized (cache) {
+        image = [cache.memoryCache objectForKey:storyHash];
+        if ([image isKindOfClass:[UIImage class]]) {
+            if ([StoryThumbnailPrefetcher imageMatchesCurrentDisplay:image]) return image;
+            // NewsBlurAppDelegate.m falls back to the original disk image if a prepared bitmap belongs to a different display scale or gamut.
+            self.storyImageCacheGeneration++;
+            [cache.memoryCache removeObjectForKey:storyHash];
+        }
+        if (image == [NSNull null] && [self.missingStoryImages objectForKey:storyHash]) return nil;
+
+        NSUInteger generation = self.storyImageCacheGeneration;
+        image = [cache.diskCache objectForKey:storyHash];
+        id completedImage = [cache.memoryCache objectForKey:storyHash];
+        if ([completedImage isKindOfClass:[UIImage class]]) return completedImage;
+        if (generation != self.storyImageCacheGeneration) return nil;
+
+        if ([image isKindOfClass:[UIImage class]]) {
+            [self.missingStoryImages removeObjectForKey:storyHash];
+            [cache.memoryCache setObject:image forKey:storyHash withCost:[self storyImageMemoryCost:image]];
+            return image;
+        }
+
+        if (!self.missingStoryImages) {
+            self.missingStoryImages = [[NSCache alloc] init];
+            self.missingStoryImages.countLimit = 4096;
+        }
+        [self.missingStoryImages setObject:@YES forKey:storyHash];
+        [cache.memoryCache setObject:[NSNull null] forKey:storyHash withCost:1];
+        return nil;
+    }
+}
+
+- (void)prefetchCachedStoryImageForStoryHash:(NSString *)storyHash operation:(NSOperation *)operation {
+    if (!storyHash.length || operation.isCancelled) return;
+    PINCache *cache = self.cachedStoryImages;
+    id image = [cache.memoryCache objectForKey:storyHash];
+    if (([image isKindOfClass:[UIImage class]] && [StoryThumbnailPrefetcher imageMatchesCurrentDisplay:image]) ||
+        (image == [NSNull null] && [self.missingStoryImages objectForKey:storyHash])) return;
+
+    NSUInteger generation;
+    @synchronized (cache) {
+        image = [cache.memoryCache objectForKey:storyHash];
+        if ([image isKindOfClass:[UIImage class]]) {
+            if ([StoryThumbnailPrefetcher imageMatchesCurrentDisplay:image]) return;
+            self.storyImageCacheGeneration++;
+            [cache.memoryCache removeObjectForKey:storyHash];
+        }
+        if (image == [NSNull null] && [self.missingStoryImages objectForKey:storyHash]) return;
+        generation = self.storyImageCacheGeneration;
+    }
+
+    // NewsBlurAppDelegate.m reads disk without holding the shared publication lock, so nearby prefetch cannot block another row's warm draw or a new download.
+    image = [cache.diskCache objectForKey:storyHash];
+    if ([image isKindOfClass:[UIImage class]] && !operation.isCancelled) {
+        // NewsBlurAppDelegate.m also resolves deferred image decoding on the same bounded worker, before its final publication checks.
+        image = [StoryThumbnailPrefetcher preparedImageForDisplay:image];
+    }
+    @synchronized (cache) {
+        if (operation.isCancelled || generation != self.storyImageCacheGeneration ||
+            [[cache.memoryCache objectForKey:storyHash] isKindOfClass:[UIImage class]]) return;
+        if ([image isKindOfClass:[UIImage class]]) {
+            [self.missingStoryImages removeObjectForKey:storyHash];
+            [cache.memoryCache setObject:image forKey:storyHash withCost:[self storyImageMemoryCost:image]];
+        } else {
+            if (!self.missingStoryImages) {
+                self.missingStoryImages = [[NSCache alloc] init];
+                self.missingStoryImages.countLimit = 4096;
+            }
+            [self.missingStoryImages setObject:@YES forKey:storyHash];
+            [cache.memoryCache setObject:[NSNull null] forKey:storyHash withCost:1];
+        }
+    }
+}
+
+- (BOOL)cachedStoryImageForStoryHash:(NSString *)storyHash matchesSourceURLs:(NSArray *)sourceURLs {
+    if (!storyHash.length || !sourceURLs.count) return NO;
+    @synchronized (self.cachedStoryImages) {
+        return [[self.storyImageSources objectForKey:storyHash] isEqualToArray:sourceURLs];
+    }
 }
 
 - (void)cacheStoryImage:(UIImage *)image forStoryHash:(NSString *)storyHash {
+    if (!image || !storyHash.length) return;
+    @synchronized (self.cachedStoryImages) {
+        [self.storyImageRequests removeObjectForKey:storyHash];
+        [self cacheStoryImage:image forStoryHash:storyHash sourceURLs:nil];
+    }
+}
+
+- (NSUInteger)beginStoryImageSourceRefresh {
+    @synchronized (self.cachedStoryImages) {
+        return ++self.storyImageRequestRevision;
+    }
+}
+
+- (NSDictionary *)storyImageRequestForStoryHash:(NSString *)storyHash sourceURLs:(NSArray *)sourceURLs minimumRevision:(NSUInteger)minimumRevision {
+    if (!storyHash.length || !sourceURLs.count) return nil;
+    @synchronized (self.cachedStoryImages) {
+        NSDictionary *request = [self.storyImageRequests objectForKey:storyHash];
+        if ([request[@"urls"] isEqualToArray:sourceURLs] &&
+            [request[@"revision"] unsignedIntegerValue] >= minimumRevision) {
+            return request;
+        }
+
+        if (!self.storyImageRequests) {
+            self.storyImageRequests = [[NSCache alloc] init];
+            self.storyImageRequests.countLimit = 4096;
+            self.storyImageRequests.totalCostLimit = 1024 * 1024;
+        }
+        // NewsBlurAppDelegate.m shares ownership of identical sources across controllers, while source changes and explicit refreshes reject older completions.
+        request = @{@"story_hash": storyHash, @"urls": [sourceURLs copy],
+                    @"revision": @(++self.storyImageRequestRevision)};
+        NSUInteger sourceCost = storyHash.length * 2 + 128;
+        for (NSString *source in sourceURLs) sourceCost += source.length * 2 + 64;
+        [self.storyImageRequests setObject:request forKey:storyHash cost:sourceCost];
+        return request;
+    }
+}
+
+- (BOOL)isCurrentStoryImageRequest:(NSDictionary *)request {
+    NSString *storyHash = request[@"story_hash"];
+    if (!storyHash.length) return NO;
+    @synchronized (self.cachedStoryImages) {
+        return [self.storyImageRequests objectForKey:storyHash] == request;
+    }
+}
+
+- (BOOL)cacheStoryImage:(UIImage *)image forRequest:(NSDictionary *)request {
+    if (!image) return NO;
+    @synchronized (self.cachedStoryImages) {
+        if (![self isCurrentStoryImageRequest:request]) return NO;
+        [self cacheStoryImage:image forStoryHash:request[@"story_hash"] sourceURLs:request[@"urls"]];
+        return YES;
+    }
+}
+
+- (void)cacheStoryImage:(UIImage *)image forStoryHash:(NSString *)storyHash sourceURLs:(NSArray *)sourceURLs {
     if (!image || !storyHash) return;
 
-    // Set cost based on image memory size for proper cache eviction
-    NSUInteger cost = (NSUInteger)(image.size.width * image.size.height * 4);
-    [self.cachedStoryImages.memoryCache setObject:image forKey:storyHash withCost:cost];
-    [self.cachedStoryImages.diskCache setObject:image forKey:storyHash];
+    PINCache *cache = self.cachedStoryImages;
+    @synchronized (cache) {
+        // NewsBlurAppDelegate.m serializes saves with disk promotion while warm reads remain independent.
+        self.storyImageCacheGeneration++;
+        [self.missingStoryImages removeObjectForKey:storyHash];
+        [cache.memoryCache setObject:image forKey:storyHash withCost:[self storyImageMemoryCost:image]];
+        // NewsBlurAppDelegate.m publishes source ownership with the shared bitmap so another controller cannot leave an obsolete completed-source match.
+        [self.storyImageSources removeObjectForKey:storyHash];
+        if (sourceURLs.count) {
+            if (!self.storyImageSources) {
+                self.storyImageSources = [[NSCache alloc] init];
+                self.storyImageSources.countLimit = 4096;
+                self.storyImageSources.totalCostLimit = 1024 * 1024;
+            }
+            NSUInteger sourceCost = storyHash.length * 2 + 64;
+            for (NSString *source in sourceURLs) sourceCost += source.length * 2 + 64;
+            if (sourceCost <= self.storyImageSources.totalCostLimit) {
+                [self.storyImageSources setObject:[sourceURLs copy] forKey:storyHash cost:sourceCost];
+            }
+        }
+        [cache.diskCache setObject:image forKey:storyHash];
+    }
 }
 
 - (void)cacheStoryImagePlaceholder:(NSString *)storyHash {
     if (!storyHash) return;
 
-    // Use NSNull as placeholder with minimal cost
-    [self.cachedStoryImages.memoryCache setObject:[NSNull null] forKey:storyHash withCost:1];
+    // NewsBlurAppDelegate.m installs the placeholder during resolution, avoiding a later overwrite of a completed image.
+    [self cachedImageForStoryHash:storyHash];
+}
+
+- (void)removeCachedStoryImageForStoryHash:(NSString *)storyHash {
+    if (!storyHash.length) return;
+
+    PINCache *cache = self.cachedStoryImages;
+    @synchronized (cache) {
+        // NewsBlurAppDelegate.m serializes removal with saves and rejects a disk result read before invalidation.
+        self.storyImageCacheGeneration++;
+        [self.missingStoryImages removeObjectForKey:storyHash];
+        [self.storyImageSources removeObjectForKey:storyHash];
+        [self.storyImageRequests removeObjectForKey:storyHash];
+        [cache removeObjectForKey:storyHash];
+    }
+}
+
+- (void)removeAllCachedStoryImages {
+    if ([NSThread isMainThread]) {
+        [self.feedDetailViewController resetStoryImageSources];
+    } else {
+        dispatch_sync(dispatch_get_main_queue(), ^{ [self.feedDetailViewController resetStoryImageSources]; });
+    }
+    PINCache *cache = self.cachedStoryImages;
+    @synchronized (cache) {
+        self.storyImageCacheGeneration++;
+        [self.missingStoryImages removeAllObjects];
+        [self.storyImageSources removeAllObjects];
+        [self.storyImageRequests removeAllObjects];
+        [cache removeAllObjects];
+    }
 }
 
 - (void)cleanImageCache {
-    OfflineCleanImages *operationCleanImages = [[OfflineCleanImages alloc] init];
-    if (!offlineCleaningQueue) {
-        offlineCleaningQueue = [NSOperationQueue new];
+    @synchronized (self) {
+        if (self.clearingOfflineCache) return;
+        OfflineCleanImages *operationCleanImages = [[OfflineCleanImages alloc] init];
+        if (!offlineCleaningQueue) {
+            offlineCleaningQueue = [NSOperationQueue new];
+        }
+        [offlineCleaningQueue addOperation:operationCleanImages];
     }
-    [offlineCleaningQueue addOperation:operationCleanImages];
+}
+
+- (void)deleteAllCachedImagesWithCompletion:(void (^)(BOOL))completion {
+    [self deleteAllCachedImages];
+    [PINDiskCache emptyTrashWithCompletion:^(BOOL imagesRemoved) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            // NewsBlurAppDelegate.m deletes only WebKit caches, preserving cookies and signed-in websites.
+            NSSet *cacheTypes = [NSSet setWithObjects:WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache, nil];
+            [[WKWebsiteDataStore defaultDataStore] removeDataOfTypes:cacheTypes modifiedSince:[NSDate distantPast] completionHandler:^{
+                completion(imagesRemoved);
+            }];
+        });
+    }];
 }
 
 - (void)deleteAllCachedImages {
-    NSUInteger memorySize = 1024 * 1024 * 64;
-#if TARGET_OS_MACCATALYST
-        NSURLCache *sharedCache = [[NSURLCache alloc] initWithMemoryCapacity:memorySize diskCapacity:memorySize directoryURL:nil];
-        [NSURLCache setSharedURLCache:sharedCache];
-#else
-        NSURLCache *sharedCache = [[NSURLCache alloc] initWithMemoryCapacity:memorySize diskCapacity:memorySize diskPath:nil];
-        [NSURLCache setSharedURLCache:sharedCache];
-#endif
-    NSLog(@"cap: %ld", (unsigned long)[[NSURLCache sharedURLCache] diskCapacity]);
-    
-    NSInteger sizeInteger = [[NSURLCache sharedURLCache] currentDiskUsage];
-    float sizeInMB = sizeInteger / (1024.0f * 1024.0f);
-    NSLog(@"size: %ld,  %f", (long)sizeInteger, sizeInMB);
-    
+    // NewsBlurAppDelegate.m clears the existing URL cache instead of replacing its configured capacities.
     [[NSURLCache sharedURLCache] removeAllCachedResponses];
-    
-    sizeInteger = [[NSURLCache sharedURLCache] currentDiskUsage];
-    sizeInMB = sizeInteger / (1024.0f * 1024.0f);
-    NSLog(@"size: %ld,  %f", (long)sizeInteger, sizeInMB);
-    
-    [[NSURLCache sharedURLCache] removeAllCachedResponses];
-    
-    sizeInteger = [[NSURLCache sharedURLCache] currentDiskUsage];
-    sizeInMB = sizeInteger / (1024.0f * 1024.0f);
-    NSLog(@"size: %ld,  %f", (long)sizeInteger, sizeInMB);
-    
-    [[NSURLCache sharedURLCache] removeAllCachedResponses];
-
     [[PINCache sharedCache] removeAllObjects];
-    [self.cachedStoryImages removeAllObjects];
-    
-    NSFileManager *fileManager = [[NSFileManager alloc] init];
-    NSError *error = nil;
-    NSString *cacheDirectory = [self.documentsURL.path stringByAppendingPathComponent:@"story_images"];
-    NSArray *directoryContents = [fileManager contentsOfDirectoryAtPath:cacheDirectory error:&error];
-    int removed = 0;
-    
-    if (error == nil) {
-        for (NSString *path in directoryContents) {
-            NSString *fullPath = [cacheDirectory stringByAppendingPathComponent:path];
-            BOOL removeSuccess = [fileManager removeItemAtPath:fullPath error:&error];
-            removed++;
-            if (!removeSuccess) {
-                continue;
-            }
-        }
+    [self removeAllCachedStoryImages];
+    [self.feedIconRenderer cancelPreparation];
+    NSCache *missing = self.missingFavicons;
+    @synchronized (missing) {
+        self.faviconCacheGeneration++;
+        [missing removeAllObjects];
+        [self.cachedFavicons removeAllObjects];
+        [self.feedIconRenderer removeAllImages];
     }
-    
-    NSLog(@"Deleted %d images.", removed);
-    
-    
+    [self.cachedUserAvatars removeAllObjects];
 }
 @end
 

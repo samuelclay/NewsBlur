@@ -1,4 +1,4 @@
-from django.urls import re_path
+from django.urls import path, re_path
 
 from apps.monitor.views import (
     AppServers,
@@ -9,15 +9,23 @@ from apps.monitor.views import (
     DbTimes,
     DeletedUsers,
     Discover,
+    DomainFetch,
     Errors,
     FeedCounts,
     Feeds,
     FeedSizes,
+    Languages,
+    Listen,
     LLMCosts,
     LoadTimes,
+    MCPUsage,
     MediaPlayer,
     Notifications,
+    RedListen,
     Referrals,
+    Reorganize,
+    ScrapingBeeUsage,
+    SeoFunnel,
     Stories,
     TasksCodes,
     TasksPipeline,
@@ -29,9 +37,14 @@ from apps.monitor.views import (
     Users,
     UserSearches,
     WebFeedUsage,
+    XApiUsage,
 )
+from apps.monitor.views.newsblur_kasaro import kasaro_usage
+from apps.oauth.usage import usage_metrics
 
 urlpatterns = [
+    path("oauth-usage", usage_metrics, name="oauth_usage"),
+    path("kasaro-usage", kasaro_usage, name="kasaro_usage"),
     re_path(r"^app-servers?$", AppServers.as_view(), name="app_servers"),
     re_path(r"^app-times?$", AppTimes.as_view(), name="app_times"),
     re_path(r"^ask-ai?$", AskAI.as_view(), name="ask_ai"),
@@ -40,15 +53,23 @@ urlpatterns = [
     re_path(r"^db-times?$", DbTimes.as_view(), name="db_times"),
     re_path(r"^deleted-users?$", DeletedUsers.as_view(), name="deleted_users"),
     re_path(r"^discover?$", Discover.as_view(), name="discover"),
+    re_path(r"^domain-fetch?$", DomainFetch.as_view(), name="domain_fetch"),
     re_path(r"^errors?$", Errors.as_view(), name="errors"),
     re_path(r"^feed-counts?$", FeedCounts.as_view(), name="feed_counts"),
     re_path(r"^feed-sizes?$", FeedSizes.as_view(), name="feed_sizes"),
     re_path(r"^feeds?$", Feeds.as_view(), name="feeds"),
     re_path(r"^llm-costs?$", LLMCosts.as_view(), name="llm_costs"),
+    re_path(r"^languages$", Languages.as_view(), name="languages"),
+    re_path(r"^listen$", Listen.as_view(), name="listen"),
     re_path(r"^media-player?$", MediaPlayer.as_view(), name="media_player"),
+    re_path(r"^mcp-usage?$", MCPUsage.as_view(), name="mcp_usage"),
     re_path(r"^notifications?$", Notifications.as_view(), name="notifications"),
+    re_path(r"^redlisten$", RedListen.as_view(), name="redlisten"),
     re_path(r"^load-times?$", LoadTimes.as_view(), name="load_times"),
     re_path(r"^referrals?$", Referrals.as_view(), name="referrals"),
+    re_path(r"^reorganize$", Reorganize.as_view(), name="reorganize_usage"),
+    re_path(r"^scrapingbee-usage?$", ScrapingBeeUsage.as_view(), name="scrapingbee_usage"),
+    re_path(r"^seo-funnel/?$", SeoFunnel.as_view(), name="seo_funnel"),
     re_path(r"^stories?$", Stories.as_view(), name="stories"),
     re_path(r"^task-codes?$", TasksCodes.as_view(), name="task_codes"),
     re_path(r"^task-pipeline?$", TasksPipeline.as_view(), name="task_pipeline"),
@@ -60,4 +81,5 @@ urlpatterns = [
     re_path(r"^trending-feeds?$", TrendingFeeds.as_view(), name="trending_feeds"),
     re_path(r"^trending-subscriptions?$", TrendingSubscriptions.as_view(), name="trending_subscriptions"),
     re_path(r"^webfeed-usage?$", WebFeedUsage.as_view(), name="webfeed_usage"),
+    re_path(r"^x-api$", XApiUsage.as_view(), name="x_api"),
 ]

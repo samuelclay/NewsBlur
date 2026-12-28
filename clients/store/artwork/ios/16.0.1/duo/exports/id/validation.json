@@ -1,0 +1,80 @@
+{
+  "language": "id",
+  "checked_at": "2026-12-25T18:43:01Z",
+  "capture_format": "CoreGraphics/CoreText opaque PNG",
+  "note": "Technical validation does not establish visual approval or store persistence.",
+  "files": [
+    {
+      "path": "exports/id/newsblur-16.0.1-id-duo-inner-2853x2007-01.png",
+      "panel": 1,
+      "width": 2853,
+      "height": 2007,
+      "opaque": true,
+      "bytes": 1187540,
+      "sha256": "ddda4052edd5de0df7c0c40ba7aa6756059496c1f8563d6432a796d33149e1ff",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.9771,
+        "largest_tile_error": 1.5586,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "required",
+      "store_upload": "unverified"
+    },
+    {
+      "path": "exports/id/newsblur-16.0.1-id-duo-inner-2853x2007-02.png",
+      "panel": 2,
+      "width": 2853,
+      "height": 2007,
+      "opaque": true,
+      "bytes": 1200635,
+      "sha256": "04fa4e61146508aca61682e4d405aa43f6ec839ca6a4fcb0e6e0d3e4a9d8d2d3",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.928,
+        "largest_tile_error": 1.9167,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "required",
+      "store_upload": "unverified"
+    },
+    {
+      "path": "exports/id/newsblur-16.0.1-id-duo-inner-2853x2007-03.png",
+      "panel": 3,
+      "width": 2853,
+      "height": 2007,
+      "opaque": true,
+      "bytes": 1904544,
+      "sha256": "bf2fbeeaf95aa1e4caa08111b703d7ede4766acca1e384a068cd6e4a47c8748d",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 1.0822,
+        "largest_tile_error": 2.4714,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "required",
+      "store_upload": "unverified"
+    },
+    {
+      "path": "exports/id/newsblur-16.0.1-id-duo-inner-2853x2007-04.png",
+      "panel": 4,
+      "width": 2853,
+      "height": 2007,
+      "opaque": true,
+      "bytes": 1171065,
+      "sha256": "9e489a77064214bf99bb8b9eec4091853d88ac1e76b14a6f15317939e3534d5d",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.9006,
+        "largest_tile_error": 1.9167,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "required",
+      "store_upload": "unverified"
+    }
+  ]
+}

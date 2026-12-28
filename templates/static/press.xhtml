@@ -1,674 +1,203 @@
-{% extends 'base.html' %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-press{% endblock %}
-{% block title %}Press Kit and Recent Press{% endblock %}
-{% block head %}
-    <meta name="description" content="NewsBlur press kit and recent press coverage. Download logos, screenshots, and media resources.">
-    <meta property="og:title" content="NewsBlur Press Kit">
-    <meta property="og:description" content="NewsBlur press kit and recent press coverage. Download logos, screenshots, and media resources.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur Press Kit">
-    <meta name="twitter:description" content="NewsBlur press kit and recent press coverage. Download logos, screenshots, and media resources.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+{% extends 'static/manual_base.xhtml' %}
+{% load i18n %}
+{% comment %}press.xhtml: the press kit, with the founder's press contact, fast facts, logo and screenshot downloads and selected coverage. Its search title, description and questions are in apps/static/manual_copy.py. The contact card (.NB-manual-people), the download cards (.NB-manual-assets) and the quote links (.NB-manual-quote-link) are styled in media/css/pages/manual.css. The press quotes stay word for word, so they are not translated.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-press{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Press" %}</span><span class="NB-manual-badge">{% trans "Press kit" %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "NewsBlur press kit and coverage" %}{% endblock %}
 
-<div class="NB-static-title">Press Kit and Recent Press</div>
+{% block manual_lede %}{% blocktrans trimmed %}
+Official logos, 2026 screenshots, company facts, the founder's contact details and selected press coverage of NewsBlur, the independent personal news reader Samuel Clay has built since 2009.
+{% endblocktrans %}{% endblock %}
 
-<div class="NB-module">
-  <h5 class="NB-module-title">Press Information and Resources</h5>
-
-  <div class="NB-module-content">
-    <h3>Contact</h3>
-
-    Thank you for your interest in NewsBlur. NewsBlur is built by a solo
-    developer:
-    <ul>
-      <li>
-        <a href="http://www.samuelclay.com">Samuel Clay</a>, founder,
-        <a href="mailto:samuel@newsblur.com">samuel@newsblur.com</a>,
-        <a href="https://x.com/samuelclay">@samuelclay</a>
-      </li>
+{% block manual_body %}
+{% url "ios-static" as ios_url %}
+{% url "mac-static" as mac_url %}
+{% url "android-static" as android_url %}
+{% url "feature-mcp" as mcp_url %}
+{% url "feature-cli" as cli_url %}
+{% url "api" as api_url %}
+{% url "pricing" as pricing_url %}
+<section class="NB-manual-section" id="press-contact">
+    <h2>{% trans "Press contact" %}</h2>
+    <p>{% blocktrans trimmed %}
+    NewsBlur is built and run independently by founder <a href="https://www.samuelclay.com">Samuel Clay</a> in San Francisco and Western Massachusetts. Contact Samuel directly for interviews, podcasts, product demos, review accounts, or commentary on RSS, personal news readers, and the open web.
+    {% endblocktrans %}</p>
+    <ul class="NB-manual-people">
+        <li>
+            <img src="{{ MEDIA_URL }}img/static/Samuel Clay.jpg" width="600" height="491" alt="{% trans "Samuel Clay, founder of NewsBlur" %}">
+            <b>Samuel Clay</b>
+            <span class="NB-manual-people-role">{% trans "Founder" context "job title in a contact list" %}</span>
+            <div class="NB-manual-people-links">
+                <a href="mailto:samuel@newsblur.com">samuel@newsblur.com</a>
+                <a href="https://www.samuelclay.com">samuelclay.com</a>
+                <a href="https://x.com/samuelclay">@samuelclay</a>
+                <a href="https://x.com/newsblur">@newsblur</a>
+                <a href="https://github.com/samuelclay/NewsBlur">{% trans "GitHub" %}</a>
+            </div>
+        </li>
     </ul>
-    Contact Samuel for interviews, comments, and questions about NewsBlur. As
-    another ambitious New Yorker, he is happy to talk about NewsBlur.
+</section>
 
-    <h3>Icons</h3>
+<section class="NB-manual-section" id="facts">
+    <h2>{% trans "Press facts and boilerplate" %}</h2>
+    <p>{% blocktrans trimmed %}
+    NewsBlur is an independent, open source personal news reader founded in 2009 by Samuel Clay. Built for people who want to read the web without social algorithms, NewsBlur brings together RSS feeds, email newsletters, podcasts, YouTube channels, Reddit, X, and websites without RSS into one calm, chronological inbox. It adds intelligence training, full text Story Archive search, Listen text to speech, Ask AI, and personalized Daily Briefings across the web, iPhone, iPad, Mac, and Android.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table">
+            <thead><tr><th scope="col">{% trans "Fast fact" %}</th><th scope="col">{% trans "Details" %}</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">{% trans "Founded" %}</th><td>{% trans "2009 by Samuel Clay (Y Combinator, 2012)" %}</td></tr>
+                <tr><th scope="row">{% trans "Open source" %}</th><td>{% blocktrans trimmed %}MIT license. The web backend and the iOS, macOS, and Android clients are available on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a>{% endblocktrans %}</td></tr>
+                <tr><th scope="row">{% trans "Platforms" %}</th><td>{% blocktrans trimmed %}Web (desktop and mobile web), native <a href="{{ ios_url }}">iPhone and iPad</a>, <a href="{{ mac_url }}">Mac</a>, and <a href="{{ android_url }}">Android</a> apps, plus an <a href="{{ mcp_url }}">MCP server</a>, a <a href="{{ cli_url }}">CLI</a>, and an open <a href="{{ api_url }}">REST API</a>{% endblocktrans %}</td></tr>
+                <tr><th scope="row">{% trans "Languages" %}</th><td>{% trans "21 interface languages, with right to left layouts for Arabic and Hebrew" %}</td></tr>
+                <tr><th scope="row">{% trans "Headline features" %}</th><td>{% trans "Intelligence Training, Story Archive and full text search, Listen and Podcasts, Ask AI, Daily Briefing, Web Feeds, Discover and Describe Feeds, Reorganize with AI, Story Clustering, Email Newsletters, and Reddit and X feeds" %}</td></tr>
+                <tr><th scope="row">{% trans "Business model" %}</th><td>{% blocktrans trimmed %}Funded by readers with no ads. Free (up to 64 sites), <a href="{{ pricing_url }}">Premium ($36 a year), Premium Archive ($99 a year), and Premium Pro ($29 a month)</a>{% endblocktrans %}</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
 
-    <a href="{{ MEDIA_URL }}/img/logo_newsblur_512.png"
-      ><img src="{{ MEDIA_URL }}/img/logo_newsblur_512.png" width="128"
-    /></a>
-    <img src="{{ MEDIA_URL }}/img/logo_128.png" />
-    <img src="{{ MEDIA_URL }}/img/logo_newsblur.png" />
-    <img src="{{ MEDIA_URL }}/img/favicon.png" />
-
-    <h3>Screenshots</h3>
-
-    <ul class="NB-press-screenshots">
-      <li class="NB-press-screenshot">
-        <a href="{{ MEDIA_URL }}/img/static/screenshot-1-full.png"
-          ><img src="{{ MEDIA_URL }}/img/static/screenshot-1.png"
-        /></a>
-        <div class="NB-press-screenshot-text">Read the original site</div>
-      </li>
-      <li class="NB-press-screenshot NB-last">
-        <a href="{{ MEDIA_URL }}/img/static/screenshot-2-full.png"
-          ><img src="{{ MEDIA_URL }}/img/static/screenshot-2.png"
-        /></a>
-        <div class="NB-press-screenshot-text">Artificial Intelligence</div>
-      </li>
-
-      <li class="NB-press-screenshot">
-        <a href="{{ MEDIA_URL }}/img/static/screenshot-3-full.png"
-          ><img src="{{ MEDIA_URL }}/img/static/screenshot-3.png"
-        /></a>
-        <div class="NB-press-screenshot-text">
-          Bookmarklet to easily add sites
-        </div>
-      </li>
-      <li class="NB-press-screenshot NB-last">
-        <a href="{{ MEDIA_URL }}/img/static/screenshot-4-full.png"
-          ><img src="{{ MEDIA_URL }}/img/static/screenshot-4.png"
-        /></a>
-        <div class="NB-press-screenshot-text">Feed view</div>
-      </li>
-
-      <li class="NB-press-screenshot">
-        <a href="{{ MEDIA_URL }}/img/static/screenshot-5-full.png"
-          ><img src="{{ MEDIA_URL }}/img/static/screenshot-5.png"
-        /></a>
-        <div class="NB-press-screenshot-text">Statistics and History</div>
-      </li>
-      <li class="NB-press-screenshot NB-last">
-        <a href="{{ MEDIA_URL }}/img/static/screenshot-6-full.png"
-          ><img src="{{ MEDIA_URL }}/img/static/screenshot-6.png"
-        /></a>
-        <div class="NB-press-screenshot-text">
-          Easily import from Google Reader
-        </div>
-      </li>
+<section class="NB-manual-section" id="logos">
+    <h2>{% trans "Official logos and icons" %}</h2>
+    <ul class="NB-manual-assets">
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/brand/badge-with-type.svg"><img src="{{ MEDIA_URL }}img/brand/badge-with-type.svg" width="100" height="100" loading="lazy" alt="{% trans "NewsBlur app icon" %}"></a>
+            <b>{% trans "App icon and badge" %}</b>
+            <div class="NB-manual-asset-links">
+                <a href="{{ MEDIA_URL }}img/brand/badge-with-type.svg">{% trans "Badge SVG" %}</a>
+                <a href="{{ MEDIA_URL }}img/brand/mark.svg">{% trans "Mark SVG" %}</a>
+                <a href="{{ MEDIA_URL }}img/logo_newsblur_512.png">{% trans "512×512 PNG" %}</a>
+            </div>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/brand/mark.svg"><img src="{{ MEDIA_URL }}img/brand/mark.svg" width="100" height="100" loading="lazy" alt="{% trans "NewsBlur sun mark" %}"></a>
+            <b>{% trans "Window Light Mark" %}</b>
+            <div class="NB-manual-asset-links">
+                <a href="{{ MEDIA_URL }}img/brand/mark.svg">SVG</a>
+                <a href="{{ MEDIA_URL }}img/favicon_64.png">{% trans "64×64 Favicon" %}</a>
+                <a href="{{ MEDIA_URL }}img/favicon.png">{% trans "16×16 Favicon" %}</a>
+            </div>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview NB-manual-asset-on-light" href="{{ MEDIA_URL }}img/brand/horizontal-light.svg"><img src="{{ MEDIA_URL }}img/brand/horizontal-light.svg" width="408" height="100" loading="lazy" alt="{% trans "NewsBlur logo for light backgrounds" %}"></a>
+            <b>{% trans "Wordmark for light backgrounds" %}</b>
+            <div class="NB-manual-asset-links">
+                <a href="{{ MEDIA_URL }}img/brand/horizontal-light.svg">SVG</a>
+            </div>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview NB-manual-asset-on-dark" href="{{ MEDIA_URL }}img/brand/horizontal-dark.svg"><img src="{{ MEDIA_URL }}img/brand/horizontal-dark.svg" width="408" height="100" loading="lazy" alt="{% trans "NewsBlur logo for dark backgrounds" %}"></a>
+            <b>{% trans "Wordmark for dark backgrounds" %}</b>
+            <div class="NB-manual-asset-links">
+                <a href="{{ MEDIA_URL }}img/brand/horizontal-dark.svg">SVG</a>
+            </div>
+        </li>
     </ul>
-  </div>
-</div>
+</section>
 
-<div class="NB-module">
-  <h5 class="NB-module-title">Reviews of NewsBlur</h5>
-  <div class="NB-module-content">
-    <ul class="NB-static-press-reviews">
-      <li>
-        <a href="http://venturebeat.com/2012/09/05/newsblur-ipad/">
-          NewsBlur launches iPad app, aims to compete with Google Reader
-          (exclusive)
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://0.gravatar.com/blavatar/6a5449d7551fc1e8f149b0920ca4b6f6?s=16"
-          />
-          VentureBeat </span
-        >, <span class="NB-press-author">Christina Farr</span>,
-        <span class="NB-press-date">Sept 5, 2012</span>
-      </li>
-      <li>
-        <a
-          href="http://isopixel.net/archivo/2012/09/un-lector-de-feeds-mas-en-la-app-store-newsblur/?utm_source=twitterfeed&utm_medium=twitter&utm_campaign=Feed%3A+isopixelone%2Fisopixel+%28Isopixel%29"
-        >
-          ¿Un lector de feeds más en la App Store?: NewsBlur
-        </a>
-        <span class="NB-press-publisher">
-          <img src="" />
-          Isopixel </span
-        >, <span class="NB-press-author">Nancy Lupis</span>,
-        <span class="NB-press-date">Sept 6, 2012</span>
-      </li>
-      <li>
-        <a
-          href="http://wwwhatsnew.com/2012/09/06/mas-competencia-para-google-reader-en-ipad/"
-        >
-          NewsBlur: Más competencia para Google Reader, Flipboard y Pulse en
-          iPad
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://wwwhatsnew.com/wp-content/themes/wwwhatsnew/favicon.ico"
-          />
-          wwwhat's new </span
-        >, <span class="NB-press-author">Juan Diego Polo</span>,
-        <span class="NB-press-date">Sept 6, 2012</span>
-      </li>
-      <li>
-        <a
-          href="https://www.linux.com/learn/tutorials/514787:newsblur-the-open-source-feed-reader-with-brains"
-          >NewsBlur: The Open Source Feed Reader with Brains</a
-        >
-        <span class="NB-press-publisher">
-          <img src="https://www.linux.com/templates/linuxcom_v2/favicon.ico" />
-          Linux.com</span
-        >, <span class="NB-press-author">Nathan Willis</span>,
-        <span class="NB-press-date">Nov 23, 2011</span>
-      </li>
-      <li>
-        <a
-          href="http://curation.masternewmedia.org/p/1641985252/news-discovery-the-google-reader-open-source-alternative-is-here-and-it-s-called-newsblur"
-          >News Discovery: The Google Reader Open-Source Alternative Is Here and
-          It’s Called NewsBlur</a
-        >
-        <span class="NB-press-publisher">
-          <img src="http://www.masternewmedia.org/favicon.ico" />
-          Scoop It</span
-        >, <span class="NB-press-author">Robin Good</span>,
-        <span class="NB-press-date">April 21, 2012</span>
-      </li>
-      <li>
-        <a
-          href="http://linuxfr.org/news/newsblur-la-fusion-du-contenu-et-du-contexte"
-          >NewsBlur, la fusion du contenu et du contexte</a
-        >
-        <span class="NB-press-publisher">
-          <img src="http://linuxfr.org/favicon.ico" />
-          LinuxFr.org</span
-        >, <span class="NB-press-author">Aissen</span>,
-        <span class="NB-press-date">May 2, 2012</span>
-      </li>
-      <li>
-        <a
-          href="http://www.girlsync.fr/2012/04/25/newsblur-mon-alternative-a-google-reader/"
-          >NewsBlur, mon alternative à Google Reader</a
-        >
-        <span class="NB-press-publisher">
-          <img src="http://www.girlsync.fr/favicon.ico" />
-          GirlSync</span
-        >, <span class="NB-press-author">Sandrine Piou</span>,
-        <span class="NB-press-date">April 24, 2012</span>
-      </li>
-      <li>
-        <a
-          href="http://www.skimbu.it/2012/03/06/newsblur-approccio-alternativo-alla-lettura-dei-feed-rss/"
-          >NewsBlur: approccio alternativo alla lettura dei feed RSS</a
-        >
-        <span class="NB-press-publisher">
-          <img src="http://www.skimbu.it/wp-content/themes/s/favicon.ico" />
-          Skimbu.it</span
-        >, <span class="NB-press-author">Francesco Di Lorenzo</span>,
-        <span class="NB-press-date">Mar 6, 2012</span>
-      </li>
-      <li>
-        <a href="http://www.cuk.ch/articles/5073"
-          >NewsBlur: un remplacement de Google Reader?</a
-        >
-        <span class="NB-press-publisher">
-          <img src="http://www.cuk.ch/favicon.gif" />
-          Cuk.ch</span
-        >, <span class="NB-press-author">Sébastien Pennec</span>,
-        <span class="NB-press-date">Mar 6, 2012</span>
-      </li>
-      <li>
-        <a href="http://www.bolindir.net/uygulamalar/newsblur.html"
-          >NewsBlur: API desteği desteği ile açık kaynak kodlu olarak hazırlanan
-          NewsBlur ile tarayıcınız üzerinden rss takibi yapabileceksiniz</a
-        >
-        <span class="NB-press-publisher">
-          <img src="http://www.bolindir.net/favicon.ico" />
-          Bolindir.net</span
-        >,
-        <span class="NB-press-date">Mar 10, 2012</span>
-      </li>
-      <li>
-        <a
-          href="http://thenextweb.com/apps/2010/08/11/newsblur-intelligently-makes-sense-out-of-your-news-feeds/"
-          >NewsBlur is a slick, new RSS reader that intelligently makes sense
-          out of your feeds.</a
-        >
-        <span class="NB-press-publisher"
-          ><img src="http://thenextweb.com/favicon.ico" /> The Next Web</span
-        >, <span class="NB-press-author">Jeff Cormier</span>,
-        <span class="NB-press-date">Nov 08, 2010</span>
-      </li>
-      <li>
-        <a
-          href="http://web.appstorm.net/reviews/media-reviews/intelligently-browse-rss-feeds-with-newsblur/"
-        >
-          Intelligently Browse RSS Feeds With NewsBlur
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://web.appstorm.net/wp-content/themes/appstorm/images/_theme/web/favicon.ico"
-          />
-          AppStorm</span
-        >, <span class="NB-press-author">Matthew Guay</span>,
-        <span class="NB-press-date"> Dec 15, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://downloadsquad.switched.com/2010/08/23/newsblur-is-a-slick-impressive-undocumented-rss-reader/"
-        >
-          NewsBlur is a slick, impressive, undocumented RSS reader
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://www.blogsmithmedia.com/downloadsquad.switched.com/media/favicon.ico"
-          />
-          DownloadSquad</span
-        >, <span class="NB-press-author">Erez Zukerman</span>,
-        <span class="NB-press-date"> Aug 23, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://lifehacker.com/#!5681697/newsblur-is-an-online-rss-reader-that-displays-the-actual-web-site-youre-reading"
-        >
-          NewsBlur Is an Online RSS Reader that Displays the Actual Web Site
-          You’re Reading
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://lifehacker.com/assets/base/img/favicon/lifehacker.ico"
-          />
-          Lifehacker</span
-        >, <span class="NB-press-author">Whitson Gordon</span>,
-        <span class="NB-press-date"> Nov 4, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://www.pallab.net/2010/10/27/newsblur-rss-feed-reader/?utm_source=feedburner&utm_medium=feed&utm_campaign=Feed%3A+pallab+(Not+Just+Another+Blog+by+Pallab)"
-          >NewsBlur: An Impressive New RSS Feed Reader</a
-        >
-        <span class="NB-press-publisher"
-          ><img src="http://www.pallab.net/favicon.ico" /> PollabDotNet</span
-        >, <span class="NB-press-author">Pallab De</span>,
-        <span class="NB-press-date">Oct 27, 2010</span>
-      </li>
-      <li>
-        <a
-          href="http://blogaliving.com/google-alternatives-newsblur-instead-of-reader/?utm_source=twitterfeed&utm_medium=twitter"
-        >
-          Google Alternatives: NewsBlur instead of Reader
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://blogaliving.com/wp-content/uploads/2011/01/blogalivingfav.png"
-          />
-          BlogALiving.com</span
-        >, <span class="NB-press-author">Chris</span>,
-        <span class="NB-press-date"> Mar 8, 2011 </span>
-      </li>
-      <li>
-        <a
-          href="http://www.bloggingot.com/blogging-tools/newsblur-rss-feed-client-for-feed-junkies/"
-          >NewsBlur: RSS Feed Client for Feed Junkies</a
-        >
-        <span class="NB-press-publisher"
-          ><img src="http://www.bloggingot.com/favicon.ico" /> Blogging OT</span
-        >, <span class="NB-press-author">Panah</span>,
-        <span class="NB-press-date">Jan 21, 2012</span>
-      </li>
-      <li>
-        <a
-          href="http://www.genbeta.com/web/newsblur-una-excelente-alternativa-a-google-reader-que-filtra-los-posts-mas-relevantes"
-        >
-          NewsBlur, una excelente alternativa a Google Reader que filtra los
-          posts más relevantes
-        </a>
-        <span class="NB-press-publisher">
-          <img src="http://img.genbeta.com/lp2/v2/images/favicon.ico" />
-          Genbeta</span
-        >, <span class="NB-press-author">Yirá Albornoz</span>,
-        <span class="NB-press-date"> Aug 24, 2010 </span>
-      </li>
-      <li>
-        <a href="http://www.baixaki.com.br/download/newsblur.htm"
-          >NewsBlur: Visualize página inteiras em um completo leitor de RSS
-          integrado ao Chrome.</a
-        >
-        <span class="NB-press-publisher">
-          <img src="http://www.baixaki.com.br/favicon.ico" />
-          Baixaki</span
-        >, <span class="NB-press-author">Gratuito</span>,
-        <span class="NB-press-date">Sept 26, 2011</span>
-      </li>
-      <li>
-        <a
-          href="http://tecnologia7.net/servicios-web/newsblur-lector-feeds-rss-google-reader/?utm_source=feedburner&utm_medium=twitter&utm_campaign=Feed%3A+Tecnologia7+%28Tecnolog%C3%ADa+7%29"
-        >
-          NewsBlur lector de feeds como Google Reader
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://tecnologia7.net/wp-content/themes/Polished/favicon.ico"
-          />
-          Tecnología7</span
-        >, <span class="NB-press-author">Bizware</span>,
-        <span class="NB-press-date"> Aug 25, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://www.blackweb20.com/2010/08/25/newsblur-the-intelligent-feed-reader/"
-        >
-          NewsBlur: The Intelligent Feed Reader
-        </a>
-        <span class="NB-press-publisher">
-          <img src="http://www.blackweb20.com/favicon.ico" />
-          BlackWeb 2.0</span
-        >, <span class="NB-press-author">Amani</span>,
-        <span class="NB-press-date"> Aug 25, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://netzwertig.com/2010/11/08/newsblur-konkurrenz-fuer-den-google-reader/"
-        >
-          Konkurrenz für den Google Reader
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://netzwertig.com/wp-content/themes/default/gfx/nwe/favicon.ico"
-          />
-          Netzwertig</span
-        >, <span class="NB-press-author">Martin Weigert</span>,
-        <span class="NB-press-date"> Nov 08, 2010 </span>
-      </li>
-      <li>
-        <a href="http://www.appappeal.com/app/newsblur/">
-          NewsBlur Review on AppAppeal
-        </a>
-        <span class="NB-press-publisher">
-          <img src="http://www.appappeal.com/favicon.ico" />
-          AppAppeal</span
-        >, <span class="NB-press-author">AppAppeal Editor</span>,
-        <span class="NB-press-date"> Dec 25, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://www.killerstartups.com/Web-App-Tools/newsblur-com-an-intelligent-reader-of-feeds"
-        >
-          NewsBlur.com - An Intelligent Reader Of Feeds
-        </a>
-        <span class="NB-press-publisher">
-          <img src="http://www.killerstartups.com/favicon.ico" />
-          KillerStartups</span
-        >, <span class="NB-press-author">RogerH and dedmonson</span>,
-        <span class="NB-press-date"> Aug 17, 2010 </span>
-      </li>
-      <li>
-        <a href="http://www.bloggea2.com/disfruta-de-tus-feeds-con-newsblur/">
-          Disfruta de tus Feeds con NewsBlur
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://www.bloggea2.com/wp-content/themes/Bloggea2v10/images/favicon.ico"
-          />
-          Bloggea2.com</span
-        >, <span class="NB-press-author">Frank</span>,
-        <span class="NB-press-date"> Aug 25, 2010 </span>
-      </li>
-      <li>
-        <a href="http://www.dosbit.com/general/newsblur-lector-rss">
-          NewsBlur: Lector RSS
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://www.dosbit.com/wp-content/themes/dosbit2010/favicon.ico"
-          />
-          DosBit</span
-        >, <span class="NB-press-author">Jorge Autor</span>,
-        <span class="NB-press-date"> Aug 25, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://www.laflecha.net/canales/software/noticias/newsblur_1?_xm=rss#"
-        >
-          NewsBlur: Alternativa a Google Reader
-        </a>
-        <span class="NB-press-publisher">
-          <img src="http://www.laflecha.net/images/favicon.png" />
-          LaFlecha</span
-        >, <span class="NB-press-author">Juan Carlos Cano Aguilera</span>,
-        <span class="NB-press-date"> Sep 06, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://wwwhatsnew.com/2010/08/12/newsblur-un-agregador-online-de-feeds-a-tener-en-cuenta/"
-        >
-          NewsBlur, un agregador online de feeds a tener en cuenta
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://wwwhatsnew.com/wp-content/themes/wwwhatsnew/favicon.ico"
-          />
-          WWWhat's New</span
-        >, <span class="NB-press-author"> Cyberfrancis </span>,
-        <span class="NB-press-date"> Aug 12, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://techravings.info/2010/08/newsblur-artificial-intelligence-comes-to-rss-reader-goodbye-boring-content.html"
-        >
-          NewsBlur: Artificial Intelligence Comes to RSS Reader. Goodbye Boring
-          Content!
-        </a>
-        <span class="NB-press-publisher">
-          <img src="" />
-          TechRavings</span
-        >,
-        <span class="NB-press-date"> Aug 26, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://www.teknomasi.com/2010/11/newsblur-bukan-sebarang-pembaca-suapan.html"
-        >
-          NewsBlur bukan sebarang pembaca suapan RSS
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://1.bp.blogspot.com/_5UzqrQjtYEQ/TYF2EtWYhgI/AAAAAAAABBo/GTOHKWGvLx8/s000/psidolon_limiter.png"
-          />
-          Teknomasi</span
-        >, <span class="NB-press-author">Disiar oleh Muhammad Safwan</span>,
-        <span class="NB-press-date"> Nov 05, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://www.ampercent.com/google-reader-alternative-online-feed-reader/7230/"
-        >
-          NewsBlur: Google Reader Alternative For Reading RSS Feeds
-        </a>
-        <span class="NB-press-publisher">
-          <img src="http://www.ampercent.com/favicon.ico" />
-          Ampercent</span
-        >, <span class="NB-press-author">Amit Banerjee</span>,
-        <span class="NB-press-date"> Nov 07, 2010 </span>
-      </li>
-      <li>
-        <a href="http://www.moongift.jp/2010/11/2010110900/">
-          動きの格好いいフィードリーダー「NewsBlur」
-        </a>
-        <span class="NB-press-publisher">
-          <img src="http://www.moongift.jp/favicon.ico" />
-          MoonGift</span
-        >,
-        <span class="NB-press-date"> Nov 09, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://it-runde.de/5496/newsblur-neue-konkurrenz-fur-den-google-reader"
-        >
-          NewsBlur: Neue Konkurrenz für den Google Reader
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://it-runde.de/wp-content/themes/one-theme/favicon.ico"
-          />
-          IT-runde</span
-        >,
-        <span class="NB-press-date"> Nov 10, 2010 </span>
-      </li>
-      <li>
-        <a href="http://internetno.net/2010/11/30/rss-digest/">
-          Шпаргалка по RSS-агрегаторам – 6 альтернатив Google Reader
-        </a>
-        <span class="NB-press-publisher">
-          <img src="" />
-          Интернетные штучки</span
-        >, <span class="NB-press-author">Глеб Кулбасов</span>,
-        <span class="NB-press-date"> Nov 30, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://www.logiste.be/blog/newsblur-lecteur-rss-intelligent/?utm_source=feedburner&utm_medium=feed&utm_campaign=Feed%3A+HomoSapiensInternetus+%28Homo+Sapiens+Internetus%29"
-        >
-          NewsBlur: lecteur RSS intelligent
-        </a>
-        <span class="NB-press-publisher">
-          <img src="http://www.logiste.be/blog/favicon.ico" />
-          Logiste</span
-        >, <span class="NB-press-author">Christophe Logiste</span>,
-        <span class="NB-press-date"> Dec 02, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://www.mitchelaneous.com/2011/01/06/newsblur-slicker-news-reader/"
-        >
-          NewsBlur = Slicker News Reader
-        </a>
-        <span class="NB-press-publisher">
-          <img src="http://www.mitchelaneous.com/favicon.ico" />
-          Mitchelaneous</span
-        >, <span class="NB-press-author">Mitch Keeler</span>,
-        <span class="NB-press-date"> Jan 06, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://www.makeuseof.com/dir/newsblur-online-feed-reader-software/"
-        >
-          NewsBlur: A Friendly &amp; Feature Rich Online Feed Reader Software
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://main.makeuseoflimited.netdna-cdn.com/dir/wp-content/themes/makeuseof/img/favicon.ico"
-          />
-          MakeUseOf</span
-        >, <span class="NB-press-author">MOin</span>,
-        <span class="NB-press-date"> Nov 25, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://www.solidblogger.com/online-feed-reader-newsblur/?utm_source=twitterfeed&utm_medium=twitter&utm_campaign=Feed%3A+SolidBlogger+%28Solid+Blogger%29"
-        >
-          NewsBlur – An Impressive Online Feed Reader App
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://cdn.solidblogger.com/wp-content/themes/SBlogger/images/favicon.ico"
-          />
-          Solid Blogger</span
-        >, <span class="NB-press-author">Avinash</span>,
-        <span class="NB-press-date"> Jan 18, 2011 </span>
-      </li>
-      <li>
-        <a href="http://blog.dreamcss.com/tools/online-rss-reader-newsblur/">
-          NewsBlur online RSS reader that Displays the Actual Web Site
-        </a>
-        <span class="NB-press-publisher">
-          <img src="http://blog.dreamcss.com/favicon.ico" />
-          Dreamcss</span
-        >, <span class="NB-press-author">Ravindra</span>,
-        <span class="NB-press-date"> Jan 25, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://www.techlineinfo.com/8-best-google-chrome-apps-to-get-you-organized/comment-page-1/"
-        >
-          8 Best Google Chrome Apps to get you organized
-        </a>
-        <span class="NB-press-publisher">
-          <img src="http://www.techlineinfo.com/favicon.ico" />
-          Techline Info</span
-        >, <span class="NB-press-author">Nouman</span>,
-        <span class="NB-press-date"> Jan 30, 2011 </span>
-      </li>
-      <li>
-        <a
-          href="http://itmanagement.earthweb.com/features/article.php/3923746/Open-Source-Alternatives-to-Google"
-        >
-          Open Source Alternatives to Google
-        </a>
-        <span class="NB-press-publisher">
-          <img src="http://itmanagement.earthweb.com/favicon.ico" />
-          Datamation</span
-        >, <span class="NB-press-author">Matt Hartley</span>,
-        <span class="NB-press-date"> Feb 7, 2011 </span>
-      </li>
-      <li>
-        <a href="http://fukumako.wordpress.com/2011/03/04/newsblur/">
-          RSSリーダーの新顔 『 newsblur 』
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://1.gravatar.com/blavatar/ff332bca85310aa66d66b8d9aed2a9d6?s=16"
-          />
-          情報の海から私へと注いでいる川の入り口</span
-        >, <span class="NB-press-author">Fukuaki</span>,
-        <span class="NB-press-date"> Mar 04, 2011 </span>
-      </li>
-
-      <li>
-        <a
-          href="http://01buzz.fr/newsblur-est-le-lecteur-rss-choisi-intelligemment-vos-flux.html"
-        >
-          NewsBlur est le lecteur RSS choisi intelligemment vos flux
-        </a>
-        <span class="NB-press-publisher">
-          <img
-            src="http://01buzz.fr/wp-content/themes/arras-theme/images/favicon.ico"
-          />
-          01 Buzz</span
-        >, <span class="NB-press-author">Buzz</span>,
-        <span class="NB-press-date"> Aug 13, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://webhosting.pl/NewsBlur.rewelacyjna.alternatywa.dla.Czytnika.Google"
-        >
-          NewsBlur: rewelacyjna alternatywa dla Czytnika Google
-        </a>
-        <span class="NB-press-publisher">
-          <img src="http://webhosting.pl/favicon-wh.ico" />
-          Webhosting.pl</span
-        >, <span class="NB-press-author">Adam Golański</span>,
-        <span class="NB-press-date"> Aug 24, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://www.softhoy.com/newsblur-excelente-alternativa-google-reader.html"
-        >
-          NewsBlur: una excelente alternativa a Google Reader
-        </a>
-        <span class="NB-press-publisher">
-          <img src="http://www.softhoy.com/favicon.ico" />
-          Softhoy</span
-        >, <span class="NB-press-author">Belhor</span>,
-        <span class="NB-press-date"> Aug 25, 2010 </span>
-      </li>
-      <li>
-        <a
-          href="http://www.stilegames.com/2010/08/20/newsblur-aggregatore-di-feed-rss-online.html"
-        >
-          NewsBlur: leitor de feed online
-        </a>
-        <span class="NB-press-publisher">
-          <img src="http://www.stilegames.com/favicon.ico" />
-          StileGames</span
-        >, <span class="NB-press-author">Silu</span>,
-        <span class="NB-press-date"> Aug 20, 2010 </span>
-      </li>
+<section class="NB-manual-section" id="screenshots">
+    <h2>{% trans "Product screenshots (2026)" %}</h2>
+    <p>{% trans "Click a screenshot to open the full size file." %}</p>
+    <ul class="NB-manual-assets NB-manual-assets-shots">
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/features/themes-2026.jpg"><img src="{{ MEDIA_URL }}img/features/themes-2026.jpg" width="2132" height="1332" loading="lazy" alt="{% trans "NewsBlur web reader displaying Light, Warm, Gray, and Dark reading themes" %}"></a>
+            <span>{% trans "Web reader themes: Light, Warm, Gray, and Dark" %}</span>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/features/listen.jpg"><img src="{{ MEDIA_URL }}img/features/listen.jpg" width="1600" height="1000" loading="lazy" alt="{% trans "NewsBlur Listen text to speech playing across Mac, iPad, iPhone, and Android" %}"></a>
+            <span>{% trans "Listen text to speech across web, iPad, iPhone, Mac, and Android" %}</span>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/features/ask-ai-models.png"><img src="{{ MEDIA_URL }}img/features/ask-ai-models.png" width="1464" height="1596" loading="lazy" alt="{% trans "NewsBlur Ask AI showing one-sentence summaries of the same story from four AI models" %}"></a>
+            <span>{% trans "Ask AI comparing four AI models" %}</span>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/features/daily-briefing-summary.png"><img src="{{ MEDIA_URL }}img/features/daily-briefing-summary.png" width="1532" height="1954" loading="lazy" alt="{% trans "NewsBlur Daily Briefing personalized AI summary organized into sections" %}"></a>
+            <span>{% trans "Daily Briefing personalized AI news summary" %}</span>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/features/ios-ipad-magazine.png"><img src="{{ MEDIA_URL }}img/features/ios-ipad-magazine.png" width="2360" height="1640" loading="lazy" alt="{% trans "NewsBlur v17 for iPad showing Magazine view with story cards and feed sidebar" %}"></a>
+            <span>{% trans "NewsBlur v17 for iPad in Magazine view" %}</span>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/features/macos-widgets.jpg"><img src="{{ MEDIA_URL }}img/features/macos-widgets.jpg" width="900" height="1588" loading="lazy" alt="{% trans "NewsBlur for Mac Notification Center widgets displaying multiple folders" %}"></a>
+            <span>{% trans "NewsBlur for Mac Notification Center widgets" %}</span>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/features/android-story-list.png"><img src="{{ MEDIA_URL }}img/features/android-story-list.png" width="720" height="1560" loading="lazy" alt="{% trans "NewsBlur v17 for Android story list with thumbnails and floating toolbar" %}"></a>
+            <span>{% trans "NewsBlur v17 for Android story list" %}</span>
+        </li>
     </ul>
-  </div>
-</div>
+</section>
 
-{% endblock content %}
+<section class="NB-manual-section" id="coverage">
+    <h2>{% trans "Selected press coverage" %}</h2>
+    <ul class="NB-manual-ideas">
+        <li>
+            <b>WIRED</b>
+            <span>&ldquo;A refreshingly simple old-school RSS reader.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://www.wired.com/story/best-rss-feed-readers/" target="_blank" rel="noopener">{% trans "Read on WIRED" %} &rarr;</a>
+        </li>
+        <li>
+            <b>PCWorld &middot; Erez Zukerman</b>
+            <span>&ldquo;NewsBlur is everything Google Reader should have been.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://www.pcworld.com/article/452315/review-newsblur-is-a-worthy-powerful-google-reader-replacement.html" target="_blank" rel="noopener">{% trans "Read on PCWorld" %} &rarr;</a>
+        </li>
+        <li>
+            <b>Popular Science</b>
+            <span>&ldquo;Still got plenty to offer,&rdquo; &ldquo;from story tagging and filtering to a comprehensive search tool, and wide support for third-party integrations.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://www.popsci.com/diy/rss-apps/" target="_blank" rel="noopener">{% trans "Read on Popular Science" %} &rarr;</a>
+        </li>
+        <li>
+            <b>How-To Geek</b>
+            <span>&ldquo;The best way to get started with RSS is probably to set up a cloud-based RSS reader like NewsBlur.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://www.howtogeek.com/282547/how-to-get-started-with-rss-feeds/" target="_blank" rel="noopener">{% trans "Read on How-To Geek" %} &rarr;</a>
+        </li>
+        <li>
+            <b>Zapier</b>
+            <span>&ldquo;NewsBlur&rsquo;s most interesting feature is its sophisticated AI filtering, which can automatically highlight or hide stories based on certain criteria.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://zapier.com/blog/best-rss-feed-reader-apps/" target="_blank" rel="noopener">{% trans "Read on Zapier" %} &rarr;</a>
+        </li>
+        <li>
+            <b>Cory Doctorow &middot; Pluralistic</b>
+            <span>&ldquo;I have nothing but praise for NewsBlur. The $36 I send them every year is a very good investment.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://pluralistic.net/2024/10/16/keep-it-really-simple-stupid/" target="_blank" rel="noopener">{% trans "Read on Pluralistic" %} &rarr;</a>
+        </li>
+        <li>
+            <b>Federico Viticci &middot; MacStories</b>
+            <span>&ldquo;NewsBlur&rsquo;s Focus view is a great way to catch up on important items only.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://x.com/viticci/status/667785896838737920" target="_blank" rel="noopener">{% trans "Read post" %} &rarr;</a>
+        </li>
+        <li>
+            <b>Linux.com</b>
+            <span>&ldquo;The Open Source Feed Reader with Brains.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://www.linux.com/training-tutorials/newsblur-open-source-feed-reader-brains/" target="_blank" rel="noopener">{% trans "Read on Linux.com" %} &rarr;</a>
+        </li>
+    </ul>
+</section>
 
-{% block footer %}
-{% render_footer "press" %}
-{% endblock footer %}
+<section class="NB-manual-section" id="archived-coverage">
+    <h2>{% trans "Archived coverage and release notes" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Since its public launch in 2010 and the Google Reader migration in 2013, NewsBlur has also been featured in <a href="https://searchengineland.com/google-reader-alternative-newsblur-151541" target="_blank" rel="noopener">Search Engine Land</a>, <a href="https://www.linux-magazine.com/Online/Blogs/Productivity-Sauce/Read-and-Manage-RSS-Feeds-with-NewsBlur" target="_blank" rel="noopener">Linux Magazine</a>, VentureBeat, Lifehacker, The Next Web, and international technology outlets. For product announcements and release notes, visit the <a href="https://blog.newsblur.com">NewsBlur Blog</a>.
+    {% endblocktrans %}</p>
+</section>
+{% endblock %}
+
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/11/22/newsblur-17-motion/">{% trans "From the blog: Everything moves into place" %}</a></li>
+        <li><a href="{% url "about" %}">{% trans "About NewsBlur and its story since 2009" %}</a></li>
+        <li><a href="{% url "features" %}">{% trans "Everything NewsBlur does" %}</a></li>
+        <li><a href="{% url "feature-native-apps" %}">{% trans "The native apps for iPhone, iPad, Mac and Android" %}</a></li>
+        <li><a href="{% url "contact" %}">{% trans "Contact NewsBlur" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

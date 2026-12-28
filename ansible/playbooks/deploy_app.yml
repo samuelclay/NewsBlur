@@ -9,6 +9,10 @@
     newsblur_repo_path: "{{ playbook_dir }}/../.."
 
   tasks:
+    - name: Install App Store restore credentials on production Django servers
+      when: "'hdjango' in group_names"
+      include_tasks: tasks/app_store_credentials.yml
+
     - name: Update Sentry release
       connection: local
       run_once: yes

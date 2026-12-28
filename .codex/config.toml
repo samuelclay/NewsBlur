@@ -1,0 +1,14 @@
+[mcp_servers.newsblur]
+url = "https://newsblur.com/mcp/"
+
+[mcp_servers.newsblur-dev]
+url = "https://localhost/mcp/"
+
+[mcp_servers.chrome-devtools]
+command = "npx"
+args = [
+    "-y",
+    "chrome-devtools-mcp@1.17.0",
+    "--isolated",
+    "--accept-insecure-certs",
+]

@@ -16,7 +16,121 @@ TITLE_MIN_LENGTH = 10
 FUZZY_MIN_WORDS = 5
 FUZZY_SIMILARITY_THRESHOLD = 0.6
 FUZZY_MIN_INTERSECTION = 3
-SEMANTIC_MIN_TITLE_INTERSECTION = 3
+# clustering/models.py: Tier 2 (semantic) post-validation. Raised from 3 to 4
+# after finding that jargon-heavy feeds (scientific papers, academic blogs)
+# routinely share 3 domain words like "single", "cell", "rna" without being
+# true topical duplicates. Overlap-coefficient floor catches the same class
+# of false positives when titles are very different lengths.
+SEMANTIC_MIN_TITLE_INTERSECTION = 4
+SEMANTIC_MIN_OVERLAP_COEF = 0.45
+
+# clustering/models.py: Two cluster universes share Redis namespace.
+#   sCL:/zCL:  -> title + related merged clusters (existing keys, the default
+#                 read path for users on the "Title + related" cluster mode).
+#                 Member scores encode tier provenance: 1 = matched via Tier 1
+#                 title overlap, 2 = matched only via Tier 2 semantic similarity.
+#                 Legacy entries (before per-tier scoring) use score 0 and are
+#                 treated as "related" so they stay visible until they TTL out.
+#   sCLt:/zCLt: -> title-only clusters (Tier 1 output), read when a user
+#                 selects "Title only" cluster mode. Member scores are 1.
+CLUSTER_KEY_PREFIX_RELATED = "sCL"
+CLUSTER_ZKEY_PREFIX_RELATED = "zCL"
+CLUSTER_KEY_PREFIX_TITLE = "sCLt"
+CLUSTER_ZKEY_PREFIX_TITLE = "zCLt"
+
+# Tier scores written into the zCL:/zCLt: sorted sets.
+CLUSTER_TIER_TITLE_SCORE = 1
+CLUSTER_TIER_RELATED_SCORE = 2
+
+CLUSTER_TIER_TITLE = "title"
+CLUSTER_TIER_RELATED = "related"
+
+
+def cluster_mode_prefixes(mode):
+    """Return (sCL prefix, zCL prefix) for a user's cluster mode.
+
+    Falls back to the "related" (merged) namespace when the mode is unknown or
+    missing, so behavior matches the pre-toggle default.
+    """
+    if mode == CLUSTER_TIER_TITLE:
+        return CLUSTER_KEY_PREFIX_TITLE, CLUSTER_ZKEY_PREFIX_TITLE
+    return CLUSTER_KEY_PREFIX_RELATED, CLUSTER_ZKEY_PREFIX_RELATED
+
+
+def tier_from_score(score):
+    """Map a sorted-set score back to a tier label."""
+    # clustering/models.py: Score 1 = Tier 1 title match, everything else
+    # (including legacy score 0) is treated as Tier 2 related.
+    if score == CLUSTER_TIER_TITLE_SCORE:
+        return CLUSTER_TIER_TITLE
+    return CLUSTER_TIER_RELATED
+
+
+def representative_title_words(rep_title, rep_feed_id, feed_title_map=None):
+    """Pre-compute the significant-word set for a representative story title.
+
+    Exposed so callers iterating many siblings against the same representative
+    can compute once and reuse, rather than re-normalizing inside every
+    sibling_tier_vs_representative() call.
+    """
+    if not rep_title:
+        return frozenset()
+    rep_feed_title = feed_title_map.get(rep_feed_id, "") if feed_title_map else ""
+    return title_words_excluding_feed(rep_title, rep_feed_title)
+
+
+def sibling_tier_vs_representative(
+    rep_title,
+    rep_feed_id,
+    sibling_title,
+    sibling_feed_id,
+    feed_title_map=None,
+    rep_words=None,
+):
+    """Return the tier label for a sibling relative to a representative story.
+
+    The stored sorted-set score (written by the clustering task) records
+    whether a member participated in ANY Tier 1 title cluster during that
+    feed's clustering run. Once stories with unrelated titles chain together
+    via transitive merges, the stored score loses meaning relative to the
+    story a reader is actually looking at.
+
+    At read time, when we know the representative, we can recompute the
+    tier directly: a sibling is "title" if its title matches the
+    representative's title at Tier 1 strength — either an exact normalized
+    match, or fuzzy overlap with intersection >= FUZZY_MIN_INTERSECTION AND
+    coefficient >= FUZZY_SIMILARITY_THRESHOLD. Otherwise it's "related".
+
+    This also lets a duplicate-title sibling on the same feed show up as a
+    title match even though Tier 1 rejects same-feed pairs during the
+    clustering run — from the reader's perspective, two identical titles
+    are obviously the same story.
+
+    Pass pre-computed `rep_words` (from representative_title_words) when
+    comparing many siblings against the same representative to avoid
+    re-tokenizing the representative title on every call.
+    """
+    if not rep_title or not sibling_title:
+        return CLUSTER_TIER_RELATED
+
+    if normalize_title(rep_title) == normalize_title(sibling_title):
+        return CLUSTER_TIER_TITLE
+
+    if rep_words is None:
+        rep_words = representative_title_words(rep_title, rep_feed_id, feed_title_map)
+    sib_feed_title = feed_title_map.get(sibling_feed_id, "") if feed_title_map else ""
+    sib_words = title_words_excluding_feed(sibling_title, sib_feed_title)
+
+    intersection = len(rep_words & sib_words)
+    if intersection < FUZZY_MIN_INTERSECTION:
+        return CLUSTER_TIER_RELATED
+    smaller = min(len(rep_words), len(sib_words))
+    if not smaller:
+        return CLUSTER_TIER_RELATED
+    if (intersection / smaller) >= FUZZY_SIMILARITY_THRESHOLD:
+        return CLUSTER_TIER_TITLE
+    return CLUSTER_TIER_RELATED
+
 
 # clustering/models.py: Common English stopwords for fuzzy title matching
 STOPWORDS = frozenset(
@@ -101,6 +215,15 @@ def resolve_feed_id(feed_id, original_feed_map):
     return feed_id
 
 
+def category_article_key(story, normalized_title):
+    """The same publisher article must have an explicit GUID, article link and headline."""
+    guid = story.get("id")
+    link = story.get("story_permalink") or ""
+    if isinstance(guid, str) and guid and link.startswith(("https://", "http://")) and normalized_title:
+        return guid, link, normalized_title
+    return None
+
+
 def find_title_clusters(stories, original_feed_map=None, feed_title_map=None):
     """Group stories by title similarity across different feeds.
 
@@ -109,8 +232,8 @@ def find_title_clusters(stories, original_feed_map=None, feed_title_map=None):
     2. Significant-word overlap with Jaccard similarity >= threshold (catches
        rephrased headlines about the same event)
 
-    Skips pairs that share the same GUID hash (duplicate/branched feed copies)
-    or resolve to the same original feed via branch_from_feed.
+    Independent feeds can carry the same publisher article. Group such copies on their
+    full GUID, permalink and normalized headline. Exclude branches from this match.
 
     Args:
         stories: list of dicts with at minimum 'story_hash', 'story_title', 'story_feed_id'
@@ -123,15 +246,20 @@ def find_title_clusters(stories, original_feed_map=None, feed_title_map=None):
     """
     # Tier 1: Exact normalized title match
     title_groups = {}
+    article_groups = {}
+    parent = {}
     for s in stories:
         title = s.get("story_title") or ""
         norm = normalize_title(title)
+        feed_id = s["story_feed_id"]
+        if resolve_feed_id(feed_id, original_feed_map) == feed_id:
+            key = category_article_key(s, norm)
+            if key:
+                article_groups.setdefault(key, {})[feed_id] = s["story_hash"]
         if not norm or len(norm) < TITLE_MIN_LENGTH:
             continue
         title_groups.setdefault(norm, []).append(s)
-
-    # clustering/models.py: Union-find for merging exact + fuzzy matches
-    parent = {}
+        parent[s["story_hash"]] = s["story_hash"]
 
     def find(x):
         while parent[x] != x:
@@ -146,11 +274,15 @@ def find_title_clusters(stories, original_feed_map=None, feed_title_map=None):
 
     story_by_hash = {s["story_hash"]: s for s in stories}
 
-    # Add all stories with valid titles to union-find
-    for s in stories:
-        norm = normalize_title(s.get("story_title") or "")
-        if norm and len(norm) >= TITLE_MIN_LENGTH:
-            parent[s["story_hash"]] = s["story_hash"]
+    # models.py: A publisher may syndicate one article through multiple independent category feeds.
+    for copies in article_groups.values():
+        if len(copies) < 2:
+            continue
+        members = list(copies.values())
+        for h in members:
+            parent.setdefault(h, h)  # Even an exact article with a short headline is unambiguous.
+        for h in members[1:]:
+            union(members[0], h)
 
     # Union exact matches: GUID-dedup the group first so we compare all
     # genuinely different stories, not just pairs anchored on group[0].
@@ -241,22 +373,10 @@ def find_title_clusters(stories, original_feed_map=None, feed_title_map=None):
         root = find(h)
         groups.setdefault(root, []).append(h)
 
-    # Only return clusters with 2+ GUID-unique stories from different resolved feeds.
-    # Keep ALL members (including GUID duplicates) so every story_hash gets an sCL:
-    # key in Redis — otherwise the dropped copy can't resolve its cluster.
+    # clustering/models.py: Every union above requires a match across distinct source feeds.
     clusters = {}
     for root, members in groups.items():
         if len(members) < 2:
-            continue
-        # Validate using GUID-unique members: need 2+ unique stories from 2+ feeds
-        guid_to_feed = {}
-        for h in members:
-            guid = story_guid_hash(h)
-            if guid not in guid_to_feed:
-                guid_to_feed[guid] = resolve_feed_id(story_by_hash[h]["story_feed_id"], original_feed_map)
-        if len(guid_to_feed) < 2:
-            continue
-        if len(set(guid_to_feed.values())) < 2:
             continue
         members.sort(key=lambda h: story_by_hash[h].get("story_date") or 0)
         cluster_id = members[0]
@@ -443,6 +563,14 @@ def find_semantic_clusters(
             # even when the stories are about completely different topics.
             # When feed_title_map is provided, strip feed title words so
             # shared feed-name prefixes don't inflate the intersection count.
+            #
+            # Two guardrails must pass:
+            #   1. Absolute intersection >= SEMANTIC_MIN_TITLE_INTERSECTION
+            #      (catches shallow matches on a handful of domain words)
+            #   2. Overlap coefficient >= SEMANTIC_MIN_OVERLAP_COEF
+            #      (catches cases where a short title shares a few words with
+            #      a much longer one — e.g. Bruno's single-cell cluster where
+            #      unrelated scientific papers all contained "single cell rna")
             if story_title_map:
                 if feed_title_map:
                     query_feed_title = feed_title_map.get(story["story_feed_id"], "")
@@ -458,7 +586,11 @@ def find_semantic_clusters(
                         sim_title_words = title_words_excluding_feed(sim_title, sim_feed_title)
                     else:
                         sim_title_words = title_significant_words(sim_title)
-                    if len(query_title_words & sim_title_words) < SEMANTIC_MIN_TITLE_INTERSECTION:
+                    inter_count = len(query_title_words & sim_title_words)
+                    if inter_count < SEMANTIC_MIN_TITLE_INTERSECTION:
+                        continue
+                    smaller = min(len(query_title_words), len(sim_title_words))
+                    if not smaller or (inter_count / smaller) < SEMANTIC_MIN_OVERLAP_COEF:
                         continue
                 else:
                     continue
@@ -520,9 +652,8 @@ def merge_clusters(
     Returns:
         dict of {cluster_id: [story_hash, ...]}
     """
-    all_hashes = set()
-    for members in title_clusters.values():
-        all_hashes.update(members)
+    title_members = {h for members in title_clusters.values() if len(members) >= 2 for h in members}
+    all_hashes = set(title_members)
     for members in semantic_clusters.values():
         all_hashes.update(members)
 
@@ -549,7 +680,9 @@ def merge_clusters(
 
     # Union within semantic clusters (with title-word validation when available).
     # When feed_title_map is provided, strip feed title words so shared
-    # feed-name prefixes don't inflate the intersection count.
+    # feed-name prefixes don't inflate the intersection count. The same two
+    # guardrails from find_semantic_clusters apply here for any remaining
+    # unions during the merge step.
     for members in semantic_clusters.values():
         for i in range(1, len(members)):
             if story_title_map:
@@ -564,7 +697,11 @@ def merge_clusters(
                     else:
                         words_a = title_significant_words(title_a)
                         words_b = title_significant_words(title_b)
-                    if len(words_a & words_b) < SEMANTIC_MIN_TITLE_INTERSECTION:
+                    inter_count = len(words_a & words_b)
+                    if inter_count < SEMANTIC_MIN_TITLE_INTERSECTION:
+                        continue
+                    smaller = min(len(words_a), len(words_b))
+                    if not smaller or (inter_count / smaller) < SEMANTIC_MIN_OVERLAP_COEF:
                         continue
             union(members[0], members[i])
 
@@ -595,9 +732,9 @@ def merge_clusters(
                 guid = story_guid_hash(h)
                 if guid not in guid_to_feed and story_feed_map.get(h):
                     guid_to_feed[guid] = resolve_feed_id(story_feed_map[h], original_feed_map)
-            if len(guid_to_feed) < 2:
-                continue
-            if len(set(guid_to_feed.values())) < 2:
+            # models.py: A title cluster already proved its members came from independent feeds,
+            # including copies of one publisher article that all share a GUID.
+            if title_members.isdisjoint(members) and len(set(guid_to_feed.values())) < 2:
                 continue
             clusters[root] = members[:CLUSTER_MAX_SIZE]
         return clusters
@@ -606,7 +743,14 @@ def merge_clusters(
 
 
 def store_clusters_to_redis(
-    clusters, ttl=CLUSTER_TTL_SECONDS, candidate_cluster_map=None, story_title_map=None
+    clusters,
+    ttl=CLUSTER_TTL_SECONDS,
+    candidate_cluster_map=None,
+    story_title_map=None,
+    key_prefix=CLUSTER_KEY_PREFIX_RELATED,
+    zkey_prefix=CLUSTER_ZKEY_PREFIX_RELATED,
+    member_tiers=None,
+    article_keys=None,
 ):
     """Write cluster memberships to Redis.
 
@@ -619,18 +763,35 @@ def store_clusters_to_redis(
     title words with at least one existing cluster member. This prevents unrelated
     stories from accumulating in a cluster through transitive chains across runs.
 
-    Keys:
-        sCL:{story_hash} -> cluster_id (STRING with TTL)
-        zCL:{cluster_id} -> sorted set of story_hashes scored by story_date
+    Keys (parameterised so title-only and title+related namespaces share code):
+        {key_prefix}:{story_hash}  -> cluster_id (STRING with TTL)
+        {zkey_prefix}:{cluster_id} -> sorted set of story_hashes. The score
+                                      encodes the tier provenance: 1 for Tier 1
+                                      title matches, 2 for Tier 2 related.
+                                      Legacy entries use 0 and read back as
+                                      "related" on the merged namespace.
+
+    Args:
+        member_tiers: optional dict {story_hash: score} used when writing to
+            the merged namespace so that each sibling carries a tier tag.
+            When None, all members are written with score 0 (legacy behavior).
     """
     if not clusters:
         return
+
+    def tier_score(story_hash):
+        if member_tiers is None:
+            return 0
+        return member_tiers.get(story_hash, CLUSTER_TIER_RELATED_SCORE)
 
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
     pipe = r.pipeline()
     merged_count = 0
     new_count = 0
     skipped_validation = 0
+
+    skey = lambda h: "%s:%s" % (key_prefix, h)
+    zkey = lambda cid: "%s:%s" % (zkey_prefix, cid)
 
     for cluster_id, members in clusters.items():
         # Check if any member already belongs to an existing cluster
@@ -648,14 +809,17 @@ def store_clusters_to_redis(
 
             # Enforce CLUSTER_MAX_SIZE: check how many members the existing
             # cluster already has before adding more.
-            existing_members = r.zrange("zCL:%s" % target_cluster_id, 0, -1)
+            existing_members = r.zrange(zkey(target_cluster_id), 0, -1)
             existing_size = len(existing_members) if existing_members else 0
 
             # Build title-word sets for existing cluster members (for merge validation)
             existing_title_words = []
+            existing_articles = set()
             if story_title_map and existing_members:
                 for em in existing_members:
                     em_str = em.decode() if isinstance(em, bytes) else em
+                    if article_keys and article_keys.get(em_str):
+                        existing_articles.add(article_keys[em_str])
                     em_title = story_title_map.get(em_str, "")
                     if em_title:
                         existing_title_words.append(title_significant_words(em_title))
@@ -679,27 +843,29 @@ def store_clusters_to_redis(
                             has_overlap = any(
                                 len(new_words & ew) >= FUZZY_MIN_INTERSECTION for ew in existing_title_words
                             )
-                            if not has_overlap:
+                            # models.py: A copy of an existing article can have a two-word headline.
+                            same_article = article_keys and article_keys.get(story_hash) in existing_articles
+                            if not (has_overlap or same_article):
                                 skipped_validation += 1
                                 continue
 
                     # New story joining existing cluster
-                    pipe.set("sCL:%s" % story_hash, target_cluster_id, ex=ttl)
-                    pipe.zadd("zCL:%s" % target_cluster_id, {story_hash: 0})
+                    pipe.set(skey(story_hash), target_cluster_id, ex=ttl)
+                    pipe.zadd(zkey(target_cluster_id), {story_hash: tier_score(story_hash)})
                     added_count += 1
                 else:
                     # Already in a cluster — refresh TTL on its sCL: key
-                    pipe.expire("sCL:%s" % story_hash, ttl)
-            pipe.expire("zCL:%s" % target_cluster_id, ttl)
+                    pipe.expire(skey(story_hash), ttl)
+            pipe.expire(zkey(target_cluster_id), ttl)
         else:
             # Brand new cluster — replace any stale data
             new_count += 1
             for story_hash in members:
-                pipe.set("sCL:%s" % story_hash, cluster_id, ex=ttl)
-            pipe.delete("zCL:%s" % cluster_id)
+                pipe.set(skey(story_hash), cluster_id, ex=ttl)
+            pipe.delete(zkey(cluster_id))
             for story_hash in members:
-                pipe.zadd("zCL:%s" % cluster_id, {story_hash: 0})
-            pipe.expire("zCL:%s" % cluster_id, ttl)
+                pipe.zadd(zkey(cluster_id), {story_hash: tier_score(story_hash)})
+            pipe.expire(zkey(cluster_id), ttl)
 
     pipe.execute()
 
@@ -711,36 +877,91 @@ def store_clusters_to_redis(
 
     total_stories = sum(len(m) for m in clusters.values())
     logging.debug(
-        " ---> ~FBClustering: stored %s clusters (%s new, %s merged) with %s total stories"
-        % (len(clusters), new_count, merged_count, total_stories)
+        " ---> ~FBClustering: stored %s %s clusters (%s new, %s merged) with %s total stories"
+        % (len(clusters), key_prefix, new_count, merged_count, total_stories)
     )
 
-    # clustering/models.py: Record unique cluster IDs and story hashes for Grafana
-    from apps.statistics.rclustering_usage import RClusteringUsage
+    # clustering/models.py: Record unique cluster IDs and story hashes for
+    # Grafana. Only record for the merged namespace so we don't double-count
+    # title-only clusters (the merged cluster is the authoritative aggregate).
+    if key_prefix == CLUSTER_KEY_PREFIX_RELATED:
+        from apps.statistics.rclustering_usage import RClusteringUsage
 
-    all_story_hashes = [h for members in clusters.values() for h in members]
-    RClusteringUsage.record_cluster_ids(list(clusters.keys()), all_story_hashes)
+        all_story_hashes = [h for members in clusters.values() for h in members]
+        RClusteringUsage.record_cluster_ids(list(clusters.keys()), all_story_hashes)
 
 
-def get_cluster_for_story(story_hash):
-    """Look up the cluster_id for a story_hash from Redis."""
+def get_cluster_for_story(story_hash, mode=CLUSTER_TIER_RELATED):
+    """Look up the cluster_id for a story_hash from Redis.
+
+    `mode` picks the namespace: "title" reads from sCLt:, anything else
+    (including None/"related") reads the merged sCL: namespace.
+    """
+    key_prefix, _ = cluster_mode_prefixes(mode)
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-    cid = r.get("sCL:%s" % story_hash)
+    cid = r.get("%s:%s" % (key_prefix, story_hash))
     if cid and isinstance(cid, bytes):
         cid = cid.decode()
     return cid
 
 
-def get_cluster_members(cluster_id):
-    """Get all story_hashes in a cluster from Redis."""
+def get_cluster_members(cluster_id, mode=CLUSTER_TIER_RELATED):
+    """Get all story_hashes in a cluster from Redis.
+
+    `mode` picks the namespace, matching get_cluster_for_story.
+    """
+    _, zkey_prefix = cluster_mode_prefixes(mode)
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
     if isinstance(cluster_id, bytes):
         cluster_id = cluster_id.decode()
-    members = r.zrange("zCL:%s" % cluster_id, 0, -1)
+    members = r.zrange("%s:%s" % (zkey_prefix, cluster_id), 0, -1)
     return [m.decode() if isinstance(m, bytes) else m for m in members]
 
 
-def apply_clustering_to_stories(stories, user, classifiers_context=None, include_expanded_data=False):
+def visible_copies_match(members, page_stories, other_stories, feeds_by_id):
+    # models.py: A cached single-GUID group can also be a stale group of branched feeds.
+    # Check the visible copies using metadata already fetched for the reader.
+    article_keys = set()
+    source_ids = set()
+    for h in members:
+        story = page_stories.get(h) or other_stories.get(h)
+        if not story:
+            continue
+        feed = feeds_by_id.get(story["story_feed_id"])
+        if not feed or feed.branch_from_feed_id:
+            return False
+        source_ids.add(feed.pk)
+        article_keys.add(category_article_key(story, normalize_title(story.get("story_title") or "")))
+    return len(source_ids) >= 2 and len(article_keys) == 1 and None not in article_keys
+
+
+def off_page_preview(content_z, feed_id, hidden_text_filters=None):
+    """An off-page member's first 500 characters for the expanded cluster preview.
+
+    The reader's Hide Text patterns (apps/analyzer/hidden_text.py) clean the whole body first,
+    so the cut never splits a passage.
+    """
+    import zlib
+
+    content = ""
+    if content_z:
+        try:
+            content = zlib.decompress(content_z).decode("utf-8", errors="replace")
+        except Exception:
+            content = ""
+    if content and hidden_text_filters is not None:
+        content, _ = hidden_text_filters.apply_to_html(content, feed_id)
+    return content[:500]
+
+
+def apply_clustering_to_stories(
+    stories,
+    user,
+    classifiers_context=None,
+    include_expanded_data=False,
+    cluster_mode=CLUSTER_TIER_RELATED,
+    hidden_text_filters=None,
+):
     """Apply clustering to a list of story dicts from the river view.
 
     For each story on the current page that belongs to a cluster, fetches
@@ -756,12 +977,20 @@ def apply_clustering_to_stories(stories, user, classifiers_context=None, include
             folder_feed_ids, user_is_pro, unread_feed_story_hashes, read_filter
         include_expanded_data: if True, include image_urls, story_content,
             secure_image_thumbnails for expanded cluster preview
+        hidden_text_filters: the reader's Hide Text patterns (apps/analyzer/hidden_text.py),
+            applied to off-page members' previews. Page stories arrive already cleaned.
+        cluster_mode: "title" to read only Tier 1 title-match clusters, or
+            "related" (default) to read the merged title+related namespace.
 
     Returns:
         Modified stories list with cluster_stories attached to representatives.
+        Each sibling dict carries a `cluster_tier` field (`title` or `related`)
+        so the frontend can badge it.
     """
     if not stories:
         return stories
+
+    key_prefix, zkey_prefix = cluster_mode_prefixes(cluster_mode)
 
     # Get the user's subscribed feed IDs so we only show cluster members
     # from feeds the user actually subscribes to.
@@ -777,7 +1006,7 @@ def apply_clustering_to_stories(stories, user, classifiers_context=None, include
     story_hashes = [s["story_hash"] for s in stories]
     pipe = r.pipeline()
     for h in story_hashes:
-        pipe.get("sCL:%s" % h)
+        pipe.get("%s:%s" % (key_prefix, h))
     cluster_ids = pipe.execute()
 
     # Map story_hash -> cluster_id for stories on this page
@@ -793,11 +1022,13 @@ def apply_clustering_to_stories(stories, user, classifiers_context=None, include
     if not hash_to_cluster:
         return stories
 
-    # Fetch ALL members for each cluster (including those not on this page)
+    # Fetch ALL members for each cluster (including those not on this page).
+    # The sorted-set score isn't read here because sibling tier is recomputed
+    # at render time against the chosen representative (see the loop below).
     cluster_all_members = {}
     pipe = r.pipeline()
     for cid in unique_cluster_ids:
-        pipe.zrange("zCL:%s" % cid, 0, -1)
+        pipe.zrange("%s:%s" % (zkey_prefix, cid), 0, -1)
     member_results = pipe.execute()
     for cid, members in zip(unique_cluster_ids, member_results):
         cluster_all_members[cid] = [m.decode() if isinstance(m, bytes) else m for m in members]
@@ -823,8 +1054,6 @@ def apply_clustering_to_stories(stories, user, classifiers_context=None, include
                     cid_count += 1
                     if off_page_limit and cid_count >= off_page_limit:
                         break
-
-    import zlib
 
     from apps.analyzer.models import (
         apply_classifier_authors,
@@ -863,8 +1092,20 @@ def apply_clustering_to_stories(stories, user, classifiers_context=None, include
         if s["story_hash"] in hash_to_cluster:
             all_cluster_feed_ids.add(s["story_feed_id"])
     feeds_by_id = {}
+    user_titles = {}
     if all_cluster_feed_ids:
         feeds_by_id = {f.pk: f for f in Feed.objects.filter(pk__in=all_cluster_feed_ids)}
+        user_titles = dict(
+            UserSubscription.objects.filter(user=user, feed_id__in=all_cluster_feed_ids)
+            .exclude(user_title__isnull=True)
+            .exclude(user_title="")
+            .values_list("feed_id", "user_title")
+        )
+
+    # clustering/models.py: Build a feed-title map so the per-sibling tier
+    # computation can strip shared feed-name words before comparing title
+    # overlap (matches what Tier 1 clustering does during the task run).
+    feed_title_map = {fid: (feed.feed_title or "") for fid, feed in feeds_by_id.items()}
 
     off_page_metadata = {}
     if off_page_hashes:
@@ -873,13 +1114,13 @@ def apply_clustering_to_stories(stories, user, classifiers_context=None, include
             "story_hash",
             "story_feed_id",
             "story_title",
+            "story_permalink",
+            "story_guid",
             "story_date",
             "story_author_name",
             "story_tags",
             "image_urls",
         ]
-        if include_expanded_data:
-            only_fields.append("story_content_z")
 
         off_page_list = list(off_page_hashes)
         for batch_start in range(0, len(off_page_list), 100):
@@ -890,9 +1131,11 @@ def apply_clustering_to_stories(stories, user, classifiers_context=None, include
                     "story_hash": story.story_hash,
                     "story_feed_id": story.story_feed_id,
                     "story_title": story.story_title or "",
+                    "story_permalink": story.story_permalink,
+                    "id": story.story_guid,
                     "story_date": story.story_date.strftime("%Y-%m-%d %H:%M") if story.story_date else "",
                     "story_timestamp": str(int(story.story_date.timestamp())) if story.story_date else "",
-                    "feed_title": feed.feed_title if feed else "",
+                    "feed_title": user_titles.get(story.story_feed_id, feed.feed_title) if feed else "",
                     "story_authors": story.story_author_name or "",
                 }
 
@@ -938,18 +1181,6 @@ def apply_clustering_to_stories(stories, user, classifiers_context=None, include
                     Feed.secure_image_thumbnails(image_urls) if image_urls else {}
                 )
 
-                # Include content preview only for expanded mode
-                if include_expanded_data:
-                    content = ""
-                    if hasattr(story, "story_content_z") and story.story_content_z:
-                        try:
-                            content = zlib.decompress(story.story_content_z).decode("utf-8", errors="replace")
-                        except Exception:
-                            content = ""
-                    if len(content) > 500:
-                        content = content[:500]
-                    meta["story_content"] = content
-
                 off_page_metadata[story.story_hash] = meta
 
     # Group page stories by cluster_id
@@ -963,29 +1194,84 @@ def apply_clustering_to_stories(stories, user, classifiers_context=None, include
     clustered_hashes = set()
     representative_hashes = set()
     cluster_data = {}
+    # Off-page members that made it into a cluster, given previews after the loop below.
+    kept_off_page_entries = []
 
     for cid, page_group in cluster_page_stories.items():
         all_members = cluster_all_members.get(cid, [])
-        # Need 2+ GUID-unique members (clusters may include GUID duplicates)
-        unique_guids = set(story_guid_hash(h) for h in all_members)
-        if len(unique_guids) < 2:
-            continue
+        if len({story_guid_hash(h) for h in all_members}) < 2:
+            if not visible_copies_match(all_members, page_stories_by_hash, off_page_metadata, feeds_by_id):
+                continue
+            page_group = [s for s in page_group if s["story_hash"] in all_members]
+            if not page_group:
+                continue
 
         # The representative is the highest-scoring story on this page
         page_group.sort(key=lambda s: s.get("score", 0), reverse=True)
         representative = page_group[0]
         representative_hashes.add(representative["story_hash"])
 
+        rep_title = representative.get("story_title", "") or ""
+        rep_feed_id = representative.get("story_feed_id")
+        rep_words = representative_title_words(rep_title, rep_feed_id, feed_title_map)
+
+        # clustering/models.py: Recompute each member's tier against the chosen
+        # representative once, then reuse it for both the on-page folding and the
+        # cluster_stories list below. On-page members are included even if their
+        # zCL entry has gone stale, so the same-feed guard sees every row it folds.
+        member_tiers = {}
+        same_feed_related_hashes = set()
+        for member_hash in list(all_members) + [s["story_hash"] for s in page_group[1:]]:
+            if member_hash == representative["story_hash"] or member_hash in member_tiers:
+                continue
+
+            if member_hash in page_stories_by_hash:
+                sib_on_page = page_stories_by_hash[member_hash]
+                sib_title = sib_on_page.get("story_title", "") or ""
+                sib_feed_id = sib_on_page.get("story_feed_id")
+            elif member_hash in off_page_metadata:
+                sib_off_page = off_page_metadata[member_hash]
+                sib_title = sib_off_page.get("story_title", "") or ""
+                sib_feed_id = sib_off_page.get("story_feed_id")
+            else:
+                sib_title = ""
+                sib_feed_id = None
+
+            member_tier = sibling_tier_vs_representative(
+                rep_title,
+                rep_feed_id,
+                sib_title,
+                sib_feed_id,
+                feed_title_map=feed_title_map,
+                rep_words=rep_words,
+            )
+            member_tiers[member_hash] = member_tier
+
+            # clustering/models.py: A different story from the representative's own
+            # feed that only matches it as "related" (e.g. two blog posts chained
+            # together through other feeds' reposts of both) is not a duplicate. It
+            # keeps its own row and is never listed as a sibling, so a feed doesn't
+            # look like it deduplicated its own story. Same-feed title matches
+            # (duplicate headline reposts) still fold under the representative.
+            if sib_feed_id == rep_feed_id and member_tier != CLUSTER_TIER_TITLE:
+                same_feed_related_hashes.add(member_hash)
+
         # Mark other on-page members as clustered (to remove from results)
         for s in page_group[1:]:
+            if s["story_hash"] in same_feed_related_hashes:
+                continue
             clustered_hashes.add(s["story_hash"])
 
         # Build cluster_stories from ALL other members (on-page and off-page),
-        # skipping only the representative itself.
+        # skipping the representative itself and its own feed's related stories.
         cluster_stories = []
         for member_hash in all_members:
             if member_hash == representative["story_hash"]:
                 continue
+            if member_hash in same_feed_related_hashes:
+                continue
+
+            member_tier = member_tiers[member_hash]
 
             if member_hash in page_stories_by_hash:
                 # On-page member — already has intelligence, score, read_status
@@ -997,11 +1283,15 @@ def apply_clustering_to_stories(stories, user, classifiers_context=None, include
                     "story_title": s.get("story_title", ""),
                     "story_date": s.get("story_date", ""),
                     "story_timestamp": s.get("story_timestamp", ""),
-                    "feed_title": feed.feed_title if feed else "",
+                    "feed_title": user_titles.get(s["story_feed_id"], feed.feed_title) if feed else "",
                     "story_authors": s.get("story_authors", ""),
                     "intelligence": s.get("intelligence", {"feed": 0, "author": 0, "tags": 0, "title": 0}),
                     "score": s.get("score", 0),
+                    # models.py: the matched AI prompts travel with the score they explain, so a client
+                    # refreshing a folded story's score also clears or updates its AI pills.
+                    "prompt_classifiers": s.get("prompt_classifiers", []),
                     "read_status": s.get("read_status", 0),
+                    "cluster_tier": member_tier,
                 }
                 entry["image_urls"] = s.get("image_urls", [])
                 entry["secure_image_thumbnails"] = s.get("secure_image_thumbnails", {})
@@ -1012,11 +1302,33 @@ def apply_clustering_to_stories(stories, user, classifiers_context=None, include
                     entry["story_content"] = content
                 cluster_stories.append(entry)
             elif member_hash in off_page_metadata:
-                # Off-page member fetched from MongoDB
-                cluster_stories.append(off_page_metadata[member_hash])
+                # Off-page member fetched from MongoDB — tag with tier before emitting
+                entry = dict(off_page_metadata[member_hash])
+                entry["cluster_tier"] = member_tier
+                if include_expanded_data:
+                    entry["story_content"] = ""
+                    kept_off_page_entries.append(entry)
+                cluster_stories.append(entry)
 
         if cluster_stories:
             cluster_data[representative["story_hash"]] = cluster_stories
+
+    # Expanded previews: bodies load only for the off-page members kept above, a batch at a time,
+    # and each batch is released once its previews are built.
+    entries_by_hash = {}
+    for entry in kept_off_page_entries:
+        entries_by_hash.setdefault(entry["story_hash"], []).append(entry)
+    kept_hashes = list(entries_by_hash)
+    for batch_start in range(0, len(kept_hashes), 100):
+        batch = kept_hashes[batch_start : batch_start + 100]
+        for story in (
+            MStory.objects(story_hash__in=batch)
+            .only("story_hash", "story_feed_id", "story_content_z")
+            .order_by()
+        ):
+            preview = off_page_preview(story.story_content_z, story.story_feed_id, hidden_text_filters)
+            for entry in entries_by_hash[story.story_hash]:
+                entry["story_content"] = preview
 
     # Rebuild stories list: keep representatives (with cluster_stories attached),
     # remove non-representative clustered stories
@@ -1039,7 +1351,7 @@ def apply_clustering_to_stories(stories, user, classifiers_context=None, include
     return result
 
 
-def attach_cluster_data_to_stories(stories, user):
+def attach_cluster_data_to_stories(stories, user, cluster_mode=CLUSTER_TIER_RELATED):
     """Attach cluster member data to stories without deduplication.
 
     Unlike apply_clustering_to_stories() which removes duplicate cluster
@@ -1050,6 +1362,8 @@ def attach_cluster_data_to_stories(stories, user):
     Args:
         stories: list of story dicts (must have 'story_hash' and 'story_feed_id')
         user: User object
+        cluster_mode: "title" or "related" (default), matching the caller's
+            user preference. Selects which Redis namespace to read.
 
     Returns:
         None (modifies stories in place by setting 'cluster_stories' key)
@@ -1057,10 +1371,14 @@ def attach_cluster_data_to_stories(stories, user):
     if not stories:
         return
 
+    key_prefix, zkey_prefix = cluster_mode_prefixes(cluster_mode)
+
     from apps.reader.models import UserSubscription
 
-    user_feed_ids = set(
-        UserSubscription.objects.filter(user=user, active=True).values_list("feed_id", flat=True)
+    user_subs = UserSubscription.objects.filter(user=user, active=True)
+    user_feed_ids = set(user_subs.values_list("feed_id", flat=True))
+    user_titles = dict(
+        user_subs.exclude(user_title__isnull=True).exclude(user_title="").values_list("feed_id", "user_title")
     )
 
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
@@ -1069,7 +1387,7 @@ def attach_cluster_data_to_stories(stories, user):
     story_hashes = [s["story_hash"] for s in stories]
     pipe = r.pipeline()
     for h in story_hashes:
-        pipe.get("sCL:%s" % h)
+        pipe.get("%s:%s" % (key_prefix, h))
     cluster_ids = pipe.execute()
 
     hash_to_cluster = {}
@@ -1083,22 +1401,23 @@ def attach_cluster_data_to_stories(stories, user):
     if not hash_to_cluster:
         return
 
-    # Fetch all members for each cluster
+    # Fetch all members for each cluster. Tier is recomputed per story below
+    # against each story's own representative, so scores aren't needed here.
     cluster_all_members = {}
     pipe = r.pipeline()
     for cid in unique_cluster_ids:
-        pipe.zrange("zCL:%s" % cid, 0, -1)
+        pipe.zrange("%s:%s" % (zkey_prefix, cid), 0, -1)
     member_results = pipe.execute()
     for cid, members in zip(unique_cluster_ids, member_results):
         cluster_all_members[cid] = [m.decode() if isinstance(m, bytes) else m for m in members]
 
     # Collect member hashes that are NOT in the input stories and belong
     # to feeds the user subscribes to
-    input_hashes = set(story_hashes)
+    input_stories = {s["story_hash"]: s for s in stories}
     external_hashes = set()
     for cid, members in cluster_all_members.items():
         for h in members:
-            if h not in input_hashes:
+            if h not in input_stories:
                 member_feed_id = int(h.split(":", 1)[0]) if ":" in h else None
                 if member_feed_id and member_feed_id in user_feed_ids:
                     external_hashes.add(h)
@@ -1107,29 +1426,45 @@ def attach_cluster_data_to_stories(stories, user):
     from apps.rss_feeds.models import Feed, MStory
 
     external_metadata = {}
+    feeds_by_id = {}
     if external_hashes:
         only_fields = [
             "story_hash",
             "story_feed_id",
             "story_title",
+            "story_permalink",
+            "story_guid",
             "story_date",
             "story_author_name",
             "story_tags",
             "image_urls",
         ]
         ext_list = list(external_hashes)
+        # Batch-fetch all feeds once so we can build a feed_title_map for
+        # representative-relative tier computation below.
+        ext_feed_ids = set()
+        for h in ext_list:
+            fid = int(h.split(":", 1)[0]) if ":" in h else None
+            if fid:
+                ext_feed_ids.add(fid)
+        for s in stories:
+            ext_feed_ids.add(s.get("story_feed_id"))
+        if ext_feed_ids:
+            feeds_by_id = {f.pk: f for f in Feed.objects.filter(pk__in=ext_feed_ids)}
         for batch_start in range(0, len(ext_list), 100):
             batch = ext_list[batch_start : batch_start + 100]
             for story in MStory.objects(story_hash__in=batch).only(*only_fields).order_by():
-                feed = Feed.get_by_id(story.story_feed_id)
+                feed = feeds_by_id.get(story.story_feed_id)
                 image_urls = story.image_urls or []
                 external_metadata[story.story_hash] = {
                     "story_hash": story.story_hash,
                     "story_feed_id": story.story_feed_id,
                     "story_title": story.story_title or "",
+                    "story_permalink": story.story_permalink,
+                    "id": story.story_guid,
                     "story_date": (story.story_date.strftime("%Y-%m-%d %H:%M") if story.story_date else ""),
                     "story_timestamp": (str(int(story.story_date.timestamp())) if story.story_date else ""),
-                    "feed_title": feed.feed_title if feed else "",
+                    "feed_title": user_titles.get(story.story_feed_id, feed.feed_title) if feed else "",
                     "story_authors": story.story_author_name or "",
                     "intelligence": {"feed": 0, "author": 0, "tags": 0, "title": 0},
                     "score": 0,
@@ -1140,26 +1475,44 @@ def attach_cluster_data_to_stories(stories, user):
                     ),
                 }
 
+    # clustering/models.py: feed-title map for read-time tier recomputation.
+    feed_title_map = {fid: (feed.feed_title or "") for fid, feed in feeds_by_id.items()}
+
     # Attach cluster_stories to each input story that has a cluster
     for story in stories:
         cid = hash_to_cluster.get(story["story_hash"])
         if not cid:
             continue
         all_members = cluster_all_members.get(cid, [])
-        # Need 2+ GUID-unique members for a valid cluster
-        unique_guids = set(story_guid_hash(h) for h in all_members)
-        if len(unique_guids) < 2:
-            continue
+        if len({story_guid_hash(h) for h in all_members}) < 2:
+            if story["story_hash"] not in all_members or not visible_copies_match(
+                all_members, input_stories, external_metadata, feeds_by_id
+            ):
+                continue
+
+        rep_title = story.get("story_title", "") or ""
+        rep_feed_id = story.get("story_feed_id")
+        rep_words = representative_title_words(rep_title, rep_feed_id, feed_title_map)
 
         cluster_stories = []
         for member_hash in all_members:
             if member_hash == story["story_hash"]:
                 continue
-            if member_hash in input_hashes:
+            if member_hash in input_stories:
                 # Skip other curated stories — they appear independently in the briefing
                 continue
             if member_hash in external_metadata:
-                cluster_stories.append(external_metadata[member_hash])
+                meta = external_metadata[member_hash]
+                entry = dict(meta)
+                entry["cluster_tier"] = sibling_tier_vs_representative(
+                    rep_title,
+                    rep_feed_id,
+                    meta.get("story_title", ""),
+                    meta.get("story_feed_id"),
+                    feed_title_map=feed_title_map,
+                    rep_words=rep_words,
+                )
+                cluster_stories.append(entry)
 
         if cluster_stories:
             story["cluster_stories"] = cluster_stories

@@ -16,12 +16,11 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.newsblur.R
 import com.newsblur.design.NewsBlurTheme
 import com.newsblur.design.toVariant
+import com.newsblur.listen.ListenManager
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.NewsBlurBottomSheet
 import com.newsblur.util.UIUtils
@@ -33,6 +32,9 @@ import javax.inject.Inject
 class AskAiBottomSheetFragment : BottomSheetDialogFragment() {
     @Inject
     lateinit var prefsRepo: PrefsRepo
+
+    @Inject
+    lateinit var listenManager: ListenManager
 
     private val viewModel: AskAiViewModel by viewModels()
     private var voiceRecorder: AskAiVoiceRecorder? = null
@@ -58,7 +60,7 @@ class AskAiBottomSheetFragment : BottomSheetDialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        dialog?.let { NewsBlurBottomSheet.expandWithTheme(it, prefsRepo.getSelectedTheme()) }
+        dialog?.let { NewsBlurBottomSheet.expandWithTheme(it, prefsRepo.getResolvedTheme(requireContext())) }
     }
 
     override fun onCreateView(
@@ -78,7 +80,7 @@ class AskAiBottomSheetFragment : BottomSheetDialogFragment() {
 
                     AskAiSheet(
                         state = state,
-                        theme = prefsRepo.getSelectedTheme(),
+                        theme = prefsRepo.getResolvedTheme(requireContext()),
                         onQuestionSelected = viewModel::sendQuestion,
                         onCustomQuestionChanged = viewModel::updateCustomQuestion,
                         onAskCustomQuestion = { viewModel.sendQuestion(AskAiQuestionType.CUSTOM) },
@@ -87,6 +89,7 @@ class AskAiBottomSheetFragment : BottomSheetDialogFragment() {
                         onModelSelected = viewModel::selectModel,
                         onUpgrade = { UIUtils.startSubscriptionActivity(requireContext()) },
                         onVoiceClick = ::toggleVoiceRecording,
+                        onDismiss = ::dismiss,
                     )
                 }
             }
@@ -125,6 +128,8 @@ class AskAiBottomSheetFragment : BottomSheetDialogFragment() {
     private fun startVoiceRecording() {
         stopVoiceRecording(cancel = true)
 
+        // MediaRecorder takes no audio focus, so a Listen story would keep talking over the question.
+        listenManager.setPlayWhenReady(false)
         val recorder = AskAiVoiceRecorder(requireContext())
         if (recorder.startRecording()) {
             voiceRecorder = recorder

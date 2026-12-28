@@ -54,7 +54,8 @@ typealias AnyDictionary = [AnyHashable : Any]
         case none = 0
         case like = 1
         case dislike = -1
-        
+        case superDislike = -2
+
         var imageName: String {
             switch self {
                 case .none:
@@ -63,6 +64,8 @@ typealias AnyDictionary = [AnyHashable : Any]
                     return "hand.thumbsup.fill"
                 case .dislike:
                     return "hand.thumbsdown.fill"
+                case .superDislike:
+                    return "hand.thumbsdown.circle.fill"
             }
         }
     }
@@ -93,18 +96,22 @@ typealias AnyDictionary = [AnyHashable : Any]
               let activeAuthors = appDelegate.storiesCollection.activePopularAuthors as? [[AnyHashable]] else {
             return []
         }
-        
+
         var userAuthors = [Training]()
-        
+
         for (someName, someScore) in classifierAuthors {
             if let name = someName as? String, let score = someScore as? Int, !activeAuthors.contains(where: { $0[0] == someName }) {
                 userAuthors.append(Training(name: name, count: 0, score: Score(rawValue: score) ?? .none))
             }
         }
-        
+
         let otherAuthors: [Training] = activeAuthors.map { Training(name: $0[0] as! String, count: $0[1] as! Int, score: Score(rawValue: classifierAuthors[$0[0] as! String] as? Int ?? 0) ?? .none) }
-        
+
         return userAuthors.sorted() + otherAuthors
+    }()
+
+    lazy var authorRegex: [Training] = {
+        return trainings(for: "author_regex")
     }()
     
     lazy var tags: [Training] = {
@@ -150,10 +157,14 @@ typealias AnyDictionary = [AnyHashable : Any]
             return
         }
         
-        var feed: [String : Any]? = appDelegate.dictActiveFeeds[id] as? [String : Any]
+        var feed: [String : Any]? = appDelegate.dictActiveFeeds?[id] as? [String : Any]
         
-        if feed == nil, appDelegate.dictFeeds != nil {
-            feed = appDelegate.dictFeeds[id] as? [String : Any]
+        if feed == nil {
+            feed = appDelegate.dictFeeds?[id] as? [String : Any]
+        }
+        
+        if feed == nil {
+            feed = appDelegate.dictSavedStoryTags?[id] as? [String : Any]
         }
         
         guard let feed else {
@@ -193,9 +204,19 @@ typealias AnyDictionary = [AnyHashable : Any]
         }
         
         let userItems = classifiers.map {
-            Training(name: $0.key as! String,
-                     count: 0,
-                     score: Score(rawValue: $0.value as? Int ?? 0) ?? .none)
+            let name = $0.key as! String
+            let scopeInfo = ClassifierScopeResolver.resolveInfo(
+                from: self.classifiers,
+                classifierKey: key,
+                name: name
+            )
+            return Training(
+                name: name,
+                count: 0,
+                score: Score(rawValue: $0.value as? Int ?? 0) ?? .none,
+                scope: scopeInfo.scope,
+                folderName: scopeInfo.folderName
+            )
         }
         
         return userItems.sorted()

@@ -2,6 +2,7 @@
 layout: post
 title: "NewsBlur v14 for Android: Redesigned reading experience, Ask AI, Discover, Daily Briefing, and more"
 tags: ["android"]
+feature_pages: [android]
 ---
 
 A few weeks ago I shipped [NewsBlur v14 for iOS and Mac](/2026/03/05/newsblur-v14-for-ios-and-mac/), a major redesign of the Apple apps. Today, Android gets the same treatment. Every screen has been reworked: the feed list, the story list, the reading view, preferences, and menus. Along with the visual overhaul, several features that were previously web-only are now on Android: Ask AI, Discover Related Sites, and the Daily Briefing.

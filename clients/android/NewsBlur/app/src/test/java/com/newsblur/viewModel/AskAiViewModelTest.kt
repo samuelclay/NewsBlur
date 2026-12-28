@@ -49,7 +49,7 @@ class AskAiViewModelTest {
             val usageHandler = slot<(Any?) -> Unit>()
             val errorHandler = slot<(Any?) -> Unit>()
 
-            every { prefsRepo.getAskAiModel() } returns AskAiProvider.OPUS.rawValue
+            every { prefsRepo.getAskAiModel() } returns AskAiProvider.ANTHROPIC.rawValue
             every { prefsRepo.isShowAskAi() } returns true
             every { prefsRepo.getIsArchive() } returns false
             every { prefsRepo.getIsPro() } returns false
@@ -62,7 +62,10 @@ class AskAiViewModelTest {
             every { socketClient.subscribe("ask_ai:error", capture(errorHandler)) } just runs
             coEvery { askAiApi.sendQuestion(any()) } returns AskAiQuestionResponse(code = 1, message = "Processing question")
 
-            val viewModel = AskAiViewModel(askAiApi, prefsRepo, socketClient)
+            val viewModel =
+                AskAiViewModel(askAiApi, prefsRepo, socketClient).apply {
+                    ioDispatcher = dispatcherRule.dispatcher
+                }
             viewModel.initialize(storyHash = "story-hash", storyTitle = "Atlassian story")
             viewModel.sendQuestion(AskAiQuestionType.BULLETS)
             advanceUntilIdle()
@@ -112,7 +115,7 @@ class AskAiViewModelTest {
                 listOf(
                     AskAiResponseBlock(
                         questionText = "Summarize in bullet points",
-                        model = AskAiProvider.OPUS,
+                        model = AskAiProvider.ANTHROPIC,
                         responseText = "First chunk. Second chunk.",
                         isFollowUp = false,
                     ),
@@ -124,7 +127,7 @@ class AskAiViewModelTest {
     @Test
     fun sendQuestionShowsImmediateApiError() =
         runTest {
-            every { prefsRepo.getAskAiModel() } returns AskAiProvider.OPUS.rawValue
+            every { prefsRepo.getAskAiModel() } returns AskAiProvider.ANTHROPIC.rawValue
             every { prefsRepo.isShowAskAi() } returns true
             every { prefsRepo.getIsArchive() } returns false
             every { prefsRepo.getIsPro() } returns false
@@ -134,7 +137,10 @@ class AskAiViewModelTest {
             coEvery { askAiApi.sendQuestion(any()) } returns
                 AskAiQuestionResponse(code = -1, message = "You've used your Ask AI request this week.")
 
-            val viewModel = AskAiViewModel(askAiApi, prefsRepo, socketClient)
+            val viewModel =
+                AskAiViewModel(askAiApi, prefsRepo, socketClient).apply {
+                    ioDispatcher = dispatcherRule.dispatcher
+                }
             viewModel.initialize(storyHash = "story-hash", storyTitle = "Atlassian story")
             viewModel.sendQuestion(AskAiQuestionType.CONTEXT)
             advanceUntilIdle()
@@ -149,7 +155,7 @@ class AskAiViewModelTest {
         runTest {
             val chunkHandler = slot<(Any?) -> Unit>()
 
-            every { prefsRepo.getAskAiModel() } returns AskAiProvider.OPUS.rawValue
+            every { prefsRepo.getAskAiModel() } returns AskAiProvider.ANTHROPIC.rawValue
             every { prefsRepo.isShowAskAi() } returns true
             every { prefsRepo.getIsArchive() } returns false
             every { prefsRepo.getIsPro() } returns false
@@ -162,7 +168,10 @@ class AskAiViewModelTest {
             every { socketClient.subscribe("ask_ai:error", any()) } just runs
             coEvery { askAiApi.sendQuestion(any()) } returns AskAiQuestionResponse(code = 1, message = "Processing question")
 
-            val viewModel = AskAiViewModel(askAiApi, prefsRepo, socketClient)
+            val viewModel =
+                AskAiViewModel(askAiApi, prefsRepo, socketClient).apply {
+                    ioDispatcher = dispatcherRule.dispatcher
+                }
             viewModel.initialize(storyHash = "story-hash", storyTitle = "Atlassian story")
             viewModel.sendQuestion(AskAiQuestionType.ARGUMENTS)
             advanceUntilIdle()
@@ -191,7 +200,7 @@ class AskAiViewModelTest {
             val completeHandler = slot<(Any?) -> Unit>()
             val requests = mutableListOf<AskAiQuestionRequest>()
 
-            every { prefsRepo.getAskAiModel() } returns AskAiProvider.OPUS.rawValue
+            every { prefsRepo.getAskAiModel() } returns AskAiProvider.ANTHROPIC.rawValue
             every { prefsRepo.isShowAskAi() } returns true
             every { prefsRepo.getIsArchive() } returns false
             every { prefsRepo.getIsPro() } returns false
@@ -204,7 +213,10 @@ class AskAiViewModelTest {
             every { socketClient.subscribe("ask_ai:error", any()) } just runs
             coEvery { askAiApi.sendQuestion(capture(requests)) } returns AskAiQuestionResponse(code = 1, message = "Processing question")
 
-            val viewModel = AskAiViewModel(askAiApi, prefsRepo, socketClient)
+            val viewModel =
+                AskAiViewModel(askAiApi, prefsRepo, socketClient).apply {
+                    ioDispatcher = dispatcherRule.dispatcher
+                }
             viewModel.initialize(storyHash = "story-hash", storyTitle = "Atlassian story")
             viewModel.updateCustomQuestion("What changed in the leadership team?")
             viewModel.sendFollowUp()
@@ -218,7 +230,7 @@ class AskAiViewModelTest {
             )
             advanceUntilIdle()
 
-            viewModel.reaskWithModel(AskAiProvider.GEMINI)
+            viewModel.reaskWithModel(AskAiProvider.GOOGLE)
             advanceUntilIdle()
 
             assertEquals(2, requests.size)
@@ -226,7 +238,7 @@ class AskAiViewModelTest {
             assertEquals("What changed in the leadership team?", requests[1].customQuestion)
             assertTrue(requests[0].conversationHistory.isEmpty())
             assertTrue(requests[1].conversationHistory.isEmpty())
-            assertEquals(AskAiProvider.GEMINI.rawValue, requests[1].model)
+            assertEquals(AskAiProvider.GOOGLE.rawValue, requests[1].model)
             coVerify(exactly = 2) { askAiApi.sendQuestion(any()) }
         }
 
@@ -237,7 +249,7 @@ class AskAiViewModelTest {
             val chunkHandler = slot<(Any?) -> Unit>()
             val requests = mutableListOf<AskAiQuestionRequest>()
 
-            every { prefsRepo.getAskAiModel() } returns AskAiProvider.OPUS.rawValue
+            every { prefsRepo.getAskAiModel() } returns AskAiProvider.ANTHROPIC.rawValue
             every { prefsRepo.isShowAskAi() } returns true
             every { prefsRepo.getIsArchive() } returns false
             every { prefsRepo.getIsPro() } returns false
@@ -250,7 +262,10 @@ class AskAiViewModelTest {
             every { socketClient.subscribe("ask_ai:error", any()) } just runs
             coEvery { askAiApi.sendQuestion(capture(requests)) } returns AskAiQuestionResponse(code = 1, message = "Processing question")
 
-            val viewModel = AskAiViewModel(askAiApi, prefsRepo, socketClient)
+            val viewModel =
+                AskAiViewModel(askAiApi, prefsRepo, socketClient).apply {
+                    ioDispatcher = dispatcherRule.dispatcher
+                }
             viewModel.initialize(storyHash = "story-hash", storyTitle = "Atlassian story")
             viewModel.sendQuestion(AskAiQuestionType.SENTENCE)
             advanceUntilIdle()
@@ -290,7 +305,7 @@ class AskAiViewModelTest {
         runTest {
             val apiThread = CompletableDeferred<Thread>()
 
-            every { prefsRepo.getAskAiModel() } returns AskAiProvider.OPUS.rawValue
+            every { prefsRepo.getAskAiModel() } returns AskAiProvider.ANTHROPIC.rawValue
             every { prefsRepo.isShowAskAi() } returns true
             every { prefsRepo.getIsArchive() } returns false
             every { prefsRepo.getIsPro() } returns false

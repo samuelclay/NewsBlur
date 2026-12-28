@@ -1,0 +1,60 @@
+#!/bin/bash
+set -euo pipefail
+shopt -s nullglob
+
+pack_dir=$(git rev-parse --git-path objects/pack)
+packs=("$pack_dir"/pack-*.pack)
+if (( ${#packs[@]} < 2 )); then
+    exit 0
+fi
+
+# A successful repack normally leaves two disjoint packs. Check their indexes
+# before deciding whether another repack has any work to do.
+if (( ${#packs[@]} == 2 )); then
+    first_index=${packs[0]%.pack}.idx
+    second_index=${packs[1]%.pack}.idx
+    first_bytes=$(stat -c %s "$first_index")
+    second_bytes=$(stat -c %s "$second_index")
+    if (( first_bytes > second_bytes )); then
+        first_index=${packs[1]%.pack}.idx
+        second_index=${packs[0]%.pack}.idx
+    fi
+    overlap=$(
+        { git show-index < "$first_index" && echo && git show-index < "$second_index"; } |
+            awk 'NF == 0 {first_done=1; next}
+                 !first_done {small[$2]=1; next}
+                 $2 in small {overlap=1}
+                 END {print overlap+0}'
+    )
+    if (( ! overlap )); then
+        exit 0
+    fi
+fi
+
+# Keep the largest pack in place. The extra copies from successive deploys
+# can then be removed without writing a second copy of the full history.
+largest_pack=
+largest_bytes=0
+for pack in "${packs[@]}"; do
+    bytes=$(stat -c %s "$pack")
+    if (( bytes > largest_bytes )); then
+        largest_pack=$pack
+        largest_bytes=$bytes
+    fi
+done
+
+# Budget for rewriting the remaining packs and loose objects, with room
+# for application writes on the same filesystem.
+object_kib=$(git count-objects -v | awk '$1 == "size:" || $1 == "size-pack:" {sum += $2} END {print sum+0}')
+free_kib=$(df -Pk "$pack_dir" | awk 'END {print $4}')
+reserve_kib=$((2 * 1024 * 1024))
+if (( free_kib < object_kib - largest_bytes / 1024 + reserve_kib )); then
+    echo "Insufficient scratch space for Git maintenance ($free_kib KiB available)" >&2
+    exit 1
+fi
+
+# git repack writes the replacement before removing redundant packs. Keep
+# unreachable objects too, including objects another Git process just wrote.
+exec git -c core.bigFileThreshold=16m -c pack.deltaCacheSize=32m repack \
+    -a -d --keep-unreachable --keep-pack="${largest_pack##*/}" \
+    --no-pack-kept-objects --no-write-bitmap-index --threads=1 --window=0

@@ -1,0 +1,84 @@
+{
+  "language": "zh-Hant",
+  "checked_at": "2026-12-25T18:41:55Z",
+  "capture_format": "CoreGraphics/CoreText opaque PNG",
+  "note": "Technical validation does not establish visual approval or store persistence.",
+  "files": [
+    {
+      "path": "exports/zh-Hant/1320x2868/panel-1.png",
+      "panel": 1,
+      "width": 1320,
+      "height": 2868,
+      "opaque": true,
+      "bytes": 1201774,
+      "sha256": "f99c441e22414ea4c25b17bbae788f8f991de390039bdb9a70079f15f1e0c68a",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.8161,
+        "largest_tile_error": 1.4271,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "passed",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:45:50Z"
+    },
+    {
+      "path": "exports/zh-Hant/1320x2868/panel-2.png",
+      "panel": 2,
+      "width": 1320,
+      "height": 2868,
+      "opaque": true,
+      "bytes": 563131,
+      "sha256": "f2d9fbae0ebfe22926dfd80395e686cf2a8f5be4adb9edf48cdb14e0dffe8981",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.1951,
+        "largest_tile_error": 1.0156,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "passed",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:45:50Z"
+    },
+    {
+      "path": "exports/zh-Hant/1320x2868/panel-3.png",
+      "panel": 3,
+      "width": 1320,
+      "height": 2868,
+      "opaque": true,
+      "bytes": 2290446,
+      "sha256": "f10431fea2906d0358ad19c3203791af24bdc8350041522e1d045a501110f55e",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 1.11,
+        "largest_tile_error": 2.6536,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "passed",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:45:50Z"
+    },
+    {
+      "path": "exports/zh-Hant/1320x2868/panel-4.png",
+      "panel": 4,
+      "width": 1320,
+      "height": 2868,
+      "opaque": true,
+      "bytes": 1020969,
+      "sha256": "3f2641e064fcbc615c25b4a4cbedfdd5815d66a7a70a2f5a5de232eefa8a47a9",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.6093,
+        "largest_tile_error": 1.388,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "passed",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:45:50Z"
+    }
+  ]
+}

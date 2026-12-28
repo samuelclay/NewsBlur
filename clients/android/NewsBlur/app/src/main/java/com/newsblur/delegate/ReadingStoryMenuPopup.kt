@@ -21,9 +21,15 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.newsblur.R
 import com.newsblur.databinding.PopupReadingMenuBinding
 import com.newsblur.databinding.ViewMainMenuRowBinding
+import com.newsblur.fragment.ReaderStyleSheet
+import androidx.fragment.app.FragmentActivity
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.util.FeedSet
 import com.newsblur.util.PrefConstants.ThemeValue
+import com.newsblur.util.PopoverEntranceAnimation
 import com.newsblur.util.PopupMenuTextScaler
+import com.newsblur.util.ReaderAppearance
+import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.UIUtils
 import kotlin.math.min
 
@@ -38,7 +44,7 @@ class ReadingStoryMenuPopup(
         fun onMenuItemSelected(itemId: Int): Boolean
     }
 
-    fun show(anchor: View): PopupWindow {
+    fun show(anchor: View, feedSet: FeedSet, isRead: Boolean): PopupWindow {
         val binding = PopupReadingMenuBinding.inflate(LayoutInflater.from(context))
         val popupWindow =
             PopupWindow(
@@ -60,8 +66,12 @@ class ReadingStoryMenuPopup(
         binding.dividerFont.setBackgroundColor(dividerColor)
         binding.dividerToggles.setBackgroundColor(dividerColor)
 
-        configureActionRows(binding, controller.buildMenuModel(), popupWindow, dividerColor, textColor, accessoryColor)
-        configureFontRow(binding, controller.buildMenuModel(), popupWindow, textColor, accessoryColor)
+        val menu = controller.buildMenuModel()
+        val canMarkRead = feedSet.canMarkStoryRead()
+        menu.findItem(R.id.menu_mark_story_as_read).isVisible = canMarkRead && !isRead
+        menu.findItem(R.id.menu_reading_markunread).isVisible = canMarkRead && isRead
+        configureActionRows(binding, menu, popupWindow, dividerColor, textColor, accessoryColor)
+        configureFontRow(binding, menu, popupWindow, textColor, accessoryColor)
         configureToggles(binding, popupWindow, palette, anchor)
         PopupMenuTextScaler.apply(binding.root, prefsRepo.getReadingTextSize())
 
@@ -111,7 +121,10 @@ class ReadingStoryMenuPopup(
         menu: Menu,
     ): List<ReadingActionRow> =
         buildList {
+            maybeAddActionRow(menu, R.id.menu_reading_listen, R.drawable.ic_listen)?.let(::add)
+            maybeAddActionRow(menu, R.id.menu_reading_up_next, R.drawable.ic_add)?.let(::add)
             maybeAddActionRow(menu, R.id.menu_reading_save, R.drawable.ic_saved)?.let(::add)
+            maybeAddActionRow(menu, R.id.menu_mark_story_as_read, R.drawable.ic_read_check)?.let(::add)
             maybeAddActionRow(menu, R.id.menu_reading_markunread, R.drawable.ic_indicator_unread)?.let(::add)
             maybeAddActionRow(menu, R.id.menu_send_story, R.drawable.ic_send_to)?.let(::add)
             maybeAddActionRow(menu, R.id.menu_send_story_full, R.drawable.ic_send_to)?.let(::add)
@@ -151,11 +164,25 @@ class ReadingStoryMenuPopup(
         val fontSubMenu = fontItem?.subMenu
         val hasFontRow = fontItem?.isVisible == true && fontSubMenu != null
 
-        if (!hasFontRow) {
-            binding.containerFontRow.visibility = View.GONE
-            binding.dividerToggles.visibility = View.GONE
-            return
+        // ReadingStoryMenuPopup.kt: Style opens ReaderStyleSheet.kt on the story's choices and names the preset in use.
+        val styleBinding = ViewMainMenuRowBinding.inflate(LayoutInflater.from(context), binding.containerFontRow, false)
+        styleBinding.textMenuTitle.text = ReaderAppearance(context).menuRowTitle(context, ReaderAppearanceArea.DETAIL)
+        styleBinding.textMenuTitle.setTextColor(textColor)
+        styleBinding.iconMenu.setImageResource(R.drawable.ic_reader_style)
+        styleBinding.iconMenu.setColorFilter(accessoryColor)
+        styleBinding.iconAccessory.visibility = View.GONE
+        styleBinding.root.setOnClickListener {
+            popupWindow.dismiss()
+            // A fragment's context wraps its activity, so walk down to the activity that can show the sheet.
+            var host: Context? = context
+            while (host is android.content.ContextWrapper && host !is FragmentActivity) host = host.baseContext
+            (host as? FragmentActivity)?.let { ReaderStyleSheet.show(it.supportFragmentManager, ReaderAppearanceArea.DETAIL) }
         }
+        binding.containerFontRow.addView(styleBinding.root)
+        binding.containerFontRow.visibility = View.VISIBLE
+        binding.dividerToggles.visibility = View.VISIBLE
+
+        if (!hasFontRow) return
 
         val rowBinding = ViewMainMenuRowBinding.inflate(LayoutInflater.from(context), binding.containerFontRow, false)
         rowBinding.textMenuTitle.text = selectedFontTitle(fontSubMenu)
@@ -469,9 +496,18 @@ class ReadingStoryMenuPopup(
         val popupHeight = min(binding.root.measuredHeight, availableHeight)
         val location = IntArray(2)
         anchor.getLocationInWindow(location)
+        // If the popup is wider than the display frame (e.g. on a narrow window after a text
+        // size bump), minX can exceed maxX and coerceIn would throw IllegalArgumentException.
+        // Pin to the left margin in that case. See Play crash 1f77d918a74e5dc4bcc3ea432fd2bffd.
+        val minX = displayFrame.left + margin
+        val maxX = displayFrame.right - popupWidth - margin
+        val preferredX = location[0] + anchor.width - popupWidth + UIUtils.dp2px(context, 4)
         val x =
-            (location[0] + anchor.width - popupWidth + UIUtils.dp2px(context, 4))
-                .coerceIn(displayFrame.left + margin, displayFrame.right - popupWidth - margin)
+            if (maxX < minX) {
+                minX
+            } else {
+                preferredX.coerceIn(minX, maxX)
+            }
         val preferredBelow = location[1] + anchor.height - UIUtils.dp2px(context, 4)
         val preferredAbove = location[1] - popupHeight + UIUtils.dp2px(context, 4)
         val y =
@@ -483,8 +519,10 @@ class ReadingStoryMenuPopup(
         if (isShowing) {
             popupWindow.update(x, y, popupWidth, popupHeight)
         } else {
-            popupWindow.height = popupHeight
-            popupWindow.showAtLocation(anchor.rootView, Gravity.NO_GRAVITY, x, y)
+            PopoverEntranceAnimation.show(
+                anchor, popupWindow, Gravity.NO_GRAVITY, x, y, popupWidth, popupHeight,
+                location[0] + anchor.width / 2f, location[1] + anchor.height / 2f,
+            )
         }
     }
 
@@ -572,14 +610,7 @@ class ReadingStoryMenuPopup(
         }
 
     private fun resolvedTheme(): ThemeValue =
-        when (prefsRepo.getSelectedTheme()) {
-            ThemeValue.AUTO -> {
-                val nightModeFlags = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-                if (nightModeFlags == Configuration.UI_MODE_NIGHT_YES) ThemeValue.DARK else ThemeValue.LIGHT
-            }
-
-            else -> prefsRepo.getSelectedTheme()
-        }
+        prefsRepo.getResolvedTheme(context)
 }
 
 private data class ReadingActionRow(

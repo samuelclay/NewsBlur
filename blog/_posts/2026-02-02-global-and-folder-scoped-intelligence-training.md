@@ -2,6 +2,7 @@
 layout: post
 title: "Global and folder-scoped intelligence training: Train once, apply everywhere"
 tags: ["web"]
+feature_pages: [intelligence-training]
 ---
 
 Until now, the Intelligence Trainer was strictly per-feed. Train a title, author, or tag on one site and it only affected that site. If you wanted to hide a topic everywhere, you had to repeat that training on each feed. With a few feeds, that’s fine. With a hundred, it’s tedious. With five hundred, it’s a non-starter.

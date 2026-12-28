@@ -2,9 +2,11 @@ package com.newsblur.view
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Outline
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import androidx.appcompat.widget.AppCompatImageView
 import com.newsblur.R
 import com.newsblur.util.ThumbnailStyle
@@ -18,10 +20,34 @@ class StoryThumbnailView
     ) : AppCompatImageView(context, attrs, defStyleAttr) {
         private var expandedWidth: Int = 0
         private var expandedHeight: Int = 0
-        private var expandedLeftMargin: Int = 0
+        private var expandedStartMargin: Int = 0
         private var expandedTopMargin: Int = 0
-        private var expandedRightMargin: Int = 0
+        private var expandedEndMargin: Int = 0
         private var expandedBottomMargin: Int = 0
+        var onCollapsed: (() -> Unit)? = null
+
+        /**
+         * How round a story row layout makes the image's corners (database/StoryRowLayoutStyle.kt), or a negative
+         * number to leave them to the thumbnail style.
+         */
+        var cornerRadius: Float = -1f
+            set(value) {
+                if (field == value) return
+                field = value
+                outlineProvider = if (value >= 0f) roundOutline else ViewOutlineProvider.BACKGROUND
+                invalidateOutline()
+            }
+
+        private val roundOutline by lazy {
+            object : ViewOutlineProvider() {
+                override fun getOutline(
+                    view: View,
+                    outline: Outline,
+                ) {
+                    outline.setRoundRect(0, 0, view.width, view.height, cornerRadius)
+                }
+            }
+        }
 
         init {
             clipToOutline = true
@@ -31,22 +57,22 @@ class StoryThumbnailView
         fun setExpandedLayout(
             width: Int,
             height: Int,
-            leftMargin: Int,
+            startMargin: Int,
             topMargin: Int,
-            rightMargin: Int,
+            endMargin: Int,
             bottomMargin: Int,
         ) {
             expandedWidth = width
             expandedHeight = height
-            expandedLeftMargin = leftMargin
+            expandedStartMargin = startMargin
             expandedTopMargin = topMargin
-            expandedRightMargin = rightMargin
+            expandedEndMargin = endMargin
             expandedBottomMargin = bottomMargin
             if (visibility == VISIBLE) {
                 (layoutParams as? ViewGroup.MarginLayoutParams)?.let { params ->
                     params.width = width
                     params.height = height
-                    params.setMargins(leftMargin, topMargin, rightMargin, bottomMargin)
+                    setRelativeMargins(params, startMargin, topMargin, endMargin, bottomMargin)
                     layoutParams = params
                     refreshHierarchy()
                 }
@@ -62,36 +88,47 @@ class StoryThumbnailView
         }
 
         override fun setVisibility(visibility: Int) {
+            val wasVisible = this.visibility == VISIBLE
             (layoutParams as? ViewGroup.MarginLayoutParams)?.let { params ->
                 if (visibility == VISIBLE) {
                     if (expandedWidth != 0) params.width = expandedWidth
                     if (expandedHeight != 0) params.height = expandedHeight
-                    params.setMargins(
-                        expandedLeftMargin,
-                        expandedTopMargin,
-                        expandedRightMargin,
-                        expandedBottomMargin,
-                    )
+                    setRelativeMargins(params, expandedStartMargin, expandedTopMargin, expandedEndMargin, expandedBottomMargin)
                 } else {
                     if (params.width != 0) expandedWidth = params.width
                     if (params.height != 0) expandedHeight = params.height
-                    expandedLeftMargin = params.leftMargin
+                    expandedStartMargin = params.marginStart
                     expandedTopMargin = params.topMargin
-                    expandedRightMargin = params.rightMargin
+                    expandedEndMargin = params.marginEnd
                     expandedBottomMargin = params.bottomMargin
                     params.width = 0
                     params.height = 0
-                    params.setMargins(0, 0, 0, 0)
+                    setRelativeMargins(params, 0, 0, 0, 0)
                 }
                 layoutParams = params
             }
             super.setVisibility(visibility)
+            if (wasVisible && visibility != VISIBLE) onCollapsed?.invoke()
             refreshHierarchy()
         }
 
         override fun setImageBitmap(bm: Bitmap?) {
             super.setImageBitmap(bm)
             refreshHierarchy()
+        }
+
+        // StoryThumbnailView.kt keeps start and end margins, so the row mirrors in right-to-left languages.
+        private fun setRelativeMargins(
+            params: ViewGroup.MarginLayoutParams,
+            start: Int,
+            top: Int,
+            end: Int,
+            bottom: Int,
+        ) {
+            params.marginStart = start
+            params.topMargin = top
+            params.marginEnd = end
+            params.bottomMargin = bottom
         }
 
         private fun refreshHierarchy() {

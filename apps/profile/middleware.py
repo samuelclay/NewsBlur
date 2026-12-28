@@ -8,6 +8,7 @@ from django.conf import settings
 from django.db import connection
 from django.http import HttpResponse
 from django.template import Context, Template
+from sentry_sdk import capture_exception
 
 from apps.statistics.rstats import round_time
 from utils import json_functions as json
@@ -46,7 +47,20 @@ class LastSeenMiddleware(object):
 
             request.user.profile.last_seen_on = datetime.datetime.utcnow()
             request.user.profile.last_seen_ip = ip[-15:]
-            request.user.profile.save()
+            activity_fields = ["last_seen_on", "last_seen_ip"]
+            # middleware.py records the same activity used by the existing monthly-active user metric.
+            from utils.languages import normalize_language
+
+            language = normalize_language(getattr(request, "LANGUAGE_CODE", None))
+            has_language_context = (
+                getattr(request, "language_preference", "auto") != "auto"
+                or request.META.get("HTTP_ACCEPT_LANGUAGE", "").strip()
+            )
+            if language and language != "auto" and has_language_context:
+                request.user.profile.last_read_language = language
+                activity_fields.append("last_read_language")
+            # A concurrent receipt in apps/profile/views.py can change the tier during a feed request.
+            request.user.profile.save(update_fields=activity_fields)
 
         return response
 
@@ -71,6 +85,9 @@ class DBProfilerMiddleware:
         if (
             # request.path.startswith('/reader/feed') or
             request.path.startswith("/reader/feed/")
+            # A sampled request leaves ORIGINAL_DEBUG on the global settings, which would leak into
+            # every later test, so the test settings (TEST_DEBUG) never sample.
+            and not getattr(settings, "TEST_DEBUG", False)
         ) and random.random() < 0.05:
             request.activated_segments.append("db_profiler")
             connection.use_debug_cursor = True
@@ -149,14 +166,23 @@ class SQLLogToConsoleMiddleware:
             hasattr(request, "activated_segments") and "db_profiler" in request.activated_segments
         )
 
+    def process_request(self, request):
+        # Turns on recording of this request's Mongo and Redis commands onto connection.queriesx
+        # (utils/mongo_command_monitor.py recording_queries); process_response reads them and turns
+        # recording off again, so unprofiled requests don't keep a list that only grows.
+        if self.activated(request):
+            connection.queriesx = []
+
     def process_response(self, request, response):
         if not self.activated(request):
             return response
+        # Take what was recorded and turn recording off whatever happens below, so a profiled request
+        # or task that ran no SQL doesn't leave it on for every later one on this thread.
+        recorded = getattr(connection, "queriesx", None) or []
+        connection.queriesx = None
         if connection.queries:
             queries = connection.queries
-            if getattr(connection, "queriesx", False):
-                queries.extend(connection.queriesx)
-                connection.queriesx = []
+            queries.extend(recorded)
             time_elapsed = sum([float(q["time"]) for q in connection.queries])
             for query in queries:
                 sql_time = float(query["time"])
@@ -631,11 +657,14 @@ class UserAgentBanMiddleware:
             return
         if "haproxy" in request.path:
             return
-        if "dbcheck" in request.path:
-            return
         if "account" in request.path:
             return
         if "push" in request.path:
+            return
+        # Public OAuth discovery documents (apps/mcp/views.py). The Python MCP SDK
+        # fetches them without a User-Agent, so banning "missing" here made
+        # server-side MCP clients like Littlebird skip OAuth (forum #13806).
+        if request.path.startswith("/.well-known/"):
             return
         if getattr(settings, "TEST_DEBUG"):
             return
@@ -695,8 +724,10 @@ class AttackBanMiddleware:
     """
     Detect malicious payloads (JNDI/Log4Shell, XSS, SQLi, path traversal, null bytes)
     in query strings, POST bodies, and URL paths. Auto-bans offending IPs for 24 hours.
+    Requesting a trap, a path only a scanner asks for, bans the IP for good.
+    A banned IP can still load the sign-in pages, a limited number of times a minute.
 
-    Banned IPs are checked first (fast Redis GET) before payload inspection.
+    Banned IPs are checked first (fast Redis MGET) before payload inspection.
     Placed after AuthenticationMiddleware so request.user is available for logging.
 
     See utils/ip_rate_tracker.py AttackDetector for pattern details.
@@ -705,11 +736,7 @@ class AttackBanMiddleware:
     # Paths to skip: health checks, and endpoints that receive third-party
     # content by design (HTML in emails, RSS/Atom feed entries). Content on
     # these paths is sanitized downstream by the Scrubber, not here.
-    SKIP_PATHS = ("/haproxy", "/dbcheck", "/newsletters/", "/push/")
-
-    # IPs to never ban: localhost and CGNAT range (100.64.0.0/10) used by
-    # internal proxies. Banning shared infrastructure IPs blocks many users.
-    SKIP_IP_PREFIXES = ("127.", "100.64.")
+    SKIP_PATHS = ("/haproxy", "/newsletters/", "/push/")
 
     def __init__(self, get_response=None):
         self.get_response = get_response
@@ -737,43 +764,61 @@ class AttackBanMiddleware:
             return self.get_response(request)
 
         try:
-            ip = self.detector.get_ip(request)
-
-            # Skip internal/infrastructure IPs that should never be banned
-            if any(ip.startswith(prefix) for prefix in self.SKIP_IP_PREFIXES):
-                return self.get_response(request)
-
-            # Fast path: check if IP is already banned
-            if self.detector.is_banned(ip):
-                from utils.ip_rate_tracker import ATTACK_BANNED_CHECK_TOTAL
-
-                ATTACK_BANNED_CHECK_TOTAL.inc()
-                logging.user(
-                    request,
-                    "~FW~BR~SB BLOCKED ~BT~FR Banned attacker: ~SB%s~SN~FR %s"
-                    % (ip, request.get_full_path()[:200]),
-                )
-                data = {"error": "Forbidden", "code": -1}
-                return HttpResponse(json.encode(data), status=403, content_type="text/json")
-
-            # Inspect request for attack payloads
-            attack_type, payload_sample = self.detector.check_request(request)
-            if attack_type:
-                from utils.ip_rate_tracker import ATTACK_DETECTED_TOTAL
-
-                ATTACK_DETECTED_TOTAL.labels(attack_type=attack_type).inc()
-                self.detector.ban_ip(ip, attack_type, payload_sample, request)
-                logging.user(
-                    request,
-                    "~FW~BR~SB ATTACK ~BT~FR %s from ~SB%s~SN~FR %s payload=%s"
-                    % (attack_type, ip, request.get_full_path()[:200], payload_sample[:100]),
-                )
-                data = {"error": "Forbidden", "code": -1}
-                return HttpResponse(json.encode(data), status=403, content_type="text/json")
+            refused = self.refuse(request)
         except Exception as e:
             logging.debug(" ***> Attack detection error: %s" % e)
+            refused = False
+
+        if refused:
+            data = {"error": "Forbidden", "code": -1}
+            return HttpResponse(json.encode(data), status=403, content_type="text/json")
 
         return self.get_response(request)
+
+    def refuse(self, request):
+        """Return whether to refuse a signed-out request, banning its address if it is an attack."""
+        from utils.ip_rate_tracker import (
+            ATTACK_BANNED_CHECK_TOTAL,
+            ATTACK_DETECTED_TOTAL,
+        )
+
+        ip = self.detector.get_ip(request)
+        if self.detector.is_exempt(ip):
+            return False
+
+        # A trap makes a temporary ban permanent, so only a permanent one goes ahead of it.
+        ban = self.detector.get_ban(ip)
+        is_trap = self.detector.is_trap(request)
+        is_refused = ban and not (is_trap and ban != self.detector.PERMANENT_BAN)
+        if is_refused and self.detector.is_sign_in(request):
+            is_refused = not self.detector.count_sign_in(ip)
+        if is_refused:
+            ATTACK_BANNED_CHECK_TOTAL.inc()
+            logging.user(
+                request,
+                "~FW~BR~SB BLOCKED ~BT~FR Banned attacker: ~SB%s~SN~FR %s"
+                % (ip, request.get_full_path()[:200]),
+            )
+            return True
+
+        if is_trap:
+            attack_type, payload_sample = "trap", request.path
+        else:
+            attack_type, payload_sample = self.detector.check_request(request)
+        if not attack_type:
+            return False
+
+        ATTACK_DETECTED_TOTAL.labels(attack_type=attack_type).inc()
+        banned_network = self.detector.ban_ip(ip, attack_type, payload_sample, request, permanent=is_trap)
+        logging.user(
+            request,
+            "~FW~BR~SB ATTACK ~BT~FR %s from ~SB%s~SN~FR %s payload=%s"
+            % (attack_type, ip, request.get_full_path()[:200], payload_sample[:100]),
+        )
+        if banned_network:
+            ATTACK_DETECTED_TOTAL.labels(attack_type="network").inc()
+            logging.user(request, "~FW~BR~SB ATTACK ~BT~FR Banned network: ~SB%s" % banned_network)
+        return True
 
 
 class ScannerTrackingMiddleware:
@@ -819,14 +864,15 @@ class IPRateTrackingMiddleware:
     Records IP, user, user agent type, and endpoint for each request.
     Data is stored in Redis and exposed via Prometheus metrics for Grafana.
 
-    SOFT LAUNCH MODE (current):
-    - Tracks all requests and detects rate limit violations
-    - Logs what WOULD be denied but does NOT return 429
-    - Stores denial details in Redis for investigation
-    - Exposes metrics in Prometheus for Grafana dashboards
-
-    To enable actual blocking, set IP_RATE_LIMITING_ENABLED=True in settings.
+    IPs exceeding IP_RATE_LIMIT_THRESHOLD (default 500) requests per 5-min
+    window are blocked with 429. Controlled by IP_RATE_LIMITING_ENABLED in settings.
     See utils/ip_rate_tracker.py for implementation details.
+
+    process_view also counts every request by address in one-minute windows, by kind
+    (RequestRateTracker in utils/ip_rate_tracker.py). Signed-out blurblog and shared-story
+    page loads over IP_RATE_LIMIT_ANONYMOUS_PER_MINUTE are blocked with 429. Other signed-out
+    requests over it are logged as WOULD BLOCK, and blocked only when
+    IP_RATE_LIMITING_ANONYMOUS_ENABLED is also on. Signed-in requests are counted, never limited.
     """
 
     # Map URL prefixes to endpoint shortcodes
@@ -839,9 +885,14 @@ class IPRateTrackingMiddleware:
         "/reader/read_stories": "read",
     }
 
+    # Health checks and monitoring, which process_view never counts or limits
+    UNTRACKED_PATHS = ("/_haproxychk", "/monitor/", "/health-check")
+
     def __init__(self, get_response=None):
         self.get_response = get_response
         self._tracker = None
+        self._request_tracker = None
+        self._counting_error_reported_at = 0
 
     @property
     def tracker(self):
@@ -851,6 +902,15 @@ class IPRateTrackingMiddleware:
 
             self._tracker = IPRateTracker()
         return self._tracker
+
+    @property
+    def request_tracker(self):
+        """Lazy initialization of RequestRateTracker."""
+        if self._request_tracker is None:
+            from utils.ip_rate_tracker import RequestRateTracker
+
+            self._request_tracker = RequestRateTracker()
+        return self._request_tracker
 
     def get_endpoint(self, path):
         """
@@ -867,19 +927,24 @@ class IPRateTrackingMiddleware:
 
         if endpoint:
             try:
+                # One clock read per request: the window the request is counted in, the window
+                # it is checked against, and the Retry-After below all come from it, so a
+                # 5-minute boundary landing mid-request cannot split them.
+                now = datetime.datetime.utcnow()
+
                 # Track the request
-                self.tracker.track_request(request, endpoint)
+                self.tracker.track_request(request, endpoint, now=now)
 
                 # Check if rate limit would be exceeded
                 ip = self.tracker.get_ip(request)
-                if self.tracker.is_rate_limited(ip):
+                if self.tracker.is_rate_limited(ip, window=self.tracker.get_current_window(now)):
                     full_path = request.get_full_path()
                     user_info = ""
                     if hasattr(request, "user") and request.user.is_authenticated:
                         user_info = " user=%s" % request.user.username
 
                     # Track this "would be denied" event for soft launch monitoring
-                    self.tracker.track_would_be_denied(request, endpoint)
+                    self.tracker.track_would_be_denied(request, endpoint, now=now)
 
                     # Log what would have been blocked
                     logging.user(
@@ -894,13 +959,108 @@ class IPRateTrackingMiddleware:
                             "~FW~BR~SB BLOCKED ~BT~FR Rate Limit: ~SB%s~SN~FR %s%s"
                             % (ip, full_path, user_info),
                         )
-                        return HttpResponse(
+                        response = HttpResponse(
                             '{"error": "Rate limit exceeded", "code": -1}',
                             status=429,
                             content_type="application/json",
                         )
+                        # The block lasts until the 5-minute window rolls over, so say so
+                        # and clients can wait instead of retrying into it. apps/profile/middleware.py
+                        response["Retry-After"] = str(self.tracker.seconds_until_next_window(now))
+                        return response
             except Exception as e:
                 # Don't let tracking errors break the request
                 logging.debug(" ***> IP rate tracking error: %s" % e)
 
         return self.get_response(request)
+
+    def get_request_kind(self, request, view_func):
+        """
+        Classify a request as a signed-in request, a signed-out blurblog or shared-story page
+        load, or any other signed-out request. Views are compared by identity, since their
+        decorators rename them.
+        """
+        # Imported here to avoid import cycles while middleware loads.
+        from apps.reader import views as reader_views
+        from apps.social import views as social_views
+        from utils.ip_rate_tracker import RequestRateTracker
+
+        if hasattr(request, "user") and request.user.is_authenticated:
+            return RequestRateTracker.KIND_USER
+        if view_func is social_views.load_social_page:
+            return RequestRateTracker.KIND_PAGE
+        # Same condition that sends a request to load_social_page at the top of
+        # apps/reader/views.py index.
+        subdomain = getattr(request, "subdomain", None)
+        if (
+            view_func is reader_views.index
+            and request.method == "GET"
+            and subdomain
+            and subdomain not in reader_views.ALLOWED_SUBDOMAINS
+        ):
+            return RequestRateTracker.KIND_PAGE
+        return RequestRateTracker.KIND_ANONYMOUS
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        """
+        Count every request by address and kind, and refuse signed-out requests over
+        IP_RATE_LIMIT_ANONYMOUS_PER_MINUTE where that limit is enforced. Returns None to let the
+        view run.
+        """
+        from utils.ip_rate_tracker import (
+            RATE_LIMIT_REFUSED_TOTAL,
+            RATE_LIMIT_WOULD_REFUSE_TOTAL,
+            RequestRateTracker,
+        )
+
+        if request.path.startswith(self.UNTRACKED_PATHS):
+            return None
+        # Skip test mode, as AttackBanMiddleware does: other tests swap the Redis client for a mock
+        if getattr(settings, "TEST_DEBUG", False):
+            return None
+
+        try:
+            kind = self.get_request_kind(request, view_func)
+            count = self.request_tracker.track(request, kind)
+        except redis.RedisError as e:
+            # Don't let tracking errors break the request
+            logging.debug(" ***> Request rate tracking error: %s" % e)
+            return None
+        except Exception as e:
+            # Anything else is a bug in the counting. The request is still served, and Sentry hears
+            # about it at most once a minute from each worker.
+            if time.time() - self._counting_error_reported_at > 60:
+                self._counting_error_reported_at = time.time()
+                capture_exception(e)
+            return None
+
+        if kind == RequestRateTracker.KIND_USER or count <= settings.IP_RATE_LIMIT_ANONYMOUS_PER_MINUTE:
+            return None
+
+        ip = self.request_tracker.get_ip(request)
+        # The host and the URL pattern say which page it was. The path and query string can carry
+        # tokens, so they stay out of the log.
+        route = "%s %s" % (request.get_host(), request.resolver_match.route)
+        enforced = settings.IP_RATE_LIMITING_ENABLED and (
+            kind == RequestRateTracker.KIND_PAGE or settings.IP_RATE_LIMITING_ANONYMOUS_ENABLED
+        )
+        if not enforced:
+            RATE_LIMIT_WOULD_REFUSE_TOTAL.labels(kind=kind).inc()
+            logging.user(
+                request,
+                "~FY~SB WOULD BLOCK ~SN~FR Rate Limit: ~SB%s~SN~FR %s (%s %s/min)" % (ip, route, count, kind),
+            )
+            return None
+
+        RATE_LIMIT_REFUSED_TOTAL.labels(kind=kind).inc()
+        logging.user(
+            request,
+            "~FW~BR~SB BLOCKED ~BT~FR Rate Limit: ~SB%s~SN~FR %s (%s %s/min)" % (ip, route, count, kind),
+        )
+        response = HttpResponse(
+            '{"error": "Rate limit exceeded", "code": -1}',
+            status=429,
+            content_type="application/json",
+        )
+        response["Retry-After"] = str(self.request_tracker.get_seconds_left_in_window())
+        return response

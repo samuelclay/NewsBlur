@@ -2,6 +2,9 @@ package com.newsblur.util
 
 import android.content.res.Configuration
 import android.text.TextUtils
+import com.google.gson.Gson
+import com.newsblur.design.ListenPalette
+import com.newsblur.domain.Classifier
 import com.newsblur.domain.Story
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -45,10 +48,17 @@ object StoryUtil {
         themeValue: PrefConstants.ThemeValue,
         nightMask: Int,
         enableHighlights: Boolean,
+        classifier: Classifier? = null,
+        interfaceRtl: Boolean = false,
+        mediaLabels: Map<String, String> = emptyMap(),
+        bodyClasses: String = "",
+        leadImage: String? = null,
     ): String =
         withContext(Dispatchers.Default) {
             val sb = StringBuilder(8 * 1024)
-            sb.append("<html><head>")
+            // StoryUtil.kt gives the page the interface direction (Arabic, Hebrew) and lets the story
+            // itself take the direction of its own text, so an English story still reads left to right.
+            sb.append(if (interfaceRtl) "<html dir=\"rtl\"><head>" else "<html><head>")
             sb.append(
                 "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=0\"/>",
             )
@@ -70,14 +80,58 @@ object StoryUtil {
                     }
             }
 
-            sb.append("</head><body><div class=\"NB-story\">")
+            // StoryUtil.kt styles Listen's follow-along highlight from ListenPalette.kt's theme colors.
+            val highlightTheme =
+                when {
+                    themeValue != PrefConstants.ThemeValue.AUTO -> themeValue
+                    nightMask == Configuration.UI_MODE_NIGHT_YES -> PrefConstants.ThemeValue.DARK
+                    else -> PrefConstants.ThemeValue.LIGHT
+                }
+            sb.append("<style>").append(ListenPalette.highlightCss(highlightTheme)).append("</style>")
+            // StoryUtil.kt styles storyMedia.js's audio card the same way.
+            sb.append("<style>").append(ListenPalette.mediaCardCss(highlightTheme)).append("</style>")
+            // StoryUtil.kt names the Story style choices on the body (NB-sd-lede-on) for reading.css.
+            sb.append("</head><body class=\"").append(bodyClasses).append("\"")
+            // StoryUtil.kt names the story's lead image, so storyDetailView.js can mark the story's own copy of
+            // it and reading.css can leave that copy out while the header draws the image (ReadingStoryHeader.kt).
+            if (!leadImage.isNullOrEmpty()) {
+                sb.append(" data-nb-lead=\"").append(leadImage.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")).append("\"")
+            }
+            sb.append("><div class=\"NB-story\" dir=\"auto\">")
             sb.append(storyHtml)
+            sb.append("<script src=\"mark.min.js\"></script>")
             if (enableHighlights) {
-                sb.append("<script src=\"mark.min.js\"></script>")
                 sb.append("<script src=\"storyHighlights.js\"></script>")
             }
+            sb.append("<script src=\"classifierHighlights.js\"></script>")
+            if (classifier != null && classifier.hasStoryTextHighlights()) {
+                sb.append("<script>document.addEventListener('DOMContentLoaded',function(){NB_applyClassifiers(")
+                sb.append(classifierToJson(classifier))
+                sb.append(");});</script>")
+            }
             sb.append("<script type=\"text/javascript\" src=\"storyDetailView.js\"></script>")
+            sb.append("<script type=\"text/javascript\" src=\"listenFollowAlong.js\"></script>")
+            // storyMedia.js labels its audio cards in the interface language, from strings.xml. Gson escapes < and >,
+            // so a label can't close the script.
+            sb.append("<script>window.NB_media_labels=").append(Gson().toJson(mediaLabels)).append(";</script>")
+            sb.append("<script type=\"text/javascript\" src=\"storyMedia.js\"></script>")
             sb.append("</div></body></html>")
             sb.toString()
         }
+
+    fun classifierToJson(classifier: Classifier): String {
+        val payload = linkedMapOf<String, Map<String, Int>>()
+
+        fun putMap(name: String, map: Map<String, Int>) {
+            if (map.isEmpty()) return
+            payload[name] = LinkedHashMap(map)
+        }
+
+        putMap("texts", classifier.texts)
+        putMap("text_regex", classifier.textRegex)
+
+        // Android story body highlighting should match the web reader: only text classifiers apply
+        // inside story content. Title, author, URL, and tag classifiers are shown elsewhere.
+        return Gson().toJson(payload)
+    }
 }

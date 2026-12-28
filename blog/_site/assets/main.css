@@ -292,13 +292,24 @@ body.at-top-init .site-header {
     font-size: 26px;
   }
 }
+@media screen and (max-width: 420px) {
+  .site-title {
+    font-size: clamp(15px, 12vw - 24px, 26px);
+  }
+}
 .site-title .site-title-image {
   float: left;
+  flex-shrink: 0;
   margin: 8px 18px 8px 0;
 }
 @media screen and (max-width: 600px) {
   .site-title .site-title-image {
     margin-top: 4px;
+  }
+}
+@media screen and (max-width: 420px) {
+  .site-title .site-title-image {
+    margin-right: 4px;
   }
 }
 .site-title .site-title-image img {
@@ -540,6 +551,30 @@ body.at-top-init .site-header {
   .post-content h4 {
     font-size: 18px;
   }
+}
+
+.post-feature-pages {
+  margin-bottom: 30px;
+  padding: 15px 22.5px;
+  border: 1px solid rgb(228.8188976378, 231.5748031496, 228.4251968504);
+  border-radius: 8px;
+}
+.post-feature-pages .post-feature-pages-title {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7a8878;
+}
+.post-feature-pages ul {
+  margin: 0;
+  list-style: none;
+}
+.post-feature-pages li {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 600;
 }
 
 /**
@@ -931,6 +966,12 @@ body.NB-dark .post-header-sticky {
   border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 body.NB-dark .post-meta {
+  color: rgba(255, 255, 255, 0.5);
+}
+body.NB-dark .post-feature-pages {
+  border-color: rgba(255, 255, 255, 0.15);
+}
+body.NB-dark .post-feature-pages .post-feature-pages-title {
   color: rgba(255, 255, 255, 0.5);
 }
 body.NB-dark .post-title,

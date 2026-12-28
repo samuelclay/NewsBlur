@@ -4,12 +4,19 @@ html {
 
 body {
     overflow: hidden;
-    line-height: 1.5em;
+    line-height: calc(var(--sd-line-spacing, 1.5) * var(--sd-body-lh-scale, 1));
     width: auto;
     max-width: 100%;
     margin: 0px !important;
     padding: 12px !important;
 }
+
+/* reading.css: Story Line space (ReaderAppearance.STORY_LINE_SPACING: xs..xl). */
+body.NB-sd-line-spacing-xs { --sd-line-spacing: 1.28; }
+body.NB-sd-line-spacing-s { --sd-line-spacing: 1.38; }
+body.NB-sd-line-spacing-m { --sd-line-spacing: 1.5; }
+body.NB-sd-line-spacing-l { --sd-line-spacing: 1.66; }
+body.NB-sd-line-spacing-xl { --sd-line-spacing: 1.85; }
 
 .NB-story, .NB-youtube-player {
     max-width: 100% !important;
@@ -18,9 +25,19 @@ body {
     margin: 0;
 }
 
+.NB-story {
+    padding-top: 9px;
+    line-height: calc(var(--sd-line-spacing, 1.5) * var(--sd-body-lh-scale, 1));
+}
+
 .NB-story .NB-large-image {
-    margin-left: -12px !important;
-    max-width: calc(100% + 24px) !important;
+    display: block !important;
+    box-sizing: border-box;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    /* reading.css pulls a full-width photo to the story's start edge, the right edge in right-to-left text. */
+    margin-inline-start: var(--NB-image-offset, 0px) !important;
+    margin-inline-end: 0 !important;
     height: auto !important;
     margin-bottom: 8px !important;
 }
@@ -32,7 +49,7 @@ body {
 
 p, div, table {
     clear: both;
-    line-height: 1.5em;
+    line-height: inherit;
 }
 
 p, a, table, video, embed, object, iframe, div, figure, dl, dt, center {
@@ -47,6 +64,18 @@ img {
     max-width: 100% !important;
     height: auto !important;
     max-height: none !important;
+}
+
+/* reading.css: a tapped photo zooms into StoryImageViewer.kt, which takes its opening frame
+   from the page, so the tap highlight would tint the photo through the whole zoom. The linked
+   photo rule stands alone because a WebView older than Chromium 105 can't parse :has() and
+   would drop the plain img rule along with it. */
+.NB-story img {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.NB-story a:has(img) {
+    -webkit-tap-highlight-color: transparent;
 }
 
 .NB-story img.NB-briefing-section-icon {
@@ -74,16 +103,47 @@ img {
 .NB-story img.NB-classifier-icon-dislike,
 .NB-story img.NB-classifier-icon-dislike-inner {
     display: inline-block !important;
-    width: 12px !important;
-    max-width: 12px !important;
-    height: 12px !important;
-    max-height: 12px !important;
-    margin: 0 3px 0 0 !important;
+    width: 10px !important;
+    max-width: 10px !important;
+    height: 10px !important;
+    max-height: 10px !important;
+    margin: 0 0 0 4px !important;
+    margin-top: -2px !important;
     vertical-align: middle !important;
 }
 
+.NB-story img.NB-classifier-icon-like {
+    filter: brightness(0) saturate(100%) invert(39%) sepia(96%) saturate(520%) hue-rotate(80deg) brightness(95%) contrast(87%);
+}
+
+.NB-story img.NB-classifier-icon-dislike {
+    filter: brightness(0) saturate(100%) invert(12%) sepia(96%) saturate(5400%) hue-rotate(358deg) brightness(85%) contrast(120%);
+}
+
+.NB-story img.NB-classifier-icon-dislike-inner {
+    filter: brightness(0) saturate(100%) invert(8%) sepia(96%) saturate(5400%) hue-rotate(358deg) brightness(75%) contrast(120%);
+}
+
+.NB-classifier-highlight-positive {
+    background-color: #d6f0d5;
+    padding: 1px 3px;
+    border-radius: 2px;
+}
+
+.NB-classifier-highlight-negative {
+    background-color: #FFCCCC;
+    padding: 1px 3px;
+    border-radius: 2px;
+}
+
+.NB-classifier-highlight-super-negative {
+    background-color: #E8A0A0;
+    padding: 1px 3px;
+    border-radius: 2px;
+}
+
 p {
-    margin-bottom: 0.9em !important;
+    margin-bottom: var(--sd-para-gap, 1.08em) !important;
 }
 
 iframe {
@@ -99,13 +159,27 @@ code {
 }
 
 pre, blockquote {
-    border-left: 1px solid #C2C5BE;
+    border-inline-start: 1px solid #C2C5BE;
     padding: 0.6em;
     margin: 0.6em;
     word-wrap: break-word !important;
     overflow-wrap: break-word !important;
     white-space: normal !important;
     text-wrap: pretty;
+}
+
+/* reading.css: Tumblr reblog chains arrive as a flat thread from flatten_tumblr_reblogs
+   in utils/story_functions.py: one .NB-tumblr-reblog per post under its author's name,
+   with a rule between posts. The gray is translucent so one rule serves every theme. */
+.NB-tumblr-reblog-author {
+    font-weight: bold;
+    margin: 0 0 0.4em;
+}
+hr.NB-tumblr-reblog-divider {
+    border: 0;
+    border-top: 1px solid rgba(128, 128, 128, 0.45);
+    height: 0;
+    margin: 1.2em 0;
 }
 
 figure.wp-block-embed,
@@ -136,4 +210,64 @@ iframe:not([width]) {
 }
 iframe:not([height]) {
     height: auto;
+}
+
+/* reading.css: a larger first paragraph leads into the story when the reader turns it on in Style
+   (ReaderAppearance.kt sd_lede). The web and iOS (storyDetailView.css) use the same class name. */
+body.NB-sd-lede-on .NB-story > p:first-of-type {
+    font-size: 1.2em;
+    line-height: 1.45;
+}
+
+/* reading.css: a header layout that draws the story's lead image (ReadingStoryHeader.kt: Front Page, Cover,
+   Card, Longform) puts NB-sd-lead-drawn on the body, and the story leaves its own copy of that image out
+   instead of showing it twice. storyDetailView.js marks the copy. */
+body.NB-sd-lead-drawn .NB-story img.NB-feed-story-lead-copy {
+    display: none !important;
+}
+
+/* reading.css: text the reader's Hide Text patterns removed, shown again by "Show hidden text"
+   (ReadingItemFragment.kt), without the strikethrough, since it's revealed to be read. Light and
+   sepia keep their del pink (light_reading.css, sepia_reading.css); dark_reading.css and
+   black_reading.css give it a muted red. */
+del.NB-hidden-text {
+    text-decoration: none;
+}
+
+/* reading.css: 5-step Story Detail density (ReaderAppearance.kt sd_spacing) scales top breathing room
+   and paragraph rhythm alongside the native header padding in ReadingStoryHeader.kt. */
+body.NB-sd-spacing-tight {
+    --sd-para-gap: 0.72em;
+    --sd-body-lh-scale: 0.90;
+}
+body.NB-sd-spacing-tight .NB-story {
+    padding-top: 2px;
+}
+body.NB-sd-spacing-compact {
+    --sd-para-gap: 0.88em;
+    --sd-body-lh-scale: 0.95;
+}
+body.NB-sd-spacing-compact .NB-story {
+    padding-top: 5px;
+}
+body.NB-sd-spacing-comfortable {
+    --sd-para-gap: 1.08em;
+    --sd-body-lh-scale: 1;
+}
+body.NB-sd-spacing-comfortable .NB-story {
+    padding-top: 9px;
+}
+body.NB-sd-spacing-roomy {
+    --sd-para-gap: 1.32em;
+    --sd-body-lh-scale: 1.07;
+}
+body.NB-sd-spacing-roomy .NB-story {
+    padding-top: 14px;
+}
+body.NB-sd-spacing-airy {
+    --sd-para-gap: 1.62em;
+    --sd-body-lh-scale: 1.15;
+}
+body.NB-sd-spacing-airy .NB-story {
+    padding-top: 20px;
 }

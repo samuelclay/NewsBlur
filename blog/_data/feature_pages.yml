@@ -1,0 +1,71 @@
+# feature_pages.yml: the newsblur.com pages a blog post can point to. A post names the ones it is about in
+# its front matter (feature_pages: [web-feeds]) and _layouts/post.html lists them under the post.
+web-feeds:
+  path: /features/web-feeds
+  title: "Web Feeds: turn any website into an RSS feed"
+reddit-and-x:
+  path: /features/reddit-and-x
+  title: "Reddit & X Feeds: follow subreddits and X accounts in your RSS reader"
+youtube:
+  path: /features/youtube
+  title: "YouTube Channels: follow any YouTube channel as an RSS feed"
+newsletters:
+  path: /features/newsletters
+  title: "Email Newsletters: read your email newsletters in an RSS reader"
+discover:
+  path: /features/discover
+  title: "Discover & Describe: find RSS feeds by topic, or describe what you want to read"
+import:
+  path: /features/import
+  title: "Import & Export: import OPML from any RSS reader"
+intelligence-training:
+  path: /features/intelligence-training
+  title: "Intelligence Training: filter your RSS feeds by keyword, author, tag or topic"
+ask-ai:
+  path: /features/ask-ai
+  title: "Ask AI about any story in your RSS reader"
+daily-briefing:
+  path: /features/daily-briefing
+  title: "Daily Briefing: a daily AI news briefing from your own RSS feeds"
+reorganize:
+  path: /features/reorganize
+  title: "Reorganize with AI: organize your RSS feeds into folders"
+story-clustering:
+  path: /features/story-clustering
+  title: "Story Clustering: group duplicate stories across your RSS feeds"
+listen:
+  path: /features/listen
+  title: "Listen & Podcasts: listen to your RSS feeds read aloud"
+saved-stories:
+  path: /features/saved-stories
+  title: "Saved Stories & Tags: save, tag and highlight articles from your RSS feeds"
+archive:
+  path: /features/archive
+  title: "Story Archive: an RSS reader that keeps every story"
+search:
+  path: /features/search
+  title: "Full-Text Search across all your RSS feeds"
+mcp:
+  path: /features/mcp
+  title: "MCP Server: connect AI agents to your RSS feeds"
+cli:
+  path: /features/cli
+  title: "CLI Tool: a command-line RSS reader for your terminal and scripts"
+api:
+  path: /api
+  title: "The NewsBlur API"
+ios:
+  path: /ios
+  title: "NewsBlur for iPhone and iPad"
+mac:
+  path: /mac
+  title: "NewsBlur for Mac"
+android:
+  path: /android
+  title: "NewsBlur for Android"
+pricing-archive:
+  path: /pricing/archive
+  title: "Premium Archive"
+pricing-pro:
+  path: /pricing/pro
+  title: "Premium Pro"

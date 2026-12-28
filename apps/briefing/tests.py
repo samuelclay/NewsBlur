@@ -1,10 +1,12 @@
 import datetime
 import json as stdlib_json
+from types import SimpleNamespace
 from unittest.mock import MagicMock, call, patch
 
 import pytz
+from django.conf import settings
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.test.client import Client
 from django.urls import reverse
 
@@ -13,7 +15,9 @@ from apps.analyzer.models import (
     MClassifierFeed,
     MClassifierTag,
     MClassifierTitle,
+    ScopedClassifiers,
 )
+from apps.ask_ai import providers
 from apps.briefing.models import (
     BRIEFING_SECTION_DEFINITIONS,
     DEFAULT_SECTIONS,
@@ -482,6 +486,18 @@ class Test_Summary(TestCase):
             "classifier_matches": [],
         }
 
+    def test_default_briefing_model_is_luna_with_medium_thinking(self):
+        from apps.ask_ai.providers import (
+            DEFAULT_BRIEFING_MODEL,
+            get_briefing_model_config,
+        )
+
+        model_name, model_config = get_briefing_model_config(None)
+        self.assertEqual(DEFAULT_BRIEFING_MODEL, "openai")
+        self.assertEqual(model_name, "openai")
+        self.assertEqual(model_config["model_id"], "gpt-6-luna")
+        self.assertEqual(model_config["thinking_config"], {"reasoning_effort": "medium"})
+
     @patch("apps.briefing.summary.LLMCostTracker")
     @patch("apps.ask_ai.providers.get_briefing_provider")
     def test_summary_returns_html_and_metadata(self, mock_get_provider, mock_cost):
@@ -491,7 +507,7 @@ class Test_Summary(TestCase):
         mock_provider.is_configured.return_value = True
         mock_provider.generate.return_value = '<div class="NB-briefing-summary"><h3 data-section="top_stories">Trending</h3><p>Content</p></div>'
         mock_provider.get_last_usage.return_value = (100, 50)
-        mock_get_provider.return_value = (mock_provider, "claude-haiku")
+        mock_get_provider.return_value = (mock_provider, "gpt-6-luna")
 
         feed = Feed.objects.create(
             feed_address="http://summary-test.com/rss",
@@ -508,6 +524,80 @@ class Test_Summary(TestCase):
             self.assertIn("NB-briefing-summary", html)
             self.assertEqual(metadata["input_tokens"], 100)
             self.assertEqual(metadata["output_tokens"], 50)
+            mock_provider.generate.assert_called_once()
+            self.assertEqual(
+                mock_provider.generate.call_args.kwargs["thinking_config"],
+                {"reasoning_effort": "medium"},
+            )
+            mock_cost.record_usage.assert_called_once()
+            self.assertEqual(mock_cost.record_usage.call_args.kwargs["provider"], "openai")
+            self.assertEqual(mock_cost.record_usage.call_args.kwargs["model"], "gpt-6-luna")
+            self.assertEqual(mock_cost.record_usage.call_args.kwargs["feature"], "daily_briefing")
+        finally:
+            MStory.objects(story_hash=story.story_hash).delete()
+            feed.delete()
+
+    @override_settings(
+        BRIEFING_MODELS={
+            "local": {
+                "provider": "openai_compatible",
+                "model_id": "qwen2.5:1.5b",
+                "base_url": "http://ollama:11434/v1",
+                "api_key": "local-server-key",
+                "extra_body": {"top_k": 40},
+            }
+        }
+    )
+    @patch("apps.briefing.summary.LLMCostTracker")
+    @patch("apps.ask_ai.providers.openai.OpenAI")
+    def test_summary_from_an_openai_compatible_server(self, mock_client, mock_cost):
+        """A self-hosted BRIEFING_MODELS entry writes the briefing through its own server."""
+        from apps.briefing.summary import generate_briefing_summary
+
+        mock_client.return_value.chat.completions.create.return_value = SimpleNamespace(
+            usage=SimpleNamespace(prompt_tokens=31, completion_tokens=11),
+            choices=[
+                SimpleNamespace(
+                    message=SimpleNamespace(content='<div class="NB-briefing-summary">Local</div>')
+                )
+            ],
+        )
+        feed = Feed.objects.create(
+            feed_address="https://local-summary.example/rss", feed_title="Local summary"
+        )
+        story = self._make_summary_story(feed, "Test Story", "Some content", "local-summary-guid")
+        try:
+            with patch.object(providers, "BRIEFING_MODELS", providers._load_briefing_models()):
+                result = generate_briefing_summary(
+                    self.id(), [self._scored_from_story(story)], datetime.datetime.utcnow(), model="local"
+                )
+            self.assertIsNotNone(result)
+            html, metadata = result
+            self.assertIn("Local", html)
+            self.assertEqual(metadata["model_name"], "local")
+            self.assertEqual((metadata["input_tokens"], metadata["output_tokens"]), (31, 11))
+            mock_client.assert_called_once_with(base_url="http://ollama:11434/v1", api_key="local-server-key")
+            request = mock_client.return_value.chat.completions.create.call_args.kwargs
+            self.assertEqual(request["model"], "qwen2.5:1.5b")
+            self.assertEqual(request["extra_body"], {"top_k": 40})
+            # tests.py: The briefing's own limit, not the 16384 floor hosted OpenAI gets.
+            self.assertNotIn("max_completion_tokens", request)
+            self.assertLessEqual(request["max_tokens"], 4096)
+
+            configured = {
+                **settings.BRIEFING_MODELS["local"],
+                "max_tokens_parameter": "max_completion_tokens",
+                "max_tokens_multiplier": 5,
+            }
+            with self.settings(BRIEFING_MODELS={"local": configured}):
+                with patch.object(providers, "BRIEFING_MODELS", providers._load_briefing_models()):
+                    configured_result = generate_briefing_summary(
+                        self.id(), [self._scored_from_story(story)], datetime.datetime.utcnow(), model="local"
+                    )
+            self.assertIsNotNone(configured_result)
+            configured_request = mock_client.return_value.chat.completions.create.call_args.kwargs
+            self.assertNotIn("max_tokens", configured_request)
+            self.assertEqual(configured_request["max_completion_tokens"], request["max_tokens"] * 5)
         finally:
             MStory.objects(story_hash=story.story_hash).delete()
             feed.delete()
@@ -523,7 +613,7 @@ class Test_Summary(TestCase):
             '```html\n<div class="NB-briefing-summary"><p>Content</p></div>\n```'
         )
         mock_provider.get_last_usage.return_value = (100, 50)
-        mock_get_provider.return_value = (mock_provider, "claude-haiku")
+        mock_get_provider.return_value = (mock_provider, "gpt-6-luna")
 
         feed = Feed.objects.create(
             feed_address="http://fence-test.com/rss",
@@ -553,6 +643,7 @@ class Test_Summary(TestCase):
         "apps.ask_ai.providers.BRIEFING_MODELS",
         {"nondefault": {"vendor": "test"}, "haiku": {"vendor": "anthropic"}},
     )
+    @patch("apps.ask_ai.providers.DEFAULT_BRIEFING_MODEL", "haiku")
     def test_summary_provider_fallback(self, mock_get_provider, mock_cost):
         from apps.briefing.summary import generate_briefing_summary
 
@@ -581,6 +672,166 @@ class Test_Summary(TestCase):
                 self.id(), scored, datetime.datetime.utcnow(), model="nondefault"
             )
             self.assertIsNotNone(result)
+        finally:
+            MStory.objects(story_hash=story.story_hash).delete()
+            feed.delete()
+
+    def _xai_error(self, error_class, status_code):
+        import httpx
+
+        request = httpx.Request("POST", "https://api.x.ai/v1/chat/completions")
+        return error_class(
+            "Error code: %s" % status_code,
+            response=httpx.Response(status_code, request=request),
+            body={"code": "permission-denied", "error": "Your team has used all available credits"},
+        )
+
+    @patch("apps.briefing.summary.LLMCostTracker")
+    @patch("apps.ask_ai.providers.get_briefing_provider")
+    @patch(
+        "apps.ask_ai.providers.BRIEFING_MODELS",
+        {"xai": {"vendor": "xai"}, "haiku": {"vendor": "anthropic"}},
+    )
+    @patch("apps.ask_ai.providers.DEFAULT_BRIEFING_MODEL", "haiku")
+    def test_summary_falls_back_to_the_default_model_when_xai_refuses(self, mock_get_provider, mock_cost):
+        """xAI answers 403 once its account runs out of credits or hits its spending limit.
+        Users who picked Grok got no briefing at all (users 701600, 757195, and 761308 on
+        2026-10-11); they get one from the default model instead."""
+        import openai
+        from google.genai import errors as genai_errors
+
+        from apps.briefing.summary import generate_briefing_summary
+
+        xai = MagicMock()
+        xai.is_configured.return_value = True
+        xai.generate.side_effect = self._xai_error(openai.PermissionDeniedError, 403)
+        default = MagicMock()
+        default.is_configured.return_value = True
+        default.generate.return_value = "<div>From the default model</div>"
+        default.get_last_usage.return_value = (10, 5)
+        mock_get_provider.side_effect = [(xai, "grok-4.1"), (default, "haiku-id")]
+
+        feed = Feed.objects.create(
+            feed_address="http://xai-refused.com/rss",
+            feed_link="http://xai-refused.com",
+            feed_title="xAI Refused Feed",
+        )
+        story = self._make_summary_story(feed, "Refused Story", "Content", "xai-refused-guid")
+        scored = [self._scored_from_story(story)]
+
+        try:
+            with patch("apps.ask_ai.credits.capture_message") as mock_capture:
+                html, metadata = generate_briefing_summary(
+                    self.id(), scored, datetime.datetime.utcnow(), model="xai"
+                )
+            self.assertEqual(html, "<div>From the default model</div>")
+            self.assertEqual(metadata["model_name"], "haiku")
+            # A refusal isn't retried against xAI; it goes straight to the default model.
+            self.assertEqual(xai.generate.call_count, 1)
+            self.assertEqual([c.kwargs["level"] for c in mock_capture.call_args_list], ["warning"])
+
+            # With the default model down as well there is no briefing, which is worth an error.
+            default.generate.side_effect = genai_errors.ClientError(
+                404, {"error": {"code": 404, "message": "Model not found", "status": "NOT_FOUND"}}
+            )
+            mock_get_provider.side_effect = [(xai, "grok-4.1"), (default, "haiku-id")]
+            with patch("apps.ask_ai.credits.capture_message") as mock_capture:
+                html, metadata = generate_briefing_summary(
+                    self.id(), scored, datetime.datetime.utcnow(), model="xai"
+                )
+            self.assertIsNone(html)
+            self.assertEqual([c.kwargs["level"] for c in mock_capture.call_args_list], ["error"])
+        finally:
+            MStory.objects(story_hash=story.story_hash).delete()
+            feed.delete()
+
+    @patch("apps.briefing.summary.LLMCostTracker")
+    @patch("apps.ask_ai.providers.get_briefing_provider")
+    @patch(
+        "apps.ask_ai.providers.BRIEFING_MODELS",
+        {"xai": {"vendor": "xai"}, "haiku": {"vendor": "anthropic"}},
+    )
+    @patch("apps.ask_ai.providers.DEFAULT_BRIEFING_MODEL", "haiku")
+    def test_summary_does_not_fall_back_when_xai_rejects_the_request(self, mock_get_provider, mock_cost):
+        """A bad request is a bug in the request, not xAI refusing the account, so it fails
+        as before rather than hiding behind another model."""
+        import openai
+
+        from apps.briefing.summary import generate_briefing_summary
+
+        xai = MagicMock()
+        xai.is_configured.return_value = True
+        xai.generate.side_effect = self._xai_error(openai.BadRequestError, 400)
+        mock_get_provider.side_effect = [(xai, "grok-4.1")]
+
+        feed = Feed.objects.create(
+            feed_address="http://xai-badrequest.com/rss",
+            feed_link="http://xai-badrequest.com",
+            feed_title="xAI Bad Request Feed",
+        )
+        story = self._make_summary_story(feed, "Bad Request Story", "Content", "xai-badrequest-guid")
+        scored = [self._scored_from_story(story)]
+
+        try:
+            html, metadata = generate_briefing_summary(
+                self.id(), scored, datetime.datetime.utcnow(), model="xai"
+            )
+            self.assertIsNone(html)
+            self.assertIsNone(metadata)
+            self.assertEqual(mock_get_provider.call_count, 1)
+        finally:
+            MStory.objects(story_hash=story.story_hash).delete()
+            feed.delete()
+
+    @patch("apps.briefing.summary.LLMCostTracker")
+    @patch("apps.ask_ai.providers.get_briefing_provider")
+    @patch(
+        "apps.ask_ai.providers.BRIEFING_MODELS",
+        {"google": {"vendor": "google"}, "haiku": {"vendor": "anthropic"}},
+    )
+    @patch("apps.ask_ai.providers.DEFAULT_BRIEFING_MODEL", "haiku")
+    def test_summary_falls_back_to_the_default_model_when_gemini_is_out_of_credits(
+        self, mock_get_provider, mock_cost
+    ):
+        """Google answers 402 once the Gemini account's prepaid credits are spent. The eight
+        users who picked Gemini got no briefing from 2026-10-27 on, and their task was queued
+        again every quarter hour. Any vendor that refuses the account falls back, not only xAI."""
+        from google.genai import errors as genai_errors
+
+        from apps.briefing.summary import generate_briefing_summary
+
+        gemini = MagicMock()
+        gemini.is_configured.return_value = True
+        gemini.generate.side_effect = genai_errors.ClientError(
+            402,
+            {
+                "error": {
+                    "code": 402,
+                    "message": "Your prepayment credits are depleted.",
+                    "status": "RESOURCE_EXHAUSTED",
+                }
+            },
+        )
+        default = MagicMock()
+        default.is_configured.return_value = True
+        default.generate.return_value = "<div>From the default model</div>"
+        default.get_last_usage.return_value = (10, 5)
+        mock_get_provider.side_effect = [(gemini, "gemini-3"), (default, "haiku-id")]
+
+        feed = Feed.objects.create(
+            feed_address="http://gemini-refused.com/rss",
+            feed_link="http://gemini-refused.com",
+            feed_title="Gemini Refused Feed",
+        )
+        story = self._make_summary_story(feed, "Refused Story", "Content", "gemini-refused-guid")
+        scored = [self._scored_from_story(story)]
+
+        try:
+            html, metadata = generate_briefing_summary(
+                self.id(), scored, datetime.datetime.utcnow(), model="google"
+            )
+            self.assertEqual(html, "<div>From the default model</div>")
+            self.assertEqual(metadata["model_name"], "haiku")
         finally:
             MStory.objects(story_hash=story.story_hash).delete()
             feed.delete()
@@ -618,7 +869,7 @@ class Test_Summary(TestCase):
         mock_provider = MagicMock()
         mock_provider.is_configured.return_value = True
         mock_provider.generate.side_effect = anthropic.APIConnectionError(request=MagicMock())
-        mock_get_provider.return_value = (mock_provider, "claude-haiku")
+        mock_get_provider.return_value = (mock_provider, "gpt-6-luna")
 
         feed = Feed.objects.create(
             feed_address="http://err-test.com/rss",
@@ -647,7 +898,7 @@ class Test_Summary(TestCase):
         mock_provider.is_configured.return_value = True
         mock_provider.generate.return_value = "<div>Result</div>"
         mock_provider.get_last_usage.return_value = (100, 50)
-        mock_get_provider.return_value = (mock_provider, "claude-haiku")
+        mock_get_provider.return_value = (mock_provider, "gpt-6-luna")
 
         feed = Feed.objects.create(
             feed_address="http://remap-test.com/rss",
@@ -714,12 +965,14 @@ class Test_Summary(TestCase):
             "long_read": (
                 '<div class="NB-briefing-summary">'
                 '<img src="x" class="NB-briefing-inline-favicon" style="width:16px"> '
-                '<a data-story-hash="h1">S1</a></div>'
+                '<a data-story-hash="h1">S1</a>'
+                '<a href="http://example.com" class="NB-briefing-direct-link">Direct</a></div>'
             ),
         }
         result = enforce_exclusive_sections(section_summaries)
         self.assertNotIn('data-story-hash="h1"', result["long_read"])
         self.assertNotIn("NB-briefing-inline-favicon", result["long_read"])
+        self.assertNotIn("NB-briefing-direct-link", result["long_read"])
 
     # --- rebuild_summary_from_sections ---
 
@@ -748,6 +1001,150 @@ class Test_Summary(TestCase):
     def test_prompt_includes_exclusive_instruction(self):
         prompt = _build_system_prompt()
         self.assertIn("exactly ONE section", prompt)
+
+
+class Test_BriefingIcons(BriefingTestCase):
+    """Tests for briefing summary link/icon post-processing."""
+
+    def test_embed_briefing_icons_adds_newsblur_and_original_links(self):
+        from django.conf import settings
+
+        from apps.briefing.summary import embed_briefing_icons
+
+        story = self.stories[0]
+        summary_html = (
+            '<div class="NB-briefing-summary">'
+            '<h3 data-section="top_stories">Top stories</h3>'
+            '<ul><li><a class="NB-briefing-story-link" data-story-hash="%s">%s</a></li></ul>'
+            "</div>"
+        ) % (story.story_hash, story.story_title)
+
+        result = embed_briefing_icons(summary_html, [{"story_hash": story.story_hash}])
+
+        self.assertIn('href="%s/briefing?story=%s"' % (settings.NEWSBLUR_URL, story.story_hash), result)
+        self.assertIn('href="%s"' % story.story_permalink, result)
+        self.assertIn('class="NB-briefing-direct-link"', result)
+        self.assertIn("NB-briefing-direct-link-icon", result)
+
+    def _set_story_image(self, story, image_url="https://example.com/photo.jpg"):
+        story.image_urls = [image_url]
+        story.save()
+        return image_url
+
+    def test_embed_briefing_icons_adds_thumbnail_for_story_with_image(self):
+        from django.conf import settings
+
+        from apps.briefing.summary import embed_briefing_icons
+
+        story = self.stories[0]
+        self._set_story_image(story)
+        summary_html = (
+            '<div class="NB-briefing-summary">'
+            '<h3 data-section="top_stories">Top stories</h3>'
+            '<p><a class="NB-briefing-story-link" data-story-hash="%s">%s</a> matters today.</p>'
+            "</div>"
+        ) % (story.story_hash, story.story_title)
+
+        result = embed_briefing_icons(summary_html, [{"story_hash": story.story_hash}])
+
+        # tests.py: Thumbnail links back to the story and floats right of the summary text
+        self.assertIn('class="NB-briefing-story-thumbnail"', result)
+        self.assertIn('data-thumbnail-story-hash="%s"' % story.story_hash, result)
+        self.assertIn('href="%s/briefing?story=%s"' % (settings.NEWSBLUR_URL, story.story_hash), result)
+        self.assertIn('align="right"', result)
+        self.assertIn("float:right", result)
+        self.assertIn("width:80px;height:80px", result)
+        self.assertIn("border-radius:", result)
+        # tests.py: Image is served as a 2x square crop through the imageproxy
+        self.assertIn("/160,sc,", result)
+        self.assertIn("https://example.com/photo.jpg", result)
+        # tests.py: Thumbnail sits inside the text cell so the table contains the float
+        text_cell = result.split("NB-briefing-inline-favicon", 1)[1]
+        self.assertIn("NB-briefing-story-thumbnail-image", text_cell)
+
+    def test_embed_briefing_icons_skips_thumbnail_without_image(self):
+        from apps.briefing.summary import embed_briefing_icons
+
+        story = self.stories[1]
+        summary_html = (
+            '<div class="NB-briefing-summary">'
+            '<h3 data-section="top_stories">Top stories</h3>'
+            '<p><a class="NB-briefing-story-link" data-story-hash="%s">%s</a> matters today.</p>'
+            "</div>"
+        ) % (story.story_hash, story.story_title)
+
+        result = embed_briefing_icons(summary_html, [{"story_hash": story.story_hash}])
+
+        self.assertNotIn("NB-briefing-story-thumbnail", result)
+
+    def test_embed_briefing_icons_skips_non_http_images(self):
+        from apps.briefing.summary import embed_briefing_icons
+
+        story = self.stories[1]
+        self._set_story_image(story, "data:image/png;base64,AAAA")
+        summary_html = (
+            '<div class="NB-briefing-summary">'
+            '<p><a class="NB-briefing-story-link" data-story-hash="%s">%s</a></p>'
+            "</div>"
+        ) % (story.story_hash, story.story_title)
+
+        result = embed_briefing_icons(summary_html, [{"story_hash": story.story_hash}])
+
+        self.assertNotIn("NB-briefing-story-thumbnail", result)
+
+    def test_widely_covered_topic_gets_thumbnail_but_sources_do_not(self):
+        from apps.briefing.summary import (
+            embed_briefing_icons,
+            inject_widely_covered_clusters,
+        )
+
+        lead, source_a, source_b = self.stories[0], self.stories[3], self.stories[4]
+        for story in (lead, source_a, source_b):
+            self._set_story_image(story, "https://example.com/%s.jpg" % story.story_hash.replace(":", "-"))
+        summary_html = (
+            '<div class="NB-briefing-summary">'
+            '<h3 data-section="widely_covered">Widely covered</h3>'
+            '<p>Everyone is writing about <a class="NB-briefing-story-link" data-story-hash="%s">%s</a>.</p>'
+            "</div>"
+        ) % (lead.story_hash, lead.story_title)
+        scored = [{"story_hash": lead.story_hash, "category": "widely_covered"}]
+
+        with patch("apps.clustering.models.get_cluster_for_story", return_value="cluster-1"), patch(
+            "apps.clustering.models.get_cluster_members",
+            return_value=[lead.story_hash, source_a.story_hash, source_b.story_hash],
+        ):
+            injected, extras = inject_widely_covered_clusters(summary_html, scored, self.user.pk)
+        result = embed_briefing_icons(injected, scored + extras)
+
+        # tests.py: Topic paragraph shows the lead story's image
+        self.assertEqual(result.count('class="NB-briefing-story-thumbnail"'), 1)
+        self.assertIn('data-thumbnail-story-hash="%s"' % lead.story_hash, result)
+        self.assertNotIn('data-thumbnail-story-hash="%s"' % source_a.story_hash, result)
+        self.assertNotIn('data-thumbnail-story-hash="%s"' % source_b.story_hash, result)
+        # tests.py: Source lines keep their favicons and links
+        self.assertIn('data-story-hash="%s"' % source_a.story_hash, result)
+        self.assertIn('data-story-hash="%s"' % source_b.story_hash, result)
+
+    def test_exclusive_sections_strips_thumbnail_with_duplicate_link(self):
+        from apps.briefing.summary import embed_briefing_icons
+
+        story = self.stories[0]
+        self._set_story_image(story)
+        summary_html = (
+            '<div class="NB-briefing-summary">'
+            '<h3 data-section="top_stories">Top stories</h3>'
+            '<p><a class="NB-briefing-story-link" data-story-hash="%s">%s</a></p>'
+            '<h3 data-section="long_read">Long reads</h3>'
+            '<p><a class="NB-briefing-story-link" data-story-hash="%s">%s</a></p>'
+            "</div>"
+        ) % (story.story_hash, story.story_title, story.story_hash, story.story_title)
+
+        embedded = embed_briefing_icons(summary_html, [{"story_hash": story.story_hash}])
+        sections = enforce_exclusive_sections(extract_section_summaries(embedded))
+
+        self.assertIn("NB-briefing-story-thumbnail", sections["top_stories"])
+        self.assertNotIn("NB-briefing-story-thumbnail", sections["long_read"])
+        self.assertIn(story.story_title, sections["long_read"])
 
 
 # ---------------------------------------------------------------------------
@@ -866,7 +1263,14 @@ class Test_Scoring(BriefingTestCase):
         cf = MClassifierFeed(user_id=self.user.pk, feed_id=self.feed.pk, social_user_id=0, score=1)
         cf.save()
         feed_title_map = {self.feed.pk: "Test Feed 1"}
-        matches = _get_classifier_matches(self.stories[0], [cf], [], [], [], feed_title_map)
+        matches = _get_classifier_matches(
+            self.stories[0],
+            [cf],
+            ScopedClassifiers([]),
+            ScopedClassifiers([]),
+            ScopedClassifiers([]),
+            feed_title_map,
+        )
         self.assertIn("feed:Test Feed 1", matches)
 
     def test_classifier_matches_multiple(self):
@@ -877,7 +1281,14 @@ class Test_Scoring(BriefingTestCase):
         )
         ca.save()
         feed_title_map = {self.feed.pk: "Test Feed 1"}
-        matches = _get_classifier_matches(self.stories[0], [cf], [ca], [], [], feed_title_map)
+        matches = _get_classifier_matches(
+            self.stories[0],
+            [cf],
+            ScopedClassifiers([ca]),
+            ScopedClassifiers([]),
+            ScopedClassifiers([]),
+            feed_title_map,
+        )
         self.assertIn("feed:Test Feed 1", matches)
         self.assertIn("author:Alice", matches)
 
@@ -1123,6 +1534,95 @@ class Test_Scoring(BriefingTestCase):
             story = MStory.objects.get(story_hash=s["story_hash"])
             self.assertEqual(story.story_feed_id, self.feed.pk)
 
+    @patch("apps.briefing.scoring._get_feed_trending_times")
+    @patch("apps.briefing.scoring._get_trending_scores")
+    @patch("apps.briefing.scoring.redis.Redis")
+    def test_select_excludes_super_disliked_title(self, mock_redis_cls, mock_trending, mock_feed_trending):
+        """Stories matching a super-disliked title classifier (score <= -2) must be
+        excluded from the briefing even when their trending signals are high."""
+        from apps.briefing.scoring import select_briefing_stories
+
+        # tests.py: stories[0] and stories[3] both contain "Tech" in their titles.
+        # Use a global-scope classifier so the super-dislike applies across feeds.
+        super_disliked = MClassifierTitle(
+            user_id=self.user.pk,
+            feed_id=self.feed.pk,
+            social_user_id=0,
+            title="Tech",
+            score=-2,
+            scope="global",
+        )
+        super_disliked.save()
+
+        mock_r = MagicMock()
+        mock_redis_cls.return_value = mock_r
+        mock_pipe = MagicMock()
+        mock_r.pipeline.return_value = mock_pipe
+
+        all_hashes = [s.story_hash.encode() for s in self.stories]
+        mock_pipe.execute.side_effect = [
+            [all_hashes[:3], all_hashes[3:]],
+            [False] * 6,
+        ]
+        # tests.py: stories[0] (super-disliked) has the strongest trending signal,
+        # which the buggy code would let through.
+        mock_trending.return_value = {
+            self.stories[0].story_hash: 10000,
+            self.stories[1].story_hash: 50,
+            self.stories[2].story_hash: 50,
+            self.stories[3].story_hash: 10000,
+            self.stories[4].story_hash: 50,
+            self.stories[5].story_hash: 50,
+        }
+        mock_feed_trending.return_value = {}
+
+        result = select_briefing_stories(self.user.pk, self.period_start, self.now, max_stories=10)
+
+        result_hashes = {s["story_hash"] for s in result}
+        # tests.py: Both "Breaking News About Tech" stories (feed1 + feed2) must be excluded
+        self.assertNotIn(self.stories[0].story_hash, result_hashes)
+        self.assertNotIn(self.stories[3].story_hash, result_hashes)
+        # tests.py: Other stories should still be present
+        self.assertGreater(len(result), 0)
+
+    @patch("apps.briefing.scoring._get_feed_trending_times")
+    @patch("apps.briefing.scoring._get_trending_scores")
+    @patch("apps.briefing.scoring.redis.Redis")
+    def test_select_keeps_dislike_with_strong_signals(
+        self, mock_redis_cls, mock_trending, mock_feed_trending
+    ):
+        """Regular dislikes (score == -1) penalize but should not hard-exclude when
+        other signals are very strong — only super-dislikes hard-exclude."""
+        from apps.briefing.scoring import select_briefing_stories
+
+        # tests.py: Regular dislike (-1), not super-dislike
+        disliked = MClassifierTitle(
+            user_id=self.user.pk,
+            feed_id=self.feed.pk,
+            social_user_id=0,
+            title="Tech",
+            score=-1,
+        )
+        disliked.save()
+
+        mock_r = MagicMock()
+        mock_redis_cls.return_value = mock_r
+        mock_pipe = MagicMock()
+        mock_r.pipeline.return_value = mock_pipe
+
+        all_hashes = [s.story_hash.encode() for s in self.stories[:1]]
+        mock_pipe.execute.side_effect = [
+            [all_hashes, []],
+            [False],
+        ]
+        # tests.py: Strong trending signal so total score stays positive despite -0.1 penalty
+        mock_trending.return_value = {self.stories[0].story_hash: 10000}
+        mock_feed_trending.return_value = {}
+
+        result = select_briefing_stories(self.user.pk, self.period_start, self.now, max_stories=5)
+        result_hashes = {s["story_hash"] for s in result}
+        self.assertIn(self.stories[0].story_hash, result_hashes)
+
     @patch("apps.briefing.scoring.redis.Redis")
     @patch("apps.briefing.scoring._get_trending_scores")
     @patch("apps.briefing.scoring._get_feed_trending_times")
@@ -1255,6 +1755,329 @@ class Test_Scoring(BriefingTestCase):
             self.assertGreater(weight, 0)
 
 
+class Test_GlobalSections(BriefingTestCase):
+    """Tests for apps/briefing/scoring.py:select_global_section_stories."""
+
+    def _patch_fetchers(
+        self, well_read=None, long_reads=None, good_reads=None, timeless_reads=None, global_shared=None
+    ):
+        """Patch the five global river fetchers to return fixed story hash lists."""
+        from apps.social.rglobal import RGlobalSharedStory
+        from apps.statistics.rtrending import RTrendingStory
+        from apps.timeless.models import MTimelessStory
+
+        return (
+            patch.object(RTrendingStory, "get_well_read_story_hashes", return_value=well_read or []),
+            patch.object(RTrendingStory, "get_long_read_story_hashes", return_value=long_reads or []),
+            patch.object(RTrendingStory, "get_good_read_story_hashes", return_value=good_reads or []),
+            patch.object(MTimelessStory, "get_briefing_story_hashes", return_value=timeless_reads or []),
+            patch.object(RGlobalSharedStory, "get_story_hashes", return_value=global_shared or []),
+        )
+
+    def test_selects_from_all_enabled_sections(self):
+        from apps.briefing.scoring import select_global_section_stories
+
+        p1, p2, p3, p4, p5 = self._patch_fetchers(
+            well_read=[self.stories[0].story_hash],
+            long_reads=[self.stories[1].story_hash],
+            good_reads=[self.stories[2].story_hash],
+            timeless_reads=[self.stories[3].story_hash],
+            global_shared=[self.stories[4].story_hash],
+        )
+        with p1, p2, p3, p4, p5:
+            default_result = select_global_section_stories(self.user.pk)
+            result = select_global_section_stories(
+                self.user.pk, active_sections={**DEFAULT_SECTIONS, "timeless_reads": True}
+            )
+
+        self.assertEqual(
+            {s["category"] for s in default_result},
+            {"widely_read", "long_reads", "good_reads", "global_shared"},
+        )
+        categories = {s["category"] for s in result}
+        self.assertEqual(
+            categories, {"widely_read", "long_reads", "good_reads", "timeless_reads", "global_shared"}
+        )
+        for s in result:
+            self.assertFalse(s["is_read"])
+            self.assertEqual(s["classifier_matches"], [])
+            self.assertGreater(s["content_word_count"], 0)
+
+    def test_briefing_summary_and_icons_resolve_timeless_only_stories(self):
+        from apps.briefing.summary import (
+            embed_briefing_icons,
+            generate_briefing_summary,
+        )
+        from apps.timeless.models import MTimelessStory
+
+        timeless_hash = f"{self.feed.pk}:tlonly"
+        MTimelessStory.objects(story_hash=timeless_hash).delete()
+        ts = MTimelessStory(
+            story_hash=timeless_hash,
+            story_feed_id=self.feed.pk,
+            story_permalink="https://example.com/timeless-only-essay",
+            story_title="Timeless Only Essay For Briefing",
+            story_author_name="Essayist",
+            story_date=datetime.datetime.utcnow(),
+            fetch_status="fetched",
+            is_active=True,
+        )
+        ts.story_content = "<p>" + ("Enduring craft and lasting ideas. " * 40) + "</p>"
+        ts.save()
+        self.addCleanup(lambda: MTimelessStory.objects(story_hash=timeless_hash).delete())
+
+        scored = [{"story_hash": timeless_hash, "category": "timeless_reads", "score": 0.0, "is_read": False}]
+
+        captured = {}
+
+        def fake_generate(provider, messages, model_id, max_tokens, thinking_config, user_id):
+            captured["prompt"] = messages[-1]["content"]
+            return (
+                f'<div class="NB-briefing-summary"><h3 data-section="timeless_reads">Timeless Reads</h3>'
+                f'<p><a data-story-hash="{timeless_hash}" href="https://example.com/timeless-only-essay">Timeless Only Essay For Briefing</a></p></div>'
+            )
+
+        fake_provider = MagicMock()
+        fake_provider.is_configured.return_value = True
+        fake_provider.get_last_usage.return_value = (10, 10)
+        with (
+            patch("apps.ask_ai.providers.get_briefing_provider", return_value=(fake_provider, "test-model")),
+            patch("apps.briefing.summary._generate_with_retries", side_effect=fake_generate),
+        ):
+            html, _ = generate_briefing_summary(
+                self.user.pk,
+                scored,
+                datetime.datetime.utcnow(),
+                sections={"timeless_reads": True},
+            )
+
+        self.assertIn("Timeless Only Essay For Briefing", captured["prompt"])
+        self.assertIn(timeless_hash, html)
+
+        embedded = embed_briefing_icons(html, scored)
+        self.assertIn(f'title="{self.feed.feed_title}"', embedded)
+
+    def test_non_staff_saved_timeless_reads_pref_is_excluded_from_briefing(self):
+        from apps.briefing.models import MBriefingPreferences
+        from apps.briefing.tasks import GenerateUserBriefing
+
+        prefs = MBriefingPreferences.get_or_create(self.user.pk)
+        prefs.enabled = True
+        prefs.sections = dict(DEFAULT_SECTIONS, timeless_reads=True)
+        prefs.save()
+
+        personal = [
+            {"story_hash": s.story_hash, "category": "top_stories", "score": 1.0, "is_read": False}
+            for s in self.stories[:3]
+        ]
+
+        def run_for_staff(is_staff):
+            self.user.is_staff = is_staff
+            self.user.save()
+            captured = {}
+
+            def fake_global(user_id, active_sections=None, **kwargs):
+                captured["active_sections"] = dict(active_sections or {})
+                return []
+
+            with (
+                patch("apps.briefing.scoring.select_briefing_stories", return_value=personal),
+                patch("apps.briefing.scoring.select_global_section_stories", side_effect=fake_global),
+                patch(
+                    "apps.briefing.summary.generate_briefing_summary",
+                    return_value=("<p>summary</p>", {}),
+                ),
+                patch(
+                    "apps.briefing.models.create_briefing_story",
+                    return_value=(MagicMock(), self.stories[0]),
+                ),
+            ):
+                GenerateUserBriefing(self.user.pk, on_demand=True)
+            return captured
+
+        non_staff = run_for_staff(False)
+        self.assertIn("active_sections", non_staff)
+        self.assertFalse(non_staff["active_sections"]["timeless_reads"])
+
+        staff = run_for_staff(True)
+        self.assertIn("active_sections", staff)
+        self.assertTrue(staff["active_sections"]["timeless_reads"])
+
+    def test_load_briefing_stories_marks_durable_timeless_read_hashes_as_read(self):
+        import redis
+        from django.conf import settings
+
+        from apps.briefing.models import MBriefing
+        from apps.timeless.models import (
+            TIMELESS_READ_KEY_PREFIX,
+            MTimelessStory,
+            persist_timeless_read_hashes,
+        )
+
+        timeless_hash = f"{self.feed.pk}:tldur"
+        MTimelessStory.objects(story_hash=timeless_hash).delete()
+        ts = MTimelessStory(
+            story_hash=timeless_hash,
+            story_feed_id=self.feed.pk,
+            story_permalink="https://example.com/durable-read-essay",
+            story_title="Durable Read Timeless Essay",
+            story_author_name="Essayist",
+            story_date=datetime.datetime.utcnow(),
+            fetch_status="fetched",
+            is_active=True,
+        )
+        ts.story_content = "<p>Thoughtful essay body.</p>"
+        ts.save()
+        self.addCleanup(lambda: MTimelessStory.objects(story_hash=timeless_hash).delete())
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        r_story.srem(f"RS:{self.user.pk}", timeless_hash)
+        persist_timeless_read_hashes(self.user.pk, [timeless_hash], r=r_story)
+        self.addCleanup(lambda: r_story.srem(f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}", timeless_hash))
+
+        briefing = MBriefing(
+            user_id=self.user.pk,
+            briefing_date=datetime.datetime.utcnow(),
+            period_start=datetime.datetime.utcnow() - datetime.timedelta(days=1),
+            frequency="daily",
+            slot="morning",
+            status="complete",
+            curated_story_hashes=[timeless_hash],
+            curated_sections={"timeless_reads": [timeless_hash]},
+        )
+        briefing.save()
+        self.addCleanup(briefing.delete)
+
+        self.client.force_login(self.user)
+        resp = self.client.get("/briefing/stories")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        curated = data["briefings"][0]["curated_stories"]
+        self.assertEqual(len(curated), 1)
+        self.assertEqual(curated[0]["story_hash"], timeless_hash)
+        self.assertEqual(curated[0]["read_status"], 1)
+
+    def test_respects_stories_per_section_cap(self):
+        from apps.briefing.scoring import select_global_section_stories
+
+        p1, p2, p3, p4, p5 = self._patch_fetchers(well_read=[s.story_hash for s in self.stories])
+        with p1, p2, p3, p4, p5:
+            result = select_global_section_stories(self.user.pk, stories_per_section=2)
+
+        self.assertEqual(len(result), 2)
+        self.assertTrue(all(s["category"] == "widely_read" for s in result))
+
+    def test_excludes_previous_briefing_hashes(self):
+        from apps.briefing.scoring import select_global_section_stories
+
+        p1, p2, p3, p4, p5 = self._patch_fetchers(
+            well_read=[self.stories[0].story_hash, self.stories[1].story_hash]
+        )
+        with p1, p2, p3, p4, p5:
+            result = select_global_section_stories(self.user.pk, exclude_hashes={self.stories[0].story_hash})
+
+        hashes = [s["story_hash"] for s in result]
+        self.assertNotIn(self.stories[0].story_hash, hashes)
+        self.assertIn(self.stories[1].story_hash, hashes)
+
+    def test_dedupes_across_sections_by_order(self):
+        # tests.py: A story in both Widely Read and Good Reads should land only in
+        # the section that comes first in the user's section order.
+        from apps.briefing.scoring import select_global_section_stories
+
+        shared_hash = self.stories[0].story_hash
+        p1, p2, p3, p4, p5 = self._patch_fetchers(well_read=[shared_hash], good_reads=[shared_hash])
+        with p1, p2, p3, p4, p5:
+            result = select_global_section_stories(self.user.pk)
+
+        matching = [s for s in result if s["story_hash"] == shared_hash]
+        self.assertEqual(len(matching), 1)
+        self.assertEqual(matching[0]["category"], "widely_read")
+
+        # tests.py: Reversed section order flips ownership to good_reads
+        with p1, p2, p3, p4, p5:
+            result = select_global_section_stories(
+                self.user.pk,
+                section_order=["good_reads", "widely_read"],
+            )
+        matching = [s for s in result if s["story_hash"] == shared_hash]
+        self.assertEqual(len(matching), 1)
+        self.assertEqual(matching[0]["category"], "good_reads")
+
+    def test_disabled_sections_skipped(self):
+        from apps.briefing.scoring import select_global_section_stories
+
+        p1, p2, p3, p4, p5 = self._patch_fetchers(
+            well_read=[self.stories[0].story_hash],
+            good_reads=[self.stories[1].story_hash],
+        )
+        sections = dict(DEFAULT_SECTIONS)
+        sections["widely_read"] = False
+        with p1, p2, p3, p4, p5:
+            result = select_global_section_stories(self.user.pk, active_sections=sections)
+
+        categories = {s["category"] for s in result}
+        self.assertNotIn("widely_read", categories)
+        self.assertIn("good_reads", categories)
+
+    def test_sections_missing_from_saved_prefs_default_enabled(self):
+        # tests.py: A sections dict saved before the global sections existed has no
+        # global keys — they should be treated as enabled, matching the frontend.
+        from apps.briefing.scoring import select_global_section_stories
+
+        legacy_sections = {"top_stories": True, "long_read": False}
+        p1, p2, p3, p4, p5 = self._patch_fetchers(well_read=[self.stories[0].story_hash])
+        with p1, p2, p3, p4, p5:
+            result = select_global_section_stories(self.user.pk, active_sections=legacy_sections)
+
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["category"], "widely_read")
+
+    def test_missing_story_dropped(self):
+        from apps.briefing.scoring import select_global_section_stories
+
+        p1, p2, p3, p4, p5 = self._patch_fetchers(well_read=["999999:deadbeef", self.stories[0].story_hash])
+        with p1, p2, p3, p4, p5:
+            result = select_global_section_stories(self.user.pk)
+
+        hashes = [s["story_hash"] for s in result]
+        self.assertNotIn("999999:deadbeef", hashes)
+        self.assertIn(self.stories[0].story_hash, hashes)
+
+    def test_build_section_order_appends_new_builtin_keys(self):
+        # tests.py: A section_order saved before the global sections existed should
+        # still surface the new keys so they can be toggled and rendered.
+        from apps.briefing.models import GLOBAL_SECTION_KEYS
+        from apps.briefing.views import _build_section_order
+
+        prefs = self.make_prefs(
+            section_order=[
+                "widely_covered",
+                "top_stories",
+                "infrequent",
+                "long_read",
+                "classifier_match",
+                "follow_up",
+            ]
+        )
+        order = _build_section_order(prefs)
+        for key in GLOBAL_SECTION_KEYS:
+            self.assertIn(key, order)
+        # tests.py: Saved ordering is preserved ahead of the appended keys
+        self.assertEqual(order[0], "widely_covered")
+
+    def test_global_section_prompts_in_system_prompt(self):
+        prompt = _build_system_prompt()
+        self.assertIn("widely_read", prompt)
+        self.assertIn("long_reads", prompt)
+        self.assertIn("good_reads", prompt)
+        self.assertIn("global_shared", prompt)
+        self.assertIn("Widely Read on NewsBlur", prompt)
+        self.assertIn("Long Reads on NewsBlur", prompt)
+        self.assertIn("Good Reads on NewsBlur", prompt)
+        self.assertIn("Global Shared Stories", prompt)
+
+
 # ---------------------------------------------------------------------------
 # 3. Test_Models — apps/briefing/models.py
 # ---------------------------------------------------------------------------
@@ -1266,8 +2089,8 @@ class Test_Models(BriefingTestCase):
     # --- Constants ---
 
     def test_valid_section_keys_count(self):
-        # 6 built-in sections + 5 custom sections = 11
-        self.assertEqual(len(VALID_SECTION_KEYS), 11)
+        # 6 built-in personal sections + 5 global sections + 5 custom sections = 16
+        self.assertEqual(len(VALID_SECTION_KEYS), 16)
 
     def test_default_sections_values(self):
         self.assertTrue(DEFAULT_SECTIONS["top_stories"])
@@ -1275,6 +2098,12 @@ class Test_Models(BriefingTestCase):
         self.assertTrue(DEFAULT_SECTIONS["classifier_match"])
         self.assertTrue(DEFAULT_SECTIONS["follow_up"])
         self.assertTrue(DEFAULT_SECTIONS["widely_covered"])
+        # tests.py: Global sections are enabled by default
+        self.assertTrue(DEFAULT_SECTIONS["widely_read"])
+        self.assertTrue(DEFAULT_SECTIONS["long_reads"])
+        self.assertTrue(DEFAULT_SECTIONS["good_reads"])
+        self.assertFalse(DEFAULT_SECTIONS["timeless_reads"])
+        self.assertTrue(DEFAULT_SECTIONS["global_shared"])
         self.assertNotIn("quick_catchup", DEFAULT_SECTIONS)
         self.assertNotIn("contrarian_views", DEFAULT_SECTIONS)
         self.assertNotIn("emerging_topics", DEFAULT_SECTIONS)
@@ -1508,7 +2337,9 @@ class Test_Views(BriefingTestCase):
         mock_pipe.execute.return_value = [False]
 
         story = self.make_story(self.feed, "Briefing Summary", content="<div>Summary content</div>")
-        self.make_briefing(summary_story_hash=story.story_hash, curated_hashes=[story.story_hash], slot="evening")
+        self.make_briefing(
+            summary_story_hash=story.story_hash, curated_hashes=[story.story_hash], slot="evening"
+        )
 
         response = self.client.get(reverse("load-briefing-stories"))
         data = json.decode(response.content)
@@ -1556,6 +2387,29 @@ class Test_Views(BriefingTestCase):
         self.assertEqual(len(data["briefings"][0]["curated_story_hashes"]), 6)
 
     @patch("apps.briefing.views.redis.Redis")
+    def test_load_hides_story_changes_by_default(self, mock_redis_cls):
+        mock_r = MagicMock()
+        mock_redis_cls.return_value = mock_r
+        mock_pipe = MagicMock()
+        mock_r.pipeline.return_value = mock_pipe
+        mock_pipe.execute.return_value = [False]
+
+        story = self.make_story(self.feed, "Story With Changes", content="<p>Old content.</p>")
+        story.story_content = "<p>Updated <ins>new</ins><del>old</del> content.</p>"
+        story.story_latest_content = "<p>Updated new content.</p>"
+        story.save()
+        self.make_briefing(curated_hashes=[story.story_hash])
+
+        response = self.client.get(reverse("load-briefing-stories"))
+        data = json.decode(response.content)
+        rendered_story = data["briefings"][0]["curated_stories"][0]
+
+        self.assertTrue(rendered_story["has_modifications"])
+        self.assertEqual(rendered_story["story_content"], "<p>Updated new content.</p>")
+        self.assertNotIn("<ins", rendered_story["story_content"])
+        self.assertNotIn("<del", rendered_story["story_content"])
+
+    @patch("apps.briefing.views.redis.Redis")
     def test_normalizes_section_keys(self, mock_redis_cls):
         mock_r = MagicMock()
         mock_redis_cls.return_value = mock_r
@@ -1590,6 +2444,55 @@ class Test_Views(BriefingTestCase):
         data = json.decode(response.content)
         self.assertIn("preferences", data)
         self.assertIn("frequency", data["preferences"])
+
+    @patch("apps.briefing.views.redis.Redis")
+    def test_load_includes_user_profiles_key(self, mock_redis_cls):
+        # tests.py: The client reads data.user_profiles to resolve briefing sharers
+        # and commenters into avatars. The key must always be present (empty is fine).
+        mock_r = MagicMock()
+        mock_redis_cls.return_value = mock_r
+        mock_pipe = MagicMock()
+        mock_r.pipeline.return_value = mock_pipe
+        mock_pipe.execute.return_value = [False]
+
+        story = self.make_story(self.feed, "Plain Story")
+        self.make_briefing(curated_hashes=[story.story_hash])
+
+        response = self.client.get(reverse("load-briefing-stories"))
+        data = json.decode(response.content)
+        self.assertIn("user_profiles", data)
+        self.assertIsInstance(data["user_profiles"], list)
+
+    @patch("apps.briefing.views.MSharedStory.stories_with_comments_and_profiles")
+    @patch("apps.briefing.views.redis.Redis")
+    def test_load_attaches_social_arrays_to_stories(self, mock_redis_cls, mock_social):
+        # tests.py: Reproduces the render_shares_friends crash. _story_to_dict/format_story
+        # sets the denormalized share_count but never shared_by_friends, so the client read
+        # undefined.length. The endpoint must run stories_with_comments_and_profiles so the
+        # story dict carries shared_by_friends and the response carries the sharer profile.
+        mock_r = MagicMock()
+        mock_redis_cls.return_value = mock_r
+        mock_pipe = MagicMock()
+        mock_r.pipeline.return_value = mock_pipe
+        mock_pipe.execute.return_value = [False]
+
+        def fake_attach(stories, user_id, check_all=False):
+            for s in stories:
+                s["shared_by_friends"] = [42]
+                s["friend_shares"] = []
+            return stories, [{"user_id": 42, "username": "sharer"}]
+
+        mock_social.side_effect = fake_attach
+
+        story = self.make_story(self.feed, "Shared Story")
+        self.make_briefing(curated_hashes=[story.story_hash])
+
+        response = self.client.get(reverse("load-briefing-stories"))
+        data = json.decode(response.content)
+
+        rendered_story = data["briefings"][0]["curated_stories"][0]
+        self.assertEqual(rendered_story["shared_by_friends"], [42])
+        self.assertEqual(data["user_profiles"], [{"user_id": 42, "username": "sharer"}])
 
     # --- briefing_preferences ---
 
@@ -1701,12 +2604,19 @@ class Test_Views(BriefingTestCase):
         prefs = MBriefingPreferences.objects.get(user_id=self.user.pk)
         self.assertEqual(len(prefs.custom_section_prompts), 2)
 
-    @patch("apps.ask_ai.providers.VALID_BRIEFING_MODELS", ["haiku", "sonnet", "gemini"])
     def test_post_briefing_model_valid(self):
+        self.make_prefs()
+        response = self.client.post(reverse("briefing-preferences"), {"briefing_model": "anthropic"})
+        prefs = MBriefingPreferences.objects.get(user_id=self.user.pk)
+        self.assertEqual(prefs.briefing_model, "anthropic")
+
+    def test_post_briefing_model_legacy_key_resolves(self):
+        # Legacy keys ("haiku") from older clients resolve to the cheap tier
+        # ("openai"/Luna), not the Sonnet-class "anthropic" chat tier
         self.make_prefs()
         response = self.client.post(reverse("briefing-preferences"), {"briefing_model": "haiku"})
         prefs = MBriefingPreferences.objects.get(user_id=self.user.pk)
-        self.assertEqual(prefs.briefing_model, "haiku")
+        self.assertEqual(prefs.briefing_model, "openai")
 
     def test_post_briefing_model_default_clears(self):
         self.make_prefs(briefing_model="haiku")
@@ -1932,6 +2842,36 @@ class Test_Tasks(BriefingTestCase):
         mock_select.assert_called_once()
         mock_summary.assert_called_once()
         mock_create.assert_called_once()
+
+    def test_focus_briefing_ignores_likes_for_unsubscribed_feeds(self):
+        former_feed = Feed.objects.create(feed_address="https://former.example.org/rss")
+        self.assert_focus_briefing_uses_folder(former_feed)
+
+    def test_focus_briefing_ignores_likes_outside_folder(self):
+        self.assert_focus_briefing_uses_folder(self.feed2)
+
+    def assert_focus_briefing_uses_folder(self, liked_feed):
+        from apps.briefing.models import GLOBAL_SECTION_KEYS
+        from apps.briefing.tasks import GenerateUserBriefing
+        from apps.reader.models import UserSubscriptionFolders
+
+        UserSubscriptionFolders.objects.update_or_create(
+            user=self.user, defaults={"folders": stdlib_json.dumps([{"News": [self.feed.pk]}, self.feed2.pk])}
+        )
+        MClassifierFeed(user_id=self.user.pk, feed_id=liked_feed.pk, social_user_id=0, score=1).save()
+        self.make_prefs(
+            read_filter="focus",
+            story_sources="folder:News",
+            sections={key: False for key in GLOBAL_SECTION_KEYS},
+        )
+
+        with patch("apps.briefing.summary.generate_briefing_summary", return_value=("<p>Summary</p>", {})):
+            GenerateUserBriefing(self.user.pk, on_demand=True)
+
+        briefing = MBriefing.objects(user_id=self.user.pk, status="complete").first()
+        self.assertIsNotNone(briefing)
+        self.addCleanup(MStory.objects(story_hash=briefing.summary_story_hash).delete)
+        self.assertCountEqual(briefing.curated_story_hashes, [story.story_hash for story in self.stories[:3]])
 
     @patch("apps.briefing.scoring.select_briefing_stories")
     @patch("apps.briefing.models.ensure_briefing_feed")

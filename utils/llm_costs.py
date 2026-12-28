@@ -22,16 +22,37 @@ Usage:
     cost = LLMCostTracker.calculate_cost("claude-sonnet-4-20250514", 1000, 500)
 """
 
+import pymongo.errors
+
 from utils import log as logging
+from utils.analytics_degradation import analytics_available, record_analytics_failure
 
 # Model pricing per 1M tokens (USD)
-# Sources (Jan 2026):
+# Sources (updated Dec 2026):
 # - Anthropic: https://platform.claude.com/docs/en/about-claude/pricing
-# - OpenAI: https://openai.com/api/pricing/
-# - Google: https://ai.google.dev/gemini-api/docs/pricing
-# - xAI: https://docs.x.ai/docs/models
+# - OpenAI: https://developers.openai.com/api/docs/models/gpt-6-luna
+# - Google: https://aistudio.google.com/docs/pricing
+# - SpaceXSI (formerly xAI): https://docs.x.ai/docs/models
+#
+# A model whose price rises for long prompts sets long_context_threshold: a
+# request whose input_tokens exceed it is billed entirely at long_context_input
+# and long_context_output (see LLMCostTracker.calculate_cost below).
+#
+# Gemini 3 Flash models are recorded at Google's list price ($1.50/$7.50). Google
+# charges an introductory $0.75/$3.75 for them through Dec 31, 2026.
 MODEL_PRICING = {
     # Anthropic Claude models (full IDs and short aliases)
+    "claude-sonnet-5-6": {"input": 2.00, "output": 10.00},
+    "claude-sonnet-5-5": {"input": 2.00, "output": 10.00},
+    "claude-haiku-5-5": {
+        "input": 0.10,
+        "output": 0.50,
+        "long_context_threshold": 100_000,
+        "long_context_input": 0.50,
+        "long_context_output": 2.50,
+    },
+    # Sonnet 5's $2/$10 launch price became its standard price (no Sept 2026 increase).
+    "claude-sonnet-5": {"input": 2.00, "output": 10.00},
     "claude-opus-4-6": {"input": 5.00, "output": 25.00},
     "claude-opus-4-5-20251101": {"input": 5.00, "output": 25.00},
     "claude-opus-4-5": {"input": 5.00, "output": 25.00},
@@ -42,6 +63,8 @@ MODEL_PRICING = {
     "claude-haiku-4-5-20251022": {"input": 1.00, "output": 5.00},
     "claude-haiku-4-5": {"input": 1.00, "output": 5.00},
     # OpenAI GPT models
+    "gpt-6-luna": {"input": 0.10, "output": 0.50},
+    "gpt-5.6-luna": {"input": 0.10, "output": 0.60},
     "gpt-5.2": {"input": 2.00, "output": 8.00},
     "gpt-5-mini": {"input": 0.30, "output": 1.20},
     "gpt-5-nano": {"input": 0.05, "output": 0.40},
@@ -58,18 +81,48 @@ MODEL_PRICING = {
     "text-embedding-3-large": {"input": 0.13, "output": 0.0},
     "text-embedding-ada-002": {"input": 0.10, "output": 0.0},
     # Google Gemini models
+    "gemini-4-helium": {"input": 1.50, "output": 7.50},
+    "gemini-3.8-flash": {"input": 1.50, "output": 7.50},
+    "gemini-3.6-flash": {"input": 1.50, "output": 7.50},
     "gemini-3-pro-preview": {"input": 2.00, "output": 12.00},
     "gemini-2.5-pro": {"input": 1.25, "output": 10.00},
     "gemini-2.5-flash": {"input": 0.10, "output": 0.40},
     "gemini-2.5-flash-lite": {"input": 0.10, "output": 0.40},
-    # xAI Grok models
+    # SpaceXSI (formerly xAI) Grok models. Prompts of 200K tokens or more pay double.
+    "grok-4.7": {
+        "input": 2.00,
+        "output": 6.00,
+        "long_context_threshold": 199_999,
+        "long_context_input": 4.00,
+        "long_context_output": 12.00,
+    },
+    "grok-4.6": {
+        "input": 2.00,
+        "output": 6.00,
+        "long_context_threshold": 199_999,
+        "long_context_input": 4.00,
+        "long_context_output": 12.00,
+    },
     "grok-4-1-fast-non-reasoning": {"input": 0.20, "output": 0.50},
+    "grok-4-1-fast-reasoning": {"input": 0.20, "output": 0.50},
     "grok-4": {"input": 3.00, "output": 15.00},
     "grok-3-beta": {"input": 3.00, "output": 15.00},
+    # TypeSafe Jev decision model on OpenRouter: input tokens only, output is free
+    # (https://openrouter.ai/typesafe/jev-1.14)
+    "typesafe/jev-1.14": {"input": 0.042, "output": 0.0},
+    # ElevenLabs text to speech, charged per 1K characters (https://elevenlabs.io/pricing/api)
+    "eleven_v4_turbo": {"per_1k_characters": 0.04},
+    "eleven_v4": {"per_1k_characters": 0.08},
+    "eleven_flash_v2_5": {"per_1k_characters": 0.04},
+    "eleven_multilingual_v2": {"per_1k_characters": 0.08},
 }
 
 # Provider mapping for models (full IDs and short aliases)
 MODEL_PROVIDERS = {
+    "claude-sonnet-5-6": "anthropic",
+    "claude-sonnet-5-5": "anthropic",
+    "claude-haiku-5-5": "anthropic",
+    "claude-sonnet-5": "anthropic",
     "claude-opus-4-6": "anthropic",
     "claude-opus-4-5-20251101": "anthropic",
     "claude-opus-4-5": "anthropic",
@@ -79,6 +132,8 @@ MODEL_PROVIDERS = {
     "claude-sonnet-4-5": "anthropic",
     "claude-haiku-4-5-20251022": "anthropic",
     "claude-haiku-4-5": "anthropic",
+    "gpt-6-luna": "openai",
+    "gpt-5.6-luna": "openai",
     "gpt-5.2": "openai",
     "gpt-5-mini": "openai",
     "gpt-5-nano": "openai",
@@ -89,16 +144,27 @@ MODEL_PROVIDERS = {
     "gpt-4o-mini": "openai",
     "gpt-3.5-turbo": "openai",
     "whisper-1": "openai",
+    "typesafe/jev-1.14": "openrouter",
     "text-embedding-3-small": "openai",
     "text-embedding-3-large": "openai",
     "text-embedding-ada-002": "openai",
+    "gemini-4-helium": "google",
+    "gemini-3.8-flash": "google",
+    "gemini-3.6-flash": "google",
     "gemini-3-pro-preview": "google",
     "gemini-2.5-pro": "google",
     "gemini-2.5-flash": "google",
     "gemini-2.5-flash-lite": "google",
+    "grok-4.7": "xai",
+    "grok-4.6": "xai",
     "grok-4-1-fast-non-reasoning": "xai",
+    "grok-4-1-fast-reasoning": "xai",
     "grok-4": "xai",
     "grok-3-beta": "xai",
+    "eleven_v4_turbo": "elevenlabs",
+    "eleven_v4": "elevenlabs",
+    "eleven_flash_v2_5": "elevenlabs",
+    "eleven_multilingual_v2": "elevenlabs",
 }
 
 
@@ -110,7 +176,7 @@ class LLMCostTracker:
     """
 
     @classmethod
-    def calculate_cost(cls, model, input_tokens=0, output_tokens=0, duration_minutes=0):
+    def calculate_cost(cls, model, input_tokens=0, output_tokens=0, duration_minutes=0, characters=0):
         """
         Calculate the cost for a given model and token counts.
 
@@ -119,6 +185,7 @@ class LLMCostTracker:
             input_tokens: Number of input tokens
             output_tokens: Number of output tokens
             duration_minutes: For audio models like Whisper, the duration in minutes
+            characters: For text to speech models, the characters spoken
 
         Returns:
             Cost in USD (float)
@@ -132,9 +199,21 @@ class LLMCostTracker:
         if "per_minute" in pricing:
             return duration_minutes * pricing["per_minute"]
 
-        # Handle text models (charged per token)
-        input_cost = (input_tokens / 1_000_000) * pricing.get("input", 0)
-        output_cost = (output_tokens / 1_000_000) * pricing.get("output", 0)
+        # Handle text to speech models (charged per character)
+        if "per_1k_characters" in pricing:
+            return (characters / 1000) * pricing["per_1k_characters"]
+
+        # Handle text models (charged per token). Past a model's long-context
+        # threshold, the whole request is billed at the higher rates.
+        input_rate = pricing.get("input", 0)
+        output_rate = pricing.get("output", 0)
+        threshold = pricing.get("long_context_threshold")
+        if threshold and input_tokens > threshold:
+            input_rate = pricing["long_context_input"]
+            output_rate = pricing["long_context_output"]
+
+        input_cost = (input_tokens / 1_000_000) * input_rate
+        output_cost = (output_tokens / 1_000_000) * output_rate
 
         return input_cost + output_cost
 
@@ -163,6 +242,7 @@ class LLMCostTracker:
         user_id=None,
         request_id=None,
         metadata=None,
+        characters=0,
     ):
         """
         Record LLM usage to MongoDB and Redis.
@@ -177,6 +257,7 @@ class LLMCostTracker:
             user_id: User ID (optional)
             request_id: Request correlation ID (optional)
             metadata: Additional context dict (optional)
+            characters: For text to speech models, characters spoken
 
         Returns:
             MLLMCost document instance
@@ -184,7 +265,7 @@ class LLMCostTracker:
         from apps.monitor.models import MLLMCost
         from apps.statistics.rllm_costs import RLLMCosts
 
-        cost_usd = cls.calculate_cost(model, input_tokens, output_tokens, duration_minutes)
+        cost_usd = cls.calculate_cost(model, input_tokens, output_tokens, duration_minutes, characters)
         total_tokens = input_tokens + output_tokens
 
         # Record to Redis for fast Prometheus metrics
@@ -201,7 +282,19 @@ class LLMCostTracker:
         except Exception as e:
             logging.error(f"Failed to record LLM cost to Redis: {e}")
 
+        # llm_costs.py: Natural language classifier requests spend the reader's usage credits at a
+        # flat price for each story they read, whatever cost_usd came to; cost_usd is kept above
+        # for /monitor (apps/analyzer/ai_credits.py spend).
+        try:
+            from apps.analyzer import ai_credits
+
+            ai_credits.spend(user_id, feature, story_count=(metadata or {}).get("story_count", 1))
+        except Exception as e:
+            logging.error(f"Failed to spend AI credits: {e}")
+
         # Record to MongoDB for detailed historical analysis
+        if not analytics_available():
+            return None
         try:
             cost_record = MLLMCost(
                 user_id=user_id,
@@ -222,60 +315,16 @@ class LLMCostTracker:
                 f"{input_tokens}+{output_tokens} tokens = ${cost_usd:.6f}"
             )
 
-            # Report to Stripe meter for usage-based billing
-            if feature in ("story_classification", "vision_classification") and user_id:
-                cls._report_stripe_meter_event(feature, user_id)
-                cls._invalidate_limit_cache(user_id)
-
             return cost_record
 
+        except pymongo.errors.ConnectionFailure as e:
+            # llm_costs.py: A lost record is fine during a blip, so this isn't an error in Sentry.
+            # utils/analytics_degradation.py emails when the database stays down.
+            record_analytics_failure("LLMCostTracker.record_usage", e)
+            return None
         except Exception as e:
             logging.error(f"Failed to record LLM cost to MongoDB: {e}")
             return None
-
-    @classmethod
-    def _report_stripe_meter_event(cls, feature, user_id):
-        """Report a meter event to Stripe for usage-based billing."""
-        try:
-            import stripe
-            from django.conf import settings
-
-            from apps.profile.models import Profile
-
-            profile = Profile.objects.get(user_id=user_id)
-            if not profile.is_usage_billing or not profile.stripe_id:
-                return
-
-            meter_event_map = {
-                "story_classification": "nb_ai_text_classification",
-                "vision_classification": "nb_ai_image_classification",
-            }
-            event_name = meter_event_map.get(feature)
-            if not event_name:
-                return
-
-            stripe.api_key = settings.STRIPE_SECRET
-            stripe.billing.MeterEvent.create(
-                event_name=event_name,
-                payload={
-                    "stripe_customer_id": profile.stripe_id,
-                    "value": "1",
-                },
-            )
-        except Exception as e:
-            logging.error(f"Failed to report Stripe meter event: {e}")
-
-    @classmethod
-    def _invalidate_limit_cache(cls, user_id):
-        """Invalidate the Redis spending limit cache for a user."""
-        try:
-            import redis as redis_lib
-            from django.conf import settings
-
-            r = redis_lib.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
-            r.delete(f"usage_limit:{user_id}")
-        except Exception:
-            pass
 
     @classmethod
     def record_transcription(cls, duration_seconds, user_id=None, request_id=None, metadata=None):
@@ -301,6 +350,32 @@ class LLMCostTracker:
             user_id=user_id,
             request_id=request_id,
             metadata=metadata,
+        )
+
+    @classmethod
+    def record_speech(cls, model, characters, feature="listen", user_id=None, request_id=None, metadata=None):
+        """
+        Convenience method for recording ElevenLabs text to speech costs (apps/listen).
+
+        Args:
+            model: ElevenLabs model ID (e.g., "eleven_v4_turbo")
+            characters: Characters sent to be spoken
+            feature: Feature name (default listen)
+            user_id: User ID (optional)
+            request_id: Request correlation ID (optional)
+            metadata: Additional context dict (optional)
+
+        Returns:
+            MLLMCost document instance
+        """
+        return cls.record_usage(
+            provider="elevenlabs",
+            model=model,
+            feature=feature,
+            characters=characters,
+            user_id=user_id,
+            request_id=request_id,
+            metadata={"characters": characters, **(metadata or {})},
         )
 
     @classmethod

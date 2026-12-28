@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "whats_new": "El lector rediseñado te permite personalizar por separado la lista de feeds, los títulos y los artículos. Prueba una lista compacta para los titulares y una cuadrícula amplia para las fotos. Elige un estilo para todos los sitios y ajústalo para cada feed.\n\nEn el iPhone y el iPad puedes pasar páginas en lugar de desplazarte por el texto. Si hay espacio, verás dos páginas juntas.\n\nSelecciona un fragmento para citarlo al compartir un artículo. Con Premium, encontrarás los artículos que has subrayado en «Artículos guardados»."
+  },
+  "macos": {
+    "whats_new": "El lector rediseñado te permite personalizar por separado la lista de feeds, los títulos y los artículos. Prueba una lista compacta para los titulares y una cuadrícula amplia para las fotos. Elige un estilo para todos los sitios y ajústalo para cada feed.\n\nEn el Mac, el texto y las fotos se adaptan al reducir el ancho de la ventana.\n\nSelecciona un fragmento para citarlo al compartir un artículo. Con Premium, encontrarás los artículos que has subrayado en «Artículos guardados»."
+  },
+  "android": {
+    "release_notes": "El lector rediseñado te permite personalizar por separado la lista de feeds, los títulos y los artículos. Prueba una lista compacta para los titulares y una cuadrícula amplia para las fotos. Elige un estilo para todos los sitios y ajústalo para cada feed. Selecciona un fragmento para citarlo al compartir un artículo. Con Premium, encontrarás los artículos que has subrayado en «Artículos guardados»."
+  }
+}

@@ -2,13 +2,14 @@
 
 MUserFeedNotification configures which feeds trigger push notifications and
 at what frequency. MUserClassifierNotification configures which individual
-classifiers (title, author, tag, text, url) trigger push notifications.
-MUserNotificationTokens stores iOS APNS and Android push tokens for delivering
-notifications.
+classifiers (title, author, tag, text, url, and Natural Language AI prompts)
+trigger push notifications. MUserNotificationTokens stores iOS APNS push tokens
+and MUserAndroidTokens stores Android push tokens for delivering notifications.
 """
 
 import datetime
 import enum
+import functools
 import html
 import os
 import re
@@ -17,12 +18,18 @@ from collections import defaultdict
 
 import mongoengine as mongo
 import redis
+import requests
 from bs4 import BeautifulSoup
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
+from django.utils.text import format_lazy
+from django.utils.translation import pgettext_lazy
+from google.auth import exceptions as google_auth_exceptions
+from google.auth.transport.requests import AuthorizedSession
+from google.oauth2 import service_account
 from pyapns_client import (
     APNSClient,
     APNSDeviceException,
@@ -33,10 +40,12 @@ from pyapns_client import (
     IOSPayloadAlert,
     UnregisteredException,
 )
+from pymongo.errors import DuplicateKeyError
 
 from apps.analyzer.models import (
     MClassifierAuthor,
     MClassifierFeed,
+    MClassifierPrompt,
     MClassifierTag,
     MClassifierText,
     MClassifierTitle,
@@ -45,11 +54,64 @@ from apps.analyzer.models import (
 from apps.reader.models import UserSubscription
 
 # from django.utils.html import strip_tags
-from apps.rss_feeds.models import Feed, MStory
+from apps.rss_feeds.models import Feed, MStory, renew_merge_feeds_locks
 from utils import log as logging
 from utils import mongoengine_fields
+from utils.languages import account_translation
 from utils.story_functions import truncate_chars
 from utils.view_functions import is_true
+
+# notifications/models.py names the classifier behind a notification email in the recipient's language, since
+# the email renders after the match is described.
+CLASSIFIER_MATCH_LABELS = {
+    "title": pgettext_lazy("notification email classifier match", "Title"),
+    "author": pgettext_lazy("notification email classifier match", "Author"),
+    "tag": pgettext_lazy("notification email classifier match", "Tag"),
+    "text": pgettext_lazy("notification email classifier match", "Text"),
+    "url": pgettext_lazy("notification email classifier match", "URL"),
+    "prompt": pgettext_lazy("notification email classifier match", "AI text filter"),
+    "image_prompt": pgettext_lazy("notification email classifier match", "AI image filter"),
+}
+
+# notifications/models.py sends Android pushes through Firebase Cloud Messaging's HTTP v1 API, authorized by
+# the service account key in settings.FCM_SERVICE_ACCOUNT_INFO.
+FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
+FCM_SEND_URL = "https://fcm.googleapis.com/v1/projects/%s/messages:send"
+FCM_ERROR_TYPE = "type.googleapis.com/google.firebase.fcm.v1.FcmError"
+FCM_TIMEOUT_SECONDS = 10
+# notifications/models.py drops an Android token only on these (HTTP status, FCM error code) answers, which
+# mean the token can never work again. 400 INVALID_ARGUMENT is left out on purpose: FCM also answers it for a
+# malformed request, so pruning on it could wipe every user's tokens after a payload bug.
+FCM_DEAD_TOKEN_ERRORS = {(404, "UNREGISTERED"), (403, "SENDER_ID_MISMATCH")}
+
+
+@functools.lru_cache(maxsize=None)
+def fcm_session():
+    """notifications/models.py: the authorized session that send_android posts through. It is built once per
+    process and then reused, and it refreshes its own OAuth token."""
+    credentials = service_account.Credentials.from_service_account_info(
+        settings.FCM_SERVICE_ACCOUNT_INFO, scopes=[FCM_SCOPE]
+    )
+    return AuthorizedSession(credentials)
+
+
+def fcm_error_code(response):
+    """notifications/models.py: FCM's own code for a failed send, such as UNREGISTERED. It sits in an FcmError
+    detail, next to a generic status (NOT_FOUND) that is returned when no detail carries a code."""
+    try:
+        body = response.json()
+    except ValueError:
+        # models.py: an error page from a gateway is not JSON, so it has no FCM code.
+        return None
+
+    error = body.get("error") if isinstance(body, dict) else None
+    if not isinstance(error, dict):
+        return None
+
+    for detail in error.get("details") or []:
+        if isinstance(detail, dict) and detail.get("@type") == FCM_ERROR_TYPE:
+            return detail.get("errorCode")
+    return error.get("status")
 
 
 class NotificationFrequency(enum.Enum):
@@ -87,6 +149,72 @@ class MUserNotificationTokens(mongo.Document):
             tokens = cls.objects.create(user_id=user_id)
 
         return tokens
+
+
+class MUserAndroidTokens(mongo.Document):
+    """A user's Firebase Cloud Messaging tokens, one per Android install that has notifications on.
+
+    notifications/models.py keeps these out of MUserNotificationTokens on purpose. That document loads
+    strictly, so a new field on it makes the previous release raise FieldDoesNotExist while a deploy rolls
+    out and after a rollback, which stops iOS pushes. The previous release never reads this collection.
+    """
+
+    # models.py: send_android posts to every token in turn, so a pile of stale ones slows each push. Only the
+    # tokens seen most recently are kept (set_android_token in views.py); the app sends its token again every day.
+    MAX_TOKENS_PER_USER = 10
+    REGISTER_ATTEMPTS = 5
+
+    user_id = mongo.IntField()
+    android_tokens = mongo.ListField(mongo.StringField(max_length=1024))
+
+    meta = {
+        "collection": "notification_android_tokens",
+        "indexes": [
+            {
+                "fields": ["user_id"],
+                "unique": True,
+            }
+        ],
+        "allow_inheritance": False,
+    }
+
+    @classmethod
+    def register_token(cls, user_id, token):
+        """Stores a device's token as the most recently seen one and returns whether it was new.
+
+        notifications/models.py writes the reordered list only if the stored list is still the one it read, and
+        reads again otherwise. A plain load, change and save would erase a token another of the user's devices
+        registers at the same moment, and separate $pull and $push updates would store a token twice when the
+        app sends it from two places at once.
+        """
+        collection = cls._get_collection()
+        for _ in range(cls.REGISTER_ATTEMPTS):
+            saved = collection.find_one({"user_id": user_id}, {"android_tokens": 1})
+            if saved is None:
+                try:
+                    collection.insert_one({"user_id": user_id, "android_tokens": [token]})
+                except DuplicateKeyError:
+                    # models.py: another device created the user's document a moment earlier. Read it and go on.
+                    continue
+                return True
+
+            saved_tokens = saved.get("android_tokens") or []
+            most_recent_last = [t for t in saved_tokens if t != token] + [token]
+            most_recent_last = most_recent_last[-cls.MAX_TOKENS_PER_USER :]
+            if most_recent_last == saved_tokens:
+                return False
+
+            unchanged_since_read = {"_id": saved["_id"], "android_tokens": saved_tokens}
+            result = collection.update_one(
+                unchanged_since_read, {"$set": {"android_tokens": most_recent_last}}
+            )
+            if result.matched_count:
+                return token not in saved_tokens
+
+        # models.py: every attempt lost to another registration. Store the token wherever it lands; the app
+        # sends it again within a day, which puts it back in order.
+        collection.update_one({"user_id": user_id}, {"$addToSet": {"android_tokens": token}}, upsert=True)
+        return True
 
 
 class MUserFeedNotification(mongo.Document):
@@ -175,6 +303,7 @@ class MUserFeedNotification(mongo.Document):
                 % (count, duplicate_feed_id, original_feed_id)
             )
             for notification in duplicate_notifications:
+                renew_merge_feeds_locks()
                 # Check if user already has notifications for the original feed
                 try:
                     existing = cls.objects.get(user_id=notification.user_id, feed_id=original_feed_id)
@@ -262,7 +391,9 @@ class MUserFeedNotification(mongo.Document):
 
                 story["story_content"] = html.unescape(story["story_content"])
 
-                sent = user_feed_notification.push_story_notification(story, classifiers, usersub)
+                sent = user_feed_notification.push_story_notification(
+                    story, classifiers, usersub, force=force
+                )
                 if sent:
                     sent_count += 1
                     total_sent_count += 1
@@ -328,7 +459,7 @@ class MUserFeedNotification(mongo.Document):
 
         return title, subtitle, body
 
-    def push_story_notification(self, story, classifiers, usersub):
+    def push_story_notification(self, story, classifiers, usersub, force=False):
         story_score = self.story_score(story, classifiers)
         if self.is_focus and story_score <= 0:
             if settings.DEBUG:
@@ -340,26 +471,46 @@ class MUserFeedNotification(mongo.Document):
             return False
 
         user = User.objects.get(pk=self.user_id)
-        logging.user(
-            user,
-            "~FCSending push notification: %s/%s (score: %s)"
-            % (story["story_title"][:40], story["story_hash"], story_score),
-        )
-
-        self.send_web(story, user)
-        self.send_ios(story, user, usersub)
-        self.send_android(story)
-        self.send_email(story, usersub)
-
-        # Mark channels as sent so classifier notifications don't re-send this story
-        MUserClassifierNotification.mark_story_sent(
+        channels_to_send = MUserClassifierNotification.claim_story_channels(
             self.user_id,
             story["story_hash"],
             is_email=self.is_email,
             is_web=self.is_web,
             is_ios=self.is_ios,
             is_android=self.is_android,
+            force=force,
         )
+        if not any(channels_to_send.values()):
+            return False
+
+        logging.user(
+            user,
+            "~FCSending push notification: %s/%s (score: %s)"
+            % (story["story_title"][:40], story["story_hash"], story_score),
+        )
+
+        original_channels = (self.is_email, self.is_web, self.is_ios, self.is_android)
+        try:
+            self.is_email = channels_to_send.get("email", False)
+            self.is_web = channels_to_send.get("web", False)
+            self.is_ios = channels_to_send.get("ios", False)
+            self.is_android = channels_to_send.get("android", False)
+
+            self.send_web(story, user)
+            self.send_ios(story, user, usersub)
+            self.send_android(story, user)
+            self.send_email(story, usersub)
+
+            MUserClassifierNotification.mark_story_sent(
+                self.user_id,
+                story["story_hash"],
+                is_email=channels_to_send.get("email", False),
+                is_web=channels_to_send.get("web", False),
+                is_ios=channels_to_send.get("ios", False),
+                is_android=channels_to_send.get("android", False),
+            )
+        finally:
+            self.is_email, self.is_web, self.is_ios, self.is_android = original_channels
 
         return True
 
@@ -432,6 +583,8 @@ class MUserFeedNotification(mongo.Document):
             }
             if image_url:
                 custom_data["image_url"] = image_url
+            if usersub.feed.is_daily_briefing:
+                custom_data["is_daily_briefing"] = True
 
             payload = IOSPayload(
                 alert=alert,
@@ -471,12 +624,87 @@ class MUserFeedNotification(mongo.Document):
             tokens.ios_tokens = confirmed_ios_tokens
             tokens.save()
 
-    def send_android(self, story):
+    def send_android(self, story, user):
         if not self.is_android:
             return
 
+        # models.py: Android pushes stay off until the Firebase service account key is in settings.
+        if not settings.FCM_SERVICE_ACCOUNT_INFO:
+            return
+
+        # models.py: most users never register an Android device, so a missing document is not created here.
+        tokens = MUserAndroidTokens.objects(user_id=self.user_id).first()
+        if not tokens or not tokens.android_tokens:
+            return
+
+        try:
+            session = fcm_session()
+            send_url = FCM_SEND_URL % settings.FCM_SERVICE_ACCOUNT_INFO["project_id"]
+        except (KeyError, ValueError) as e:
+            # models.py: google-auth raises ValueError for a key it cannot read. It is logged, not raised, so
+            # the email, web and iOS channels that push_story_notification sends alongside still go out.
+            logging.user(user, "~BMAndroid notification key error: ~FR~SB%s" % e)
+            return
+
+        dead_tokens = []
+        for token in tokens.android_tokens:
+            logging.user(
+                user,
+                "~BMStory notification by Android: ~FY~SB%s~SN~BM~FY/~SB%s"
+                % (story["story_title"][:50], story["story_hash"]),
+            )
+
+            # models.py: a data-only message, with no notification block, so the app wakes, fetches the story
+            # and draws its own notification. FCM rejects data values that are not strings.
+            message = {
+                "token": token,
+                "data": {
+                    "story_hash": story["story_hash"],
+                    "story_feed_id": str(story["story_feed_id"]),
+                    "user_id": str(self.user_id),
+                },
+                "android": {"priority": "HIGH", "ttl": "172800s"},
+            }
+
+            try:
+                response = session.post(send_url, json={"message": message}, timeout=FCM_TIMEOUT_SECONDS)
+            except (requests.RequestException, google_auth_exceptions.GoogleAuthError) as e:
+                # models.py: a timeout, a dropped connection or a failed OAuth token refresh says nothing
+                # about the token, so the token is kept for the next story.
+                logging.user(user, "~BMAndroid notification error: ~FR~SB%s - %s" % (token[:50], e))
+                continue
+
+            if response.status_code == 200:
+                if settings.DEBUG:
+                    logging.user(user, "~BMAndroid token good: ~FB~SB%s" % token[:50])
+                continue
+
+            error_code = fcm_error_code(response)
+            if (response.status_code, error_code) in FCM_DEAD_TOKEN_ERRORS:
+                # models.py: FCM answers UNREGISTERED once the app is uninstalled, and SENDER_ID_MISMATCH for
+                # a token that belongs to another Firebase project, so the token is dropped.
+                dead_tokens.append(token)
+                logging.user(user, "~BMAndroid token unregistered: ~FR~SB%s (%s)" % (token[:50], error_code))
+            else:
+                logging.user(
+                    user,
+                    "~BMAndroid notification failed: ~FR~SB%s - %s %s"
+                    % (token[:50], response.status_code, error_code),
+                )
+
+        if dead_tokens:
+            # models.py: pull only the dead tokens, so a token the app registered while this push was in
+            # flight (set_android_token in views.py) is not overwritten.
+            MUserAndroidTokens.objects(user_id=self.user_id).update(pull_all__android_tokens=dead_tokens)
+
     def send_email(self, story, usersub, classifier_match_desc=None):
         if not self.is_email:
+            return
+
+        # models.py: An account can have no email address (made through Sign in with Apple).
+        # Mailing "username <>" raises and fails the whole QueueNotifications task for the feed.
+        if not usersub.user.email:
+            logging.user(usersub.user, "~BMSkipping Story notification by email: ~FRno email address")
             return
 
         # Increment the daily email counter for this user
@@ -514,9 +742,13 @@ class MUserFeedNotification(mongo.Document):
         }
         from_address = "notifications@newsblur.com"
         to_address = "%s <%s>" % (usersub.user.username, usersub.user.email)
-        text = render_to_string("mail/email_story_notification.txt", params)
-        html = render_to_string("mail/email_story_notification.xhtml", params)
-        subject = "%s: %s" % (usersub.user_title or usersub.feed.feed_title, story["story_title"])
+        with account_translation(usersub.user.profile):
+            text = render_to_string("mail/email_story_notification.txt", params)
+            html = render_to_string("mail/email_story_notification.xhtml", params)
+        if feed.is_daily_briefing:
+            subject = story["story_title"]
+        else:
+            subject = "%s: %s" % (usersub.user_title or feed.feed_title, story["story_title"])
         subject = subject.replace("\n", " ")
         msg = EmailMultiAlternatives(
             subject, text, from_email="NewsBlur <%s>" % from_address, to=[to_address]
@@ -581,20 +813,23 @@ class MUserFeedNotification(mongo.Document):
 
 
 class MUserClassifierNotification(mongo.Document):
-    """A user's notification settings for a specific classifier (title, author, tag, text, url).
+    """A user's notification settings for a specific classifier.
 
-    When a new story matches this classifier, a notification is sent via the
-    selected channels. Premium Archive only. Coexists with per-feed notifications
-    and deduplicates per story+channel via Redis keys.
+    Covers the classic classifiers (title, author, tag, text, url) and the
+    Natural Language AI prompt classifiers (prompt = text classifier,
+    image_prompt = image classifier), where classifier_value holds the prompt
+    text. When a new story matches this classifier, a notification is sent via
+    the selected channels. Premium Archive only. Coexists with per-feed
+    notifications and deduplicates per story+channel via Redis keys.
     """
 
     user_id = mongo.IntField()
-    classifier_type = mongo.StringField()  # title, author, tag, text, url
+    classifier_type = mongo.StringField()  # title, author, tag, text, url, prompt, image_prompt
     classifier_value = mongo.StringField(max_length=2048)
     scope = mongo.StringField(default="feed")  # feed, folder, global
     feed_id = mongo.IntField(default=0)  # non-zero for feed-scoped classifiers
     folder_name = mongo.StringField(default="")  # non-empty for folder-scoped
-    is_regex = mongo.BooleanField(default=False)  # title, text, url only (Pro feature)
+    is_regex = mongo.BooleanField(default=False)  # title, text, url, author only (Pro feature)
     is_email = mongo.BooleanField(default=False)
     is_web = mongo.BooleanField(default=False)
     is_ios = mongo.BooleanField(default=False)
@@ -670,15 +905,11 @@ class MUserClassifierNotification(mongo.Document):
         # Slower path: check if any user with folder/global scoped notifications
         # is subscribed to this feed. Since classifier notifications are Archive-only,
         # the count of scoped_user_ids is expected to be very small.
-        scoped_user_ids = list(
-            cls.objects.filter(scope__in=["folder", "global"]).distinct("user_id")
-        )
+        scoped_user_ids = list(cls.objects.filter(scope__in=["folder", "global"]).distinct("user_id"))
         if not scoped_user_ids:
             return False
 
-        return UserSubscription.objects.filter(
-            feed_id=feed_id, user_id__in=scoped_user_ids
-        ).exists()
+        return UserSubscription.objects.filter(feed_id=feed_id, user_id__in=scoped_user_ids).exists()
 
     @classmethod
     def for_user(cls, user_id):
@@ -710,10 +941,16 @@ class MUserClassifierNotification(mongo.Document):
     # ------------------------------------------------------------------
 
     @classmethod
-    def mark_story_sent(cls, user_id, story_hash, is_email=False, is_web=False,
-                        is_ios=False, is_android=False):
-        """Mark channels as sent for a story so classifier notifications don't re-send."""
+    def mark_story_sent(
+        cls, user_id, story_hash, is_email=False, is_web=False, is_ios=False, is_android=False
+    ):
+        """Mark channels as sent for a story so notification triggers don't re-send."""
         r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        for channel in cls.active_channels(is_email, is_web, is_ios, is_android):
+            r.setex(cls.story_sent_key(user_id, story_hash, channel), cls.story_sent_ttl(), 1)
+
+    @classmethod
+    def active_channels(cls, is_email=False, is_web=False, is_ios=False, is_android=False):
         channels = []
         if is_email:
             channels.append("email")
@@ -723,39 +960,119 @@ class MUserClassifierNotification(mongo.Document):
             channels.append("ios")
         if is_android:
             channels.append("android")
-        for channel in channels:
-            key = "story_notified:%s:%s:%s" % (user_id, story_hash, channel)
-            r.setex(key, 60 * 60 * 24, 1)
+        return channels
+
+    @classmethod
+    def story_sent_key(cls, user_id, story_hash, channel):
+        return "story_notified:%s:%s:%s" % (user_id, story_hash, channel)
+
+    @classmethod
+    def story_sent_ttl(cls):
+        return 60 * 60 * 24
+
+    @classmethod
+    def story_claim_ttl(cls):
+        return 60 * 15
+
+    @classmethod
+    def claim_story_channels(
+        cls, user_id, story_hash, is_email=False, is_web=False, is_ios=False, is_android=False, force=False
+    ):
+        """Atomically claim story+channel notifications before sending."""
+        channels_to_send = {}
+        for channel in cls.active_channels(is_email, is_web, is_ios, is_android):
+            channels_to_send[channel] = False
+
+        if force:
+            for channel in channels_to_send:
+                channels_to_send[channel] = True
+            return channels_to_send
+
+        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        for channel in channels_to_send:
+            key = cls.story_sent_key(user_id, story_hash, channel)
+            channels_to_send[channel] = bool(r.set(key, "sending", nx=True, ex=cls.story_claim_ttl()))
+
+        return channels_to_send
 
     @classmethod
     def check_story_sent(cls, user_id, story_hash, channel):
         """Check if a notification was already sent for this story+channel."""
         r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-        key = "story_notified:%s:%s:%s" % (user_id, story_hash, channel)
+        key = cls.story_sent_key(user_id, story_hash, channel)
         return r.exists(key)
 
     # ------------------------------------------------------------------
     # Classifier matching
     # ------------------------------------------------------------------
 
-    def matches_story(self, story, story_feed_id, folder_feed_ids=None):
+    def applies_to_feed(self, story_feed_id, folder_feed_ids=None):
+        """Whether this notification's scope covers the given feed.
+
+        Args:
+            story_feed_id: The feed_id to test against this notification's scope.
+            folder_feed_ids: Dict of {folder_name: set(feed_ids)} for folder scope.
+        """
+        if self.scope == "feed":
+            return self.feed_id == story_feed_id
+        if self.scope == "folder":
+            if not folder_feed_ids:
+                return False
+            return story_feed_id in folder_feed_ids.get(self.folder_name, set())
+        # scope == "global" always applies
+        return True
+
+    def resolve_prompt_classifier(self):
+        """Resolve the focus MClassifierPrompt this prompt notification refers to.
+
+        Prompt notifications store the prompt text in classifier_value. Only
+        focus prompts can be notified on (notifying about a story that matches a
+        hide prompt is contradictory), so hidden prompts never resolve.
+        Returns the matching MClassifierPrompt, or None.
+        """
+        if self.classifier_type not in ("prompt", "image_prompt"):
+            return None
+
+        query = {
+            "user_id": self.user_id,
+            "prompt": self.classifier_value,
+            "include_images": self.classifier_type == "image_prompt",
+            "classifier_type": "focus",
+        }
+        if self.scope == "feed":
+            query["feed_id"] = self.feed_id
+            query["folder_id"] = ""
+        elif self.scope == "folder":
+            query["feed_id"] = 0
+            query["folder_id"] = self.folder_name
+        else:  # global
+            query["feed_id"] = 0
+            query["folder_id"] = ""
+
+        return MClassifierPrompt.objects(**query).first()
+
+    def matches_story(self, story, story_feed_id, folder_feed_ids=None, prompt_scores=None):
         """Check if this classifier notification matches a story.
 
         Args:
             story: Story dict with standard fields
             story_feed_id: The feed_id of the story
             folder_feed_ids: Dict of {folder_name: set(feed_ids)} for scope resolution
+            prompt_scores: Dict of {notification.pk: {story_hash: ai_score}} with
+                cached AI prompt-classifier scores, used to match prompt and
+                image_prompt notifications.
         """
         # Check scope applicability
-        if self.scope == "feed" and self.feed_id != story_feed_id:
+        if not self.applies_to_feed(story_feed_id, folder_feed_ids):
             return False
-        if self.scope == "folder":
-            if not folder_feed_ids:
+
+        # Natural Language AI classifiers match via cached LLM scores rather
+        # than text. A focus prompt matches when the AI scored the story a 1.
+        if self.classifier_type in ("prompt", "image_prompt"):
+            if not prompt_scores:
                 return False
-            feeds_in_folder = folder_feed_ids.get(self.folder_name, set())
-            if story_feed_id not in feeds_in_folder:
-                return False
-        # scope == "global" always applies
+            notif_scores = prompt_scores.get(self.pk) or {}
+            return notif_scores.get(story.get("story_hash")) == 1
 
         # Check classifier value match
         if self.is_regex:
@@ -769,13 +1086,18 @@ class MUserClassifierNotification(mongo.Document):
                 return safe_regex_match(self.classifier_value, story_title)
             return self.classifier_value.lower() in story_title.lower()
         elif self.classifier_type == "author":
-            return story.get("story_authors", "") == self.classifier_value
+            story_authors = story.get("story_authors", "") or ""
+            if self.is_regex:
+                if not story_authors:
+                    return False
+                return safe_regex_match(self.classifier_value, story_authors)
+            return story_authors == self.classifier_value
         elif self.classifier_type == "tag":
             return self.classifier_value in (story.get("story_tags") or [])
         elif self.classifier_type == "text":
             story_content = story.get("story_content", "")
             original_text = story.get("original_text", "")
-            combined = (story_content + " " + original_text)
+            combined = story_content + " " + original_text
             if not combined.strip():
                 return False
             if self.is_regex:
@@ -807,9 +1129,7 @@ class MUserClassifierNotification(mongo.Document):
 
         # Get new stories
         latest_story_hashes = r.zrange("zF:%s" % feed.pk, -1 * new_stories, -1)
-        mstories = MStory.objects.filter(story_hash__in=latest_story_hashes).order_by(
-            "-story_date"
-        )
+        mstories = MStory.objects.filter(story_hash__in=latest_story_hashes).order_by("-story_date")
         stories = Feed.format_stories(mstories)
         if not stories:
             return 0, 0
@@ -821,9 +1141,7 @@ class MUserClassifierNotification(mongo.Document):
         # 2. Folder/global-scoped: find users subscribed to this feed who have
         #    folder or global classifier notifications
         subscriber_user_ids = list(
-            UserSubscription.objects.filter(feed_id=feed_id).values_list(
-                "user_id", flat=True
-            )
+            UserSubscription.objects.filter(feed_id=feed_id).values_list("user_id", flat=True)
         )
         scoped_notifs = []
         if subscriber_user_ids:
@@ -881,6 +1199,41 @@ class MUserClassifierNotification(mongo.Document):
             except UserSubscription.DoesNotExist:
                 continue
 
+            # Warm AI prompt-classifier score caches and resolve per-notification
+            # scores for any Natural Language (prompt/image_prompt) notifications.
+            # Only consider prompt notifications whose scope covers this feed —
+            # a folder-scoped notification is collected for every feed the user
+            # subscribes to, and warming it elsewhere would run billable AI
+            # scoring for feeds it can never notify on.
+            prompt_scores = {}
+            prompt_notifs = [
+                notif
+                for notif in user_notifs
+                if notif.classifier_type in ("prompt", "image_prompt")
+                and notif.applies_to_feed(feed_id, folder_feed_ids)
+            ]
+            if prompt_notifs:
+                story_hashes = [story["story_hash"] for story in stories]
+                try:
+                    # classify_stories is cache-aware: cheap cache reads when the
+                    # feed fetch already classified these stories, real AI work
+                    # only if that step was skipped or raced ahead of this task.
+                    # It skips folder prompts whose folder doesn't hold this feed.
+                    MClassifierPrompt.classify_stories(
+                        user_id, stories, feed_ids=[feed_id], folder_feed_ids=folder_feed_ids
+                    )
+                    for notif in prompt_notifs:
+                        prompt = notif.resolve_prompt_classifier()
+                        if not prompt or not prompt.applies_to_feed(feed_id, folder_feed_ids):
+                            continue
+                        prompt_scores[notif.pk] = MClassifierPrompt.get_cached_scores(
+                            user_id, str(prompt.id), feed_id, story_hashes
+                        )
+                except Exception:
+                    logging.debug(
+                        "   ---> [%-30s] ~FRError scoring prompt notifications for user %s" % (feed, user_id)
+                    )
+
             # Track per-classifier send counts: cap at 3 stories per classifier per update
             classifier_send_counts = {notif.pk: 0 for notif in user_notifs}
 
@@ -892,7 +1245,7 @@ class MUserClassifierNotification(mongo.Document):
                 for notif in user_notifs:
                     if classifier_send_counts[notif.pk] >= 3:
                         continue
-                    if notif.matches_story(story, feed_id, folder_feed_ids):
+                    if notif.matches_story(story, feed_id, folder_feed_ids, prompt_scores=prompt_scores):
                         matched.append(notif)
 
                 if not matched:
@@ -906,12 +1259,18 @@ class MUserClassifierNotification(mongo.Document):
                     "android": any(n.is_android for n in matched),
                 }
 
-                # Dedup: skip channels already sent by feed notifications
+                # models.py: Claim channels before sending so feed and classifier
+                # notifications cannot race each other into duplicate emails.
                 story_hash = story["story_hash"]
-                channels_to_send = {}
-                for channel, active in channels.items():
-                    if active and not cls.check_story_sent(user_id, story_hash, channel):
-                        channels_to_send[channel] = True
+                channels_to_send = cls.claim_story_channels(
+                    user_id,
+                    story_hash,
+                    is_email=channels["email"],
+                    is_web=channels["web"],
+                    is_ios=channels["ios"],
+                    is_android=channels["android"],
+                    force=force,
+                )
 
                 if not any(channels_to_send.values()):
                     continue
@@ -919,13 +1278,19 @@ class MUserClassifierNotification(mongo.Document):
                 # Build match description for notification body
                 match_parts = []
                 for notif in matched:
-                    match_parts.append("%s: %s" % (notif.classifier_type, notif.classifier_value))
-                match_desc = ", ".join(match_parts)
+                    label = CLASSIFIER_MATCH_LABELS.get(notif.classifier_type, notif.classifier_type)
+                    if notif.classifier_type in ("prompt", "image_prompt"):
+                        value = truncate_chars(notif.classifier_value, 80)
+                    else:
+                        value = notif.classifier_value
+                    match_parts.append(format_lazy("{}: {}", label, value))
+                # Lazy, so send_email's template writes the labels in the recipient's language.
+                match_desc = format_lazy(", ".join(["{}"] * len(match_parts)), *match_parts)
 
                 logging.user(
                     user,
                     "~FCSending classifier notification: %s/%s (matched: %s)"
-                    % (story["story_title"][:40], story_hash, match_desc[:60]),
+                    % (story["story_title"][:40], story_hash, str(match_desc)[:60]),
                 )
 
                 # Send notifications using a temporary MUserFeedNotification-like sender
@@ -940,12 +1305,12 @@ class MUserClassifierNotification(mongo.Document):
                 )
                 sender.send_web(story, user)
                 sender.send_ios(story, user, usersub)
-                sender.send_android(story)
+                sender.send_android(story, user)
                 sender.send_email(story, usersub, classifier_match_desc=match_desc)
 
-                # Mark as sent for dedup
                 cls.mark_story_sent(
-                    user_id, story_hash,
+                    user_id,
+                    story_hash,
                     is_email=channels_to_send.get("email", False),
                     is_web=channels_to_send.get("web", False),
                     is_ios=channels_to_send.get("ios", False),

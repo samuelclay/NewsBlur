@@ -1,0 +1,56 @@
+{% load i18n %}
+{# _welcome_features.xhtml: 6 flagship features inside ONE unified divided bubble + 2-column Everything Else Included stream #}
+<section class="NB-wvf NB-wvf-1">
+    <div class="NB-wvf-inner">
+        <header class="NB-wvf-head">
+            <h2 class="NB-wvf-h2">{% trans "Built for serious reading." %}</h2>
+        </header>
+
+        <div class="NB-wvf1-bubble">
+            {% for item in feature_catalog.flagship %}
+            <a class="NB-wvf1-cell" href="{{ item.url }}">
+                <div class="NB-wvf1-card-top">
+                    <span class="NB-wvf-ico NB-acc-{{ item.accent }}" style="--nb-ico: url({{ MEDIA_URL }}{{ item.icon }})" aria-hidden="true"></span>
+                    <div class="NB-wvf1-card-meta">
+                        <h3>{{ item.name }}</h3>
+                        <p>{{ item.short }}</p>
+                    </div>
+                    <span class="NB-wvf-chev" aria-hidden="true">&rsaquo;</span>
+                </div>
+                <div class="NB-wvf-shot NB-wvf1-shot NB-fshot-{{ item.key }}">
+                    <img src="{{ MEDIA_URL }}{{ item.img }}" alt="{{ item.name }}" loading="lazy" />
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+
+        <div class="NB-wvf1-more">
+            <div class="NB-wvf8-stream">
+                <div class="NB-wvf8-stream-bar">
+                    <span class="NB-wvf8-bar-title">{% trans "Everything else included" %}</span>
+                </div>
+                <div class="NB-wvf8-grid">
+                    {% for item in feature_catalog.remaining %}
+                    <a class="NB-wvf8-story NB-bar-{{ item.accent }}" href="{{ item.url }}">
+                        <span class="NB-wvf8-edge" aria-hidden="true"></span>
+                        <div class="NB-wvf8-body">
+                            <div class="NB-wvf8-title NB-wvf8-title-inline">
+                                <span class="NB-wvf-ico-xs NB-acc-{{ item.accent }}" style="--nb-ico: url({{ MEDIA_URL }}{{ item.icon }})" aria-hidden="true"></span>
+                                <span>{{ item.name }}</span>
+                            </div>
+                            <div class="NB-wvf8-snippet">{{ item.desc }}</div>
+                        </div>
+                        <div class="NB-wvf8-thumb">
+                            <img src="{{ MEDIA_URL }}{{ item.img }}" alt="{{ item.name }}" loading="lazy" />
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="NB-wvf-foot">
+            <a href="{% url "features" %}" class="NB-wvf-all-btn">{% trans "Explore all 30+ features" %} &rarr;</a>
+        </div>
+    </div>
+</section>

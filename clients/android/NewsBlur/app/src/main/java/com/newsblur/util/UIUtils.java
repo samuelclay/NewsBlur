@@ -5,8 +5,6 @@ import java.util.Map;
 import java.util.Objects;
 
 import static android.graphics.Bitmap.Config.ARGB_8888;
-import static com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_SCROLL;
-import static com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_SNAP;
 
 import android.app.Activity;
 import android.app.SearchManager;
@@ -23,7 +21,6 @@ import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Handler;
 import android.util.Log;
 import android.util.TypedValue;
 import android.text.Html;
@@ -31,6 +28,7 @@ import android.text.Spanned;
 import android.text.TextUtils;
 import android.view.ContextMenu;
 import android.view.MenuInflater;
+import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -45,7 +43,6 @@ import androidx.browser.customtabs.CustomTabsIntent;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
 
-import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.snackbar.Snackbar;
@@ -54,6 +51,9 @@ import com.newsblur.activity.*;
 import com.newsblur.domain.Classifier;
 import com.newsblur.domain.Story;
 import com.newsblur.preference.PrefsRepo;
+import com.newsblur.util.PrefConstants;
+
+import dagger.hilt.android.internal.managers.FragmentComponentManager;
 
 public class UIUtils {
 
@@ -99,6 +99,21 @@ public class UIUtils {
             result = canvasMap;
         }
         return result;
+    }
+
+    @Nullable
+    public static int[] decodeImageBounds(@Nullable File f) {
+        try {
+            if (f == null || !f.exists()) return null;
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
+            if (opts.outWidth <= 0 || opts.outHeight <= 0) return null;
+            return new int[]{opts.outWidth, opts.outHeight};
+        } catch (Throwable t) {
+            android.util.Log.e(UIUtils.class.getName(), "couldn't sniff image bounds", t);
+            return null;
+        }
     }
 
     @Nullable
@@ -153,6 +168,16 @@ public class UIUtils {
 		return (int) (dp * scale + 0.5f);
 	}
 
+	/**
+	 * The sign of a horizontal movement toward the layout's end edge: 1 when the interface reads left
+	 * to right, -1 in Arabic and Hebrew. UIUtils.java lets the back swipes and the feed list slide-over
+	 * multiply their translations by it, so they mirror along with the layouts. It reads the
+	 * configuration rather than a view, because views ask before they are attached.
+	 */
+	public static float towardEndSign(Context context) {
+		return context.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -1f : 1f;
+	}
+
 	public static float dp2px(Context context, float dp) {
 		float scale = context.getResources().getDisplayMetrics().density;
 		return dp * scale;
@@ -193,6 +218,11 @@ public class UIUtils {
         iconView.setImageResource(imageId);
     }
 
+    public static void setupToolbar(AppCompatActivity activity, Drawable iconDrawable, String title, boolean showHomeEnabled) {
+        ImageView iconView = setupCustomToolbar(activity, title, showHomeEnabled);
+        iconView.setImageDrawable(iconDrawable);
+    }
+
     public static void setupToolbar(AppCompatActivity activity, Bitmap iconBitmap, String title, boolean showHomeEnabled) {
         ImageView iconView = setupCustomToolbar(activity, title, showHomeEnabled);
         iconView.setImageBitmap(iconBitmap);
@@ -202,13 +232,6 @@ public class UIUtils {
         MaterialToolbar toolbar = activity.findViewById(R.id.toolbar);
         if (toolbar == null) {
             return new ImageView(activity);
-        }
-
-        // enabled scrolling app bar only for reading
-        if (activity instanceof Reading) {
-            AppBarLayout.LayoutParams p = (AppBarLayout.LayoutParams) toolbar.getLayoutParams();
-            p.setScrollFlags(SCROLL_FLAG_SCROLL | SCROLL_FLAG_SNAP);
-            toolbar.setLayoutParams(p);
         }
 
         activity.setSupportActionBar(toolbar);
@@ -233,31 +256,23 @@ public class UIUtils {
         }
         // using a custom view breaks the system-standard ability to tap the icon or title to return
         // to the previous activity. Re-implement that here.
-        arrowView.setOnClickListener(v0 -> activity.finish());
-        titleView.setOnClickListener(v1 -> activity.finish());
-        iconView.setOnClickListener(v12 -> activity.finish());
+        // UIUtils.java lets a tablet's root story list slide the feed list over instead of closing.
+        View.OnClickListener onBack = activity instanceof ItemsList
+                ? v -> ((ItemsList) activity).backToFeedList()
+                : v -> activity.finish();
+        arrowView.setOnClickListener(onBack);
+        titleView.setOnClickListener(onBack);
+        iconView.setOnClickListener(onBack);
         return iconView;
     }
 
     /**
-     * Restart an activity. See http://stackoverflow.com/a/11651252/70795
-     * We post this on the Handler to allow onResume to finish before the activity restarts
-     * and avoid an exception.
+     * Recreate an activity in place so Android can restore fragment and scroll state.
      */
     public static void restartActivity(final Activity activity) {
-        new Handler().post(new Runnable() {
-
-            @Override
-            public void run() {
-                Intent intent = activity.getIntent();
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
-                PendingTransitionUtils.overrideNoExitTransition(activity);
-                activity.finish();
-
-                PendingTransitionUtils.overrideNoEnterTransition(activity);
-                activity.startActivity(intent);
-            }
-        });
+        PendingTransitionUtils.overrideNoExitTransition(activity);
+        activity.recreate();
+        PendingTransitionUtils.overrideNoEnterTransition(activity);
     }
 
     public static void startReadingActivity(Context context, FeedSet fs, String startingHash) {
@@ -265,8 +280,18 @@ public class UIUtils {
     }
 
     public static void startReadingActivity(Context context, FeedSet fs, String startingHash, @Nullable ActivityResultLauncher<Intent> readingActivityLauncher) {
+        startReadingActivity(context, fs, startingHash, readingActivityLauncher, isReaderToolbarHidden(context));
+    }
+
+    public static boolean isReaderToolbarHidden(Context context) {
+        // UIUtils.java receives Hilt-wrapped fragment contexts as well as activity contexts.
+        Context activity = FragmentComponentManager.findActivity(context);
+        return activity instanceof Reading && ((Reading) activity).isToolbarHidden();
+    }
+
+    public static void startReadingActivity(Context context, FeedSet fs, String startingHash, @Nullable ActivityResultLauncher<Intent> readingActivityLauncher, boolean toolbarHidden) {
         Class activityClass;
-		if (fs.isAllSaved()) {
+		if (fs.isAllSaved() || fs.isAllHighlights()) {
             activityClass = SavedStoriesReading.class;
         } else if (fs.getSingleSavedTag() != null) {
             activityClass = SavedStoriesReading.class;
@@ -286,6 +311,14 @@ public class UIUtils {
             activityClass = ReadStoriesReading.class;
         } else if (fs.isInfrequent()) {
             activityClass = InfrequentReading.class;
+        } else if (fs.isWidelyReadStories()) {
+            activityClass = WidelyReadStoriesReading.class;
+        } else if (fs.isLongReads()) {
+            activityClass = LongReadsReading.class;
+        } else if (fs.isGoodReads()) {
+            activityClass = GoodReadsReading.class;
+        } else if (fs.isTimelessReads()) {
+            activityClass = TimelessReadsReading.class;
         } else if (fs.isDailyBriefing()) {
             activityClass = DailyBriefingReading.class;
         } else {
@@ -295,6 +328,13 @@ public class UIUtils {
         Intent i = new Intent(context, activityClass);
         i.putExtra(Reading.EXTRA_FEEDSET, fs);
         i.putExtra(Reading.EXTRA_STORY_HASH, startingHash);
+        i.putExtra(Reading.EXTRA_TOOLBAR_HIDDEN, toolbarHidden);
+        // UIUtils.java: a reader opening in a tablet split's reader pane cuts in and fades its
+        // story in (Reading.kt) instead of rising from the bottom of the pane.
+        Context launchingActivity = FragmentComponentManager.findActivity(context);
+        if (launchingActivity instanceof Activity && StorySplitView.isInSplit((Activity) launchingActivity)) {
+            i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        }
         if (readingActivityLauncher != null) readingActivityLauncher.launch(i);
         else context.startActivity(i);
     }
@@ -381,14 +421,14 @@ public class UIUtils {
     public static void setViewBackground(View v, Drawable background) {
         // due to a framework bug, the below modification of background resource also resets the declared
         // padding on the view.  save a copy of said padding so it can be re-applied after the change.
-        int oldPadL = v.getPaddingLeft();
+        int oldPadStart = v.getPaddingStart();
         int oldPadT = v.getPaddingTop();
-        int oldPadR = v.getPaddingRight();
+        int oldPadEnd = v.getPaddingEnd();
         int oldPadB = v.getPaddingBottom();
 
         v.setBackground(background);
 
-        v.setPadding(oldPadL, oldPadT, oldPadR, oldPadB);
+        v.setPaddingRelative(oldPadStart, oldPadT, oldPadEnd, oldPadB);
     }
 
     public static Spanned fromHtml(String html) {
@@ -397,6 +437,7 @@ public class UIUtils {
 
     private static final String POSIT_HILITE_FORMAT = "<span style=\"color: #33AA33\">%s</span>";
     private static final String NEGAT_HILITE_FORMAT = "<span style=\"color: #AA3333\">%s</span>";
+    private static final String SUPER_NEGAT_HILITE_FORMAT = "<span style=\"color: #6B0001\">%s</span>";
 
     /**
      * Alter a story title string to highlight intel training hits as positive or negative based
@@ -407,8 +448,9 @@ public class UIUtils {
         for (Map.Entry<String, Integer> rule : c.title.entrySet()) {
             if (rule.getValue() == Classifier.LIKE) {
                 result = result.replace(rule.getKey(), String.format(POSIT_HILITE_FORMAT, rule.getKey()));
-            }
-            if (rule.getValue() == Classifier.DISLIKE) {
+            } else if (rule.getValue() == Classifier.SUPER_DISLIKE) {
+                result = result.replace(rule.getKey(), String.format(SUPER_NEGAT_HILITE_FORMAT, rule.getKey()));
+            } else if (rule.getValue() == Classifier.DISLIKE) {
                 result = result.replace(rule.getKey(), String.format(NEGAT_HILITE_FORMAT, rule.getKey()));
             }
         }
@@ -420,48 +462,140 @@ public class UIUtils {
      * upon the provided classifier sub-type map while also setting up handlers to alter said
      * map if the buttons are pressed.
      */
-    public static void setupIntelDialogRow(final View row, @NonNull final Map<String,Integer> classifier, final String key) {
-        colourIntelDialogRow(row, classifier, key);
-        row.findViewById(R.id.intel_row_like).setOnClickListener(v -> {
-            classifier.put(key, Classifier.LIKE);
-            colourIntelDialogRow(row, classifier, key);
-        });
-        row.findViewById(R.id.intel_row_dislike).setOnClickListener(v -> {
-            classifier.put(key, Classifier.DISLIKE);
-            colourIntelDialogRow(row, classifier, key);
-        });
-        row.findViewById(R.id.intel_row_clear).setOnClickListener(v -> {
-            if (Objects.equals(classifier.get(key), Classifier.DISLIKE)) {
-                classifier.put(key, Classifier.CLEAR_DISLIKE);
+    /**
+     * Themes and wires up the intel explainer banner, including the info toggle
+     * that expands/collapses the examples section.
+     */
+    public static void setupIntelExplainer(View root, PrefConstants.ThemeValue theme) {
+        View explainer = root.findViewById(R.id.intel_explainer_root);
+        if (explainer == null) return;
+
+        boolean isDark = (theme == PrefConstants.ThemeValue.DARK ||
+                          theme == PrefConstants.ThemeValue.BLACK);
+
+        // Hierarchy pill backgrounds
+        int superBg = isDark ? 0x406B0001 : 0x186B0001;
+        int likeBg = isDark ? 0x4034912E : 0x1834912E;
+        int dislikeBg = isDark ? 0x40A90103 : 0x18A90103;
+        int barBg = isDark ? 0x20FFFFFF : 0x10000000;
+
+        // Text colors
+        int superColor = isDark ? 0xFFFF6B6B : 0xFF6B0001;
+        int likeColor = isDark ? 0xFF7ECE72 : 0xFF34912E;
+        int dislikeColor = isDark ? 0xFFE87272 : 0xFFA90103;
+        int separatorColor = isDark ? 0xFF777777 : 0xFFAAAAAA;
+        int lineColor = isDark ? 0xFF555555 : 0xFFCCCCCC;
+        int headerColor = isDark ? 0xFFCCCCCC : 0xFF555555;
+        int bodyColor = isDark ? 0xFFAAAAAA : 0xFF777777;
+        int dividerColor = isDark ? 0xFF555555 : 0xFFDDDDDD;
+        int infoColor = isDark ? 0xFF777777 : 0xFFBBBBBB;
+
+        float density = root.getResources().getDisplayMetrics().density;
+        float pillRadius = 6f * density;
+        float barRadius = 8f * density;
+
+        // Style the hierarchy bar background
+        View hierarchyBar = root.findViewById(R.id.explainer_hierarchy_bar);
+        stylePill(hierarchyBar, barBg, barRadius);
+
+        // Style the hierarchy pills
+        stylePill(root.findViewById(R.id.explainer_pill_super), superBg, pillRadius);
+        stylePill(root.findViewById(R.id.explainer_pill_like), likeBg, pillRadius);
+        stylePill(root.findViewById(R.id.explainer_pill_dislike), dislikeBg, pillRadius);
+
+        ((TextView) root.findViewById(R.id.explainer_label_super)).setTextColor(superColor);
+        ((TextView) root.findViewById(R.id.explainer_label_like)).setTextColor(likeColor);
+        ((TextView) root.findViewById(R.id.explainer_label_dislike)).setTextColor(dislikeColor);
+        // The level icons take their label's color, as in TrainerView.swift, so the crimson super
+        // dislike stays visible on the dark themes.
+        ((android.widget.ImageView) root.findViewById(R.id.explainer_pill_super_icon))
+                .setImageTintList(android.content.res.ColorStateList.valueOf(superColor));
+        ((android.widget.ImageView) root.findViewById(R.id.explainer_pill_like_icon))
+                .setImageTintList(android.content.res.ColorStateList.valueOf(likeColor));
+        ((android.widget.ImageView) root.findViewById(R.id.explainer_pill_dislike_icon))
+                .setImageTintList(android.content.res.ColorStateList.valueOf(dislikeColor));
+
+        // Separator text and lines
+        ((TextView) root.findViewById(R.id.explainer_sep_1)).setTextColor(separatorColor);
+        ((TextView) root.findViewById(R.id.explainer_sep_2)).setTextColor(separatorColor);
+        root.findViewById(R.id.explainer_line_1a).setBackgroundColor(lineColor);
+        root.findViewById(R.id.explainer_line_1b).setBackgroundColor(lineColor);
+        root.findViewById(R.id.explainer_line_2a).setBackgroundColor(lineColor);
+        root.findViewById(R.id.explainer_line_2b).setBackgroundColor(lineColor);
+
+        // Info toggle - entire hierarchy bar and root are clickable
+        TextView infoToggle = root.findViewById(R.id.explainer_info_toggle);
+        infoToggle.setTextColor(infoColor);
+        View examples = root.findViewById(R.id.explainer_examples);
+        View.OnClickListener toggleClick = v -> {
+            if (examples.getVisibility() == View.VISIBLE) {
+                examples.setVisibility(View.GONE);
             } else {
-                classifier.put(key, Classifier.CLEAR_LIKE);
+                examples.setVisibility(View.VISIBLE);
             }
-            colourIntelDialogRow(row, classifier, key);
-        });
+        };
+        explainer.setOnClickListener(toggleClick);
+        hierarchyBar.setClickable(true);
+        hierarchyBar.setOnClickListener(toggleClick);
+
+        // Style the expanded examples section
+        root.findViewById(R.id.explainer_divider).setBackgroundColor(dividerColor);
+
+        ((TextView) root.findViewById(R.id.explainer_example1_header)).setTextColor(headerColor);
+        ((TextView) root.findViewById(R.id.explainer_example2_header)).setTextColor(headerColor);
+        ((TextView) root.findViewById(R.id.explainer_ex1_arrow)).setTextColor(bodyColor);
+        ((TextView) root.findViewById(R.id.explainer_ex2_arrow)).setTextColor(bodyColor);
+        ((TextView) root.findViewById(R.id.explainer_ex1_result)).setTextColor(likeColor);
+        ((TextView) root.findViewById(R.id.explainer_ex2_result)).setTextColor(superColor);
+
+        int iconSize = (int) (12 * density);
+
+        // Example 1 pills: dislike, dislike, like (like wins)
+        styleExamplePill(root.findViewById(R.id.explainer_ex1_pill1), dislikeBg, dislikeColor, pillRadius, R.drawable.ic_thumb_down_red, iconSize);
+        styleExamplePill(root.findViewById(R.id.explainer_ex1_pill2), dislikeBg, dislikeColor, pillRadius, R.drawable.ic_thumb_down_red, iconSize);
+        styleExamplePill(root.findViewById(R.id.explainer_ex1_pill3), likeBg, likeColor, pillRadius, R.drawable.ic_thumb_up_green, iconSize);
+
+        // Example 2 pills: like, like, super dislike (super dislike wins)
+        styleExamplePill(root.findViewById(R.id.explainer_ex2_pill1), likeBg, likeColor, pillRadius, R.drawable.ic_thumb_up_green, iconSize);
+        styleExamplePill(root.findViewById(R.id.explainer_ex2_pill2), likeBg, likeColor, pillRadius, R.drawable.ic_thumb_up_green, iconSize);
+        styleExamplePill(root.findViewById(R.id.explainer_ex2_pill3), superBg, superColor, pillRadius, R.drawable.ic_thumb_down_double_crimson, iconSize);
     }
 
-    private static void colourIntelDialogRow(View row, Map<String,Integer> classifier, String key) {
-        if (Integer.valueOf(Classifier.LIKE).equals(classifier.get(key))) {
-            row.findViewById(R.id.intel_row_like).setBackgroundResource(R.drawable.ic_thumb_up_green);
-            row.findViewById(R.id.intel_row_dislike).setBackgroundResource(R.drawable.ic_thumb_down_yellow);
-            row.findViewById(R.id.intel_row_clear).setBackgroundResource(R.drawable.ic_clear);
-        } else
-        if (Integer.valueOf(Classifier.DISLIKE).equals(classifier.get(key))) {
-            row.findViewById(R.id.intel_row_like).setBackgroundResource(R.drawable.ic_thumb_up_yellow);
-            row.findViewById(R.id.intel_row_dislike).setBackgroundResource(R.drawable.ic_thumb_down_red);
-            row.findViewById(R.id.intel_row_clear).setBackgroundResource(R.drawable.ic_clear);
-        } else {
-            row.findViewById(R.id.intel_row_like).setBackgroundResource(R.drawable.ic_thumb_up_yellow);
-            row.findViewById(R.id.intel_row_dislike).setBackgroundResource(R.drawable.ic_thumb_down_yellow);
-            row.findViewById(R.id.intel_row_clear).setBackgroundResource(R.drawable.ic_clear);
+    private static void stylePill(View pill, int bgColor, float radius) {
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(radius);
+        bg.setColor(bgColor);
+        pill.setBackground(bg);
+    }
+
+    private static void styleExamplePill(TextView pill, int bgColor, int textColor, float radius, int iconRes, int iconSize) {
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(radius);
+        bg.setColor(bgColor);
+        pill.setBackground(bg);
+        pill.setTextColor(textColor);
+        Drawable icon = pill.getContext().getDrawable(iconRes);
+        if (icon != null) {
+            // Like the legend's level icons, each example's icon takes its text color.
+            icon = icon.mutate();
+            icon.setTint(textColor);
+            icon.setBounds(0, 0, iconSize, iconSize);
+            pill.setCompoundDrawablesRelative(null, null, icon, null);
+            pill.setCompoundDrawablePadding((int) (3 * pill.getResources().getDisplayMetrics().density));
         }
     }
 
-    public static void inflateStoryContextMenu(ContextMenu menu, MenuInflater inflater, FeedSet fs, Story story, StoryOrder storyOrder) {
+    public static void inflateStoryContextMenu(Menu menu, MenuInflater inflater, FeedSet fs, Story story, StoryOrder storyOrder) {
         if (storyOrder == StoryOrder.NEWEST) {
             inflater.inflate(R.menu.context_story_newest, menu);
         } else {
             inflater.inflate(R.menu.context_story_oldest, menu);
+        }
+
+        if ((!fs.isFolder() && !fs.isAllNormal()) || fs.isFilterSaved() || fs.isForWidget()) {
+            menu.removeItem(R.id.menu_go_to_feed);
         }
 
         if (story.starred) {
@@ -472,7 +606,8 @@ public class UIUtils {
 
         if ( fs.isGlobalShared() ||
              fs.isFilterSaved() ||
-             fs.isAllSaved() ) {
+             fs.isAllSaved() ||
+             fs.isAllHighlights() ) {
             menu.removeItem(R.id.menu_mark_story_as_read);
             menu.removeItem(R.id.menu_mark_story_as_unread);
         } else {
@@ -485,9 +620,11 @@ public class UIUtils {
 
         if ( fs.isAllRead() ||
              fs.isInfrequent() ||
+             fs.isTrending() ||
              fs.isAllSocial() ||
              fs.isGlobalShared() ||
-             fs.isAllSaved() ) {
+             fs.isAllSaved() ||
+             fs.isAllHighlights() ) {
             menu.removeItem(R.id.menu_mark_newer_stories_as_read);
             menu.removeItem(R.id.menu_mark_older_stories_as_read);
         }
@@ -508,19 +645,27 @@ public class UIUtils {
         return result;
     }
 
-    public static void handleUri(Context context, PrefsRepo prefsRepo, Uri uri) {
+    public static boolean handleUri(Context context, PrefsRepo prefsRepo, Uri uri) {
+        Intent briefingIntent = DailyBriefingDeepLink.createLaunchIntent(context, uri);
+        if (briefingIntent != null) {
+            context.startActivity(briefingIntent);
+            return true;
+        }
+
         DefaultBrowser defaultBrowser = prefsRepo.getDefaultBrowser();
         if (defaultBrowser == DefaultBrowser.SYSTEM_DEFAULT) {
-            openSystemDefaultBrowser(context, uri);
+            return openSystemDefaultBrowser(context, uri);
         } else if (defaultBrowser == DefaultBrowser.IN_APP_BROWSER) {
             openInAppBrowser(context, prefsRepo, uri);
+            return true;
         } else if (defaultBrowser == DefaultBrowser.CHROME) {
-            openExternalBrowserApp(context, uri, "com.android.chrome");
+            return openExternalBrowserApp(context, uri, "com.android.chrome");
         } else if (defaultBrowser == DefaultBrowser.FIREFOX) {
-            openExternalBrowserApp(context, uri, "org.mozilla.firefox");
+            return openExternalBrowserApp(context, uri, "org.mozilla.firefox");
         } else if (defaultBrowser == DefaultBrowser.OPERA_MINI) {
-            openExternalBrowserApp(context, uri, "com.opera.mini.native");
+            return openExternalBrowserApp(context, uri, "com.opera.mini.native");
         }
+        return false;
     }
 
     private static void openInAppBrowser(Context context, PrefsRepo prefsRepo, Uri uri) {
@@ -538,26 +683,29 @@ public class UIUtils {
         customTabsIntent.launchUrl(context, uri);
     }
 
-    public static void openSystemDefaultBrowser(Context context, Uri uri) {
+    public static boolean openSystemDefaultBrowser(Context context, Uri uri) {
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setData(uri);
             context.startActivity(intent);
+            return true;
         } catch (Exception e) {
             com.newsblur.util.Log.e(context.getClass().getName(), "device cannot open URLs");
+            return false;
         }
     }
 
-    public static void openExternalBrowserApp(Context context, Uri uri, String packageName) {
+    public static boolean openExternalBrowserApp(Context context, Uri uri, String packageName) {
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setData(uri);
             intent.setPackage(packageName);
             context.startActivity(intent);
+            return true;
         } catch (Exception e) {
             com.newsblur.util.Log.e(context.getClass().getName(), "apps not available to open URLs");
             // fallback to system default if apps cannot be opened
-            openSystemDefaultBrowser(context, uri);
+            return openSystemDefaultBrowser(context, uri);
         }
     }
 
@@ -574,7 +722,8 @@ public class UIUtils {
     public static boolean needsSubscriptionAccess(FeedSet feedSet, PrefsRepo prefsRepo) {
         boolean hasSubscription = prefsRepo.hasSubscription();
         boolean requiresSubscription = feedSet.isFolder() || feedSet.isInfrequent() ||
-                feedSet.isAllNormal() || feedSet.isGlobalShared() || feedSet.isSingleSavedTag();
+                feedSet.isAllNormal() || feedSet.isGlobalShared() || feedSet.isSingleSavedTag() ||
+                feedSet.isAllHighlights();
         return !hasSubscription && requiresSubscription;
     }
 
@@ -595,6 +744,19 @@ public class UIUtils {
     }
 
     public static void showSnackBar(View view, String message) {
+        // UIUtils.java routes snackbar feedback into the unified 6F Top Band-Strip card when hosted in an NbActivity.
+        Context ctx = view != null ? view.getContext() : null;
+        while (ctx instanceof android.content.ContextWrapper && !(ctx instanceof com.newsblur.activity.NbActivity)) {
+            ctx = ((android.content.ContextWrapper) ctx).getBaseContext();
+        }
+        if (ctx instanceof com.newsblur.activity.NbActivity) {
+            ((com.newsblur.activity.NbActivity) ctx).showActivityToast(
+                    message,
+                    com.newsblur.view.ReaderToastCardView.Style.INFO,
+                    1600L
+            );
+            return;
+        }
         Snackbar.make(view, message, 600).show();
     }
 }

@@ -51,6 +51,8 @@
 @class PremiumViewController;
 @class WKWebView;
 @class BGAppRefreshTask;
+@class FeedIconPreparationRequest;
+@class StoryScoreRefresher;
 
 @interface NewsBlurAppDelegate : BaseViewController
 <UIApplicationDelegate, UINavigationControllerDelegate, UIPopoverPresentationControllerDelegate,
@@ -202,6 +204,8 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 
 @property (nonatomic) AFHTTPSessionManager *networkManager;
 @property (nonatomic, readwrite) StoriesCollection *storiesCollection;
+/// NewsBlurAppDelegate.m asks StoryScoreRefresher.swift for the loaded stories' scores after each classifier save.
+@property (nonatomic, readonly) StoryScoreRefresher *storyScoreRefresher;
 @property (nonatomic, readwrite) PINCache *cachedFavicons;
 @property (nonatomic, readwrite) PINCache *cachedStoryImages;
 @property (nonatomic, readwrite) PINCache *cachedUserAvatars;
@@ -268,7 +272,9 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 @property (nonatomic) NSDictionary *dictSocialServices;
 @property (nonatomic) BOOL isPremium;
 @property (nonatomic) BOOL isPremiumArchive;
+@property (nonatomic) BOOL isPremiumArchiveExtra;
 @property (nonatomic) BOOL isPremiumPro;
+@property (nonatomic) BOOL isStaff;
 @property (nonatomic) BOOL briefingEnabled;
 @property (nonatomic) NSInteger premiumExpire;
 @property (nonatomic, strong) NSMutableDictionary *dictUnreadCounts;
@@ -283,11 +289,15 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 
 @property (nonatomic, readonly) NSString *widgetFolder;
 @property (nonatomic, strong) NSString *pendingFolder;
+@property (nonatomic, strong) NSString *pendingDailyBriefingStoryHash;
+@property (nonatomic, copy, readonly) NSDictionary<NSString *, NSString *> *pendingNotificationStory;
+@property (nonatomic, copy, readonly) NSDictionary<NSString *, NSString *> *pendingWidgetNavigation;
 
 @property (nonatomic) NSArray *categories;
 @property (nonatomic) NSDictionary *categoryFeeds;
 @property (readwrite) FMDatabaseQueue *database;
 @property (nonatomic) NSOperationQueue *offlineQueue;
+@property (atomic) BOOL clearingOfflineCache;
 @property (nonatomic) NSOperationQueue *offlineCleaningQueue;
 @property (nonatomic) NSOperationQueue *cacheImagesOperationQueue;
 @property (nonatomic) NSMutableDictionary *activeCachedImages;
@@ -299,10 +309,12 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 @property (nonatomic, strong) BGAppRefreshTask *backgroundAppRefreshTask;
 
 + (instancetype)sharedAppDelegate;
+- (BOOL)isTimelessReadsVisible;
 
 - (void)registerDefaultsFromSettingsBundle;
 - (void)finishBackground;
 - (void)prepareViewControllers;
+- (void)processNotification:(NSDictionary *)content action:(NSString *)action withCompletionHandler:(void (^)(void))completionHandler;
 
 - (BOOL)openURL:(NSURL *)url;
 
@@ -318,6 +330,7 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (void)pushUserProfile;
 - (void)hideUserProfileModal;
 - (void)showSendTo:(UIViewController *)vc sender:(id)sender;
+- (void)showSendTo:(UIViewController *)vc sender:(id)sender quotedText:(NSString *)quotedText;
 - (void)showSendTo:(UIViewController *)vc sender:(id)sender
            withUrl:(NSURL *)url
         authorName:(NSString *)authorName
@@ -325,6 +338,14 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
              title:(NSString *)title
          feedTitle:(NSString *)title
             images:(NSArray *)images;
+- (void)showSendTo:(UIViewController *)vc sender:(id)sender
+           withUrl:(NSURL *)url
+        authorName:(NSString *)authorName
+              text:(NSString *)text
+             title:(NSString *)title
+         feedTitle:(NSString *)feedTitle
+            images:(NSArray *)images
+        quotedText:(NSString *)quotedText;
 - (void)showFindFriends;
 - (void)showMuteSites;
 - (void)showOrganizeSites;
@@ -332,7 +353,10 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (void)showDashboardSites:(NSString *)selectedRiverId;
 - (void)showPremiumDialog;
 - (void)showPremiumDialogForArchive;
+- (void)showPremiumDialogForArchiveExtra;
 - (void)showPremiumDialogForPro;
+- (void)updatePremiumTiersFromProfile:(NSDictionary *)profile;
+- (void)showAICreditsDialogStartingSetup:(BOOL)startingSetup;
 - (void)updateSplitBehavior:(BOOL)refresh;
 - (void)addSplitControlToMenuController:(MenuViewController *)menuViewController;
 - (void)showPreferences;
@@ -351,6 +375,7 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (void)openStatisticsWithFeed:(NSString *)feedId sender:(id)sender;
 - (void)openTrainSiteWithFeedLoaded:(BOOL)feedLoaded from:(id)sender;
 - (void)openTrainStory:(id)sender;
+- (void)openTrainStory:(id)sender hiddenText:(NSString *)text;
 - (void)openAskAIDialog:(NSDictionary *)story;
 - (void)openAskAIDialog:(NSDictionary *)story sourceRect:(NSValue *)sourceRectValue;
 - (void)openDiscoverFeedsDialog:(NSString *)feedId;
@@ -360,6 +385,7 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (void)openDiscoverFeedsDialogFromSettingsButtonWithFeedIds:(NSArray *)feedIds;
 - (void)openDiscoverFeedsDialogFromSettingsButtonWithFeedIds:(NSArray *)feedIds sourceView:(UIView *)sourceView;
 - (void)openAddSiteWithFeedAddress:(NSString *)feedAddress;
+- (void)openDiscoverSitesView;
 - (void)cleanUpTryFeed;
 - (void)openUserTagsStory:(id)sender;
 - (void)loadFeedDetailView;
@@ -382,8 +408,16 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (void)adjustStoryDetailWebView;
 - (void)calibrateStoryTitles;
 - (void)recalculateIntelligenceScores:(id)feedId;
+- (void)showRescoredStories:(NSArray *)stories;
 
 - (void)cancelRequests;
+// Returns the server origin login and the API use for urlString, or nil when it names no host.
++ (NSString *)normalizedServerURLString:(NSString *)urlString;
+- (void)setCustomDomainPreference:(NSString *)urlString;
+- (void)resetNetworkManagerForTesting;
+- (void)setCustomDomainForTesting:(NSString *)urlString;
+- (void)setNetworkProtocolClassesForTesting:(NSArray<Class> *)protocolClasses;
+- (void)replaceUnreadCountsForTesting:(NSArray<NSDictionary *> *)unreadRows;
 - (NSString *)beginNetworkOperation;
 - (void)endNetworkOperation:(NSString *)networkOperationIdentifier;
 
@@ -405,8 +439,11 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 
 - (void)prepareWebView:(WKWebView *)webView completionHandler:(void (^)(void))completion;
 
+- (void)handleUserActivity:(NSUserActivity *)activity;
+- (void)openDailyBriefingWithStoryHash:(NSString *)storyHash;
 - (void)loadFolder:(NSString *)folder feedID:(NSString *)feedIdStr;
 - (void)reloadFeedsView:(BOOL)showLoader;
+- (void)finishAuthentication;
 - (void)setTitle:(NSString *)title;
 - (void)showOriginalStory:(NSURL *)url;
 - (void)showOriginalStory:(NSURL *)url sender:(id)sender;
@@ -418,6 +455,7 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (void)changeActiveFeedDetailRow;
 - (void)showShareView:(NSString *)type setUserId:(NSString *)userId setUsername:(NSString *)username setReplyId:(NSString *)commentIndex;
 - (void)showShareView:(NSString *)type setUserId:(NSString *)userId setUsername:(NSString *)username setReplyId:(NSString *)commentIndex sourceRect:(NSValue *)sourceRectValue;
+- (void)showShareView:(NSString *)type setUserId:(NSString *)userId setUsername:(NSString *)username setReplyId:(NSString *)commentIndex sourceRect:(NSValue *)sourceRectValue quotedText:(NSString *)quotedText;
 - (void)hideShareView:(BOOL)resetComment;
 - (void)resetShareComments;
 - (BOOL)isSocialFeed:(NSString *)feedIdStr;
@@ -426,6 +464,7 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (NSInteger)savedStoriesCountForFeed:(NSString *)feedIdStr;
 - (BOOL)isSavedStoriesIntelligenceMode;
 - (NSArray *)allFeedIds;
+- (NSArray *)feedIdsForTopLevelRiverWithReadFilter:(NSString *)readFilter;
 - (NSArray *)feedIdsForFolderTitle:(NSString *)folderTitle;
 - (void)confirmLogout;
 - (void)showConnectToService:(NSString *)serviceName;
@@ -465,6 +504,7 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (void)failedMarkAsUnsaved:(NSDictionary *)params;
 - (NSInteger)adjustSavedStoryCount:(NSString *)tagName direction:(NSInteger)direction;
 - (NSArray *)updateStarredStoryCounts:(NSDictionary *)results;
+- (void)refreshVisibleInteractions;
 - (NSArray *)updateSavedSearches:(NSDictionary *)results;
 - (void)renameFeed:(NSString *)newTitle;
 - (void)renameFolder:(NSString *)newTitle;
@@ -495,6 +535,7 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (NSString *)searchFolderForFeedId:(NSString *)feedId;
 - (NSSet<NSString *> *)subscribedFeedIdsForStoryClusters;
 - (BOOL)isSubscribedFeedIdForStoryClusters:(NSString *)feedId;
+- (NSDictionary *)feedMetadataForStory:(NSDictionary *)story preferActiveFeeds:(BOOL)preferActiveFeeds;
 - (NSDictionary *)getFeedWithId:(id)feedId;
 - (NSDictionary *)getFeed:(NSString *)feedId;
 - (NSDictionary *)getStory:(NSString *)storyHash;
@@ -505,10 +546,16 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 + (UIView *)makeGradientView:(CGRect)rect startColor:(NSString *)start endColor:(NSString *)end borderColor:(NSString *)borderColor;
 - (UIView *)makeFeedTitleGradient:(NSDictionary *)feed withRect:(CGRect)rect;
 - (UIView *)makeFeedTitle:(NSDictionary *)feed;
+- (void)updateFeedDetailTitleView;
 - (NSString *)folderTitle:(NSString *)folder;
 - (UIImage *)folderIcon:(NSString *)folder;
 - (void)saveFavicon:(UIImage *)image feedId:(NSString *)filename;
 - (UIImage *)getFavicon:(NSString *)filename;
+- (UIImage *)preparedFavicon:(NSString *)filename size:(CGSize)size;
+- (void)prepareFavicons:(NSArray<FeedIconPreparationRequest *> *)requests;
+- (NSObject *)prepareFavicons:(NSArray<FeedIconPreparationRequest *> *)requests maximumRequestCount:(NSInteger)maximumRequestCount;
+- (void)cancelFaviconPreparation;
+- (void)cancelFaviconPreparation:(NSObject *)preparation;
 - (UIImage *)getFavicon:(NSString *)filename isSocial:(BOOL)isSocial;
 - (UIImage *)getFavicon:(NSString *)filename isSocial:(BOOL)isSocial isSaved:(BOOL)isSaved;
 
@@ -518,21 +565,32 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 
 - (void)toggleAuthorClassifier:(NSString *)author feedId:(NSString *)feedId;
 - (void)toggleAuthorClassifier:(NSString *)author feedId:(NSString *)feedId scope:(NSString *)scope folderName:(NSString *)folderName;
+- (void)toggleAuthorClassifier:(NSString *)author feedId:(NSString *)feedId score:(NSInteger)score scope:(NSString *)scope folderName:(NSString *)folderName;
+- (void)toggleAuthorRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId;
+- (void)toggleAuthorRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId scope:(NSString *)scope folderName:(NSString *)folderName;
+- (void)toggleAuthorRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId score:(NSInteger)score scope:(NSString *)scope folderName:(NSString *)folderName;
 - (void)toggleTagClassifier:(NSString *)tag feedId:(NSString *)feedId;
 - (void)toggleTagClassifier:(NSString *)tag feedId:(NSString *)feedId scope:(NSString *)scope folderName:(NSString *)folderName;
+- (void)toggleTagClassifier:(NSString *)tag feedId:(NSString *)feedId score:(NSInteger)score scope:(NSString *)scope folderName:(NSString *)folderName;
 - (void)toggleTitleClassifier:(NSString *)title feedId:(NSString *)feedId score:(NSInteger)score;
 - (void)toggleTitleClassifier:(NSString *)title feedId:(NSString *)feedId score:(NSInteger)score scope:(NSString *)scope folderName:(NSString *)folderName;
 - (void)toggleTitleRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId;
 - (void)toggleTitleRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId scope:(NSString *)scope folderName:(NSString *)folderName;
+- (void)toggleTitleRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId score:(NSInteger)score scope:(NSString *)scope folderName:(NSString *)folderName;
 - (void)toggleTextClassifier:(NSString *)text feedId:(NSString *)feedId;
 - (void)toggleTextClassifier:(NSString *)text feedId:(NSString *)feedId scope:(NSString *)scope folderName:(NSString *)folderName;
+- (void)toggleTextClassifier:(NSString *)text feedId:(NSString *)feedId score:(NSInteger)score scope:(NSString *)scope folderName:(NSString *)folderName;
 - (void)toggleTextRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId;
 - (void)toggleTextRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId scope:(NSString *)scope folderName:(NSString *)folderName;
+- (void)toggleTextRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId score:(NSInteger)score scope:(NSString *)scope folderName:(NSString *)folderName;
 - (void)toggleUrlClassifier:(NSString *)url feedId:(NSString *)feedId;
 - (void)toggleUrlClassifier:(NSString *)url feedId:(NSString *)feedId scope:(NSString *)scope folderName:(NSString *)folderName;
+- (void)toggleUrlClassifier:(NSString *)url feedId:(NSString *)feedId score:(NSInteger)score scope:(NSString *)scope folderName:(NSString *)folderName;
 - (void)toggleUrlRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId;
 - (void)toggleUrlRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId scope:(NSString *)scope folderName:(NSString *)folderName;
+- (void)toggleUrlRegexClassifier:(NSString *)pattern feedId:(NSString *)feedId score:(NSInteger)score scope:(NSString *)scope folderName:(NSString *)folderName;
 - (void)toggleFeedClassifier:(NSString *)feedId;
+- (void)savePromptClassifier:(NSString *)prompt feedId:(NSString *)feedId score:(NSInteger)score includeImages:(BOOL)includeImages scope:(NSString *)scope folderName:(NSString *)folderName;
 - (void)changeClassifierScope:(NSString *)classifierType value:(NSString *)value
                        feedId:(NSString *)feedId score:(NSInteger)score
                      oldScope:(NSString *)oldScope oldFolderName:(NSString *)oldFolderName
@@ -554,13 +612,23 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (void)flushQueuedReadStories:(BOOL)forceCheck withCallback:(void(^)(void))callback;
 - (void)syncQueuedReadStories:(FMDatabase *)db withStories:(NSDictionary *)hashes withCallback:(void(^)(void))callback;
 - (void)queueSavedStory:(NSDictionary *)story;
-- (void)fetchTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId checkCache:(BOOL)checkCache withCallback:(void(^)(NSString *))callback;
+- (void)fetchTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId checkCache:(BOOL)checkCache showHiddenText:(BOOL)showHiddenText withCallback:(void(^)(NSString *text, BOOL hasHiddenText))callback;
 - (void)prepareActiveCachedImages:(FMDatabase *)db;
 - (UIImage *)cachedImageForStoryHash:(NSString *)storyHash;
+- (BOOL)isStoryImageKnownMissingForStoryHash:(NSString *)storyHash;
+- (void)prefetchCachedStoryImageForStoryHash:(NSString *)storyHash operation:(NSOperation *)operation;
 - (void)cacheStoryImage:(UIImage *)image forStoryHash:(NSString *)storyHash;
+- (BOOL)cachedStoryImageForStoryHash:(NSString *)storyHash matchesSourceURLs:(NSArray *)sourceURLs;
+- (NSUInteger)beginStoryImageSourceRefresh;
+- (NSDictionary *)storyImageRequestForStoryHash:(NSString *)storyHash sourceURLs:(NSArray *)sourceURLs minimumRevision:(NSUInteger)minimumRevision;
+- (BOOL)isCurrentStoryImageRequest:(NSDictionary *)request;
+- (BOOL)cacheStoryImage:(UIImage *)image forRequest:(NSDictionary *)request;
 - (void)cacheStoryImagePlaceholder:(NSString *)storyHash;
+- (void)removeCachedStoryImageForStoryHash:(NSString *)storyHash;
+- (void)removeAllCachedStoryImages;
 - (void)cleanImageCache;
 - (void)deleteAllCachedImages;
+- (void)deleteAllCachedImagesWithCompletion:(void (^ _Nonnull)(BOOL success))completion NS_SWIFT_NAME(deleteAllCachedImages(completion:));
 
 @end
 

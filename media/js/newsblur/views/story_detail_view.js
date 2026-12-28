@@ -10,6 +10,12 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
     events: {
         "click": "mark_read",
+        "click .NB-timeless-feedback-vote": "save_timeless_feedback",
+        "click .NB-timeless-story-topic": "toggle_timeless_story_topic",
+        "click .NB-timeless-story-bar": "stop_timeless_bar_event",
+        "mousedown .NB-timeless-story-bar": "stop_timeless_bar_event",
+        "keydown .NB-timeless-story-bar": "stop_timeless_bar_event",
+        "keypress .NB-timeless-story-bar": "stop_timeless_bar_event",
         "click .NB-feed-story-content a": "click_link_in_story",
         "click .NB-feed-story-share-container a": "click_link_in_story",
         "click .NB-feed-story-comments a": "click_link_in_story",
@@ -20,28 +26,43 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "mouseleave .NB-feed-story-train": "mouseleave_sideoption_train",
         "mouseenter .NB-feed-story-ask-ai": "mouseenter_sideoption_ask_ai",
         "mouseleave .NB-feed-story-ask-ai": "mouseleave_sideoption_ask_ai",
+        "mouseenter .NB-feed-story-listen": "mouseenter_sideoption_listen",
+        "mouseleave .NB-feed-story-listen": "mouseleave_sideoption_listen",
         "contextmenu .NB-feed-story-header": "show_manage_menu_rightclick",
         "mouseup .NB-story-content-wrapper": "mouseup_check_selection",
         "click .NB-feed-story-manage-icon": "show_manage_menu",
         "click .NB-feed-story-show-changes": "show_story_changes",
+        "click .NB-feed-story-show-hidden-text": "toggle_hidden_text",
         "click .NB-feed-story-header-feed .NB-feedlist-manage-icon": "show_feed_manage_menu",
         "contextmenu .NB-feed-story-header-feed": "show_feed_manage_menu_rightclick",
         "mouseenter .NB-feed-story-header-feed .NB-feedlist-manage-icon": "mouseenter_feed_manage_icon",
         "mouseleave .NB-feed-story-header-feed .NB-feedlist-manage-icon": "mouseleave_feed_manage_icon",
         "click .NB-feed-story-header-title": "open_feed",
+        "click .NB-feed-story-lead": "open_lead_image",
+        "click .NB-has-lead .NB-feed-story-header-info": "open_cover_image",
         "click .NB-feed-story-tag": "save_classifier",
         "click .NB-feed-story-author": "save_classifier",
         "click .NB-feed-story-url": "save_url_classifier",
+        "mousemove .NB-pill-view-classifier": "show_classifier_filter_tooltip",
+        "mouseleave .NB-pill-view-classifier": "hide_classifier_filter_tooltip",
+        "focus .NB-pill-view-classifier": "show_classifier_filter_tooltip",
+        "blur .NB-pill-view-classifier": "hide_classifier_filter_tooltip",
+        "click .NB-pill-view-classifier": "open_classifier_filter_from_pill",
         "click .NB-feed-story-ai-classifier": "open_trainer_from_ai_pill",
         "click .NB-feed-story-train": "open_story_trainer",
         "click .NB-feed-story-email": "open_email",
         "click .NB-sideoption-sharing": "click_sharing_service",
+        "click .NB-feed-story-toggle-read": "toggle_story_read",
+        "keydown .NB-sideoption, .NB-sideoption-listen-queue, .NB-pill-view-classifier, .NB-feed-story-lead": "control_keydown",
         "click .NB-feed-story-save": "toggle_starred",
         "click .NB-story-comments-label": "scroll_to_comments",
         "click .NB-story-content-expander": "expand_story",
         "click .NB-highlight-selection": "highlight_selected_text",
         "click .NB-unhighlight-selection": "unhighlight_selected_text",
         "click .NB-train-selection": "train_selected_text",
+        "click .NB-hide-text-selection": "train_selected_text",
+        "click .NB-quote-selection": "quote_selected_text",
+        "click .NB-send-selection": "send_selected_text",
         "click .NB-classifier-highlight-positive": "show_classifier_highlight_menu",
         "click .NB-classifier-highlight-negative": "show_classifier_highlight_menu",
         "click .NB-classifier-highlight-super-negative": "show_classifier_highlight_menu",
@@ -50,6 +71,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "click .NB-search-folder-selection": "search_selected_text_folder",
         "click .NB-feed-story-discover": "toggle_feed_story_discover_dialog",
         "click .NB-feed-story-ask-ai": "show_ask_ai_menu",
+        "click .NB-feed-story-listen": "toggle_listen",
+        "click .NB-sideoption-listen-queue": "toggle_listen_queue",
+        "click .NB-listen-paragraph": "click_listen_paragraph",
         "click .NB-cluster-locked-upsell": "open_clustering_upgrade",
         "click .NB-clustering-detail-upgrade-pill": "open_clustering_upgrade",
         "mouseenter .NB-clustering-detail-info-icon": "show_clustering_tooltip",
@@ -67,6 +91,13 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.model.bind('change:shared', this.render_comments, this);
         this.model.bind('change:comments', this.render_comments, this);
         this.model.bind('change:story_content', this.render_story_content, this);
+        this.model.bind('change:timeless', this.render_timeless_bar, this);
+        this.model.bind('refresh:hidden_text', this.refresh_hidden_text, this);
+        this.model.bind('change:images_loaded', function () {
+            if (!this.save_view) return;
+            this.resize_starred_tags();
+            this.update_sideoptions_sticky_state();
+        }, this);
         if (this.collection) {
             this.collection.bind('render:intelligence', this.render_intelligence, this);
         }
@@ -99,22 +130,27 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     // =============
 
     render: function () {
+        // story_detail_view.js animates newly presented content, never a selection of content already on screen.
+        var animate_entrance = !this._motion_rendered || !this.el.isConnected || !this.el.getClientRects().length;
+        this._motion_rendered = true;
         var params = this.get_render_params();
         params['story_header'] = this.story_header_template(params);
-        this.sideoptions_view = new NEWSBLUR.Views.StorySideoptionsView({
-            model: this.model,
-            el: this.el
-        });
-        this.save_view = this.sideoptions_view.save_view;
-        this.share_view = this.sideoptions_view.share_view;
+        if (!this.sideoptions_view) {
+            this.sideoptions_view = new NEWSBLUR.Views.StorySideoptionsView({
+                model: this.model,
+                el: this.el
+            });
+            this.sideoptions_view.story_view = this;
+            this.save_view = this.sideoptions_view.save_view;
+            this.share_view = this.sideoptions_view.share_view;
+        }
 
-        params['story_save_view'] = this.sideoptions_view.save_view.render();
-        params['story_share_view'] = this.sideoptions_view.share_view.template({
-            story: this.model,
-            social_services: NEWSBLUR.assets.social_services,
-            profile: NEWSBLUR.assets.user_profile
-        });
+        params['story_save_view'] = this.save_view.render();
+        params['story_share_view'] = this.share_editor_html();
         this.$el.html(this.template(params));
+        this.$read_button = this.$('.NB-feed-story-toggle-read');
+        // story_detail_view.js: Lets listen_follow_along.js find every rendered copy of a story.
+        this.el.nb_story_detail_view = this;
 
         if (this.feed) {
             this.$el.toggleClass('NB-inverse', this.feed.is_light());
@@ -125,10 +161,30 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.toggle_read_status();
         this.toggle_intelligence();
         this.generate_gradients();
+        this.mark_lead_image();
         this.render_comments();
         this.render_cluster_stories();
-        this.render_briefing_admin_badge();
+        this.render_timeless_bar();
         this.attach_handlers();
+        // story_detail_view.js: When a story is already selected before this view is constructed
+        // (e.g., MobileStoryPager.open() from Grid layout), initialize dwell tracking unless this
+        // view is a detached/prefetched neighbor (feed_floater).
+        if (this.model.get('selected') && !this.options.feed_floater &&
+            this.model.get('timeless') && NEWSBLUR.timeless_tracker) {
+            NEWSBLUR.timeless_tracker.start_reading(this.model);
+        }
+        NEWSBLUR.motion.article_parts(this.el);
+        // story_detail_view.js preserves appearance state without observing every unselected article forever.
+        if (!this.model.get('selected')) NEWSBLUR.motion.pause_parts(this.el);
+        if (animate_entrance && this._motion_entrance_frame == null) {
+            this._motion_entrance_frame = requestAnimationFrame(_.bind(function () {
+                this._motion_entrance_frame = null;
+                if (this.el.isConnected) {
+                    NEWSBLUR.motion.article(this.el);
+                    if (!this.model.get('selected')) NEWSBLUR.motion.pause_parts(this.el);
+                }
+            }, this));
+        }
         // if (!this.model.get('image_urls') || (this.model.get('image_urls') && this.model.get('image_urls').length == 0)) {
         // }
 
@@ -137,7 +193,47 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
     setElement: function ($el) {
         Backbone.View.prototype.setElement.call(this, $el);
+        if (this.save_view) this.save_view.setElement($el);
         if (this.share_view) this.share_view.setElement($el);
+    },
+
+    share_editor_html: function () {
+        if (!this.share_view) return '';
+        if (this.share_view.render_html) return this.share_view.render_html();
+        var extracted = this.share_view.extract_quote_from_comments
+            ? this.share_view.extract_quote_from_comments(this.model.get('shared_comments') || '')
+            : { quote: '', comments: '' };
+        return this.share_view.template ? this.share_view.template({
+            story: this.model,
+            quote: extracted.quote,
+            comments_without_quote: extracted.comments
+        }) : '';
+    },
+
+    refresh_sideoptions: function () {
+        var $bar = this.$('.NB-feed-story-sideoptions');
+        var $save = $bar.children('.NB-sideoption-save-wrapper');
+        var $share = $bar.children('.NB-sideoption-share-wrapper');
+        var params = this.sideoption_params();
+        // appearance_popover.js: keep drafts and tag inputs when another button changes.
+        params.story_save_view = params.show_sideoption_save && !$save.length ? this.save_view.render() : '';
+        params.story_share_view = params.show_sideoption_share && !$share.length ? this.share_editor_html() : '';
+        $bar.children('.NB-sideoption').not(this.$read_button).remove();
+        $bar.append(this.sideoptions_template(params));
+        if (!params.show_sideoption_save) {
+            this.save_view.is_open = false;
+            $save.remove();
+        } else if ($save.length) {
+            $save.insertAfter($bar.children('.NB-feed-story-save').toggleClass('NB-active', !!this.save_view.is_open));
+        } else {
+            this.render_starred_tags();
+        }
+        if (!params.show_sideoption_share) {
+            this.share_view.is_open = false;
+            $share.remove();
+        } else if ($share.length) {
+            $share.insertAfter($bar.children('.NB-feed-story-share').toggleClass('NB-active', !!this.share_view.is_open));
+        }
     },
 
     render_starred_tags: function () {
@@ -153,7 +249,11 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     attach_handlers: function () {
+        this.mark_story_lede();
         this.watch_images_for_story_height();
+        this.update_sideoptions_sticky_state();
+        this.observe_sideoptions();
+        this.observe_header_scroll();
         this.attach_syntax_highlighter_handler();
         this.attach_fitvid_handler();
         this.render_starred_tags();
@@ -161,6 +261,106 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.watch_images_load();
         this.attach_custom_handler();
         this.attach_media_player_handler();
+        this.attach_listen_handler();
+    },
+
+    // story_detail_view.js: keeps --sd-bar-h synchronized with the exact rendered feed bar height
+    // so On scroll headers pull cleanly over the bar with zero sub-pixel sliver or gap (headers.css).
+    update_feed_bar_height: function () {
+        var strip = this.$('.NB-feed-story-header-feed-inner')[0];
+        if (!strip || !this.el) return;
+        var rect = strip.getBoundingClientRect();
+        var height = rect.height || strip.offsetHeight || 0;
+        if (height > 0) {
+            this.el.style.setProperty('--sd-bar-h', height + 'px');
+        }
+    },
+
+    // actions.css can resize the column without re-rendering. Its keyboard focus ring
+    // also needs to clear the site strip, including any wrapped site name or date.
+    observe_sideoptions: function () {
+        if (this.sideoptions_observer) this.sideoptions_observer.disconnect();
+        this.update_feed_bar_height();
+        var sideoptions = this.$('.NB-feed-story-sideoptions')[0];
+        var strip = this.$('.NB-feed-story-header-feed-inner')[0] || this.$('.NB-feed-story-header-feed')[0];
+        if (!window.ResizeObserver || (!sideoptions && !strip)) return;
+        this.sideoptions_observer = new ResizeObserver(_.bind(function () {
+            this.update_feed_bar_height();
+            if (!sideoptions) return;
+            var is_scroll_bar = $('body').hasClass('NB-sd-bar-scroll');
+            var active_height = strip ? strip.offsetHeight : 0;
+            if (is_scroll_bar && !this.$el.hasClass('NB-header-scrolled')) {
+                active_height = 0;
+            }
+            sideoptions.style.setProperty('--sd-strip-height', active_height + 'px');
+            this.update_sideoptions_sticky_state();
+        }, this));
+        if (sideoptions) this.sideoptions_observer.observe(sideoptions, { box: 'border-box' });
+        if (strip) this.sideoptions_observer.observe(strip, { box: 'border-box' });
+    },
+
+    // story_detail_view.js: watches when the story header scrolls above the scroll viewport so
+    // On scroll sticky feed bars and Top-bar story titles reveal cleanly across Split, Full,
+    // List, Grid, Magazine, Text, and Mobile Web (css/reader/story_detail/headers.css).
+    find_scroll_container: function () {
+        if ($('body').hasClass('NB-mobile-page-scroll')) return null;
+        var node = this.el && this.el.parentElement;
+        while (node && node !== document.body && node !== document.documentElement) {
+            var style = window.getComputedStyle(node);
+            if (style && /(auto|scroll)/.test(style.overflowY)) return node;
+            node = node.parentElement;
+        }
+        return null;
+    },
+
+    observe_header_scroll: function () {
+        if (this.header_scroll_observer) {
+            this.header_scroll_observer.disconnect();
+            this.header_scroll_observer = null;
+        }
+        if (this._header_scroll_frame != null) {
+            cancelAnimationFrame(this._header_scroll_frame);
+            this._header_scroll_frame = null;
+        }
+        if (!window.IntersectionObserver) return;
+        if (!this.el || !this.el.isConnected) {
+            this._header_scroll_frame = requestAnimationFrame(_.bind(function () {
+                this._header_scroll_frame = null;
+                if (this.el && this.el.isConnected) {
+                    this.observe_header_scroll();
+                }
+            }, this));
+            return;
+        }
+        var header = this.$('.NB-feed-story-header')[0];
+        if (!header) return;
+        var scroll_root = this.find_scroll_container();
+        var top_inset = 0;
+        if ($('body').hasClass('NB-mobile-page-scroll')) {
+            var raw_inset = window.getComputedStyle(document.documentElement).getPropertyValue('--nb-mobile-page-bars-height');
+            top_inset = parseFloat(raw_inset) || 96;
+        }
+        this.header_scroll_observer = new IntersectionObserver(_.bind(function (entries) {
+            var entry = entries[entries.length - 1];
+            if (!entry) return;
+            var root_top = entry.rootBounds ? entry.rootBounds.top : top_inset;
+            var scrolled = entry.boundingClientRect.height > 0 &&
+                !entry.isIntersecting &&
+                entry.boundingClientRect.bottom <= root_top + 2;
+            if (this.$el.hasClass('NB-header-scrolled') !== scrolled) {
+                this.$el.toggleClass('NB-header-scrolled', scrolled);
+                var sideoptions = this.$('.NB-feed-story-sideoptions')[0];
+                var strip = this.$('.NB-feed-story-header-feed-inner')[0];
+                if (sideoptions && strip && $('body').hasClass('NB-sd-bar-scroll')) {
+                    sideoptions.style.setProperty('--sd-strip-height', (scrolled ? strip.offsetHeight : 0) + 'px');
+                }
+            }
+        }, this), {
+            root: scroll_root,
+            rootMargin: top_inset ? ('-' + Math.round(top_inset) + 'px 0px 0px 0px') : '0px',
+            threshold: [0]
+        });
+        this.header_scroll_observer.observe(header);
     },
 
     attach_custom_handler: function () {
@@ -189,8 +389,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             var $largest;
             // console.log(["Images loaded", this.model.get('story_title').substr(0, 30), this.$("img")]);
             this.$("img").each(function () {
-                // story_detail_view.js: Skip briefing inline favicons from image sizing
+                // story_detail_view.js: Skip briefing inline favicons and story thumbnails from image sizing
                 if ($(this).hasClass('NB-briefing-inline-favicon')) return;
+                if ($(this).hasClass('NB-briefing-story-thumbnail-image')) return;
                 // console.log(["Largest?", this.width, this.naturalWidth, this.height, this.naturalHeight, largest, pane_width, this.src]);
                 if (this.width > 60 && this.width > largest) {
                     largest = this.width;
@@ -240,9 +441,13 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
     render_header: function (model, value, options) {
         var params = this.get_render_params();
-        this.$('.NB-feed-story-header-feed').remove();
+        this.$('> .NB-feed-story-header-feed:not(.NB-feed-story-footer-feed)').remove();
         this.$('.NB-feed-story-header').replaceWith($(this.story_header_template(params)));
+        this.render_timeless_bar();
         this.generate_gradients();
+        this.mark_lead_image();
+        this.observe_sideoptions();
+        this.observe_header_scroll();
     },
 
     update_feed_title: function () {
@@ -257,28 +462,499 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var show_feed_title = NEWSBLUR.reader.flags.river_view ||
             NEWSBLUR.reader.flags.social_view ||
             this.options.show_feed_title;
-        return {
-            story: this.model,
+        return _.extend(this.sideoption_params(), {
             feed: show_feed_title && this.feed,
             tag: _.first(this.model.get("story_tags")),
+            // story_detail_view.js: what the header styles draw beyond title, date, author and tags
+            // (css/reader/story_detail/headers.css): the site inside the header, in every view, the
+            // other date forms, the reading time and the lead image.
+            site_feed: this.feed,
+            site_domain: this.site_domain(),
+            site_color: this.feed && this.feed.get('favicon_color'),
+            site_fade: this.feed && this.feed.get('favicon_fade'),
+            site_border: this.feed && this.feed.get('favicon_border'),
+            header_dates: this.model.header_dates(),
+            reading_minutes: this.model.reading_minutes(),
+            lead_image: this.initial_lead_image_url(),
             title: this.make_story_title(),
             authors_score: this.classifiers &&
                 this.classifiers.authors[this.model.get('story_authors')],
             tags_score: this.classifiers && this.classifiers.tags,
             score_icon_html: this.score_icon_html,
+            classifier_filter_button_html: this.classifier_filter_button_html,
             prompt_classifiers: this.model.get('prompt_classifiers') || [],
             url_match: this.get_url_match(),
             options: this.options,
             truncatable: this.is_truncatable(),
-            inline_story_title: this.options.inline_story_title,
+            inline_story_title: this.options.inline_story_title
+        });
+    },
+
+    sideoption_params: function () {
+        return {
+            story: this.model,
             show_sideoption_email: NEWSBLUR.assets.preference("show_sideoption_email"),
             show_sideoption_train: NEWSBLUR.assets.preference("show_sideoption_train"),
             show_sideoption_save: NEWSBLUR.assets.preference("show_sideoption_save"),
             show_sideoption_share: NEWSBLUR.assets.preference("show_sideoption_share"),
             show_sideoption_related: NEWSBLUR.assets.preference("show_sideoption_related"),
             show_sideoption_ask_ai: NEWSBLUR.assets.preference("show_sideoption_ask_ai"),
+            show_sideoption_listen: NEWSBLUR.assets.preference("show_sideoption_listen") !== false,
+            listen_is_preview: !NEWSBLUR.Globals.is_archive && !NEWSBLUR.Globals.is_pro,
+            listen_preview_seconds: this.listen_preview_seconds(),
+            listen_state: this.listen_state(),
+            listen_queue_state: NEWSBLUR.app.media_player ? NEWSBLUR.app.media_player.listen_queue_state(this.model.get('story_hash')) : null,
             sharing_services: NEWSBLUR.assets.third_party_sharing_services,
         };
+    },
+
+    // story_detail_view.js: the site's address without its scheme or www, for the Terminal header.
+    site_domain: function () {
+        var link = this.feed && (this.feed.get('feed_link') || this.feed.get('feed_address')) || '';
+        return link.replace(/^[a-z]+:\/\//i, '').replace(/^www\./i, '').split(/[\/?#]/)[0];
+    },
+
+    // story_detail_view.js: minimum original pixel dimensions required before a story image can
+    // be promoted into a Story Detail hero header (Overlap, Cover, Card, Split Hero, Front, Longform).
+    MIN_LEAD_IMAGE_WIDTH: 250,
+    MIN_LEAD_IMAGE_HEIGHT: 120,
+
+    // story_detail_view.js: allow only http(s) or single-slash root-relative URLs for header lead
+    // image links and the in-app photo lightbox.
+    safe_lead_image_url: function (url) {
+        if (!url || typeof url !== 'string') return '';
+        var trimmed = url.trim();
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        if (trimmed.charAt(0) === '/' && trimmed.charAt(1) !== '/') return trimmed;
+        return '';
+    },
+
+    is_qualifying_lead_image: function (width, height) {
+        return Number(width) >= this.MIN_LEAD_IMAGE_WIDTH &&
+            Number(height) >= this.MIN_LEAD_IMAGE_HEIGHT;
+    },
+
+    css_lead_image_url: function (url) {
+        return 'url("' + String(url || '').replace(/[\\"'() \r\n]/g, function (ch) {
+            return '%' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0');
+        }) + '")';
+    },
+
+    // story_detail_view.js: return deduplicated safe hero candidates in API order, preserving the
+    // raw URL alongside the resolved HTTPS URL so inline <img> elements still match.
+    lead_image_candidates: function () {
+        var candidates = [];
+        var seen = {};
+        var raw_urls = this.model && typeof this.model.get === 'function' ? this.model.get('image_urls') : null;
+        if (Array.isArray(raw_urls) && raw_urls.length) {
+            for (var i = 0; i < raw_urls.length; i++) {
+                var raw = String(raw_urls[i] || '').trim();
+                var resolved = this.safe_lead_image_url(
+                    typeof this.model.image_url === 'function' ? this.model.image_url(i) : raw
+                );
+                if (!resolved || seen[resolved]) continue;
+                seen[resolved] = true;
+                candidates.push({ url: resolved, raw: raw });
+            }
+        } else if (this.model && typeof this.model.image_url === 'function') {
+            var first = this.safe_lead_image_url(this.model.image_url(0));
+            if (first) candidates.push({ url: first, raw: first });
+        }
+        return candidates;
+    },
+
+    initial_lead_image_url: function () {
+        var candidates = this.lead_image_candidates();
+        return candidates.length ? candidates[0].url : '';
+    },
+
+    find_inline_lead_image: function (candidate) {
+        return this.$('.NB-feed-story-content img').filter(function () {
+            var attr_src = this.getAttribute('src') || '';
+            return attr_src === candidate.url ||
+                this.src === candidate.url ||
+                (candidate.raw && (attr_src === candidate.raw || this.src === candidate.raw));
+        }).first();
+    },
+
+    // story_detail_view.js: validate candidate lead images against intrinsic pixel dimensions
+    // (250x120 minimum) and load health. If candidate #0 is too small or fails, unmark its inline
+    // copy so it stays visible in the story body, try the next qualifying image, or fall back to
+    // the no-image header when no candidate qualifies.
+    mark_lead_image: function () {
+        this._lead_check_generation = (this._lead_check_generation || 0) + 1;
+        var generation = this._lead_check_generation;
+        if (this.lead_observer) {
+            this.lead_observer.disconnect();
+            this.lead_observer = null;
+        }
+        var $lead_imgs = this.$('.NB-feed-story-content img');
+        if ($lead_imgs && $lead_imgs.off) {
+            $lead_imgs.off('load.lead error.lead').removeClass('NB-feed-story-lead-copy');
+        }
+        this._lead_image_url = '';
+        this._lead_image_alt = '';
+
+        var header = this.$('.NB-feed-story-header')[0];
+        var $links = this.$('.NB-feed-story-lead');
+        var candidates = this.lead_image_candidates();
+        if (!header) return;
+        if (!candidates.length) {
+            header.classList.remove('NB-has-lead');
+            header.style.removeProperty('--sd-lead');
+            return;
+        }
+
+        var self = this;
+        var clear_lead = function () {
+            if (generation !== self._lead_check_generation) return;
+            self._lead_image_url = '';
+            self._lead_image_alt = '';
+            self.$('.NB-feed-story-content img.NB-feed-story-lead-copy').removeClass('NB-feed-story-lead-copy');
+            header.classList.remove('NB-has-lead');
+            header.style.removeProperty('--sd-lead');
+            $links.removeAttr('href').attr('aria-label', gettext('Open lead image'));
+        };
+
+        var apply_lead = function (candidate, $inline) {
+            if (generation !== self._lead_check_generation) return;
+            self.$('.NB-feed-story-content img.NB-feed-story-lead-copy').removeClass('NB-feed-story-lead-copy');
+            self._lead_image_url = candidate.url;
+            self._lead_image_alt = '';
+            if ($inline && $inline.length) {
+                $inline.addClass('NB-feed-story-lead-copy');
+                self._lead_image_alt = String($inline.attr('alt') || '').trim();
+            }
+            header.classList.add('NB-has-lead');
+            header.style.setProperty('--sd-lead', self.css_lead_image_url(candidate.url));
+            $links.attr('href', candidate.url)
+                .attr('aria-label', self._lead_image_alt || gettext('Open lead image'));
+        };
+
+        var reject_and_advance = function ($inline, next_index) {
+            if (generation !== self._lead_check_generation) return;
+            if ($inline && $inline.length) {
+                $inline.removeClass('NB-feed-story-lead-copy');
+            }
+            clear_lead();
+            try_candidate(next_index);
+        };
+
+        var try_candidate = function (index) {
+            if (generation !== self._lead_check_generation) return;
+            if (index >= candidates.length) {
+                clear_lead();
+                return;
+            }
+            var candidate = candidates[index];
+            var $inline = self.find_inline_lead_image(candidate);
+
+            // headers.css uses a background, which doesn't report load errors or dimensions. Reuse
+            // the article's image when possible, otherwise probe with an Image object (deferred via
+            // IntersectionObserver for candidate #0 so non-hero layouts don't fetch unused URLs).
+            if ($inline.length && !$inline.is('[srcset], [loading="lazy"]')) {
+                var img = $inline[0];
+                if (img.complete) {
+                    if (self.is_qualifying_lead_image(img.naturalWidth, img.naturalHeight)) {
+                        apply_lead(candidate, $inline);
+                    } else {
+                        reject_and_advance($inline, index + 1);
+                    }
+                    return;
+                }
+                if (index === 0) {
+                    apply_lead(candidate, $inline);
+                }
+                $inline.off('load.lead error.lead')
+                    .one('load.lead', function () {
+                        if (generation !== self._lead_check_generation) return;
+                        $inline.off('error.lead');
+                        if (self.is_qualifying_lead_image(img.naturalWidth, img.naturalHeight)) {
+                            apply_lead(candidate, $inline);
+                        } else {
+                            reject_and_advance($inline, index + 1);
+                        }
+                    })
+                    .one('error.lead', function () {
+                        if (generation !== self._lead_check_generation) return;
+                        $inline.off('load.lead');
+                        reject_and_advance($inline, index + 1);
+                    });
+                return;
+            }
+
+            if (index === 0) {
+                apply_lead(candidate, $inline);
+            }
+            var probe_candidate = function () {
+                if (generation !== self._lead_check_generation) return;
+                var image = new Image();
+                image.onload = function () {
+                    if (generation !== self._lead_check_generation) return;
+                    if (self.is_qualifying_lead_image(image.naturalWidth, image.naturalHeight)) {
+                        apply_lead(candidate, $inline);
+                    } else {
+                        reject_and_advance($inline, index + 1);
+                    }
+                };
+                image.onerror = function () {
+                    if (generation !== self._lead_check_generation) return;
+                    reject_and_advance($inline, index + 1);
+                };
+                image.src = candidate.url;
+            };
+
+            if (index === 0 && typeof window !== 'undefined' && window.IntersectionObserver && $links.length) {
+                self.lead_observer = new IntersectionObserver(function (entries, observer) {
+                    if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+                    observer.disconnect();
+                    if (self.lead_observer === observer) self.lead_observer = null;
+                    probe_candidate();
+                });
+                $links.each(function (i, link) { self.lead_observer.observe(link); });
+            } else {
+                probe_candidate();
+            }
+        };
+
+        try_candidate(0);
+    },
+
+    // story.css enlarges the first paragraph with text, skipping empty and image-only paragraphs.
+    mark_story_lede: function () {
+        var content = this.$('.NB-feed-story-content')[0];
+        if (!content) return;
+        // story_detail_view.js: newsletter tables also hold the article. Skip hidden preheaders
+        // and standalone navigation links without discarding prose in the same cell.
+        var skip = 'h1,h2,h3,h4,h5,h6,script,style,pre,svg,figure,figcaption,nav,aside,button,' +
+            '[hidden],[aria-hidden=true],.preheader,.pre-header,#preheader';
+        var prose = /[^\s\u200b-\u200d\u2060|·•]/;
+        var is_prose = function (node) {
+            if (!prose.test(node.data) || node.parentElement.closest(skip)) return false;
+            for (var el = node.parentElement; el !== content; el = el.parentElement) {
+                var style = el.style;
+                if (style.display == 'none' || style.visibility == 'hidden' || style.opacity == '0' ||
+                    (style.maxHeight == '0px' && style.overflow == 'hidden')) return false;
+            }
+            var link = node.parentElement.closest('td a, th a');
+            if (!link) return true;
+            // story_detail_view.js: visible prose after a link will select its whole paragraph.
+            if (link.closest('p')) return false;
+            var next = link.nextSibling;
+            return next && next.nodeType == Node.TEXT_NODE && prose.test(next.data);
+        };
+        var walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+        var first = walker.nextNode();
+        while (first && !is_prose(first)) first = walker.nextNode();
+        if (!first || first.parentElement.closest('.NB-feed-story-lede')) return;
+
+        var paragraph = first.parentElement.closest('p');
+        if (paragraph) {
+            paragraph.classList.add('NB-feed-story-lede');
+            return;
+        }
+
+        // story_detail_view.js: feeds using line breaks instead of paragraphs need a wrapper
+        // around the first run of text and links. Leave breaks, images and embeds in place.
+        var inline = function (node) {
+            return node.nodeType === Node.TEXT_NODE || (node.nodeType === Node.ELEMENT_NODE &&
+                node.matches('a,b,em,i,span,strong,small,mark,abbr,cite,code,sub,sup,u') &&
+                !node.querySelector('br,img,iframe,video,audio,object,embed'));
+        };
+        while (first.parentElement !== content && inline(first.parentElement)) first = first.parentElement;
+        var lede = document.createElement('span');
+        lede.className = 'NB-feed-story-lede';
+        first.before(lede);
+        while (lede.nextSibling && inline(lede.nextSibling)) lede.appendChild(lede.nextSibling);
+    },
+
+    // story_detail_view.js: a Header layout that draws the lead image hides the story's own copy of it
+    // (css/reader/story_detail/headers.css), so clicking or activating the header's image opens a
+    // lightweight in-app photo lightbox; modifier/middle clicks on the link open natively.
+    open_lead_image: function (e) {
+        var header = this.$('.NB-feed-story-header')[0];
+        if (header && !header.classList.contains('NB-has-lead')) return;
+        var lead = this.safe_lead_image_url(this._lead_image_url || this.model.image_url(0));
+        if (!lead) return;
+        if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.which === 2 || e.button === 1)) {
+            if ($(e.target).closest('a.NB-feed-story-lead').length) {
+                e.stopPropagation();
+            }
+            return;
+        }
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        this.open_lead_image_lightbox(lead, this._lead_image_alt || '');
+    },
+
+    // story_detail_view.js: open a single accessible photo lightbox overlay for lead images,
+    // dismissing on Escape, backdrop click, or the close button and restoring focus on close.
+    open_lead_image_lightbox: function (lead, alt_text) {
+        lead = this.safe_lead_image_url(lead);
+        if (!lead) return;
+        if (NEWSBLUR.Views.StoryDetailView._close_lead_lightbox) {
+            NEWSBLUR.Views.StoryDetailView._close_lead_lightbox(true);
+        }
+
+        var previous_focus = document.activeElement;
+        var clean_alt = String(alt_text || '').trim();
+        var reduce_motion = Boolean(
+            (NEWSBLUR.assets && NEWSBLUR.assets.preference && (
+                NEWSBLUR.assets.preference('reduce_motion') ||
+                NEWSBLUR.assets.preference('animations') === false
+            )) ||
+            (typeof window !== 'undefined' && window.matchMedia &&
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        );
+
+        var overlay = document.createElement('div');
+        overlay.className = 'NB-lead-lightbox' + (clean_alt ? ' NB-lead-lightbox-has-caption' : '');
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.setAttribute('aria-label', gettext('Photo preview'));
+
+        var controls = document.createElement('div');
+        controls.className = 'NB-lead-lightbox-controls';
+
+        var open_link = document.createElement('a');
+        open_link.className = 'NB-lead-lightbox-action NB-lead-lightbox-open-link';
+        open_link.setAttribute('href', lead);
+        open_link.setAttribute('target', '_blank');
+        open_link.setAttribute('rel', 'noopener noreferrer');
+        open_link.textContent = gettext('Open image');
+
+        var close_btn = document.createElement('button');
+        close_btn.className = 'NB-lead-lightbox-action NB-lead-lightbox-close';
+        close_btn.setAttribute('type', 'button');
+        close_btn.setAttribute('aria-label', gettext('Close'));
+        close_btn.textContent = '\u00d7';
+
+        controls.appendChild(open_link);
+        controls.appendChild(close_btn);
+        overlay.appendChild(controls);
+
+        var image = document.createElement('img');
+        image.className = 'NB-lead-lightbox-image';
+        image.setAttribute('src', lead);
+        image.setAttribute('alt', clean_alt);
+        overlay.appendChild(image);
+
+        if (clean_alt) {
+            var caption = document.createElement('div');
+            caption.className = 'NB-lead-lightbox-caption';
+            caption.textContent = clean_alt;
+            overlay.appendChild(caption);
+        }
+
+        document.body.appendChild(overlay);
+        if (typeof close_btn.focus === 'function') {
+            close_btn.focus({ preventScroll: true });
+        }
+
+        var closed = false;
+        var removed = false;
+        var remove_timer = null;
+
+        function on_transition_end(e) {
+            if (e.target === overlay) finish_remove();
+        }
+
+        function finish_remove() {
+            if (removed) return;
+            removed = true;
+            if (remove_timer !== null) {
+                clearTimeout(remove_timer);
+                remove_timer = null;
+            }
+            overlay.removeEventListener('transitionend', on_transition_end);
+            if (typeof overlay.remove === 'function') {
+                overlay.remove();
+            } else if (overlay.parentNode) {
+                overlay.parentNode.removeChild(overlay);
+            }
+            if (NEWSBLUR.Views.StoryDetailView._close_lead_lightbox === close) {
+                NEWSBLUR.Views.StoryDetailView._close_lead_lightbox = null;
+            }
+        }
+
+        function handle_keydown(e) {
+            // story_detail_view.js: mirror image_motion.js so modifier keys still update jquery.hotkeys.js
+            // while non-modifier reader shortcuts stay blocked behind the modal dialog.
+            var code = e.keyCode || e.which;
+            if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta' ||
+                code === 16 || code === 17 || code === 18 || code === 91 || code === 93 || code === 224) {
+                return;
+            }
+            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+            if (e.key === 'Escape' || e.key === 'Esc' || code === 27) {
+                if (typeof e.preventDefault === 'function') e.preventDefault();
+                close();
+            } else if (e.key === 'Tab' || code === 9) {
+                if (e.shiftKey && document.activeElement === open_link) {
+                    if (typeof e.preventDefault === 'function') e.preventDefault();
+                    close_btn.focus();
+                } else if (!e.shiftKey && document.activeElement === close_btn) {
+                    if (typeof e.preventDefault === 'function') e.preventDefault();
+                    open_link.focus();
+                } else if (document.activeElement !== open_link && document.activeElement !== close_btn) {
+                    if (typeof e.preventDefault === 'function') e.preventDefault();
+                    close_btn.focus();
+                }
+            }
+        }
+
+        function handle_keypress(e) {
+            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+        }
+
+        function close(immediate) {
+            if (!closed) {
+                closed = true;
+                document.removeEventListener('keydown', handle_keydown, true);
+                document.removeEventListener('keypress', handle_keypress, true);
+                if (previous_focus && previous_focus.isConnected && typeof previous_focus.focus === 'function') {
+                    previous_focus.focus({ preventScroll: true });
+                }
+            }
+            if (immediate || reduce_motion || typeof setTimeout !== 'function') {
+                finish_remove();
+            } else if (!removed && remove_timer === null) {
+                overlay.setAttribute('aria-hidden', 'true');
+                overlay.classList.remove('NB-lead-lightbox-open');
+                overlay.addEventListener('transitionend', on_transition_end);
+                remove_timer = setTimeout(finish_remove, 180);
+            }
+        }
+
+        overlay.addEventListener('click', function (e) {
+            if (e.target === overlay) close();
+        });
+        close_btn.addEventListener('click', function (e) {
+            if (typeof e.preventDefault === 'function') e.preventDefault();
+            if (typeof e.stopPropagation === 'function') e.stopPropagation();
+            close();
+        });
+        document.addEventListener('keydown', handle_keydown, true);
+        document.addEventListener('keypress', handle_keypress, true);
+        NEWSBLUR.Views.StoryDetailView._close_lead_lightbox = close;
+
+        if (reduce_motion || typeof requestAnimationFrame !== 'function') {
+            overlay.classList.add('NB-lead-lightbox-open');
+        } else {
+            requestAnimationFrame(function () {
+                if (!closed) overlay.classList.add('NB-lead-lightbox-open');
+            });
+        }
+    },
+
+    // story_detail_view.js: in Cover the image is the header's whole ground, so a click anywhere on it
+    // that is not the title, the site, the author, a tag, or a URL/AI classifier pill opens the image.
+    open_cover_image: function (e) {
+        if (!$('body').hasClass('NB-sd-header-cover')) return;
+        if ($(e.target).closest('a, button, .NB-feed-story-author, .NB-feed-story-tag, .NB-feed-story-url, .NB-feed-story-ai-classifier, .NB-feed-story-header-title, .NB-feed-story-manage-icon, .NB-feed-story-sentiment, .NB-feed-story-show-changes, .NB-feed-story-show-hidden-text').length) return;
+        this.open_lead_image(e);
     },
 
     get_url_match: function () {
@@ -347,49 +1023,133 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         };
     },
 
+    // story_detail_view.js: dir="auto" on feed titles, story titles, dates, authors, tags and the
+    // story content lets each take the direction of its own text, so an English story reads
+    // correctly in an Arabic interface and vice versa (see media/css/reader/reader_rtl.css).
     story_header_template: _.template('\
-        <div class="NB-feed-story-header-feed">\
-            <% if (feed) { %>\
-                <div class="NB-feed-story-feed">\
-                    <div class="NB-feedlist-manage-icon" role="button"></div>\
-                    <%= $.favicon_html(feed) %>\
-                    <span class="NB-feed-story-header-title"><%= feed.get("feed_title") %></span>\
-                </div>\
-            <% } %>\
+        <div class="NB-feed-story-header-feed <% if (feed) { %>NB-feed-bar-river<% } else { %>NB-feed-bar-single<% } %>" style="<% if (site_color) { %>--sd-site: #<%- site_color %>;<% } %><% if (site_fade) { %>--sd-site-fade: #<%- site_fade %>;<% } %><% if (site_border) { %>--sd-site-border: #<%- site_border %>;<% } %>">\
+            <div class="NB-feed-story-header-feed-inner">\
+                <% if (site_feed) { %>\
+                    <div class="NB-feed-story-feed">\
+                        <div class="NB-feedlist-manage-icon" role="button"></div>\
+                        <span class="NB-feed-story-feed-site">\
+                            <%= $.favicon_html(site_feed) %>\
+                            <span class="NB-feed-story-header-title" dir="auto"><%- site_feed.get("feed_title") %></span>\
+                        </span>\
+                        <span class="NB-feed-story-bar-title" dir="auto"><%= story.get("story_title") %></span>\
+                        <span class="NB-feed-story-feed-date" dir="auto">\
+                            <span class="NB-feed-story-feed-date-long"><%- story.formatted_long_date() %></span>\
+                            <span class="NB-feed-story-feed-date-short"><%- header_dates.short_date %></span>\
+                            <span class="NB-feed-story-feed-date-sortable" dir="ltr"><%- header_dates.sortable %></span>\
+                        </span>\
+                    </div>\
+                <% } %>\
+            </div>\
         </div>\
-        <div class="NB-feed-story-header">\
+        <div class="NB-feed-story-header <% if (lead_image) { %>NB-has-lead<% } %>" style="<% if (site_color) { %>--sd-site: #<%- site_color %>;<% } %><% if (lead_image) { %>--sd-lead: url(&quot;<%- lead_image.replace(/["() ]/g, escape) %>&quot;);<% } %>">\
             <div class="NB-feed-story-header-info">\
+                <% if (lead_image) { %>\
+                    <a class="NB-feed-story-lead NB-feed-story-lead-inside" href="<%- lead_image %>" target="_blank" rel="noopener noreferrer" aria-label="<%- gettext("Open lead image") %>"></a>\
+                <% } %>\
+                <div class="NB-feed-story-preface">\
+                    <% if (site_feed) { %>\
+                        <div class="NB-feed-story-site">\
+                            <span class="NB-feed-story-site-mark">\
+                                <%= $.favicon_html(site_feed) %>\
+                                <span class="NB-feed-story-site-name NB-feed-story-header-title" dir="auto"><%- site_feed.get("feed_title") %></span>\
+                            </span>\
+                            <span class="NB-feed-story-site-ago" dir="auto"><%- header_dates.relative %></span>\
+                        </div>\
+                    <% } %>\
+                    <% if (tag || site_feed) { %>\
+                        <div class="NB-feed-story-kicker <% if (!tag) { %>NB-kicker-is-site<% } %>" dir="auto"><% if (!tag && site_feed) { %><%= $.favicon_html(site_feed) %><% } %><span class="NB-feed-story-kicker-text"><%- tag || site_feed.get("feed_title") %></span></div>\
+                    <% } %>\
+                    <div class="NB-feed-story-leaf" dir="auto">\
+                        <span class="NB-feed-story-leaf-month"><%- header_dates.month %></span>\
+                        <span class="NB-feed-story-leaf-day"><%- header_dates.day %></span>\
+                        <span class="NB-feed-story-leaf-weekday"><%- header_dates.weekday %></span>\
+                    </div>\
+                    <div class="NB-feed-story-dossier">\
+                        <% if (site_feed) { %>\
+                            <div class="NB-feed-story-dossier-cell NB-feed-story-dossier-source">\
+                                <span class="NB-feed-story-dossier-key"><%- gettext("Source") %></span>\
+                                <span class="NB-feed-story-dossier-val">\
+                                    <%= $.favicon_html(site_feed) %>\
+                                    <span class="NB-feed-story-dossier-source-name NB-feed-story-header-title" dir="auto"><%- site_feed.get("feed_title") %></span>\
+                                </span>\
+                            </div>\
+                        <% } %>\
+                        <% if (story.story_authors()) { %>\
+                            <div class="NB-feed-story-dossier-cell NB-feed-story-dossier-author">\
+                                <span class="NB-feed-story-dossier-key"><%- gettext("Author") %></span>\
+                                <span class="NB-feed-story-dossier-val" dir="auto"><%= story.story_authors() %></span>\
+                            </div>\
+                        <% } %>\
+                        <div class="NB-feed-story-dossier-cell NB-feed-story-dossier-date">\
+                            <span class="NB-feed-story-dossier-key"><%- gettext("Date") %></span>\
+                            <span class="NB-feed-story-dossier-val" dir="auto"><%- header_dates.short_date %></span>\
+                        </div>\
+                        <div class="NB-feed-story-dossier-cell NB-feed-story-dossier-length">\
+                            <span class="NB-feed-story-dossier-key"><%- gettext("Length") %></span>\
+                            <span class="NB-feed-story-dossier-val"><%- interpolate(ngettext("%(count)s min read", "%(count)s min read", reading_minutes), { count: reading_minutes }, true) %></span>\
+                        </div>\
+                    </div>\
+                </div>\
                 <div class="NB-feed-story-title-container">\
                     <div class="NB-feed-story-sentiment"></div>\
                     <div class="NB-feed-story-manage-icon"></div>\
-                    <a class="NB-feed-story-title" href="<%= story.get("story_permalink") %>"><%= title %></a>\
+                    <a class="NB-feed-story-title" dir="auto" href="<%- story.get("story_permalink") %>"><%= title %></a>\
                 </div>\
                 <div class="NB-feed-story-date-line">\
                     <% if (story.get("has_modifications")) { %>\
                         <div class="NB-feed-story-show-changes">\
                             <span class="NB-feed-story-show-changes-text">\
-                                <%= story.get("showing_diff") ? "Hide" : "Show" %> story changes\
+                                <%- story.get("showing_diff") ? gettext("Hide story changes") : gettext("Show story changes") %>\
                             </span>\
                             <span class="NB-middot">&middot;</span>\
                         </div>\
                     <% } %>\
-                    <div class="NB-feed-story-date">\
-                        <%= story.formatted_long_date() %>\
+                    <% if (options.text_view ? story.get("original_text_has_hidden_text") : story.get("has_hidden_text")) { %>\
+                        <div class="NB-feed-story-show-hidden-text">\
+                            <span class="NB-feed-story-show-hidden-text-text">\
+                                <%- (options.text_view ? story.get("showing_hidden_original_text") : story.get("showing_hidden_text")) ? gettext("Hide text again") : gettext("Show hidden text") %>\
+                            </span>\
+                            <span class="NB-middot">&middot;</span>\
+                        </div>\
+                    <% } %>\
+                    <% if (site_feed) { %>\
+                        <div class="NB-feed-story-site-inline">\
+                            <%= $.favicon_html(site_feed) %>\
+                            <span class="NB-feed-story-site-name NB-feed-story-header-title" dir="auto"><%- site_feed.get("feed_title") %></span>\
+                            <span class="NB-feed-story-site-domain" dir="ltr"><%- site_domain %></span>\
+                        </div>\
+                    <% } %>\
+                    <div class="NB-feed-story-date" dir="auto">\
+                        <span class="NB-feed-story-date-long"><%= story.formatted_long_date() %></span>\
+                        <span class="NB-feed-story-date-short"><%- header_dates.short_date %></span>\
+                        <span class="NB-feed-story-date-ago"><%- header_dates.relative %></span>\
+                        <span class="NB-feed-story-date-sortable"><%- header_dates.sortable %></span>\
+                        <span class="NB-feed-story-date-time"><%- header_dates.time %></span>\
                     </div>\
                     <% if (story.story_authors()) { %>\
                         <div class="NB-feed-story-author-wrapper">\
                             <span class="NB-middot">&middot;</span>\
-                            <span class="NB-feed-story-author <% if (authors_score) { %>NB-score-<%= authors_score %><% } %>">\
+                            <span dir="auto" class="NB-feed-story-author <% if (authors_score) { %>NB-score-<%= authors_score %><% } %>">\
                                 <%= story.story_authors() %><% if (authors_score) { %><%= score_icon_html(authors_score) %><% } %>\
+                                <%= classifier_filter_button_html("author", story.story_authors()) %>\
                             </span>\
                         </div>\
                     <% } %>\
-                    <% if (story.get("story_tags", []).length) { %>\
+                    <div class="NB-feed-story-readtime">\
+                        <%- interpolate(ngettext("%(count)s min read", "%(count)s min read", reading_minutes), { count: reading_minutes }, true) %>\
+                    </div>\
+                    <% if (!story.get("timeless") && story.get("story_tags", []).length) { %>\
                         <div class="NB-feed-story-tags">\
                             <span class="NB-middot">&middot;</span>\
                             <% _.each(story.get("story_tags"), function(tag) { %>\
-                                <div class="NB-feed-story-tag <% if (tags_score && tags_score[tag]) { %>NB-score-<%= tags_score[tag] %><% } %>">\
+                                <div dir="auto" class="NB-feed-story-tag <% if (tags_score && tags_score[tag]) { %>NB-score-<%= tags_score[tag] %><% } %>">\
                                     <%= tag %><% if (tags_score && tags_score[tag]) { %><%= score_icon_html(tags_score[tag]) %><% } %>\
+                                    <%= classifier_filter_button_html("tag", tag) %>\
                                 </div>\
                             <% }) %>\
                         </div>\
@@ -397,7 +1157,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                     <% if (url_match && url_match.score) { %>\
                         <div class="NB-feed-story-url-match">\
                             <span class="NB-feed-story-url NB-score-<%= url_match.score %>">\
-                                <span class="NB-feed-story-url-label">URL: </span><span class="NB-feed-story-url-before"><%= url_match.before %></span><span class="NB-feed-story-url-matched"><%= url_match.matched %></span><span class="NB-feed-story-url-after"><%= url_match.after %></span>\
+                                <span class="NB-feed-story-url-content"><span class="NB-feed-story-url-label"><%- gettext("URL:") %> </span><span class="NB-feed-story-url-before"><%= url_match.before %></span><span class="NB-feed-story-url-matched"><%= url_match.matched %></span><span class="NB-feed-story-url-after"><%= url_match.after %></span></span>\
+                                <%= classifier_filter_button_html("url", story.get("story_permalink")) %>\
                             </span>\
                         </div>\
                     <% } %>\
@@ -406,7 +1167,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                             <span class="NB-middot">&middot;</span>\
                             <% _.each(prompt_classifiers, function(pc) { %>\
                                 <div class="NB-feed-story-ai-classifier NB-score-<%= pc.score %>" data-prompt-type="<%= pc.include_images ? \'image\' : \'content\' %>">\
-                                    <span class="NB-feed-story-ai-classifier-label"><%= pc.include_images ? \'AI Image\' : \'AI Content\' %></span>: <%= pc.prompt %>\
+                                    <span class="NB-feed-story-ai-classifier-label"><%- pc.include_images ? gettext("Image Classifier") : gettext("Content Classifier") %></span>: <%= pc.prompt %>\
                                 </div>\
                             <% }) %>\
                         </div>\
@@ -415,21 +1176,29 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                 <% if (story.get("starred_date")) { %>\
                     <div class="NB-feed-story-starred-date">\
                         <span class="NB-icon"></span>\
-                        <span class="NB-title">Saved: </span>\
-                        <span class="NB-date"><%= story.get("starred_date") %></span>\
+                        <span class="NB-title"><%- gettext("Saved:") %> </span>\
+                        <span class="NB-date" dir="auto"><%= story.get("starred_date") %></span>\
                     </div >\
                 <% } %>\
             </div>\
+            <% if (lead_image) { %>\
+                <a class="NB-feed-story-lead NB-feed-story-lead-below" href="<%- lead_image %>" target="_blank" rel="noopener noreferrer" aria-label="<%- gettext("Open lead image") %>"></a>\
+            <% } %>\
         </div>\
     '),
 
-    template: _.template('\
+    template: function (params) {
+        params.sideoptions = this.sideoptions_template(params);
+        return this.story_template(params);
+    },
+
+    story_template: _.template('\
         <%= story_header %>\
         <div class="NB-feed-story-shares-container"></div>\
         <div class="NB-story-content-container">\
             <div class="NB-story-content-wrapper <% if (truncatable) { %>NB-story-content-truncatable<% } %>">\
                 <div class="NB-story-content-positioning-wrapper">\
-                    <div class="NB-feed-story-content <% if (feed && feed.get("is_newsletter")) { %>NB-newsletter<% } %>">\
+                    <div dir="auto" class="NB-feed-story-content <% if (feed && feed.get("is_newsletter")) { %>NB-newsletter<% } %>">\
                         <% if (!options.skip_content) { %>\
                             <%= story.story_content() %>\
                         <% } %>\
@@ -438,7 +1207,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                 <div class="NB-story-content-expander" role="button">\
                     <div class="NB-story-content-expander-inner">\
                         <div class="NB-story-cutoff"></div>\
-                        <div class="NB-story-content-expander-text">Read the whole story</div>\
+                        <div class="NB-story-content-expander-text"><%- gettext("Read the whole story") %></div>\
                         <div class="NB-story-content-expander-pages"></div>\
                     </div>\
                 </div>\
@@ -447,79 +1216,110 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             </div>\
             <div class="NB-feed-story-comments-container"></div>\
             <div class="NB-feed-story-sideoptions-container">\
-                <% if (show_sideoption_email) { %>\
-                    <div class="NB-sideoption NB-feed-story-email" role="button">\
-                        <div class="NB-sideoption-title">Email</div>\
-                        <div class="NB-sideoption-icon NB-sideoption-icon-email">&nbsp;</div>\
-                    </div>\
-                <% } %>\
-                <% _.each(sharing_services, function(label, key) { %>\
-                    <% if (NEWSBLUR.Preferences["story_share_"+key]) { %>\
-                        <div class="NB-sideoption NB-sideoption-sharing NB-sideoption-sharing-<%= key %>" data-service-name="<%= key %>" role="button">\
-                            <div class="NB-sideoption-title"><%= label %></div>\
-                            <div class="NB-sideoption-icon NB-sideoption-icon-<%= key %>">&nbsp;</div>\
-                        </div>\
+                <div class="NB-feed-story-sideoptions">\
+                    <% if (NEWSBLUR.Globals.is_authenticated && story.has_persisted_hash()) { %>\
+                        <button type="button" class="NB-sideoption NB-feed-story-toggle-read">\
+                            <span class="NB-sideoption-title"></span>\
+                            <span class="NB-sideoption-icon" aria-hidden="true"></span>\
+                        </button>\
                     <% } %>\
-                <% }) %>\
-                <% if (show_sideoption_train) { %>\
-                    <div class="NB-sideoption NB-feed-story-train" role="button">\
-                        <div class="NB-sideoption-title">Train</div>\
-                        <div class="NB-sideoption-icon NB-sideoption-icon-train">&nbsp;</div>\
-                        <div class="NB-sideoption-writerules">\
-                            <div class="NB-sideoption-thirdparty NB-sideoption-thirdparty-writerules" data-action="write-rules" role="button">\
-                            </div>\
-                        </div>\
-                    </div>\
-                <% } %>\
-                <% if (show_sideoption_save) { %>\
-                    <div class="NB-sideoption NB-feed-story-save" role="button">\
-                        <div class="NB-sideoption-title"><%= story.get("starred") ? "Saved" : "Save" %></div>\
-                        <div class="NB-sideoption-icon">&nbsp;</div>\
-                    </div>\
-                    <%= story_save_view %>\
-                    <% } %>\
-                <% if (show_sideoption_share) { %>\
-                    <div class="NB-sideoption NB-feed-story-share" role="button">\
-                        <div class="NB-sideoption-title"><%= story.get("shared") ? "Shared" : "Share" %></div>\
-                        <div class="NB-sideoption-icon">&nbsp;</div>\
-                    </div>\
-                    <%= story_share_view %>\
-                <% } %>\
-                <% if (show_sideoption_related) { %>\
-                    <div class="NB-sideoption NB-feed-story-discover" role="button">\
-                        <div class="NB-sideoption-title">Related</div>\
-                        <div class="NB-sideoption-icon">&nbsp;</div>\
-                    </div>\
-                <% } %>\
-                <% if (show_sideoption_ask_ai) { %>\
-                    <div class="NB-sideoption NB-feed-story-ask-ai" role="button">\
-                        <div class="NB-sideoption-title">Ask AI</div>\
-                        <div class="NB-sideoption-icon NB-sideoption-icon-ask-ai">&nbsp;</div>\
-                    </div>\
-                <% } %>\
+                    <%= sideoptions %>\
+                </div>\
             </div>\
         </div>\
         <% if (inline_story_title) { %>\
-            <div class="NB-feed-story-header-feed">\
+            <div class="NB-feed-story-header-feed NB-feed-story-footer-feed" style="<% if (site_color) { %>--sd-site: #<%- site_color %>;<% } %>">\
             </div>\
         <% } %>\
     '),
 
+    sideoptions_template: _.template('\
+                    <% if (show_sideoption_email) { %>\
+                        <div class="NB-sideoption NB-feed-story-email" role="button" tabindex="0">\
+                            <div class="NB-sideoption-title"><%- gettext("Email") %></div>\
+                            <div class="NB-sideoption-icon NB-sideoption-icon-email">&nbsp;</div>\
+                        </div>\
+                    <% } %>\
+                    <% _.each(sharing_services, function(label, key) { %>\
+                        <% if (NEWSBLUR.Preferences["story_share_"+key]) { %>\
+                            <div class="NB-sideoption NB-sideoption-sharing NB-sideoption-sharing-<%= key %>" data-service-name="<%= key %>" role="button" tabindex="0">\
+                                <div class="NB-sideoption-title"><%= label %></div>\
+                                <div class="NB-sideoption-icon NB-sideoption-icon-<%= key %>">&nbsp;</div>\
+                            </div>\
+                        <% } %>\
+                    <% }) %>\
+                    <% if (show_sideoption_train) { %>\
+                        <div class="NB-sideoption NB-feed-story-train" role="button" tabindex="0">\
+                            <div class="NB-sideoption-title"><%- gettext("Train") %></div>\
+                            <div class="NB-sideoption-icon NB-sideoption-icon-train">&nbsp;</div>\
+                            <div class="NB-sideoption-writerules">\
+                                <div class="NB-sideoption-thirdparty NB-sideoption-thirdparty-writerules" data-action="write-rules" role="button">\
+                                </div>\
+                            </div>\
+                        </div>\
+                    <% } %>\
+                    <% if (show_sideoption_save) { %>\
+                        <div class="NB-sideoption NB-feed-story-save" role="button" tabindex="0">\
+                            <div class="NB-sideoption-title"><%- story.get("starred") ? gettext("Saved") : gettext("Save") %></div>\
+                            <div class="NB-sideoption-icon">&nbsp;</div>\
+                        </div>\
+                        <%= story_save_view %>\
+                        <% } %>\
+                    <% if (show_sideoption_share) { %>\
+                        <div class="NB-sideoption NB-feed-story-share" role="button" tabindex="0">\
+                            <div class="NB-sideoption-title"><%- story.get("shared") ? gettext("Shared") : gettext("Share") %></div>\
+                            <div class="NB-sideoption-icon">&nbsp;</div>\
+                        </div>\
+                        <%= story_share_view %>\
+                    <% } %>\
+                    <% if (show_sideoption_related) { %>\
+                        <div class="NB-sideoption NB-feed-story-discover" role="button" tabindex="0">\
+                            <div class="NB-sideoption-title"><%- gettext("Related") %></div>\
+                            <div class="NB-sideoption-icon">&nbsp;</div>\
+                        </div>\
+                    <% } %>\
+                    <% if (show_sideoption_ask_ai) { %>\
+                        <div class="NB-sideoption NB-feed-story-ask-ai" role="button" tabindex="0">\
+                            <div class="NB-sideoption-title"><%- gettext("Ask AI") %></div>\
+                            <div class="NB-sideoption-icon NB-sideoption-icon-ask-ai">&nbsp;</div>\
+                        </div>\
+                    <% } %>\
+                    <% if (show_sideoption_listen) { %>\
+                        <div class="NB-sideoption NB-feed-story-listen <% if (listen_state) { %>NB-listen-current<% } %> <% if (listen_state == "playing") { %>NB-listen-playing<% } %> <% if (listen_queue_state == "can_queue") { %>NB-listen-can-queue<% } %> <% if (listen_queue_state == "queued") { %>NB-listen-queued<% } %>" data-story-hash="<%- story.get("story_hash") %>" role="button" tabindex="0">\
+                            <div class="NB-sideoption-title"><%- listen_state == "playing" ? gettext("Pause") : gettext("Listen") %></div>\
+                            <div class="NB-sideoption-icon NB-sideoption-icon-listen">&nbsp;</div>\
+                            <div class="NB-sideoption-listen-queue" role="button" tabindex="0" title="<%- listen_queue_state == "queued" ? gettext("Queued. Click to remove from Up Next") : gettext("Add to Up Next") %>"></div>\
+                            <% if (listen_is_preview) { %>\
+                                <div class="NB-sideoption-listen-preview-pill"><%- interpolate(gettext("%(seconds)ss preview"), { seconds: listen_preview_seconds }, true) %></div>\
+                            <% } %>\
+                        </div>\
+                    <% } %>\
+    '),
+
     generate_gradients: function () {
-        var $header = this.$('.NB-feed-story-header-feed');
+        var color = this.feed && this.feed.get('favicon_color');
+        if (!/^[0-9a-f]{6}$/i.test(color)) return;
+        var fade = this.feed && this.feed.get('favicon_fade');
+        var border = this.feed && this.feed.get('favicon_border');
 
-        if (!this.feed) return;
-
-        var favicon_color = this.feed.get('favicon_color');
-        if (favicon_color) {
-            $header.css('backgroundColor', '#' + favicon_color);
-            $header.css('background-image', 'none');
-        }
-        $header.css('background-image', NEWSBLUR.utils.generate_gradient(this.feed, 'webkit'));
-        $header.css('background-image', NEWSBLUR.utils.generate_gradient(this.feed, 'moz'));
-        // $header.css('borderTop',        NEWSBLUR.utils.generate_gradient(this.feed, 'border'));
-        // $header.css('borderBottom',     NEWSBLUR.utils.generate_gradient(this.feed, 'border'));
-        $header.css('textShadow', NEWSBLUR.utils.generate_shadow(this.feed));
+        // headers.css uses black or white for rich site-color bars. Both colors
+        // give equal contrast at a relative luminance of 0.179.
+        var rgb = color.match(/../g).map(function (channel) {
+            var value = parseInt(channel, 16) / 255;
+            return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+        });
+        var luminance = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+        var $bars = this.$('.NB-feed-story-header-feed');
+        $bars.each(function () {
+            this.style.setProperty('--sd-site', '#' + color);
+            if (/^[0-9a-f]{6}$/i.test(fade)) {
+                this.style.setProperty('--sd-site-fade', '#' + fade);
+            }
+            if (/^[0-9a-f]{6}$/i.test(border)) {
+                this.style.setProperty('--sd-site-border', '#' + border);
+            }
+        });
+        $bars.toggleClass('NB-light-strip', luminance > 0.179);
     },
 
     is_truncatable: function () {
@@ -542,13 +1342,16 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     make_story_title: function (story) {
         story = story || this.model;
         var title = story.get('story_title');
+        if (story.get('timeless')) {
+            title = _.escape(title || '');
+        }
         var classifiers = NEWSBLUR.assets.classifiers[story.get('story_feed_id')];
         var feed_titles = classifiers && classifiers.titles || [];
         var self = this;
 
         _.each(feed_titles, function (score, title_classifier) {
-            if (!title_classifier || title.toLowerCase().indexOf(title_classifier.toLowerCase()) != -1) {
-                var pos = title.toLowerCase().indexOf(title_classifier.toLowerCase());
+            var pos = NEWSBLUR.title_classifier_utils.find_match_position(title, title_classifier);
+            if (pos != -1) {
                 var icon = self.score_icon_html(score);
                 title = title.substr(0, pos) + '<span class="NB-score-' + score + '">' + title.substr(pos, title_classifier.length) + icon + '</span>' + title.substr(pos + title_classifier.length);
             }
@@ -558,8 +1361,14 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     render_comments: function () {
-        var $original_comments = this.$('.NB-feed-story-comments-container,.NB-feed-story-comments');
-        var $original_shares = this.$('.NB-feed-story-shares-container,.NB-feed-story-shares');
+        var $original_comments = this.$('.NB-feed-story-comments-container').first();
+        if (!$original_comments.length) {
+            $original_comments = this.$('.NB-feed-story-comments').first();
+        }
+        var $original_shares = this.$('.NB-feed-story-shares-container').first();
+        if (!$original_shares.length) {
+            $original_shares = this.$('.NB-feed-story-shares').first();
+        }
 
         if (this.model.get("comment_count") || this.model.get("share_count")) {
             var comments_view = new NEWSBLUR.Views.StoryCommentsView({ model: this.model });
@@ -598,28 +1407,34 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
         var $container = $('<div class="NB-story-cluster-detail"></div>');
         var is_archive = NEWSBLUR.Globals.is_archive;
+        // story_detail_view.js: Sort siblings newest-first so the detail
+        // cluster matches the order shown in the compact story-title cluster
+        // sources list (which also sorts by -story_timestamp).
+        stories = _.sortBy(stories, function (cs) {
+            return -parseInt(cs.story_timestamp, 10);
+        });
         var visible_stories = is_archive ? stories : stories.slice(0, 1);
         var hidden_count = stories.length - visible_stories.length;
 
         var header_children = [
             $.make('span', { className: 'NB-story-cluster-detail-title' },
-                'Also published by ' + stories.length + ' site' + (stories.length !== 1 ? 's' : ''))
+                interpolate(ngettext("Also published by %(value_1)s site", "Also published by %(value_1)s sites", stories.length), {value_1: stories.length}, true))
         ];
         if (!is_archive) {
             header_children.push($.make('span', { className: 'NB-clustering-detail-info' }, [
                 $.make('span', { className: 'NB-clustering-detail-info-icon', title: '' }, '\u24D8'),
                 $.make('span', { className: 'NB-clustering-detail-info-tooltip' }, [
-                    'These clusters were found because other subscribers share these feeds.',
+                    gettext('These clusters were found because other subscribers share these feeds.'),
                     $.make('br'),
                     $.make('br'),
-                    'Upgrade to Premium Archive to scan all your feeds for duplicates so you never miss a cluster.'
+                    gettext('Upgrade to Premium Archive to scan all your feeds for duplicates so you never miss a cluster.')
                 ])
             ]));
             if (hidden_count === 0) {
                 header_children.push($.make('a', {
                     href: '#',
                     className: 'NB-clustering-detail-upgrade-pill NB-archive-badge'
-                }, 'Premium Archive'));
+                }, gettext('Premium Archive')));
             }
         }
         var $header = $.make('div', { className: 'NB-story-cluster-detail-header' }, header_children);
@@ -627,7 +1442,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
         var self = this;
         var parent_read = this.model.get('read_status');
-        var mark_children_read = NEWSBLUR.assets.preference('cluster_mark_read');
+        var mark_children_read = NEWSBLUR.Globals.is_archive && NEWSBLUR.assets.preference('cluster_mark_read');
         var collection = NEWSBLUR.assets.stories;
 
         _.each(visible_stories, function (story_data) {
@@ -653,6 +1468,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             });
             story_view.render();
             story_view.$el.addClass('NB-story-cluster-detail-item');
+            story_view.$el.attr('data-motion-key', 'cluster:' + story_data.story_hash);
             self._cluster_title_views.push(story_view);
             $container.append(story_view.$el);
         });
@@ -660,11 +1476,11 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         if (!is_archive && hidden_count > 0) {
             var $upsell = $.make('div', { className: 'NB-cluster-locked-upsell' }, [
                 $.make('span', { className: 'NB-cluster-locked-text' },
-                    '+ ' + hidden_count + ' more site' + (hidden_count !== 1 ? 's' : '')),
+                    interpolate(ngettext("+ %(value_1)s more site", "+ %(value_1)s more sites", hidden_count), {value_1: hidden_count}, true)),
                 $.make('a', {
                     href: '#',
                     className: 'NB-clustering-detail-upgrade-pill NB-archive-badge'
-                }, 'Premium Archive')
+                }, gettext('Premium Archive'))
             ]);
             $container.append($upsell);
         }
@@ -675,17 +1491,17 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     open_clustering_upgrade: function (e) {
         e.preventDefault();
         e.stopPropagation();
-        NEWSBLUR.reader.open_premium_upgrade_modal();
+        NEWSBLUR.reader.open_premium_upgrade_modal({ highlight_feature: 'clustering' });
     },
 
     show_clustering_tooltip: function (e) {
         var $icon = $(e.currentTarget);
         var $tooltip = $icon.siblings('.NB-clustering-detail-info-tooltip');
         var rect = $icon[0].getBoundingClientRect();
-        $tooltip.css({
-            top: rect.top - $tooltip.outerHeight() - 8,
-            right: window.innerWidth - rect.right - 4
-        }).show();
+        // story_detail_view.js: inline_end_alignment_css opens the tooltip toward the screen's middle in LTR and RTL.
+        $tooltip.css(_.extend({
+            top: rect.top - $tooltip.outerHeight() - 8
+        }, NEWSBLUR.utils.inline_end_alignment_css(rect, 4))).show();
     },
 
     hide_clustering_tooltip: function (e) {
@@ -693,47 +1509,250 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     render_story_content: function () {
-        this.$(".NB-feed-story-show-changes-text").text((this.model.get('showing_diff') ? "Hide" : "Show") + " story changes");
+        this.$(".NB-feed-story-show-changes-text").text(this.model.get('showing_diff') ? gettext("Hide story changes") : gettext("Show story changes"));
         this.$(".NB-feed-story-content").html(this.model.story_content());
+        this.mark_lead_image();
 
         this.attach_handlers();
     },
 
     destroy: function () {
         // console.log(["destroy story detail", this.model.get('story_title')]);
+        if (this._motion_entrance_frame != null) cancelAnimationFrame(this._motion_entrance_frame);
+        this._motion_entrance_frame = null;
+        if (this._header_scroll_frame != null) cancelAnimationFrame(this._header_scroll_frame);
+        this._header_scroll_frame = null;
+        if (this.sideoptions_observer) this.sideoptions_observer.disconnect();
+        if (this.header_scroll_observer) this.header_scroll_observer.disconnect();
+        this._lead_check_generation = (this._lead_check_generation || 0) + 1;
+        if (this.lead_observer) {
+            this.lead_observer.disconnect();
+            this.lead_observer = null;
+        }
+        NEWSBLUR.motion.unwatch_parts(this.el);
         if (this._cluster_title_views) {
             _.each(this._cluster_title_views, function (view) { view.remove(); });
             this._cluster_title_views = null;
         }
         clearTimeout(this.truncate_delay_function);
         this.images_to_load = null;
+        if (this.el.nb_story_detail_view === this) this.el.nb_story_detail_view = null;
+        this.$('.NB-feed-story-listen').tipsy('hide');
         this.model.unbind(null, null, this);
         if (this.collection) this.collection.unbind(null, null, this);
-        // this.sideoptions_view.destroy();
+        if (this.save_view && this.save_view.stopListening) this.save_view.stopListening();
+        if (this.share_view && this.share_view.stopListening) this.share_view.stopListening();
         if (this.comments_view) this.comments_view.destroy();
-        delete this.model.inline_story_detail_view;
+        if (this.model.story_view === this) delete this.model.story_view;
+        if (this.model.inline_story_detail_view === this) delete this.model.inline_story_detail_view;
+        if (this.model.latest_story_detail_view === this) delete this.model.latest_story_detail_view;
+        if (this.model.story_save_view === this.save_view) delete this.model.story_save_view;
+        if (this.model.story_share_view === this.share_view) delete this.model.story_share_view;
         this.remove();
     },
 
-    render_briefing_admin_badge: function () {
-        if (!NEWSBLUR.reader.flags.briefing_admin_view) return;
-        var user_profile = this.model.get('briefing_admin_user_profile');
-        if (!user_profile) return;
+    stop_timeless_bar_event: function (e) {
+        e.stopPropagation();
+    },
 
-        var user_model = new NEWSBLUR.Models.User(user_profile);
-        var badge = new NEWSBLUR.Views.SocialProfileBadge({
-            model: user_model
+    render_timeless_bar: function () {
+        var $existing = this.$('.NB-timeless-story-bar');
+        if ($existing && $existing.remove) $existing.remove();
+        var tl = this.model.get('timeless');
+        this.$el.toggleClass('NB-feed-story-timeless', !!tl);
+        if (!tl) return;
+
+        var profile = (NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.profile) || {};
+        var boosted_lower = _.map((profile.boosted_themes || []).concat(profile.custom_interests || []), function (s) { return String(s).toLowerCase(); });
+        var muted_lower = _.map(profile.muted_themes || [], function (s) { return String(s).toLowerCase(); });
+        var vote = parseInt(tl.vote || this.model.get('recommendation_feedback') || 0, 10);
+
+        // story_detail_view.js: Full-width seam band (compass + summary + right-aligned facts)
+        // with compact thumbs More/Less feedback controls and classifier topic pills.
+        var facts = [];
+        var theme_label = (tl.theme && NEWSBLUR.reader && NEWSBLUR.reader._timeless_theme_name)
+            ? (NEWSBLUR.reader._timeless_theme_name(tl.theme) || tl.theme_name)
+            : tl.theme_name;
+        if (theme_label) facts.push(theme_label);
+        if (tl.reading_minutes) {
+            facts.push(interpolate(ngettext('%(count)s min read', '%(count)s min read', tl.reading_minutes), {
+                count: tl.reading_minutes
+            }, true));
+        }
+        if (tl.saves_count) {
+            facts.push(interpolate(ngettext('%(count)s save', '%(count)s saves', tl.saves_count), {
+                count: Inflector.commas(tl.saves_count)
+            }, true));
+        }
+
+        var seen_topics = {};
+        var topic_labels = [];
+        _.each((tl.subtopics || []).concat(tl.style_tags || []), function (raw) {
+            if (!raw) return;
+            var label = String(raw).trim();
+            var key = label.toLowerCase();
+            if (!label || seen_topics[key] || topic_labels.length >= 5) return;
+            seen_topics[key] = true;
+            topic_labels.push(label);
         });
-        var curated_count = this.model.get('briefing_admin_curated_count') || 0;
 
-        var $badge_container = $.make('div', { className: 'NB-briefing-admin-badge' }, [
-            badge,
-            $.make('div', { className: 'NB-briefing-admin-meta' }, [
-                Inflector.commas(curated_count) + ' curated ' +
-                Inflector.pluralize('story', curated_count)
-            ])
+        var feedback_cls = 'NB-timeless-feedback';
+        if (vote === 1) feedback_cls += ' NB-feedback-more';
+        else if (vote === -1) feedback_cls += ' NB-feedback-less';
+
+        var $top = (tl.hook || facts.length) ? $.make('div', { className: 'NB-timeless-seam-top' }, [
+            tl.hook ? $.make('div', { className: 'NB-timeless-seam-desc' }, [
+                $.make('span', { className: 'NB-timeless-ico NB-timeless-ico-compass', 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-timeless-story-hook', dir: 'auto' }).text(String(tl.hook))
+            ]) : null,
+            facts.length ? $.make('div', { className: 'NB-timeless-story-facts' }).text(facts.join(' · ')) : null
+        ]) : null;
+
+        var $controls = $.make('div', { className: 'NB-timeless-story-controls' }, [
+            NEWSBLUR.Globals.is_authenticated ? $.make('div', {
+                className: feedback_cls,
+                role: 'group',
+                'aria-label': gettext('Train Timeless Reads')
+            }, [
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-timeless-feedback-vote' + (vote === 1 ? ' NB-active' : ''),
+                    'data-value': '1',
+                    'aria-pressed': vote === 1 ? 'true' : 'false'
+                }, [
+                    $.make('span', { className: 'NB-timeless-ico NB-timeless-ico-up', 'aria-hidden': 'true' }),
+                    $.make('span', {}, gettext('More like this'))
+                ]),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-timeless-feedback-vote' + (vote === -1 ? ' NB-active' : ''),
+                    'data-value': '-1',
+                    'aria-pressed': vote === -1 ? 'true' : 'false'
+                }, [
+                    $.make('span', { className: 'NB-timeless-ico NB-timeless-ico-down', 'aria-hidden': 'true' }),
+                    $.make('span', {}, gettext('Less like this'))
+                ])
+            ]) : null,
+            topic_labels.length ? $.make('div', { className: 'NB-timeless-story-topics' },
+                _.map(topic_labels, function (label) {
+                    var lower = label.toLowerCase();
+                    var is_boosted = _.contains(boosted_lower, lower);
+                    var is_muted = _.contains(muted_lower, lower);
+                    var state = is_boosted ? 'up' : (is_muted ? 'down' : 'neutral');
+                    var cls = 'NB-timeless-story-topic' + (is_boosted ? ' NB-boosted' : '') + (is_muted ? ' NB-muted' : '');
+                    var ico_cls = 'NB-timeless-ico NB-timeless-topic-ico ' + (is_muted ? 'NB-timeless-ico-down' : 'NB-timeless-ico-up');
+                    var tooltip = is_boosted
+                        ? gettext('Boosted — click to mute this topic')
+                        : (is_muted ? gettext('Muted — click to clear') : gettext('Click to boost this topic'));
+                    return $.make('button', {
+                        type: 'button',
+                        className: cls,
+                        'data-label': label,
+                        'data-state': state,
+                        'aria-pressed': state === 'neutral' ? 'false' : 'true',
+                        title: tooltip
+                    }, [
+                        $.make('span', { dir: 'auto' }).text(label),
+                        $.make('span', { className: ico_cls, 'aria-hidden': 'true' })
+                    ]);
+                })
+            ) : null
         ]);
-        this.$('.NB-feed-story-content').before($badge_container);
+
+        var $bar = $.make('div', { className: 'NB-timeless-story-bar' }, [$top, $controls]);
+        var $header = this.$('.NB-feed-story-header');
+        if ($header.length) {
+            $header.after($bar);
+        } else {
+            this.$('.NB-feed-story-header-info').append($bar);
+        }
+    },
+
+    save_timeless_feedback: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $btn = $(e.currentTarget);
+        var clicked = parseInt($btn.attr('data-value'), 10);
+        var tl = _.clone(this.model.get('timeless') || {});
+        var current = parseInt(tl.vote || 0, 10);
+        var next = (current === clicked) ? 0 : clicked;
+
+        // Optimistic update so thumbs toggle feels instant before the network round-trip finishes
+        tl.vote = next;
+        this.model.set({ timeless: tl, recommendation_feedback: next });
+        NEWSBLUR.assets.save_timeless_feedback(this.model.get('story_hash'), next);
+    },
+
+    toggle_timeless_story_topic: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var label = $(e.currentTarget).attr('data-label');
+        if (!label) return;
+        if (!NEWSBLUR.Globals.is_archive) {
+            NEWSBLUR.reader.open_premium_upgrade_modal({ highlight_feature: 'archive' });
+            return;
+        }
+        var self = this;
+        var profile = _.clone((NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.profile) || {});
+        var lower = String(label).toLowerCase();
+        var boosted_themes = _.clone(profile.boosted_themes || []);
+        var muted_themes = _.clone(profile.muted_themes || []);
+        var custom_interests = _.clone(profile.custom_interests || []);
+        var is_boosted = _.any(boosted_themes.concat(custom_interests), function (s) { return String(s).toLowerCase() === lower; });
+        var is_muted = _.any(muted_themes, function (s) { return String(s).toLowerCase() === lower; });
+
+        var strip_ci = function (arr) {
+            return _.reject(arr, function (s) { return String(s).toLowerCase() === lower; });
+        };
+
+        // Cycle: neutral -> boost -> mute -> clear (optimistic update for instant click feel)
+        var params;
+        if (is_boosted) {
+            params = { label: label, mode: 'mute', action: 'toggle' };
+            boosted_themes = strip_ci(boosted_themes);
+            custom_interests = strip_ci(custom_interests);
+            muted_themes = strip_ci(muted_themes).concat([label]);
+        } else if (is_muted) {
+            params = { label: label, mode: 'mute', action: 'remove' };
+            muted_themes = strip_ci(muted_themes);
+        } else {
+            params = { label: label, mode: 'boost', action: 'toggle' };
+            muted_themes = strip_ci(muted_themes);
+            boosted_themes = strip_ci(boosted_themes).concat([label]);
+        }
+
+        var apply_profile = function (next_profile) {
+            NEWSBLUR.assets.timeless_meta = _.extend({}, NEWSBLUR.assets.timeless_meta, { profile: next_profile });
+            self.render_timeless_bar();
+            if (NEWSBLUR.assets.stories) {
+                NEWSBLUR.assets.stories.each(function (story) {
+                    if (story !== self.model && story.get('timeless') && story.story_view && story.story_view.render_timeless_bar) {
+                        story.story_view.render_timeless_bar();
+                    }
+                });
+            }
+            if (NEWSBLUR.app.story_titles && NEWSBLUR.app.story_titles.timeless_filter_view) {
+                NEWSBLUR.app.story_titles.timeless_filter_view.render();
+            }
+            if (NEWSBLUR.app.story_list && NEWSBLUR.app.story_list.timeless_filter_view) {
+                NEWSBLUR.app.story_list.timeless_filter_view.render();
+            }
+        };
+
+        apply_profile(_.extend({}, profile, {
+            boosted_themes: boosted_themes,
+            muted_themes: muted_themes,
+            custom_interests: custom_interests
+        }));
+
+        var seq = (NEWSBLUR.assets._timeless_topic_seq || 0) + 1;
+        NEWSBLUR.assets._timeless_topic_seq = seq;
+        NEWSBLUR.assets.update_timeless_interests(params, function (data) {
+            if (seq !== NEWSBLUR.assets._timeless_topic_seq) return;
+            if (data && data.profile) {
+                apply_profile(data.profile);
+            }
+        });
     },
 
     render_intelligence: function (options) {
@@ -796,9 +1815,14 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     toggle_read_status: function () {
-        this.$el.toggleClass('read', !!this.model.get('read_status'));
+        var read = !!this.model.get('read_status');
+        this.$el.toggleClass('read', read);
+        if (this.$read_button) {
+            this.$read_button.toggleClass('NB-mark-unread', read).find('.NB-sideoption-title')
+                .text(read ? gettext('Mark as unread') : gettext('Mark as read'));
+        }
 
-        if (this.model.get('read_status') && NEWSBLUR.assets.preference('cluster_mark_read')) {
+        if (read && NEWSBLUR.Globals.is_archive && NEWSBLUR.assets.preference('cluster_mark_read')) {
             if (this._cluster_title_views) {
                 _.each(this._cluster_title_views, function (view) {
                     if (!view.model.get('read_status')) {
@@ -811,13 +1835,25 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
     toggle_intelligence: function () {
         var score = this.model.score();
-        this.$el.removeClass('NB-story-negative NB-story-neutral NB-story-postiive')
+        this.$el.removeClass('NB-story-negative NB-story-neutral NB-story-positive')
             .addClass('NB-story-' + this.model.score_name(score));
     },
 
     toggle_selected: function (model, selected, options) {
         options = options || {};
         this.$el.toggleClass('NB-selected', !!this.model.get('selected'));
+        if (this.model.get('timeless') && NEWSBLUR.timeless_tracker) {
+            if (selected) {
+                NEWSBLUR.timeless_tracker.start_reading(this.model);
+            } else if (NEWSBLUR.timeless_tracker.current &&
+                NEWSBLUR.timeless_tracker.current.story_hash === this.model.get('story_hash')) {
+                NEWSBLUR.timeless_tracker.flush();
+            }
+        }
+        // story_detail_view.js observes individual actions and async social/cluster sections without moving their bars.
+        if (selected) NEWSBLUR.motion.article_parts(this.el, { animate: this._motion_entrance_frame != null });
+        else NEWSBLUR.motion.pause_parts(this.el);
+        _.defer(_.bind(this.update_sideoptions_sticky_state, this));
         NEWSBLUR.app.taskbar_info.hide_stories_error();
 
         if (selected && options.scroll_to_comments) {
@@ -889,9 +1925,6 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     watch_images_for_story_height: function () {
-        this.model.on('change:images_loaded', _.bind(function () {
-            this.resize_starred_tags();
-        }, this));
         var is_truncatable = this.is_truncatable();
 
         // console.log(['truncatable', is_truncatable, this.images_to_load]);
@@ -908,7 +1941,43 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             } else {
                 this.model.set('images_loaded', false);
             }
+            this.update_sideoptions_sticky_state();
         }, this));
+    },
+
+    update_sideoptions_sticky_state: function () {
+        var container = this.$(".NB-story-content-container")[0];
+        if (!container) return;
+
+        var $sideoptions = this.$(".NB-feed-story-sideoptions");
+        if (!$sideoptions.length || !NEWSBLUR.reader ||
+            !NEWSBLUR.reader.$s ||
+            NEWSBLUR.reader.flags.narrow_content ||
+            NEWSBLUR.assets.preference('story_button_placement') != 'right') {
+            this.$el.removeClass('NB-story-sideoptions-sticky');
+            container.style.removeProperty('--nb-story-sideoptions-height');
+            return;
+        }
+
+        var sticky_preference = NEWSBLUR.assets.preference('sticky_story_sideoptions');
+        var sticky = sticky_preference !== false && sticky_preference !== 'false';
+
+        // Clear any explicit height left over from the non-sticky share/save
+        // resize path; otherwise an old inline height keeps the story area tall
+        // after switching to sticky mode.
+        var $story_content = this.$(".NB-feed-story-content,.NB-story-content");
+        if (sticky && $story_content.data('original_height')) {
+            $story_content.css({ 'height': '', 'min-height': '' });
+            $story_content.removeData('original_height');
+        }
+
+        // Let reader.css keep its minimum while measuring. Clearing it first can
+        // briefly shorten the list and move a reader who has scrolled to the end.
+        this.$el.toggleClass('NB-story-sideoptions-sticky', sticky);
+        var top_margin = 24;
+        var bottom_margin = 42;
+        var height = $sideoptions.outerHeight() + top_margin + bottom_margin;
+        container.style.setProperty('--nb-story-sideoptions-height', Math.ceil(height) + 'px');
     },
 
     expand_story: function (options) {
@@ -937,6 +2006,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                 clearInterval(this._fetch_interval);
                 NEWSBLUR.app.story_list.fetch_story_locations_in_feed_view();
                 $wrapper.removeClass('NB-story-content-wrapper-height-truncated');
+                this.update_sideoptions_sticky_state();
             }, this)
         });
 
@@ -956,6 +2026,22 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     // = Actions =
     // ===========
 
+    control_keydown: function (e) {
+        // Keep reader.js shortcuts off the focused control. Buttons and photo links activate natively.
+        if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.stopPropagation();
+        if (e.currentTarget.matches('div[role="button"]')) {
+            e.preventDefault();
+            e.currentTarget.click();
+        }
+    },
+
+    toggle_story_read: function (e) {
+        // story_detail_view.js also marks article clicks read in the "When clicked" mode.
+        e.stopPropagation();
+        this.model.toggle_read_status();
+    },
+
     mark_read: function () {
         var delay = NEWSBLUR.assets.preference('read_story_delay');
         if (delay == -2) {
@@ -968,9 +2054,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     preserve_classifier_color: function (classifier_type, value, score) {
         var $tag;
         this.$('.NB-feed-story-' + classifier_type).each(function () {
-            // Clone and strip icons before comparing value
+            // Match save_classifier in story_detail_view.js, including tags with a matching-stories button.
             var $clean = $(this).clone();
-            $clean.find('.NB-score-icon, .NB-score-icon-double').remove();
+            $clean.find('.NB-score-icon, .NB-score-icon-double, .NB-pill-view-classifier').remove();
             var el_value = classifier_type === 'tag' ? _.string.trim($clean.html()) : _.string.trim($clean.text());
             if (el_value == value) {
                 $tag = $(this);
@@ -1000,13 +2086,13 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var $sideoption_title = this.$('.NB-feed-story-save .NB-sideoption-title');
 
         if (story.get('starred')) {
-            $sideoption_title.text('Saved');
+            $sideoption_title.text(gettext('Saved'));
         } else {
-            $sideoption_title.text('Removed');
+            $sideoption_title.text(gettext('Removed'));
             $sideoption_title.one('mouseleave', function () {
                 _.delay(function () {
                     if (!story.get('starred')) {
-                        $sideoption_title.text('Save');
+                        $sideoption_title.text(gettext('Save'));
                     }
                 }, 200);
             });
@@ -1060,9 +2146,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             if (!item) return;
 
             var $buttons = $('<div class="NB-media-overlay-buttons"></div>');
-            var $play_now = $('<div class="NB-media-play-btn NB-media-play-now">' + svg_play_now + ' Play in Mini Media Player</div>');
-            var $play_next = $('<div class="NB-media-play-btn NB-media-play-next">' + svg_play_next + ' Play Next</div>');
-            var $play_last = $('<div class="NB-media-play-btn NB-media-play-last">' + svg_play_last + ' Play Last</div>');
+            var $play_now = $('<div class="NB-media-play-btn NB-media-play-now">' + svg_play_now + ' ' + _.escape(gettext('Play in Mini Media Player')) + '</div>');
+            var $play_next = $('<div class="NB-media-play-btn NB-media-play-next">' + svg_play_next + ' ' + _.escape(gettext('Play Next')) + '</div>');
+            var $play_last = $('<div class="NB-media-play-btn NB-media-play-last">' + svg_play_last + ' ' + _.escape(gettext('Play Last')) + '</div>');
 
             $buttons.append($play_now).append($play_next).append($play_last);
             $el.after($buttons);
@@ -1097,9 +2183,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             if (!item) return;
 
             var $buttons = $('<div class="NB-media-overlay-buttons"></div>');
-            var $play_now = $('<div class="NB-media-play-btn NB-media-play-now">' + svg_play_now + ' Play in Mini Media Player</div>');
-            var $play_next = $('<div class="NB-media-play-btn NB-media-play-next">' + svg_play_next + ' Play Next</div>');
-            var $play_last = $('<div class="NB-media-play-btn NB-media-play-last">' + svg_play_last + ' Play Last</div>');
+            var $play_now = $('<div class="NB-media-play-btn NB-media-play-now">' + svg_play_now + ' ' + _.escape(gettext('Play in Mini Media Player')) + '</div>');
+            var $play_next = $('<div class="NB-media-play-btn NB-media-play-next">' + svg_play_next + ' ' + _.escape(gettext('Play Next')) + '</div>');
+            var $play_last = $('<div class="NB-media-play-btn NB-media-play-last">' + svg_play_last + ' ' + _.escape(gettext('Play Last')) + '</div>');
 
             $buttons.append($play_now).append($play_next).append($play_last);
             $iframe.parent().after($buttons);
@@ -1138,15 +2224,22 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         if (e.which >= 2) return;
         if (e.which == 1 && $('.NB-menu-manage-container:visible').length) return;
 
-        // story_detail_view.js: Handle briefing story links by selecting the story
-        if ($target.hasClass('NB-briefing-story-link')) {
-            var story_hash = $target.data('story-hash');
+        // story_detail_view.js: Handle briefing story links and thumbnails by selecting the story
+        if ($target.hasClass('NB-briefing-story-link') || $target.hasClass('NB-briefing-story-thumbnail')) {
+            var story_hash = $target.data('story-hash') || $target.data('thumbnail-story-hash');
             if (story_hash && NEWSBLUR.reader.flags.briefing_view) {
                 var story = NEWSBLUR.assets.stories.get_by_story_hash(story_hash);
                 if (story) {
                     story.set('selected', true);
                     return false;
                 }
+            }
+            // story_detail_view.js: Non-archive users only receive the first 3 curated
+            // stories per briefing, so the rest of the briefing's links have no story
+            // to select. Show the Premium Archive upgrade instead of a dead new tab.
+            if (NEWSBLUR.utils.is_briefing_preview()) {
+                NEWSBLUR.reader.open_premium_upgrade_modal({ highlight_feature: 'briefing' });
+                return false;
             }
         }
 
@@ -1173,7 +2266,13 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                 } else {
                     $scroll = NEWSBLUR.reader.$s.$feed_scroll;
                 }
-                offset += $scroll.scrollTop();
+                // story_detail_view.js: a footnote's offset already counts the page's scroll when the
+                // page scrolls in place of the list (mobile_layout_view.js Page scroll).
+                if (NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.page_scrolls($scroll[0])) {
+                    offset -= $scroll.offset().top;
+                } else {
+                    offset += $scroll.scrollTop();
+                }
                 $scroll.stop().scrollTo(offset - 60, {
                     duration: 340,
                     axis: 'y',
@@ -1227,11 +2326,11 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             var $thirdparty = $target.closest('.NB-sideoption-thirdparty-writerules');
 
             if ($thirdparty.length) {
-                $sideoption.find(".NB-sideoption-title").text("AI Filter");
+                $sideoption.find(".NB-sideoption-title").text(gettext("Natural Language Classifier"));
                 $thirdparty.addClass("NB-hover");
                 $sideoption.find(".NB-sideoption-icon-train").addClass("NB-dimmed");
             } else {
-                $sideoption.find(".NB-sideoption-title").text("Train");
+                $sideoption.find(".NB-sideoption-title").text(gettext("Train"));
                 $sideoption.find('.NB-sideoption-thirdparty-writerules').removeClass("NB-hover");
                 $sideoption.find(".NB-sideoption-icon-train").removeClass("NB-dimmed");
             }
@@ -1241,7 +2340,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     mouseleave_sideoption_train: function (event) {
         var $sideoption = $(event.currentTarget);
         $sideoption.off('mousemove.train');
-        $sideoption.find(".NB-sideoption-title").text("Train");
+        $sideoption.find(".NB-sideoption-title").text(gettext("Train"));
         $sideoption.find('.NB-sideoption-thirdparty-writerules').removeClass("NB-hover");
         $sideoption.find(".NB-sideoption-icon-train").removeClass("NB-dimmed");
     },
@@ -1310,7 +2409,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             "done": _.bind(function () {
                 var $selection = $(".NB-starred-story-selection-highlight", $doc);
                 console.log(['$selection', $selection, $selection.first().get(0), $selection.last().get(0)]);
-                $selection.attr('title', "<span class='NB-highlight-selection'>Highlight</span><span class='NB-train-selection'>Train</span><span class='NB-search-site-selection'>Search site</span><span class='NB-search-folder-selection'>Search folder</span>");
+                $selection.attr('title', this.selection_menu_html(false));
                 var $t = tippy($selection.get(0), {
                     // delay: 100,
                     appendTo: this.el,
@@ -1352,9 +2451,37 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         });
     },
 
+    // story_detail_view.js: Tooltip menu for selected or highlighted story text. Labels are
+    // translated and escaped because tippy renders the title attribute as HTML.
+    selection_menu_html: function (is_highlighted) {
+        var menu_item = function (class_name, svg, label) {
+            return "<span class='" + class_name + "'>" + svg + " " + _.escape(label) + "</span>";
+        };
+        var can_hide = NEWSBLUR.Globals.is_archive && this.model.get('story_feed_id') > 0;
+        var hide_item = can_hide ? menu_item('NB-hide-text-selection',
+            "<span class='NB-hide-text-icon'></span>", gettext("Hide this text")) : '';
+        var first_item = is_highlighted ?
+            menu_item('NB-unhighlight-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 256 256' fill='white'><path d='M225,80.4,183.6,39a24,24,0,0,0-33.94,0L31,157.66a24,24,0,0,0,0,33.94l30.06,30.06A8,8,0,0,0,66.74,224H216a8,8,0,0,0,0-16h-84.7L225,114.34A24,24,0,0,0,225,80.4ZM213.67,103,160,156.69,107.31,104,161,50.34a8,8,0,0,1,11.32,0l41.38,41.38a8,8,0,0,1,0,11.31Z'/></svg>", gettext("Unhighlight")) :
+            menu_item('NB-highlight-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m9 11-6 6v3h9l3-3'/><path d='m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4'/></svg>", gettext("Highlight"));
+        return first_item +
+            menu_item('NB-train-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 150 150' fill='white'><path d='M59.1 60.5V121.2c3.6 2.7 6 4.9 11.2 4.9h42.9c8.5 0 14.2-6.8 12-13.7 4.2-4.4 5.3-9.4 2.7-14.7 3.9-5.5 4.4-11.3.2-16.8 6.3-10.1.5-21.9-13.5-21.9h-17.1c0-7.2-.4-18.9-3.4-25.5-5.9-13.5-24.6-11.9-24 .4-.5 9.7-3.3 19.3-11.1 26.6M17.6 59.2V126h34.7V59.2H17.6z'/></svg>", gettext("Train")) +
+            hide_item + '<br>' +
+            menu_item('NB-quote-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 256 256' fill='white'><path d='M116,72v88a48.05,48.05,0,0,1-48,48,8,8,0,0,1,0-16,32,32,0,0,0,32-32v-8H40a16,16,0,0,1-16-16V72A16,16,0,0,1,40,56h60A16,16,0,0,1,116,72ZM216,56H156a16,16,0,0,0-16,16v64a16,16,0,0,0,16,16h60v8a32,32,0,0,1-32,32,8,8,0,0,0,0,16,48.05,48.05,0,0,0,48-48V72A16,16,0,0,0,216,56Z'/></svg>", gettext("Quote")) +
+            menu_item('NB-send-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 256 256' fill='white'><path d='M216,112v96a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V112A16,16,0,0,1,56,96h64v48a8,8,0,0,0,16,0V96h64A16,16,0,0,1,216,112ZM136,43.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,69.66L120,43.31V96h16Z'/></svg>", gettext("Send to…")) +
+            '<br>' +
+            menu_item('NB-search-site-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m21 21-4.34-4.34'/><circle cx='11' cy='11' r='8'/></svg>", gettext("Search site")) +
+            menu_item('NB-search-folder-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M10.7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v4.1'/><path d='m21 21-1.9-1.9'/><circle cx='17' cy='17' r='3'/></svg>", gettext("Search folder"));
+    },
+
     show_unhighlight_tooltip: function ($highlight) {
         this.$highlight = $highlight;
-        $highlight.attr('title', "<span class='NB-unhighlight-selection'>Unhighlight</span><span class='NB-train-selection'>Train</span><span class='NB-search-site-selection'>Search site</span><span class='NB-search-folder-selection'>Search folder</span>");
+        var highlight_index = $highlight.attr('data-highlight-index');
+        var highlights = this.model.get('highlights');
+        var full_highlight = (highlight_index !== undefined && _.isArray(highlights))
+            ? highlights[parseInt(highlight_index, 10)]
+            : null;
+        this.serialized_highlight = _.string.trim(full_highlight || $highlight.text());
+        $highlight.attr('title', this.selection_menu_html(true));
         var $t = tippy($highlight.get(0), {
             // delay: 100,
             appendTo: this.el,
@@ -1394,7 +2521,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         }
 
         // Show the highlight/train/search menu
-        $mark.attr('title', "<span class='NB-highlight-selection'>Highlight</span><span class='NB-train-selection'>Train</span><span class='NB-search-site-selection'>Search site</span><span class='NB-search-folder-selection'>Search folder</span>");
+        $mark.attr('title', this.selection_menu_html(false));
         var $t = tippy($mark.get(0), {
             appendTo: this.el,
             arrow: true,
@@ -1461,7 +2588,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         return true;
     },
 
-    train_selected_text: function () {
+    train_selected_text: function (e) {
         var feed_id = this.model.get('story_feed_id');
         var options = {};
         if (NEWSBLUR.reader.flags['social_view']) {
@@ -1469,7 +2596,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             options['feed_loaded'] = true;
         }
         if (this.serialized_highlight) {
-            options['selected_text'] = this.serialized_highlight;
+            var hide_text = $(e.currentTarget).hasClass('NB-hide-text-selection');
+            options[hide_text ? 'selected_hidden_text' : 'selected_text'] = this.serialized_highlight;
         }
 
         if (this.tooltip && this.tooltip.tooltips && this.tooltip.tooltips.length) {
@@ -1504,6 +2632,164 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         return true;
     },
 
+    // story_detail_view.js: Close the selection tooltip and clear any temporary selection marks.
+    clear_selection_highlight: function () {
+        if (this.tooltip && this.tooltip.tooltips && this.tooltip.tooltips.length) {
+            this.tooltip.tooltips[0].hide();
+        }
+
+        this.$(".NB-starred-story-selection-highlight").each(function () {
+            $(this).contents().unwrap();
+        });
+        this.$("[data-tippy]").each(function () {
+            $(this).contents().unwrap();
+        });
+
+        var $doc = this.$(".NB-feed-story-content");
+        $doc.removeAttr('id');
+        this.apply_starred_story_selections();
+
+        if (typeof window !== 'undefined' && window.getSelection) {
+            window.getSelection().removeAllRanges();
+        } else if (typeof document !== 'undefined' && document.selection) {
+            document.selection.empty();
+        }
+    },
+
+    quote_selected_text: function () {
+        var quote_text = this.serialized_highlight;
+        if (!quote_text) return false;
+
+        this.clear_selection_highlight();
+
+        // Set the quote on the share view and open it
+        if (this.share_view) {
+            this.share_view.set_quote(quote_text);
+            this.share_view.toggle_feed_story_share_dialog({ animate_scroll: true, resize_open: true });
+        }
+
+        return true;
+    },
+
+    // story_detail_view.js: Format a selected or highlighted quote with decoded title and permalink for Send to….
+    format_quote_for_send: function (quote_text, story_title, story_permalink) {
+        var clean_quote = _.string.trim(quote_text || '');
+        if (!clean_quote) return null;
+
+        var raw_title = String(story_title || '').replace(/<[^>]+>/g, '');
+        var decode = NEWSBLUR.Views.StoryShareView && NEWSBLUR.Views.StoryShareView.prototype.decode_html_entities;
+        var decoded_title = decode ? decode(raw_title) : raw_title;
+        var clean_title = _.string.trim(decoded_title.replace(/\s+/g, ' '));
+        var clean_url = _.string.trim(story_permalink || '');
+
+        var share_text = clean_title
+            ? '\u201C' + clean_quote + '\u201D \u2014 ' + clean_title
+            : '\u201C' + clean_quote + '\u201D';
+        var formatted = clean_url ? share_text + '\n' + clean_url : share_text;
+
+        return {
+            quote: clean_quote,
+            story_title: clean_title,
+            story_permalink: clean_url,
+            share_text: share_text,
+            formatted: formatted
+        };
+    },
+
+    show_send_copied_feedback: function () {
+        if (NEWSBLUR.ReaderToast) {
+            // story_detail_view.js confirms Send to… clipboard copy in the unified 6F Top Band-Strip card.
+            NEWSBLUR.ReaderToast.show({
+                title: gettext('Quote copied to clipboard'),
+                style: 'success',
+                accent_color: NEWSBLUR.ReaderToast.feed_accent_color(this.model),
+                auto_dismiss_ms: 1800
+            });
+        }
+    },
+
+    copy_send_text_to_clipboard: function (text) {
+        var self = this;
+        var fallback_copy = function () {
+            if (typeof document === 'undefined' || !document.createElement || !document.body) return false;
+            var textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            textarea.style.top = '0';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            var copied = false;
+            try {
+                copied = !!(document.execCommand && document.execCommand('copy'));
+            } catch (err) {
+                copied = false;
+            }
+            if (textarea.parentNode) textarea.parentNode.removeChild(textarea);
+            if (copied) self.show_send_copied_feedback();
+            return copied;
+        };
+
+        if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            try {
+                var write_promise = navigator.clipboard.writeText(text);
+                if (write_promise && typeof write_promise.then === 'function') {
+                    write_promise.then(function () {
+                        self.show_send_copied_feedback();
+                    }, function () {
+                        fallback_copy();
+                    });
+                } else {
+                    self.show_send_copied_feedback();
+                }
+                return true;
+            } catch (err) {
+                return fallback_copy();
+            }
+        }
+        return fallback_copy();
+    },
+
+    send_selected_text: function () {
+        var payload = this.format_quote_for_send(
+            this.serialized_highlight,
+            this.model.get('story_title'),
+            this.model.get('story_permalink')
+        );
+        if (!payload) return false;
+
+        this.clear_selection_highlight();
+
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+            var share_payload = {
+                text: payload.share_text
+            };
+            if (payload.story_title) share_payload.title = payload.story_title;
+            if (payload.story_permalink) share_payload.url = payload.story_permalink;
+
+            var self = this;
+            try {
+                var share_promise = navigator.share(share_payload);
+                if (share_promise && typeof share_promise.catch === 'function') {
+                    share_promise.catch(function (err) {
+                        if (err && err.name === 'AbortError') return;
+                        self.copy_send_text_to_clipboard(payload.formatted);
+                    });
+                }
+            } catch (err) {
+                if (!err || err.name !== 'AbortError') {
+                    this.copy_send_text_to_clipboard(payload.formatted);
+                }
+            }
+            return true;
+        }
+
+        this.copy_send_text_to_clipboard(payload.formatted);
+        return true;
+    },
+
     show_search_highlight_menu: function (e) {
         e.preventDefault();
         e.stopPropagation();
@@ -1520,7 +2806,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         }
 
         // Show the highlight/train/search menu
-        $mark.attr('title', "<span class='NB-highlight-selection'>Highlight</span><span class='NB-train-selection'>Train</span><span class='NB-search-site-selection'>Search site</span><span class='NB-search-folder-selection'>Search folder</span>");
+        $mark.attr('title', this.selection_menu_html(false));
         var $t = tippy($mark.get(0), {
             appendTo: this.el,
             arrow: true,
@@ -1778,7 +3064,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     show_manage_menu_rightclick: function (e) {
-        if (!NEWSBLUR.assets.preference('show_contextmenus')) return;
+        if (!e.mobile_long_press && !NEWSBLUR.assets.preference('show_contextmenus')) return;
 
         return this.show_manage_menu(e);
     },
@@ -1795,7 +3081,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     show_feed_manage_menu_rightclick: function (e) {
-        if (!NEWSBLUR.assets.preference('show_contextmenus')) return;
+        if (!e.mobile_long_press && !NEWSBLUR.assets.preference('show_contextmenus')) return;
         return this.show_feed_manage_menu(e);
     },
 
@@ -1827,7 +3113,36 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             NEWSBLUR.app.story_list.fetch_story_locations_in_feed_view();
         }, this), function () {
             console.log(['Failed to fetch story changes']);
-        });
+        }, this.model.get('showing_hidden_text'));
+    },
+
+    refresh_hidden_text: function (changed) {
+        if (this.options.text_view) {
+            if (this.el.isConnected) this.options.text_view.load_original_text(false);
+        } else if (changed) {
+            this.render_story_content();
+            this.render_header();
+        }
+    },
+
+    // story_detail_view.js: Text removed by the reader's Hide Text patterns comes back
+    // marked like a story change (apps/analyzer/hidden_text.py), and goes away again on
+    // the next click. The Text view refetches the article text instead of the story.
+    toggle_hidden_text: function () {
+        if (this.options.text_view) {
+            this.options.text_view.load_original_text(!this.model.get('showing_hidden_original_text'));
+            return;
+        }
+
+        var show_hidden_text = !this.model.get('showing_hidden_text');
+        NEWSBLUR.assets.fetch_story_changes(this.model.get('story_hash'), !!this.model.get('showing_diff'), _.bind(function (data) {
+            this.model.set('showing_hidden_text', show_hidden_text);
+            this.model.set('story_content', data.story['story_content']);
+            this.render_header();
+            NEWSBLUR.app.story_list.fetch_story_locations_in_feed_view();
+        }, this), function () {
+            console.log(['Failed to fetch hidden text']);
+        }, show_hidden_text);
     },
 
     open_feed: function () {
@@ -1839,7 +3154,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var classifier_type = $tag.hasClass('NB-feed-story-tag') ? 'tag' : 'author';
         // Clone and strip score icons before reading value
         var $clean = $tag.clone();
-        $clean.find('.NB-score-icon, .NB-score-icon-double').remove();
+        $clean.find('.NB-score-icon, .NB-score-icon-double, .NB-pill-view-classifier').remove();
         var value = classifier_type === 'tag' ? _.string.trim($clean.html()) : _.string.trim($clean.text());
         // Cycle: +1 → -1, -1 → 0, -2 → 0, neutral → +1 (skip super downvote in inline cycle)
         var score = $tag.hasClass('NB-score-1') ? -1 : ($tag.hasClass('NB-score--1') || $tag.hasClass('NB-score--2')) ? 0 : 1;
@@ -1872,6 +3187,65 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.open_story_trainer();
     },
 
+    classifier_filter_button_html: function (type, value) {
+        if (!type || !value) return '';
+
+        var escaped_type = _.escape(String(type));
+        var escaped_value = _.escape(String(value));
+        var escaped_label = _.escape(gettext('View matching stories'));
+        return '<button type="button" class="NB-pill-view-classifier" ' +
+            'title="' + escaped_label + '" aria-label="' + escaped_label + '" ' +
+            'data-classifier-type="' + escaped_type + '" ' +
+            'data-classifier-value="' + escaped_value + '">' +
+            // Same glyph as the trainer rows; defined once in
+            // media/js/newsblur/reader/reader_classifier.js.
+            NEWSBLUR.ClassifierConstants.MATCHING_STORIES_ICON +
+            '</button>';
+    },
+
+    show_classifier_filter_tooltip: function (e) {
+        var $button = $(e.currentTarget);
+        var tooltip = $button.data('NB-classifier-filter-tooltip');
+        if (!tooltip) {
+            var tooltip_instance = tippy(e.currentTarget, {
+                appendTo: this.el,
+                arrow: true,
+                arrowType: 'round',
+                size: 'small',
+                duration: 150,
+                animation: 'scale',
+                trigger: 'manual',
+                interactive: false,
+                performance: true
+            });
+            if (tooltip_instance && tooltip_instance.tooltips && tooltip_instance.tooltips.length) {
+                tooltip = tooltip_instance.tooltips[0];
+                $button.data('NB-classifier-filter-tooltip', tooltip);
+            }
+        }
+        if (tooltip) tooltip.show();
+    },
+
+    hide_classifier_filter_tooltip: function (e) {
+        var tooltip = $(e.currentTarget).data('NB-classifier-filter-tooltip');
+        if (tooltip) tooltip.hide();
+    },
+
+    open_classifier_filter_from_pill: function (e) {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        var $trigger = $(e.currentTarget);
+        var type = $trigger.attr('data-classifier-type');
+        var value = $trigger.attr('data-classifier-value');
+        if (!type || !value) return;
+        var filter_options = NEWSBLUR.reader.classifier_filter_context_for_matching_view(
+            this.model.get('story_feed_id'),
+            this.model.get('story_hash')
+        );
+        filter_options.classifier_scope = 'feed';
+        filter_options.origin = 'pill';
+        NEWSBLUR.reader.open_classifier_filter(type, value, filter_options);
+    },
+
     open_trainer_from_ai_pill: function () {
         this.open_story_trainer();
     },
@@ -1892,7 +3266,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         NEWSBLUR.reader.send_story_to_thirdparty(this.model.id, service);
 
         if (service == 'copyurl' || service == 'copytext') {
-            $sideoption.find(".NB-sideoption-title").text("Copied");
+            $sideoption.find(".NB-sideoption-title").text(gettext("Copied"));
             setTimeout(function () {
                 var label = NEWSBLUR.assets.third_party_sharing_services[service];
                 $sideoption.find(".NB-sideoption-title").text(label);
@@ -1905,6 +3279,15 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     toggle_starred: function () {
+        // story_detail_view.js opens a phone's saved editor without discarding existing tags or notes.
+        // The story toolbar retains its independent save/unsave toggle.
+        var save_view = this.sideoptions_view && this.sideoptions_view.save_view;
+        if (save_view && NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.active && this.model.get('starred')) {
+            save_view.open_as_sheet = true;
+            save_view.toggle_feed_story_save_dialog({ resize_open: true });
+            return;
+        }
+        if (save_view) save_view.open_as_sheet = !this.model.get('starred');
         this.model.toggle_starred();
     },
 
@@ -1953,6 +3336,95 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.$('.NB-feed-story-ask-ai').removeClass('NB-hover-inverse');
     },
 
+    // ==========
+    // = Listen =
+    // ==========
+
+    // story_detail_view.js: "playing", "paused" or null, for this story in the media player.
+    listen_state: function () {
+        var media_player = NEWSBLUR.app.media_player;
+        if (!media_player || !media_player.is_listening_to(this.model.get('story_hash'))) return null;
+        return media_player.is_playing ? 'playing' : 'paused';
+    },
+
+    toggle_listen: function (e) {
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        this.$('.NB-feed-story-listen').tipsy('hide');
+        NEWSBLUR.reader.toggle_listen(this.model);
+    },
+
+    // story_detail_view.js: The + beside Listen adds this story to Up Next, or takes it out again.
+    toggle_listen_queue: function (e) {
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        this.$('.NB-feed-story-listen').tipsy('hide');
+        if (NEWSBLUR.app.media_player) NEWSBLUR.app.media_player.toggle_listen_queue(this.model);
+    },
+
+    // story_detail_view.js: How long a Free or Premium preview lasts, from the server's Listen usage once the
+    // player has it (apps/listen/usage.py SAMPLE_SECONDS), else its current length.
+    listen_preview_seconds: function () {
+        var usage = NEWSBLUR.app.media_player && NEWSBLUR.app.media_player.listen_usage;
+        return (usage && usage.preview_seconds) || 60;
+    },
+
+    listen_tooltip: function () {
+        if (NEWSBLUR.app.media_player && NEWSBLUR.app.media_player.is_listening_to(this.model.get('story_hash'))) {
+            return gettext('Pause or resume reading aloud (y)');
+        }
+        if (!NEWSBLUR.Globals.is_archive && !NEWSBLUR.Globals.is_pro) {
+            var seconds = this.listen_preview_seconds();
+            return interpolate(ngettext('Hear the first %(count)s second read aloud. Premium Archive reads whole stories.',
+                'Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories.', seconds), { count: seconds }, true);
+        }
+        return gettext('Read this story aloud (y)');
+    },
+
+    // story_detail_view.js: Like Ask AI, the hover opens upward when the button is near the bottom.
+    mouseenter_sideoption_listen: function () {
+        var $button = this.$('.NB-feed-story-listen');
+        var tooltip_height = 80;
+        $button.toggleClass('NB-hover-inverse', $button.offset().top > $(window).height() - tooltip_height);
+        if (!$button.data('tipsy')) {
+            var self = this;
+            $button.tipsy({
+                trigger: 'manual',
+                gravity: function () {
+                    return $(this).hasClass('NB-hover-inverse') ? 's' : 'n';
+                },
+                title: function () {
+                    return self.listen_tooltip();
+                },
+                opacity: 1
+            });
+        }
+        $button.tipsy('show');
+    },
+
+    mouseleave_sideoption_listen: function () {
+        var $button = this.$('.NB-feed-story-listen');
+        $button.removeClass('NB-hover-inverse');
+        $button.tipsy('hide');
+    },
+
+    attach_listen_handler: function () {
+        if (NEWSBLUR.ListenFollowAlong) {
+            NEWSBLUR.ListenFollowAlong.attach_view(this);
+        }
+    },
+
+    click_listen_paragraph: function (e) {
+        // story_detail_view.js: Nested mapped blocks each match the delegated selector; only the
+        // innermost one handles the click.
+        if ($(e.target).closest('.NB-listen-paragraph')[0] !== e.currentTarget) return;
+        NEWSBLUR.ListenFollowAlong.handle_click(this, e);
+    },
+
     show_ask_ai_menu: function (e) {
         e.preventDefault();
         e.stopPropagation();
@@ -1970,19 +3442,19 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var questions = [
             {
                 id: 'summarize-group',
-                text: 'Summarize',
+                text: gettext('Summarize'),
                 isGroup: true,
                 icon: 'paragraph',
                 children: [
-                    { id: 'sentence', text: 'Brief', detail: 'One sentence', icon: 'content-preview-s', level: 'low' },
-                    { id: 'bullets', text: 'Medium', detail: 'Bullet points', icon: 'content-preview-m', level: 'medium' },
-                    { id: 'paragraph', text: 'Detailed', detail: 'Full paragraph', icon: 'content-preview-l', level: 'high' }
+                    { id: 'sentence', text: pgettext('summary length', 'Brief'), detail: gettext('One sentence'), icon: 'content-preview-s', level: 'low' },
+                    { id: 'bullets', text: pgettext('summary length', 'Medium'), detail: gettext('Bullet points'), icon: 'content-preview-m', level: 'medium' },
+                    { id: 'paragraph', text: pgettext('summary length', 'Detailed'), detail: gettext('Full paragraph'), icon: 'content-preview-l', level: 'high' }
                 ]
             },
-            { id: 'context', text: this.get_ask_ai_prompt_text('context', "What's the context and background?"), icon: 'world' },
-            { id: 'people', text: this.get_ask_ai_prompt_text('people', 'Identify key people and relationships'), icon: 'subscribers' },
-            { id: 'arguments', text: this.get_ask_ai_prompt_text('arguments', 'What are the main arguments?'), icon: 'venn' },
-            { id: 'factcheck', text: this.get_ask_ai_prompt_text('factcheck', 'Fact check this story'), icon: 'search' }
+            { id: 'context', text: this.get_ask_ai_prompt_text('context', gettext("What's the context and background?")), icon: 'world' },
+            { id: 'people', text: this.get_ask_ai_prompt_text('people', gettext('Identify key people and relationships')), icon: 'subscribers' },
+            { id: 'arguments', text: this.get_ask_ai_prompt_text('arguments', gettext('What are the main arguments?')), icon: 'venn' },
+            { id: 'factcheck', text: this.get_ask_ai_prompt_text('factcheck', gettext('Fact check this story')), icon: 'search' }
         ];
 
         var menu_template = _.template('\
@@ -2017,7 +3489,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                         <% }) %>\
                     </ul>\
                     <div class="NB-menu-ask-ai-custom-input-wrapper">\
-                        <div class="NB-menu-ask-ai-voice-button" title="Record voice question">\
+                        <div class="NB-menu-ask-ai-voice-button" title="<%- gettext("Record voice question") %>">\
                             <img src="/media/img/icons/nouns/microphone.svg" class="NB-menu-ask-ai-voice-icon" />\
                             <div class="NB-menu-ask-ai-recording-indicator">\
                                 <div class="NB-recording-bar"></div>\
@@ -2026,10 +3498,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                                 <div class="NB-recording-bar"></div>\
                             </div>\
                         </div>\
-                        <input type="text" class="NB-menu-ask-ai-custom-input" placeholder="Ask a question..." />\
-                        <div class="NB-menu-ask-ai-submit-menu NB-disabled" data-model="opus">\
-                            <div class="NB-menu-ask-ai-custom-submit">Ask</div>\
-                            <div class="NB-menu-ask-ai-submit-dropdown-trigger" title="Choose model">\
+                        <input type="text" class="NB-menu-ask-ai-custom-input" placeholder="<%- gettext("Ask a question...") %>" />\
+                        <div class="NB-menu-ask-ai-submit-menu NB-disabled">\
+                            <div class="NB-menu-ask-ai-custom-submit"><%- gettext("Ask") %></div>\
+                            <div class="NB-menu-ask-ai-submit-dropdown-trigger" title="<%- gettext("Choose model") %>">\
                                 <span class="NB-dropdown-arrow">▾</span>\
                             </div>\
                             <div class="NB-menu-ask-ai-model-dropdown"></div>\
@@ -2061,18 +3533,20 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             '<div class="NB-thinking-toggle-segmented">' +
                 '<div class="NB-thinking-toggle-option NB-thinking-fast NB-selected" data-thinking="false">' +
                     '<img src="/media/img/icons/nouns/lightning-bolt.svg" class="NB-thinking-toggle-icon" />' +
-                    '<span>Fast</span>' +
+                    '<span>' + _.escape(gettext('Fast')) + '</span>' +
                 '</div>' +
                 '<div class="NB-thinking-toggle-option NB-thinking-thinking" data-thinking="true">' +
                     '<img src="/media/img/icons/nouns/ai-brain.svg" class="NB-thinking-toggle-icon" />' +
-                    '<span>Thinking</span>' +
+                    '<span>' + _.escape(gettext('Thinking')) + '</span>' +
                 '</div>' +
             '</div>' +
         '</div>';
         $menu.find('.NB-menu-ask-ai-model-dropdown').html(dropdown_html);
 
-        // Set model from preference (default to opus)
-        var saved_model = NEWSBLUR.assets.preference('ask_ai_model') || 'opus';
+        // Set model from preference. Legacy keys from before keys became vendor
+        // slugs (Aug 2026) still live in saved preferences, and a user who never
+        // picked one starts on the first listed model.
+        var saved_model = NEWSBLUR.Views.StoryAskAiView.choose_model_key(NEWSBLUR.assets.preference('ask_ai_model'));
         var $submit_menu = $menu.find('.NB-menu-ask-ai-submit-menu');
         $submit_menu.data('model', saved_model);
         $menu.find('.NB-menu-ask-ai-model-dropdown .NB-model-option').removeClass('NB-selected');
@@ -2278,22 +3752,22 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             recorder = new NEWSBLUR.VoiceRecorder({
                 on_recording_start: function () {
                     $voice_button.addClass('NB-recording');
-                    $input.attr('placeholder', 'Recording...');
-                    $voice_button.attr('title', 'Stop recording');
+                    $input.attr('placeholder', gettext('Recording...'));
+                    $voice_button.attr('title', gettext('Stop recording'));
                 },
                 on_recording_stop: function () {
                     $voice_button.removeClass('NB-recording');
                     $voice_button.addClass('NB-transcribing');
-                    $input.attr('placeholder', 'Transcribing...');
-                    $voice_button.attr('title', 'Transcribing audio');
+                    $input.attr('placeholder', gettext('Transcribing...'));
+                    $voice_button.attr('title', gettext('Transcribing audio'));
                 },
                 on_transcription_start: function () {
                     // Already showing transcribing state
                 },
                 on_transcription_complete: function (text) {
                     $voice_button.removeClass('NB-transcribing');
-                    $voice_button.attr('title', 'Record voice question');
-                    $input.attr('placeholder', 'Ask a question...');
+                    $voice_button.attr('title', gettext('Record voice question'));
+                    $input.attr('placeholder', gettext('Ask a question...'));
 
                     // Set the transcribed text and submit the question automatically
                     $input.val(text);
@@ -2306,7 +3780,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                 },
                 on_transcription_error: function (error) {
                     $voice_button.removeClass('NB-recording NB-transcribing');
-                    $voice_button.attr('title', 'Record voice question');
+                    $voice_button.attr('title', gettext('Record voice question'));
 
                     // Check if this is a quota/limit error
                     var is_quota_error = error && (error.includes('limit') || error.includes('used all') || error.includes('reached'));
@@ -2314,14 +3788,14 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                     if (is_quota_error) {
                         // Store the error and open Ask AI view to display it
                         $menu.data('transcription_error', error);
-                        $input.attr('placeholder', 'Quota exceeded');
+                        $input.attr('placeholder', gettext('Quota exceeded'));
                         // Auto-submit to open Ask AI view which will show the full error
                         _.delay(function () {
                             self.submit_custom_question_from_menu($menu);
                         }, 100);
                     } else {
                         // For other errors, show in placeholder
-                        $input.attr('placeholder', error || 'Error - please try again');
+                        $input.attr('placeholder', error || gettext('Error - please try again'));
                     }
 
                     console.error('Voice transcription error:', error);

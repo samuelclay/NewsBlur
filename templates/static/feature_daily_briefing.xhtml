@@ -1,0 +1,227 @@
+{% extends 'static/manual_base.xhtml' %}
+{% load i18n %}
+{% comment %}feature_daily_briefing.xhtml: the Daily Briefing manual page. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-feature-daily-briefing{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Daily Briefing" %}</span><span class="NB-manual-badge">{% trans "Archive & Pro" %}</span></div>
+{% endblock %}
+
+{% block manual_title %}{% trans "A daily AI news briefing from your own RSS feeds" %}{% endblock %}
+
+{% block manual_lede %}{% blocktrans trimmed %}
+Daily Briefing picks the stories that matter to you from your feeds and writes a summary in sections you choose. It arrives in your sidebar, and your inbox if you like, up to three times a day or weekly.
+{% endblocktrans %}{% endblock %}
+
+{% block manual_points %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/rss-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Built from your feeds" %}</b>
+        <span>{% trans "Stories from sites you follow, ranked by what you read and trained." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/rows-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Sections you control" %}</b>
+        <span>{% trans "Toggle and reorder six sections, and add up to five keyword sections." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/text-align-left-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Three writing styles" %}</b>
+        <span>{% trans "Bullets, flowing Editorial prose, or just the Headlines." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/alarm-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "On your schedule" %}</b>
+        <span>{% trans "Once, twice or three times a day, or weekly, in NewsBlur or by email." %}</span>
+    </li>
+</ul>
+{% endblock %}
+
+{% block manual_body %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-story-clustering" as clustering_url %}
+{% url "feature-ask-ai" as ask_ai_url %}
+{% url "feature-cli" as cli_url %}
+<section class="NB-manual-section" id="how-it-works">
+    <h2>{% trans "How it works" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Pick a schedule and a style" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Click <b>Daily Briefing</b> in your sidebar. The first time, setup asks how often and when to write it, how many stories from 5 to 20, and which style.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/daily-briefing-setup.webp" width="896" height="830" alt="{% trans "Daily Briefing setup with How often set to Daily and Morning, Briefing length set to 5 stories, and the Bullets, Editorial and Headlines writing styles" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Choose your feeds and sections" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Choose its feeds and whether to use unread or Focus stories, then tick sections and drag them into order. A section only appears with matching stories, and <b>Add keyword section</b> gives a word or phrase its own.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/daily-briefing-sections.webp" width="896" height="815" loading="lazy" alt="{% trans "Source feeds set to All Site Stories and Unread, the six sections all ticked, and an Add keyword section link" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "Read it like any other feed" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Click <b>Generate Daily Briefing</b> and NewsBlur writes the summary, each story linked beside its site's icon. New briefings arrive in that sidebar feed on schedule. This one is in the Editorial style.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/daily-briefing-editorial.webp" width="1272" height="1205" loading="lazy" alt="{% trans "An afternoon Daily Briefing in the Editorial style, with linked story titles and site icons woven into short paragraphs" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">4</span>
+                <h3>{% trans "Get it by email" %}</h3>
+                <p>{% blocktrans trimmed %}
+                With email notifications on, the full summary lands in your inbox with site icons, section icons and classifier pills, formatted for Gmail, Apple Mail and Outlook. Push notifications work on the web, iOS, Mac and Android too.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/daily-briefing-email.webp" width="1230" height="1025" loading="lazy" alt="{% trans "A Morning Daily Briefing email with a From infrequent sites section and a Top stories section" %}">
+            </div>
+        </div>
+    </div>
+    <p>{% blocktrans trimmed %}
+    It works on the web and in the iPhone, iPad, Mac and Android apps.
+    {% endblocktrans %}</p>
+</section>
+
+<section class="NB-manual-section" id="ideas">
+    <h2>{% trans "Ideas" %}</h2>
+    <ul class="NB-manual-ideas">
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/coffee-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "A morning read" %}</b>
+            <span>{% trans "An 8:30 AM email briefing tells you what happened before you open a feed." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/feather-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Catch the quiet blogs" %}</b>
+            <span>{% trans "From infrequent sites keeps rarely published blogs from getting buried." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/hash-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Follow a topic or a company" %}</b>
+            <span>{% trans "A keyword section like climate change or Apple earnings appears when stories match." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/stack-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "The big story, once" %}</b>
+            <span>{% trans "Widely covered groups a story that three or more of your feeds ran." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/book-open-text-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "A weekly reading list" %}</b>
+            <span>{% trans "Pick Weekly with Long reads for later turned on." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/list-bullets-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Just the headlines" %}</b>
+            <span>{% trans "The Headlines style lists only the linked story titles." %}</span>
+        </li>
+    </ul>
+    <p>{% blocktrans trimmed %}
+    For a single story, use <a href="{{ ask_ai_url }}">Ask AI</a>, with the same models.
+    {% endblocktrans %}</p>
+</section>
+
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "The six sections" %}</h3>
+                <div class="NB-manual-card">
+                    <table class="NB-manual-table">
+                        <thead><tr><th scope="col">{% trans "Section" %}</th><th scope="col">{% trans "What goes in it" %}</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">{% trans "Top stories" %}</th><td>{% trans "The most important stories from your feeds" %}</td></tr>
+                            <tr><th scope="row">{% trans "From infrequent sites" %}</th><td>{% trans "Stories from feeds that rarely publish" %}</td></tr>
+                            <tr><th scope="row">{% trans "Long reads for later" %}</th><td>{% trans "Longer articles, picked by word count" %}</td></tr>
+                            <tr><th scope="row">{% trans "Based on your interests" %}</th><td>{% trans "Stories matching your trained topics, authors and tags, with green pills showing why" %}</td></tr>
+                            <tr><th scope="row">{% trans "Follow-ups" %}</th><td>{% trans "New posts from feeds where you recently read other stories" %}</td></tr>
+                            <tr><th scope="row">{% trans "Widely covered" %}</th><td>{% trans "Stories that appear in 3 or more of your feeds" %}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>{% blocktrans trimmed %}
+                Widely covered uses <a href="{{ clustering_url }}">Story Clustering</a> to group the same story across sites, and Based on your interests uses your <a href="{{ training_url }}">Intelligence Training</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "How stories are picked" %}</h3>
+                <p>{% blocktrans trimmed %}
+                NewsBlur scores each story by trending read time, feed engagement, how often you read its site, your classifier training and recency, and the top scores make the briefing. Each covers only its own window, and no story repeats the same day.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "When briefings arrive" %}</h3>
+                <div class="NB-manual-card">
+                    <table class="NB-manual-table">
+                        <thead><tr><th scope="col">{% trans "How often" %}</th><th scope="col">{% trans "Delivered" %}</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">{% trans "Daily" %}</th><td>{% trans "Morning, afternoon or evening" %}</td></tr>
+                            <tr><th scope="row">{% trans "Twice daily" %}</th><td>{% trans "Morning, plus afternoon or evening" %}</td></tr>
+                            <tr><th scope="row">{% trans "Three times daily" %}</th><td>{% trans "Morning, afternoon and evening" %}</td></tr>
+                            <tr><th scope="row">{% trans "Weekly" %}</th><td>{% trans "On the day of the week you pick" %}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>{% blocktrans trimmed %}
+                Morning is 8:30 AM, afternoon 12:30 PM and evening 5:00 PM, in your time zone.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Your choice of AI model" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Pick Claude Sonnet 5.6, GPT-6 Luna, Gemini 4 Helium or Grok 4.7 to write it, and change any time. Story content goes to that provider, and NewsBlur doesn't use your data to train models or for anything beyond your briefing.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "From the command line" %}</h3>
+                <p>{% blocktrans trimmed %}
+                The <a href="{{ cli_url }}">NewsBlur CLI</a> shows today's briefing with <code>newsblur briefing</code>, and <code>--json</code> gives structured output for scripts.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% include "static/_manual_plans_head.xhtml" with highlight="archive" %}
+                <tr>
+                    <th scope="row">{% trans "Daily Briefing" %}</th>
+                    <td>{% trans "Preview with a handful of top stories" %}</td>
+                    <td>{% trans "Preview with a handful of top stories" %}</td>
+                    <td>{% trans "Full briefings, every section and keyword, on a schedule" %}</td>
+                    <td>{% trans "Full briefings, every section and keyword, on a schedule" %}</td>
+                </tr>
+{% include "static/_manual_plans_foot.xhtml" with highlight="archive" %}
+{% endblock %}
+
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/03/25/daily-briefing/">{% trans "From the blog: Daily Briefing: A personalized summary of your news, delivered on your schedule" %}</a></li>
+        <li><a href="{% url "feature-ask-ai" %}">{% trans "Ask AI about any story in your RSS reader" %}</a></li>
+        <li><a href="{% url "feature-intelligence-training" %}">{% trans "Filter your RSS feeds by keyword, author, tag or topic" %}</a></li>
+        <li><a href="{% url "feature-story-clustering" %}">{% trans "Group duplicate stories across your RSS feeds" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

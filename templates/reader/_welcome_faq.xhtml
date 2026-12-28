@@ -1,0 +1,62 @@
+{% load i18n %}
+{# _welcome_faq.xhtml: Conversational SMS bubbles with NewsBlur sun avatar + 2-column Compare NewsBlur grid (Q1) #}
+<section class="NB-wvq NB-wvq-1 NB-wvq-9" data-wvq-root>
+    <div class="NB-wvq-inner">
+        <header class="NB-wvq-head">
+            <h2 class="NB-wvq-h2">{% trans "Questions? Quick answers." %}</h2>
+        </header>
+
+        <div class="NB-wvq9-thread" data-wvq-accordion>
+            {% for item in faq_catalog.items %}
+            <div class="NB-wvq-acc-item NB-wvq9-pair {% if forloop.counter <= 2 %}NB-open{% endif %}" data-wvq-acc-item>
+                <button type="button" class="NB-wvq9-q" aria-expanded="{% if forloop.counter <= 2 %}true{% else %}false{% endif %}">
+                    <span>{{ item.q }}</span>
+                    <span class="NB-wvq-chev" aria-hidden="true">&#8250;</span>
+                </button>
+                <div class="NB-wvq-acc-collapse NB-wvq9-collapse" aria-hidden="{% if forloop.counter <= 2 %}false{% else %}true{% endif %}">
+                    <div class="NB-wvq-acc-clip">
+                        <div class="NB-wvq9-reply-row">
+                            <span class="NB-wvq9-avatar" aria-hidden="true">
+                                <img src="{{ MEDIA_URL }}img/brand/mark.svg" alt="" width="18" height="18" />
+                            </span>
+                            <div class="NB-wvq9-a">
+                                <p>{{ item.a }}</p>
+                                {% if item.link_url %}
+                                <a class="NB-wvq-inline-link" href="{{ item.link_url }}"{% if item.link_external %} target="_blank" rel="noopener"{% endif %}>{{ item.link_label }} &rarr;</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="NB-wvq-all-wrap">
+            <a href="{{ faq_catalog.faq_url }}" class="NB-wvf-all-btn">{% trans "See all frequently asked questions" %} &rarr;</a>
+        </div>
+
+        <div class="NB-wvq-compare NB-wvq-compare-grid">
+            <div class="NB-wvq-cmp-head">
+                <span></span>
+                <strong>{% trans "Compare NewsBlur" %}</strong>
+                <span></span>
+            </div>
+            <div class="NB-wvq-cmp-grid">
+                {% for v in faq_catalog.versus %}
+                <a href="{{ v.url }}" class="NB-wvq-cmp-card">
+                    <span class="NB-wvq-vs">{% trans "vs" context "versus, comparing NewsBlur with another reader" %}</span>
+                    <strong>{{ v.name }}</strong>
+                    <span class="NB-wvq-arr" aria-hidden="true">&rarr;</span>
+                </a>
+                {% endfor %}
+                {% for a in faq_catalog.alternatives %}
+                <a href="{{ a.url }}" class="NB-wvq-cmp-card NB-is-alt">
+                    <strong>{{ a.label }}</strong>
+                    <span class="NB-wvq-arr" aria-hidden="true">&rarr;</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>

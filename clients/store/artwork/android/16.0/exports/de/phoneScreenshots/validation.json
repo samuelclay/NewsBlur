@@ -1,0 +1,281 @@
+{
+  "checked_at": "2026-12-25T18:36:51Z",
+  "assets": [
+    {
+      "language": "de",
+      "locale": "de-DE",
+      "imageType": "phoneScreenshots",
+      "position": 1,
+      "path": "de/phoneScreenshots/panel-01.png",
+      "sha256": "d50a3623ff8c6234a3eb1dcf9a370aa4effbc94028787f6a32b1d8853c402cbc",
+      "width": 1080,
+      "height": 1920,
+      "bytes": 1067489,
+      "source_sha256": {
+        "native-render.swift": "ad85d1d1e59fb1ee6669dd3fd3b5b905a4aa0a80e26068bbb91e099d5c7eb29c",
+        "export-native.rb": "25e76b7fc4183d5c6848105e8e7c3b9c74ebaf2e52ef703387d2b16e3b936a26",
+        "verify-native-pixels.rb": "c82788142c9d87cf408766e7d0c42f328353d36ede95b44dcb9b8f8150fb6fb3",
+        "copy/de.json": "b656609038c1df5e8487d8ec09218516b00ac425d4f61662dc5678257b9d9edb",
+        "assets/icon-source.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
+        "captures/de/phone-stories.png": "4bbd25778e1416939d8492f688003f2875ecd94b0cfb1ccc1f0201e8a37f79ff",
+        "captures/de/phone-feeds.png": "6571c6799661c274b3e55428ae957bfac3593a04c2e781535b2a4086e5b1103b",
+        "captures/de/phone-reader.png": "1fc3b68e8a9ab6a9e21871e9af09b25b6d20f20c1aff32987d03ffed7ecf55bc",
+        "captures/de/phone-saved.png": "3a3c0ffdb490c39319bbb263bdf2b89f3febf5a9911f7b897713252cca8e0e8a"
+      },
+      "native_pixel_checks": [
+        {
+          "mean_absolute_rgb_error": 0.5656,
+          "largest_tile_error": 0.8607,
+          "mean_limit": 12,
+          "tile_limit": 25,
+          "status": "passed",
+          "capture": "captures/de/phone-stories.png"
+        }
+      ],
+      "render": {
+        "captures": [
+          {
+            "bounds": {
+              "height": 1608,
+              "width": 742.1538461538462,
+              "x": 168.9230769230769,
+              "y": 280
+            },
+            "path": "captures/de/phone-stories.png",
+            "source_height": 2340,
+            "source_width": 1080
+          }
+        ],
+        "height": 1920,
+        "language": "de",
+        "panel": 1,
+        "placement": "phoneScreenshots",
+        "status": "rendered_requires_visual_review",
+        "text": [
+          {
+            "font_size": 32,
+            "line_count": 1,
+            "text": "NewsBlur"
+          },
+          {
+            "font_size": 56,
+            "line_count": 1,
+            "text": "Deine tägliche Lektüre an einem Ort."
+          }
+        ],
+        "width": 1080
+      },
+      "visual_review": "approved",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:43:08Z",
+      "visual_review_note": "Window Light logo refresh: rendered panels inspected on per-panel contact sheets covering all 21 languages; headline, logo, app bounds and native controls unchanged apart from the logo."
+    },
+    {
+      "language": "de",
+      "locale": "de-DE",
+      "imageType": "phoneScreenshots",
+      "position": 2,
+      "path": "de/phoneScreenshots/panel-02.png",
+      "sha256": "8d88074cce478fd1440546cb5c5103646c50057de7b6cd99c4d36a6ea23fc793",
+      "width": 1080,
+      "height": 1920,
+      "bytes": 301503,
+      "source_sha256": {
+        "native-render.swift": "ad85d1d1e59fb1ee6669dd3fd3b5b905a4aa0a80e26068bbb91e099d5c7eb29c",
+        "export-native.rb": "25e76b7fc4183d5c6848105e8e7c3b9c74ebaf2e52ef703387d2b16e3b936a26",
+        "verify-native-pixels.rb": "c82788142c9d87cf408766e7d0c42f328353d36ede95b44dcb9b8f8150fb6fb3",
+        "copy/de.json": "b656609038c1df5e8487d8ec09218516b00ac425d4f61662dc5678257b9d9edb",
+        "assets/icon-source.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
+        "captures/de/phone-stories.png": "4bbd25778e1416939d8492f688003f2875ecd94b0cfb1ccc1f0201e8a37f79ff",
+        "captures/de/phone-feeds.png": "6571c6799661c274b3e55428ae957bfac3593a04c2e781535b2a4086e5b1103b",
+        "captures/de/phone-reader.png": "1fc3b68e8a9ab6a9e21871e9af09b25b6d20f20c1aff32987d03ffed7ecf55bc",
+        "captures/de/phone-saved.png": "3a3c0ffdb490c39319bbb263bdf2b89f3febf5a9911f7b897713252cca8e0e8a"
+      },
+      "native_pixel_checks": [
+        {
+          "mean_absolute_rgb_error": 0.2498,
+          "largest_tile_error": 0.6862,
+          "mean_limit": 12,
+          "tile_limit": 25,
+          "status": "passed",
+          "capture": "captures/de/phone-feeds.png"
+        }
+      ],
+      "render": {
+        "captures": [
+          {
+            "bounds": {
+              "height": 1608,
+              "width": 742.1538461538462,
+              "x": 168.9230769230769,
+              "y": 280
+            },
+            "path": "captures/de/phone-feeds.png",
+            "source_height": 2340,
+            "source_width": 1080
+          }
+        ],
+        "height": 1920,
+        "language": "de",
+        "panel": 2,
+        "placement": "phoneScreenshots",
+        "status": "rendered_requires_visual_review",
+        "text": [
+          {
+            "font_size": 32,
+            "line_count": 1,
+            "text": "NewsBlur"
+          },
+          {
+            "font_size": 56,
+            "line_count": 1,
+            "text": "Ein Zuhause für deine Lieblingsquellen."
+          }
+        ],
+        "width": 1080
+      },
+      "visual_review": "approved",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:43:08Z",
+      "visual_review_note": "Window Light logo refresh: rendered panels inspected on per-panel contact sheets covering all 21 languages; headline, logo, app bounds and native controls unchanged apart from the logo."
+    },
+    {
+      "language": "de",
+      "locale": "de-DE",
+      "imageType": "phoneScreenshots",
+      "position": 3,
+      "path": "de/phoneScreenshots/panel-03.png",
+      "sha256": "5d390a69a2cf8079746cbcc01768c0856cde465cab6d958fd377788b58d119b0",
+      "width": 1080,
+      "height": 1920,
+      "bytes": 1103082,
+      "source_sha256": {
+        "native-render.swift": "ad85d1d1e59fb1ee6669dd3fd3b5b905a4aa0a80e26068bbb91e099d5c7eb29c",
+        "export-native.rb": "25e76b7fc4183d5c6848105e8e7c3b9c74ebaf2e52ef703387d2b16e3b936a26",
+        "verify-native-pixels.rb": "c82788142c9d87cf408766e7d0c42f328353d36ede95b44dcb9b8f8150fb6fb3",
+        "copy/de.json": "b656609038c1df5e8487d8ec09218516b00ac425d4f61662dc5678257b9d9edb",
+        "assets/icon-source.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
+        "captures/de/phone-stories.png": "4bbd25778e1416939d8492f688003f2875ecd94b0cfb1ccc1f0201e8a37f79ff",
+        "captures/de/phone-feeds.png": "6571c6799661c274b3e55428ae957bfac3593a04c2e781535b2a4086e5b1103b",
+        "captures/de/phone-reader.png": "1fc3b68e8a9ab6a9e21871e9af09b25b6d20f20c1aff32987d03ffed7ecf55bc",
+        "captures/de/phone-saved.png": "3a3c0ffdb490c39319bbb263bdf2b89f3febf5a9911f7b897713252cca8e0e8a"
+      },
+      "native_pixel_checks": [
+        {
+          "mean_absolute_rgb_error": 0.4102,
+          "largest_tile_error": 0.8568,
+          "mean_limit": 12,
+          "tile_limit": 25,
+          "status": "passed",
+          "capture": "captures/de/phone-reader.png"
+        }
+      ],
+      "render": {
+        "captures": [
+          {
+            "bounds": {
+              "height": 1608,
+              "width": 742.1538461538462,
+              "x": 168.9230769230769,
+              "y": 280
+            },
+            "path": "captures/de/phone-reader.png",
+            "source_height": 2340,
+            "source_width": 1080
+          }
+        ],
+        "height": 1920,
+        "language": "de",
+        "panel": 3,
+        "placement": "phoneScreenshots",
+        "status": "rendered_requires_visual_review",
+        "text": [
+          {
+            "font_size": 32,
+            "line_count": 1,
+            "text": "NewsBlur"
+          },
+          {
+            "font_size": 56,
+            "line_count": 1,
+            "text": "Mach es dir beim Lesen gemütlich."
+          }
+        ],
+        "width": 1080
+      },
+      "visual_review": "approved",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:43:08Z",
+      "visual_review_note": "Window Light logo refresh: rendered panels inspected on per-panel contact sheets covering all 21 languages; headline, logo, app bounds and native controls unchanged apart from the logo."
+    },
+    {
+      "language": "de",
+      "locale": "de-DE",
+      "imageType": "phoneScreenshots",
+      "position": 4,
+      "path": "de/phoneScreenshots/panel-04.png",
+      "sha256": "76b88ab6fb4dcc7a46f1237bffc8b9f80f85f81ee61ab4649f73e35a6b387eb6",
+      "width": 1080,
+      "height": 1920,
+      "bytes": 1076062,
+      "source_sha256": {
+        "native-render.swift": "ad85d1d1e59fb1ee6669dd3fd3b5b905a4aa0a80e26068bbb91e099d5c7eb29c",
+        "export-native.rb": "25e76b7fc4183d5c6848105e8e7c3b9c74ebaf2e52ef703387d2b16e3b936a26",
+        "verify-native-pixels.rb": "c82788142c9d87cf408766e7d0c42f328353d36ede95b44dcb9b8f8150fb6fb3",
+        "copy/de.json": "b656609038c1df5e8487d8ec09218516b00ac425d4f61662dc5678257b9d9edb",
+        "assets/icon-source.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
+        "captures/de/phone-stories.png": "4bbd25778e1416939d8492f688003f2875ecd94b0cfb1ccc1f0201e8a37f79ff",
+        "captures/de/phone-feeds.png": "6571c6799661c274b3e55428ae957bfac3593a04c2e781535b2a4086e5b1103b",
+        "captures/de/phone-reader.png": "1fc3b68e8a9ab6a9e21871e9af09b25b6d20f20c1aff32987d03ffed7ecf55bc",
+        "captures/de/phone-saved.png": "3a3c0ffdb490c39319bbb263bdf2b89f3febf5a9911f7b897713252cca8e0e8a"
+      },
+      "native_pixel_checks": [
+        {
+          "mean_absolute_rgb_error": 0.5691,
+          "largest_tile_error": 0.8607,
+          "mean_limit": 12,
+          "tile_limit": 25,
+          "status": "passed",
+          "capture": "captures/de/phone-saved.png"
+        }
+      ],
+      "render": {
+        "captures": [
+          {
+            "bounds": {
+              "height": 1608,
+              "width": 742.1538461538462,
+              "x": 168.9230769230769,
+              "y": 280
+            },
+            "path": "captures/de/phone-saved.png",
+            "source_height": 2340,
+            "source_width": 1080
+          }
+        ],
+        "height": 1920,
+        "language": "de",
+        "panel": 4,
+        "placement": "phoneScreenshots",
+        "status": "rendered_requires_visual_review",
+        "text": [
+          {
+            "font_size": 32,
+            "line_count": 1,
+            "text": "NewsBlur"
+          },
+          {
+            "font_size": 56,
+            "line_count": 1,
+            "text": "Speichere gute Artikel für später."
+          }
+        ],
+        "width": 1080
+      },
+      "visual_review": "approved",
+      "store_upload": "unverified",
+      "visual_reviewed_at": "2026-12-25T18:43:08Z",
+      "visual_review_note": "Window Light logo refresh: rendered panels inspected on per-panel contact sheets covering all 21 languages; headline, logo, app bounds and native controls unchanged apart from the logo."
+    }
+  ]
+}

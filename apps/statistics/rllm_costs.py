@@ -17,6 +17,7 @@ Keys expire after 60 days.
 """
 
 import datetime
+import uuid
 
 import redis
 from django.conf import settings
@@ -46,14 +47,23 @@ class RLLMCosts:
         return int(expiry.strftime("%s"))
 
     @classmethod
-    def record(cls, provider, model, feature, input_tokens, output_tokens, cost_usd, user_id=None):
+    def record(
+        cls,
+        provider,
+        model,
+        feature,
+        input_tokens,
+        output_tokens,
+        cost_usd,
+        user_id=None,
+    ):
         """
         Record an LLM API call in Redis.
 
         Args:
-            provider: Provider name (anthropic, openai, google, xai)
+            provider: Provider name (anthropic, openai, google, xai, elevenlabs)
             model: Model identifier
-            feature: Feature name (archive_assistant, ask_ai, etc.)
+            feature: Feature name (archive_assistant, ask_ai, listen, etc.)
             input_tokens: Number of input tokens
             output_tokens: Number of output tokens
             cost_usd: Cost in USD (float)
@@ -123,17 +133,30 @@ class RLLMCosts:
         # Register model name for fast lookup (avoids scan_iter on 150K+ keys)
         pipe.sadd(f"{cls.KEY_PREFIX}:known_models", model_safe)
 
+        # rllm_costs.py: Each reader's AI filter spending, in sorted sets by day, so Grafana
+        # can list the heaviest readers without reading a key per reader.
+        if user_id and feature in cls.CLASSIFIER_FEATURES:
+            cost_key = f"{cls.KEY_PREFIX}:{date_key}:classifier_users:cost"
+            requests_key = f"{cls.KEY_PREFIX}:{date_key}:classifier_users:{cls.CLASSIFIER_FEATURES[feature]}"
+            pipe.zincrby(cost_key, cost_micro, user_id)
+            pipe.zincrby(requests_key, 1, user_id)
+            pipe.expireat(cost_key, expiry)
+            pipe.expireat(requests_key, expiry)
+
         pipe.execute()
 
     # Known dimensions for direct key lookups (avoid scan_iter)
-    PROVIDERS = ["anthropic", "openai", "google", "xai"]
+    PROVIDERS = ["anthropic", "openai", "google", "xai", "elevenlabs", "openrouter"]
     FEATURES = [
         "archive_assistant",
         "ask_ai",
         "daily_briefing",
         "story_classification",
+        "vision_classification",
+        "classifier_description",
         "transcription",
         "webfeed",
+        "reorganize",
         "search_story_embedding",
         "search_query_embedding",
         "search_feed_embedding",
@@ -146,7 +169,11 @@ class RLLMCosts:
         "backfill_llm_suggest",
         "backfill_underpopulated_feeds",
         "generate_popular_feeds_taxonomy",
+        "global_shared",
+        "listen",
     ]
+    # rllm_costs.py: AI filter features, and the request count each one adds to.
+    CLASSIFIER_FEATURES = {"story_classification": "text_requests", "vision_classification": "image_requests"}
     METRICS = ["tokens", "cost", "requests"]
 
     @classmethod
@@ -360,7 +387,8 @@ class RLLMCosts:
         user_keys = []
         for day_offset in range(30):
             date = today - datetime.timedelta(days=day_offset)
-            user_keys.append(f"{cls.KEY_PREFIX}:{cls._date_key(date)}:users")
+            date_key = cls._date_key(date)
+            user_keys.append(f"{cls.KEY_PREFIX}:{date_key}:users")
 
         # Pipeline: 1 MGET + known models set + user operations = 1 round-trip
         pipe = r.pipeline()
@@ -441,6 +469,42 @@ class RLLMCosts:
             "weekly_users": len(weekly_users_set) if weekly_users_set else 0,
             "monthly_users": len(monthly_users_set) if monthly_users_set else 0,
         }
+
+    @classmethod
+    def get_classifier_user_stats(cls, days=30, limit=50):
+        """The `limit` readers whose AI filters cost the most over the last `days` days.
+
+        Returns {user_id: {"cost_usd": N, "text_requests": N, "image_requests": N}}.
+        """
+        r = cls._get_redis()
+        today = datetime.date.today()
+        dates = [cls._date_key(today - datetime.timedelta(days=offset)) for offset in range(days)]
+        totals_key = f"{cls.KEY_PREFIX}:classifier_users:totals:{uuid.uuid4().hex}"
+        metrics = ["cost"] + sorted(set(cls.CLASSIFIER_FEATURES.values()))
+        try:
+            pipe = r.pipeline()
+            for metric in metrics:
+                day_keys = [f"{cls.KEY_PREFIX}:{date_key}:classifier_users:{metric}" for date_key in dates]
+                pipe.zunionstore(f"{totals_key}:{metric}", day_keys)
+                pipe.expire(f"{totals_key}:{metric}", 60)
+            pipe.execute()
+            top = r.zrevrange(f"{totals_key}:cost", 0, limit - 1, withscores=True)
+            pipe = r.pipeline()
+            for user_id, _ in top:
+                for metric in metrics[1:]:
+                    pipe.zscore(f"{totals_key}:{metric}", user_id)
+            request_counts = pipe.execute()
+            r.delete(*[f"{totals_key}:{metric}" for metric in metrics])
+        except redis.RedisError:
+            return {}
+
+        stats = {}
+        counts = iter(request_counts)
+        for user_id, cost_micro in top:
+            stats[int(user_id)] = {"cost_usd": cost_micro / 1_000_000}
+            for metric in metrics[1:]:
+                stats[int(user_id)][metric] = int(next(counts) or 0)
+        return stats
 
     @classmethod
     def get_unique_users_for_period(cls, days=1):

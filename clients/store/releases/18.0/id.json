@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "whats_new": "Di tampilan pembaca yang baru, Anda dapat mengatur gaya daftar feed, judul, dan artikel secara terpisah. Coba daftar ringkas untuk judul dan kisi yang lebih renggang untuk foto. Pilih gaya bawaan untuk semua situs, lalu sesuaikan untuk tiap feed.\n\nDi iPhone dan iPad, kini Anda bisa membalik halaman alih-alih menggulir teks. Jika ruangnya cukup, dua halaman tampil berdampingan.\n\nPilih kutipan saat membagikan artikel. Dengan Premium, Anda dapat menemukan semua artikel yang Anda sorot di Artikel Tersimpan."
+  },
+  "macos": {
+    "whats_new": "Di tampilan pembaca yang baru, Anda dapat mengatur gaya daftar feed, judul, dan artikel secara terpisah. Coba daftar ringkas untuk judul dan kisi yang lebih renggang untuk foto. Pilih gaya bawaan untuk semua situs, lalu sesuaikan untuk tiap feed.\n\nDi Mac, teks dan foto menyesuaikan diri saat Anda mempersempit jendela.\n\nPilih kutipan saat membagikan artikel. Dengan Premium, Anda dapat menemukan semua artikel yang Anda sorot di Artikel Tersimpan."
+  },
+  "android": {
+    "release_notes": "Di tampilan pembaca yang baru, Anda dapat mengatur gaya daftar feed, judul, dan artikel secara terpisah. Coba daftar ringkas untuk judul dan kisi yang lebih renggang untuk foto. Pilih gaya bawaan untuk semua situs, lalu sesuaikan untuk tiap feed. Pilih kutipan saat membagikan artikel. Dengan Premium, Anda dapat menemukan semua artikel yang Anda sorot di Artikel Tersimpan."
+  }
+}

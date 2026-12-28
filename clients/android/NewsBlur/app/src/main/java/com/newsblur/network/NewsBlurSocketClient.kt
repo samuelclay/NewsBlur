@@ -9,6 +9,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -21,16 +24,30 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class NewsBlurSocketClient
-    @Inject
-    constructor(
-        private val prefsRepo: PrefsRepo,
-        @ApiOkHttpClient private val okHttpClient: OkHttpClient,
-    ) {
+class NewsBlurSocketClient internal constructor(
+    private val prefsRepo: PrefsRepo,
+    @ApiOkHttpClient private val okHttpClient: OkHttpClient,
+    private val clock: () -> Long,
+) {
+        @Inject
+        constructor(
+            prefsRepo: PrefsRepo,
+            @ApiOkHttpClient okHttpClient: OkHttpClient,
+        ) : this(
+            prefsRepo = prefsRepo,
+            okHttpClient = okHttpClient,
+            clock = System::currentTimeMillis,
+        )
+
         private val lock = Any()
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val mainHandler = Handler(Looper.getMainLooper())
         private val eventHandlers = linkedMapOf<String, MutableList<(Any?) -> Unit>>()
+
+        // NewsBlurSocketClient.kt: node/unread_counts.coffee emits feed and user events as
+        // (channel, message), so realtime handlers get every argument, not just the first.
+        private val argumentHandlers = linkedMapOf<String, MutableList<(List<Any?>) -> Unit>>()
+        private val _subscribed = MutableStateFlow(false)
 
         private var webSocket: WebSocket? = null
         private var pingTimeoutJob: Job? = null
@@ -44,29 +61,56 @@ class NewsBlurSocketClient
         private var connectionGeneration = 0
         private var serverPingIntervalMs = 30_000L
         private var serverPingTimeoutMs = 120_000L
+        private var lastActivityMs = 0L
+        private var connectStartedMs = 0L
 
         val connected: Boolean
             get() = synchronized(lock) { isConnected }
 
+        /** True once the server has acknowledged `subscribe:feeds` on the current connection. */
+        val subscribed: StateFlow<Boolean> = _subscribed.asStateFlow()
+
+        /**
+         * Connects as [username], or updates the subscribed feeds on the open connection.
+         * Null [feeds] keeps the current subscription, so Ask AI (AskAiViewModel.kt) can make sure
+         * the socket is up without replacing the feeds RealtimeUpdates.kt subscribed to.
+         */
         fun connect(
             username: String,
-            feeds: List<String> = emptyList(),
+            feeds: List<String>? = null,
         ) {
             val generation: Int
             synchronized(lock) {
-                if ((isConnected || isConnecting) && this.username == username && this.feeds == feeds) {
-                    return
+                // NewsBlurSocketClient.kt: treat a handshake hung across Doze/sleep as stale so connect opens a fresh socket.
+                val stuckConnecting =
+                    !isConnected && isConnecting && connectStartedMs > 0L &&
+                        clock() - connectStartedMs > STUCK_CONNECTING_MS
+                if ((isConnected || (isConnecting && !stuckConnecting)) && this.username == username) {
+                    if (feeds == null || this.feeds == feeds) return
+                    this.feeds = feeds
+                    // A connection still opening subscribes with the new list once Socket.IO connects.
+                    if (!isConnected) return
+                    generation = -1
+                } else {
+                    if (this.username != username) this.feeds = emptyList()
+                    this.username = username
+                    if (feeds != null) this.feeds = feeds
+                    isConnected = false
+                    isConnecting = true
+                    connectionGeneration += 1
+                    generation = connectionGeneration
+                    tearDownConnectionLocked()
+                    connectStartedMs = clock()
                 }
-                this.username = username
-                this.feeds = feeds
-                isConnecting = true
-                connectionGeneration += 1
-                generation = connectionGeneration
-                tearDownConnectionLocked()
+            }
+            if (generation == -1) {
+                // node/unread_counts.coffee replaces the Redis subscriber on a repeated subscribe:feeds.
+                subscribeToFeeds()
+                return
             }
 
             val request = Request.Builder().url(buildSocketUrl()).build()
-            webSocket =
+            val newSocket =
                 okHttpClient.newWebSocket(
                     request,
                     object : WebSocketListener() {
@@ -110,6 +154,58 @@ class NewsBlurSocketClient
                         }
                     },
                 )
+            synchronized(lock) {
+                if (generation == connectionGeneration) {
+                    webSocket = newSocket
+                } else {
+                    newSocket.cancel()
+                }
+            }
+        }
+
+        /**
+         * NewsBlurSocketClient.kt checks wall-clock Engine.IO activity on foreground return because
+         * coroutine delays pause during Android Doze and can leave a half-open socket looking live.
+         */
+        fun reconnectIfStale() {
+            val currentUsername: String
+            var clearSubscribed = false
+            val shouldReconnect =
+                synchronized(lock) {
+                    currentUsername = username ?: return
+                    val now = clock()
+                    if (isConnected) {
+                        if (lastActivityMs > 0L && now - lastActivityMs > serverPingIntervalMs + STALE_ACTIVITY_GRACE_MS) {
+                            isConnected = false
+                            isConnecting = false
+                            reconnectAttempts = 0
+                            connectionGeneration += 1
+                            tearDownConnectionLocked()
+                            clearSubscribed = true
+                            true
+                        } else {
+                            false
+                        }
+                    } else if (
+                        reconnectJob != null ||
+                        !isConnecting ||
+                        (connectStartedMs > 0L && now - connectStartedMs > STUCK_CONNECTING_MS)
+                    ) {
+                        reconnectAttempts = 0
+                        isConnecting = false
+                        connectionGeneration += 1
+                        tearDownConnectionLocked()
+                        true
+                    } else {
+                        false
+                    }
+                }
+            if (clearSubscribed) {
+                _subscribed.value = false
+            }
+            if (shouldReconnect) {
+                connect(currentUsername)
+            }
         }
 
         fun disconnect() {
@@ -119,8 +215,10 @@ class NewsBlurSocketClient
                 isConnecting = false
                 username = null
                 feeds = emptyList()
+                connectionGeneration += 1
                 tearDownConnectionLocked()
             }
+            _subscribed.value = false
         }
 
         fun subscribe(
@@ -139,6 +237,22 @@ class NewsBlurSocketClient
             }
         }
 
+        /** Like [subscribe], but [handler] receives every event argument, e.g. (channel, message). */
+        fun subscribeArguments(
+            event: String,
+            handler: (List<Any?>) -> Unit,
+        ) {
+            synchronized(lock) {
+                argumentHandlers.getOrPut(event) { mutableListOf() } += handler
+            }
+        }
+
+        fun unsubscribeArguments(event: String) {
+            synchronized(lock) {
+                argumentHandlers.remove(event)
+            }
+        }
+
         private fun buildSocketUrl(): String {
             val baseUrl = prefsRepo.getCustomServer()?.takeIf { it.isNotBlank() } ?: "https://newsblur.com"
             val socketBase =
@@ -152,6 +266,9 @@ class NewsBlurSocketClient
 
         private fun handleMessage(message: String) {
             if (message.isEmpty()) return
+            synchronized(lock) {
+                lastActivityMs = clock()
+            }
 
             when (message.first()) {
                 '0' -> {
@@ -160,8 +277,9 @@ class NewsBlurSocketClient
                 }
 
                 '2' -> {
-                    sendRawMessage("3")
-                    resetPingTimeout()
+                    if (sendRawMessage("3")) {
+                        resetPingTimeout()
+                    }
                 }
 
                 '4' -> handleSocketIoPacket(message.drop(1))
@@ -172,8 +290,10 @@ class NewsBlurSocketClient
         private fun parseOpenPacket(jsonBody: String) {
             runCatching {
                 val packet = JSONObject(jsonBody)
-                serverPingIntervalMs = packet.optLong("pingInterval", serverPingIntervalMs)
-                serverPingTimeoutMs = packet.optLong("pingTimeout", serverPingTimeoutMs)
+                synchronized(lock) {
+                    serverPingIntervalMs = packet.optLong("pingInterval", serverPingIntervalMs)
+                    serverPingTimeoutMs = packet.optLong("pingTimeout", serverPingTimeoutMs)
+                }
             }
         }
 
@@ -190,14 +310,16 @@ class NewsBlurSocketClient
         private fun handleEvent(message: String) {
             val payload = runCatching { JSONArray(message) }.getOrNull() ?: return
             val eventName = payload.optString(0)
-            val eventData = if (payload.length() > 1) jsonValueToAny(payload.opt(1)) else null
-            val handlers =
+            val arguments = (1 until payload.length()).map { jsonValueToAny(payload.opt(it)) }
+            val (handlers, argHandlers) =
                 synchronized(lock) {
-                    eventHandlers[eventName]?.toList()
-                } ?: return
+                    eventHandlers[eventName]?.toList().orEmpty() to argumentHandlers[eventName]?.toList().orEmpty()
+                }
+            if (handlers.isEmpty() && argHandlers.isEmpty()) return
 
             mainHandler.post {
-                handlers.forEach { it(eventData) }
+                handlers.forEach { it(arguments.firstOrNull()) }
+                argHandlers.forEach { it(arguments) }
             }
         }
 
@@ -206,6 +328,8 @@ class NewsBlurSocketClient
                 isConnecting = false
                 isConnected = true
                 reconnectAttempts = 0
+                connectStartedMs = 0L
+                lastActivityMs = clock()
             }
             cancelReconnect()
             resetPingTimeout()
@@ -225,16 +349,22 @@ class NewsBlurSocketClient
                 put(JSONArray(currentFeeds))
                 put(currentUsername)
             }
-            sendRawMessage("42$payload")
+            if (sendRawMessage("42$payload")) {
+                _subscribed.value = true
+            }
         }
 
         private fun resetPingTimeout() {
-            pingTimeoutJob?.cancel()
-            pingTimeoutJob =
-                scope.launch {
-                    delay(serverPingIntervalMs + serverPingTimeoutMs)
-                    handleDisconnect()
-                }
+            synchronized(lock) {
+                val generation = connectionGeneration
+                val timeoutMs = serverPingIntervalMs + serverPingTimeoutMs
+                pingTimeoutJob?.cancel()
+                pingTimeoutJob =
+                    scope.launch {
+                        delay(timeoutMs)
+                        if (isCurrentGeneration(generation)) handleDisconnect()
+                    }
+            }
         }
 
         private fun handleDisconnect() {
@@ -243,39 +373,60 @@ class NewsBlurSocketClient
                 shouldReconnect = username != null
                 isConnected = false
                 isConnecting = false
+                connectionGeneration += 1
                 tearDownConnectionLocked()
             }
+            _subscribed.value = false
             if (shouldReconnect) {
                 scheduleReconnect()
             }
         }
 
         private fun scheduleReconnect() {
-            reconnectJob?.cancel()
-            val reconnectUsername: String
-            val reconnectFeeds: List<String>
-            val delaySeconds: Long
             synchronized(lock) {
-                reconnectUsername = this.username ?: return
-                reconnectFeeds = this.feeds
+                reconnectJob?.cancel()
+                val reconnectUsername = this.username ?: return
                 reconnectAttempts += 1
-                delaySeconds = minOf(reconnectAttempts * 2L, 30L)
+                val delaySeconds = minOf(reconnectAttempts * 2L, 30L)
+                val generation = connectionGeneration
+                reconnectJob =
+                    scope.launch {
+                        delay(delaySeconds * 1000L)
+                        val active =
+                            synchronized(lock) {
+                                if (generation != connectionGeneration) return@synchronized false
+                                reconnectJob = null
+                                true
+                            }
+                        if (active) {
+                            // The stored feed list is kept, including any update made while disconnected.
+                            connect(reconnectUsername)
+                        }
+                    }
             }
-
-            reconnectJob =
-                scope.launch {
-                    delay(delaySeconds * 1000L)
-                    connect(reconnectUsername, reconnectFeeds)
-                }
         }
 
         private fun cancelReconnect() {
-            reconnectJob?.cancel()
-            reconnectJob = null
+            synchronized(lock) {
+                reconnectJob?.cancel()
+                reconnectJob = null
+            }
         }
 
-        private fun sendRawMessage(message: String) {
-            webSocket?.send(message)
+        private fun sendRawMessage(message: String): Boolean {
+            val socket: WebSocket?
+            val generation: Int
+            synchronized(lock) {
+                socket = webSocket
+                generation = connectionGeneration
+            }
+            if (socket == null) return false
+            val sent = socket.send(message)
+            // NewsBlurSocketClient.kt: OkHttp returns false when the socket is already closing or broken.
+            if (!sent && isCurrentGeneration(generation)) {
+                handleDisconnect()
+            }
+            return sent
         }
 
         private fun isCurrentGeneration(generation: Int): Boolean =
@@ -290,6 +441,8 @@ class NewsBlurSocketClient
             reconnectJob = null
             webSocket?.cancel()
             webSocket = null
+            lastActivityMs = 0L
+            connectStartedMs = 0L
         }
 
         private fun jsonValueToAny(value: Any?): Any? =
@@ -315,4 +468,9 @@ class NewsBlurSocketClient
 
                 else -> value
             }
+
+        companion object {
+            internal const val STALE_ACTIVITY_GRACE_MS = 15_000L
+            internal const val STUCK_CONNECTING_MS = 15_000L
+        }
     }

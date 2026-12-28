@@ -11,6 +11,7 @@ import com.newsblur.domain.Story
 import com.newsblur.network.domain.StoriesResponse
 import com.newsblur.util.AppConstants.CLASSIFIERS_FEED_ID_PLACEHOLDER
 import com.newsblur.util.Log
+import com.newsblur.util.TimelessReadsState
 import java.lang.reflect.Type
 import java.util.Date
 
@@ -21,6 +22,7 @@ class StoriesResponseTypeAdapter : JsonDeserializer<StoriesResponse> {
                 registerTypeAdapter(Date::class.java, DateStringTypeAdapter())
                 registerTypeAdapter(Boolean::class.java, BooleanTypeAdapter())
                 registerTypeAdapter(Boolean::class.javaPrimitiveType, BooleanTypeAdapter())
+                registerTypeAdapter(Boolean::class.javaObjectType, BooleanTypeAdapter())
                 registerTypeAdapter(Story::class.java, StoryTypeAdapter())
             }.create()
 
@@ -33,6 +35,7 @@ class StoriesResponseTypeAdapter : JsonDeserializer<StoriesResponse> {
             val jsonObject = json.asJsonObject
 
             normalizeFeeds(jsonObject)
+            TimelessReadsState.captureFromStoriesResponse(jsonObject)
 
             val classifiersMap = parseClassifiers(jsonObject, context)
 

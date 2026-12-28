@@ -6,6 +6,7 @@
     android:minResizeHeight="60dp"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/view_app_widget"
+    android:configure="com.newsblur.activity.WidgetConfig"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen">
 </appwidget-provider>

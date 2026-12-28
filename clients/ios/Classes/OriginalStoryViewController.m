@@ -1,3 +1,4 @@
+#import "NewsBlur-Swift.h"
 //
 //  OriginalStoryViewController.m
 //  NewsBlur
@@ -39,7 +40,7 @@
     titleView = [[UILabel alloc] init];
     titleView.textColor = UIColorFromRGB(0x303030);
     titleView.font = [UIFont fontWithName:@"WhitneySSm-Medium" size:15.0];
-    titleView.text = @"Loading...";
+    titleView.text = [NBLocalization text:@"Loading..."];
     [titleView sizeToFit];
     titleView.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     self.navigationItem.titleView = titleView;
@@ -284,10 +285,16 @@
     [self updateBarItems];
     
     [MBProgressHUD hideHUDForView:self.webView animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.webView animated:YES];
-    HUD.labelText = @"On its way...";
-    [HUD hide:YES afterDelay:2];
-    HUD.userInteractionEnabled = NO;
+    // OriginalStoryViewController.m presents page-load status in the unified 6F Top Band-Strip card.
+    [ReaderToastCardView showInView:self.view
+                              title:[NBLocalization text:@"On its way..."]
+                           subtitle:nil
+                              style:ReaderToastStyleLoading
+                        accentColor:nil
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:2.0
+                       bottomOffset:18.0];
     
     [self loadAddress:nil];
 }
@@ -382,7 +389,7 @@
     }
     
     if (![[appDelegate.activeStory objectForKey:@"story_permalink"] isEqualToString:activeUrl]) {
-        titleView.text = @"Loading...";
+        titleView.text = [NBLocalization text:@"Loading..."];
     } else {
         titleView.text = [[[appDelegate activeStory] objectForKey:@"story_title"]
                           stringByDecodingHTMLEntities];

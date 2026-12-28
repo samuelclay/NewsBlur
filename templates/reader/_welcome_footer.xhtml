@@ -1,0 +1,43 @@
+{% load i18n %}
+{# _welcome_footer.xhtml: Clean sunlit 3-column homepage footer with 15 links, 3 socials, and language selector (maker credit sits in the Independent since 2009 card above) #}
+<div class="NB-wvft NB-wvft-sunlit">
+    <div class="NB-wvft-inner">
+        <div class="NB-wvft-brand">
+            <a href="{{ bottom_catalog.index_url }}" class="NB-wvft-logo-link">
+                <img src="{{ MEDIA_URL }}img/brand/horizontal-light.svg" alt="NewsBlur" class="NB-wvft-logo-light" height="28" />
+                <img src="{{ MEDIA_URL }}img/brand/horizontal-dark.svg" alt="NewsBlur" class="NB-wvft-logo-dark" height="28" />
+            </a>
+            <div class="NB-wvft-brand-right">
+                <div class="NB-wvft-language">
+                    {% include "includes/language_selector.html" %}
+                </div>
+                <div class="NB-wvft-socials">
+                    {% for s in bottom_catalog.socials %}
+                    <a href="{{ s.url }}" target="_blank" rel="noopener" title="{{ s.name }}" aria-label="{{ s.name }}">
+                        <img src="{{ MEDIA_URL }}{{ s.icon }}" alt="{{ s.name }}" width="18" height="18" />
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <nav class="NB-wvft-cols" aria-label="{% trans "Footer links" %}">
+            {% for grp in bottom_catalog.footer_groups %}
+            <div class="NB-wvft-col">
+                <h4>{{ grp.title }}</h4>
+                <ul>
+                    {% for lnk in grp.links %}
+                    <li><a href="{{ lnk.url }}"{% if lnk.external %} target="_blank" rel="noopener"{% endif %}>{{ lnk.label }}</a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endfor %}
+        </nav>
+
+        <div class="NB-wvft-endmark">
+            <a href="{{ bottom_catalog.index_url }}" aria-label="{% trans "NewsBlur home" %}">
+                <img src="{{ MEDIA_URL }}img/brand/mark.svg" alt="" width="26" height="26" />
+            </a>
+        </div>
+    </div>
+</div>

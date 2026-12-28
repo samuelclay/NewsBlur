@@ -16,9 +16,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, strong) SKProduct * _Nullable premiumProduct;
 @property (nonatomic, strong) SKProduct * _Nullable premiumArchiveProduct;
+@property (nonatomic, strong) SKProduct * _Nullable premiumArchiveExtraProduct;
 @property (nonatomic, strong) SKProduct * _Nullable premiumProProduct;
 
 - (void)loadProducts;
+- (void)loadProductsWithCompletion:(nullable void (^)(void))completion;
 - (void)purchase:(SKProduct *)product;
 - (void)restorePurchase;
 

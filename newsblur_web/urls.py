@@ -1,13 +1,20 @@
 from django.conf import settings
+from django.urls import include, re_path
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.auth.views import LogoutView
 from django.contrib.sitemaps.views import sitemap
-from django.urls import include, re_path
 from django.views.generic import RedirectView
 
 from apps.mcp import views as mcp_views
 from apps.profile import views as profile_views
+from apps.profile import web_social_auth
+from apps.profile.language import (
+    FLIPPED_STYLESHEET_PATTERN,
+    JAVASCRIPT_CATALOG_PATTERN,
+    flipped_stylesheet,
+    javascript_catalog,
+)
 from apps.reader import views as reader_views
 from apps.social import views as social_views
 from apps.static import views as static_views
@@ -16,10 +23,23 @@ from apps.static.sitemaps import StaticSitemap
 admin.autodiscover()
 
 urlpatterns = [
+    re_path(JAVASCRIPT_CATALOG_PATTERN, javascript_catalog, name="javascript-catalog"),
+    re_path(FLIPPED_STYLESHEET_PATTERN, flipped_stylesheet, name="flipped-stylesheet"),
+    re_path(r"^account/social/start/?$", web_social_auth.start, name="web-social-start"),
+    re_path(
+        r"^account/social/(?P<provider>apple|google)/callback/?$",
+        web_social_auth.callback,
+        name="web-social-callback",
+    ),
+    re_path(r"^account/social/finish/?$", web_social_auth.finish, name="web-social-finish"),
+    re_path(r"^account/social/continue/?$", web_social_auth.continue_signin, name="web-social-continue"),
+    re_path(r"^account/social/disconnect/?$", web_social_auth.disconnect, name="web-social-disconnect"),
     re_path(r"^$", reader_views.index, name="index"),
     re_path(r"^reader/", include("apps.reader.urls")),
     re_path(r"^ask-ai/", include("apps.ask_ai.urls")),
+    re_path(r"^listen/", include("apps.listen.urls")),
     re_path(r"^webfeed/", include("apps.webfeed.urls")),
+    re_path(r"^reorganize/", include("apps.reorganize.urls")),
     re_path(r"^welcome/?$", reader_views.welcome_req, name="welcome-page"),
     re_path(r"^add(?:/.*)?$", reader_views.index),
     re_path(r"^try/?", reader_views.index),
@@ -30,14 +50,15 @@ urlpatterns = [
     re_path(r"^read/?", reader_views.index),
     re_path(r"^trending/?", reader_views.index),
     re_path(r"^archive/?$", reader_views.index),
-    re_path(r"^briefing-admin/?$", reader_views.index),
     re_path(r"^briefing/?$", reader_views.index),
-    re_path(r"^briefing/(?!stories|preferences|status|generate|admin)", reader_views.index),
+    re_path(r"^briefing/(?!stories|preferences|status|generate)", reader_views.index),
+    re_path(r"^timeless/?$", reader_views.index),
+    re_path(r"^timeless/(?!stories|themes|feedback|telemetry|interests|search_history)", reader_views.index),
     re_path(r"^social/\d+/.*?", reader_views.index),
     re_path(r"^user/.*?", reader_views.index),
     re_path(r"^null/.*?", reader_views.index),
     re_path(r"^story/.*?", reader_views.index),
-    re_path(r"^feed/?$", social_views.shared_stories_rss_feed_noid),
+    re_path(r"^feed/?", social_views.shared_stories_rss_feed_noid),
     re_path(r"^rss_feeds/", include("apps.rss_feeds.urls")),
     re_path(r"^discover/", include("apps.discover.urls")),
     re_path(r"^analyzer/", include("apps.analyzer.urls")),
@@ -61,11 +82,8 @@ urlpatterns = [
     re_path(r"^newsletters/", include("apps.newsletters.urls")),
     re_path(r"^categories/", include("apps.categories.urls")),
     re_path(r"^briefing/", include("apps.briefing.urls")),
+    re_path(r"^timeless/", include("apps.timeless.urls")),
     re_path(r"^_haproxychk", static_views.haproxy_check),
-    re_path(r"^_dbcheck/postgres", static_views.postgres_check),
-    re_path(r"^_dbcheck/mongo", static_views.mongo_check),
-    re_path(r"^_dbcheck/redis", static_views.redis_check),
-    re_path(r"^_dbcheck/elasticsearch", static_views.elasticsearch_check),
     re_path(r"^admin/", admin.site.urls),
     re_path(r"^pricing/?$", static_views.pricing, name="pricing"),
     re_path(r"^pricing/premium/?$", static_views.pricing_premium, name="pricing-premium"),
@@ -78,6 +96,7 @@ urlpatterns = [
         name="feature-intelligence-training",
     ),
     re_path(r"^features/ask-ai/?$", static_views.feature_ask_ai, name="feature-ask-ai"),
+    re_path(r"^features/listen/?$", static_views.feature_listen, name="feature-listen"),
     re_path(r"^features/web-feeds/?$", static_views.feature_web_feeds, name="feature-web-feeds"),
     re_path(r"^features/newsletters/?$", static_views.feature_newsletters, name="feature-newsletters"),
     re_path(r"^features/search/?$", static_views.feature_search, name="feature-search"),
@@ -92,6 +111,16 @@ urlpatterns = [
         static_views.feature_story_clustering,
         name="feature-story-clustering",
     ),
+    re_path(
+        r"^features/daily-briefing/?$",
+        static_views.feature_daily_briefing,
+        name="feature-daily-briefing",
+    ),
+    re_path(r"^features/discover/?$", static_views.feature_discover, name="feature-discover"),
+    re_path(r"^features/reorganize/?$", static_views.feature_reorganize, name="feature-reorganize"),
+    re_path(r"^features/reddit-and-x/?$", static_views.feature_reddit_and_x, name="feature-reddit-and-x"),
+    re_path(r"^features/youtube/?$", static_views.feature_youtube, name="feature-youtube"),
+    re_path(r"^features/import/?$", static_views.feature_import, name="feature-import"),
     re_path(r"^compare/feedly/?", static_views.compare_feedly, name="compare-feedly"),
     re_path(r"^compare/inoreader/?", static_views.compare_inoreader, name="compare-inoreader"),
     re_path(r"^compare/readwise-reader/?", static_views.compare_readwise, name="compare-readwise"),
@@ -101,7 +130,17 @@ urlpatterns = [
     re_path(r"^alternative/google-reader/?", static_views.alt_google_reader, name="alt-google-reader"),
     re_path(r"^alternative/feedly/?", static_views.alt_feedly, name="alt-feedly"),
     re_path(r"^alternative/inoreader/?", static_views.alt_inoreader, name="alt-inoreader"),
+    re_path(
+        r"^alternative/flipboard-and-google-news/?$",
+        static_views.alt_flipboard_google_news,
+        name="alt-flipboard-google-news",
+    ),
     re_path(r"^compare/feedbin/?", static_views.compare_feedbin, name="compare-feedbin"),
+    re_path(r"^compare/rss-readers/?$", static_views.compare_rss_readers, name="compare-rss-readers"),
+    re_path(r"^best-rss-reader/?$", static_views.best_rss_reader, name="best-rss-reader"),
+    re_path(r"^web-windows-linux/?$", static_views.web_windows_linux, name="web-windows-linux"),
+    re_path(r"^llms\.txt$", static_views.llms_txt, name="llms-txt"),
+    re_path(r"^llms-full\.txt$", static_views.llms_full_txt, name="llms-full-txt"),
     re_path(
         r"^sitemap\.xml$",
         sitemap,
@@ -109,21 +148,27 @@ urlpatterns = [
         name="django.contrib.sitemaps.views.sitemap",
     ),
     re_path(r"^about/?", static_views.about, name="about"),
+    re_path(r"^contact/?$", static_views.contact, name="contact"),
     re_path(r"^faq/?", static_views.faq, name="faq"),
+    re_path(r"^what-is-rss/?$", static_views.what_is_rss, name="what-is-rss"),
+    re_path(r"^integrations/?$", static_views.integrations, name="integrations"),
+    re_path(r"^api/faq/?$", static_views.faq_data, name="faq-data"),
     re_path(r"^api/?$", static_views.api, name="api"),
     re_path(r"^press/?", static_views.press, name="press"),
     re_path(r"^feedback/?", static_views.feedback, name="feedback"),
     re_path(r"^privacy/?", static_views.privacy, name="privacy"),
     re_path(r"^tos/?", static_views.tos, name="tos"),
     re_path(r"^manifest.webmanifest", static_views.webmanifest, name="webmanifest"),
-    # MCP OAuth discovery (RFC 8414 / RFC 9728)
+    # MCP OAuth discovery (RFC 8414 / RFC 9728). The /mcp-less root forms are
+    # for clients on the 2025-03-26 MCP auth spec, which strip the server path
+    # and only look at the origin root (forum #13806, apps/mcp/views.py).
     re_path(
-        r"^\.well-known/oauth-authorization-server/mcp/?$",
+        r"^\.well-known/oauth-authorization-server(?:/mcp)?/?$",
         mcp_views.oauth_authorization_server_metadata,
         name="mcp-oauth-metadata",
     ),
     re_path(
-        r"^\.well-known/oauth-protected-resource/mcp/?$",
+        r"^\.well-known/oauth-protected-resource(?:/mcp)?/?$",
         mcp_views.oauth_protected_resource_metadata,
         name="mcp-oauth-protected-resource",
     ),
@@ -148,6 +193,8 @@ urlpatterns = [
     re_path(r"^ios/?", static_views.ios, name="ios-static"),
     re_path(r"^iphone/?", static_views.ios),
     re_path(r"^ipad/?", static_views.ios),
+    re_path(r"^mac/?$", static_views.mac, name="mac-static"),
+    re_path(r"^macos/?$", static_views.mac),
     re_path(r"^android/?", static_views.android, name="android-static"),
     re_path(r"^firefox/?", static_views.firefox, name="firefox"),
     re_path(r"zebra/", include("zebra.urls", namespace="zebra")),
@@ -165,7 +212,7 @@ urlpatterns = [
     re_path(r"^account/signup/?$", profile_views.signup, name="signup"),
     re_path(r"^account/logout/?$", LogoutView.as_view(next_page="/"), name="logout"),
     re_path(r"^account/ifttt/v1/", include("apps.oauth.urls")),
-    re_path(r"^account/", include("oauth2_provider.urls", namespace="oauth2_provider")),
+    re_path(r"^account/", include("apps.oauth.account_urls", namespace="oauth2_provider")),
     re_path(r"^monitor/", include("apps.monitor.urls"), name="monitor"),
     re_path(r"^health-check/?", static_views.health_check, name="health-check"),
     re_path("", include("django_prometheus.urls")),

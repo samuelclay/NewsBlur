@@ -19,13 +19,14 @@
 // keep in sync with NewsBlurTopSectionNames
 static enum {
     NewsBlurTopSectionDashboard = 0,
-    NewsBlurTopSectionDailyBriefing = 1,
-    NewsBlurTopSectionInfrequentSiteStories = 2,
-    NewsBlurTopSectionAllStories = 3
+    NewsBlurTopSectionDiscoverSites = 1,
+    NewsBlurTopSectionDailyBriefing = 2,
+    NewsBlurTopSectionInfrequentSiteStories = 3,
+    NewsBlurTopSectionAllStories = 4
 } NewsBlurTopSection;
 
 @interface FeedsObjCViewController : BaseViewController
-<UITableViewDelegate, UITableViewDataSource,
+<UITableViewDelegate, UITableViewDataSource, UITableViewDataSourcePrefetching,
 NSCacheDelegate,
 UIPopoverControllerDelegate,
 MCSwipeTableViewCellDelegate,
@@ -102,10 +103,17 @@ UIGestureRecognizerDelegate, UITextFieldDelegate> {
 - (void)layoutForInterfaceOrientation:(UIInterfaceOrientation)interfaceOrientation;
 - (void)returnToApp;
 - (void)fetchFeedList:(BOOL)showLoader;
+- (void)retryOfflineFeedList;
+@property (atomic, readonly) NSUInteger feedListAccountGeneration;
+- (void)resetForAccountChange;
 - (void)finishLoadingFeedListWithDict:(NSDictionary *)results finished:(BOOL)finished;
 - (void)didSelectSectionHeader:(UIButton *)button;
 - (void)didSelectSectionHeaderWithTag:(NSInteger)tag;
 - (void)selectNextFolderOrFeed;
+- (BOOL)selectNextUnreadFolderOrFeed;
+- (NSString *)nextUnreadNavigationKind;
+- (NSString *)nextUnreadNavigationTitle;
+- (UIImage *)nextUnreadNavigationIcon;
 
 - (IBAction)selectIntelligence;
 - (void)selectDashboard:(id)sender;
@@ -118,6 +126,7 @@ UIGestureRecognizerDelegate, UITextFieldDelegate> {
 - (void)selectWidgetStories;
 
 - (void)selectFolder:(NSString *)folder;
+- (void)expandFolderIfNecessary:(NSString *)folderName;
 - (void)selectFeed:(NSString *)feedId inFolder:(NSString *)folder;
 
 
@@ -145,16 +154,23 @@ UIGestureRecognizerDelegate, UITextFieldDelegate> {
 - (void)loadOfflineFeeds:(BOOL)failed;
 - (void)showUserProfile;
 - (IBAction)showSettingsPopover:(id)sender;
+- (IBAction)showFeedListStyle:(id)sender;
 - (IBAction)showInteractionsPopover:(id)sender;
 - (void)fadeSelectedCell;
 - (void)fadeFeed:(NSString *)feedId;
 - (IBAction)tapAddSite:(id)sender;
 
+@property (nonatomic) BOOL needsDeferredFeedTitlesReload;
+@property (nonatomic) BOOL needsDeferredFeedCountRefresh;
+
 - (void)reloadFeedTitlesTable;
+- (void)flushDeferredFeedListUpdatesIfNeeded;
+- (void)refreshVisibleFeedCounts;
 - (void)refreshFolderCounts;
 - (void)resetToolbar;
 - (void)layoutHeaderCounts:(UIInterfaceOrientation)orientation;
 - (void)refreshHeaderCounts;
+- (void)applyRealtimeUnreadCounts:(NSDictionary *)results;
 - (void)redrawFeedCounts:(id)feedId;
 
 - (void)resizePreviewSize;
@@ -172,5 +188,10 @@ UIGestureRecognizerDelegate, UITextFieldDelegate> {
 - (void)showOfflineNotifier;
 - (void)showDoneNotifier;
 - (void)hideNotifier;
+
+- (void)highlightDiscoverySelection;
+// FeedsObjCViewController.h: Cards (FeedListLayout.swift). Whether a folder's heading is also its card's foot,
+// because no site is showing under it (FolderTitleView.m).
+- (BOOL)headingClosesCardInSection:(NSInteger)section;
 
 @end
