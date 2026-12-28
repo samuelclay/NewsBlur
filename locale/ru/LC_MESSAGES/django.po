@@ -2956,6 +2956,9 @@ msgstr "Проверить текущий статус только для чт�
 msgid "Check the FAQ"
 msgstr "Посмотрите ответы на частые вопросы"
 
+msgid "Check the Standard Ebooks feed URL and email address."
+msgstr "Проверьте URL ленты Standard Ebooks и адрес электронной почты."
+
 msgid "Check the final preview and apply"
 msgstr "Проверьте итоговый вариант и примените изменения"
 
@@ -4331,6 +4334,9 @@ msgstr "Введите один URL перенаправления без учё
 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "Введите HTTP- или HTTPS-адрес сайта."
+
+msgid "Enter your Standard Ebooks email address to add this feed."
+msgstr "Чтобы добавить эту ленту, введите свой адрес электронной почты в Standard Ebooks."
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Введите адрес электронной почты, и мы отправим вам ссылку для создания нового пароля."
@@ -14959,6 +14965,9 @@ msgstr "Этот адрес электронной почты уже испол�
 
 msgid "This feature requires the Archive subscription"
 msgstr "Для этой функции требуется подписка Archive"
+
+msgid "This feed requires a sign-in. No subscription was added."
+msgstr "Для доступа к этой ленте нужно войти в аккаунт. Подписка не добавлена."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr ""

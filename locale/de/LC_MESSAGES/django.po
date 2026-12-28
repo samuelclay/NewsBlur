@@ -2931,6 +2931,9 @@ msgstr "Aktuellen Nur-Lese-Status prüfen"
 msgid "Check the FAQ"
 msgstr "Sieh in den FAQ nach"
 
+msgid "Check the Standard Ebooks feed URL and email address."
+msgstr "Überprüfe die Feed-URL von Standard Ebooks und deine E-Mail-Adresse."
+
 msgid "Check the final preview and apply"
 msgstr "Prüfe die endgültige Vorschau und wende sie an"
 
@@ -4314,6 +4317,9 @@ msgstr "Gib eine einzelne Weiterleitungs-URL ohne Zugangsdaten, Platzhalter oder
 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "Gib eine HTTP- oder HTTPS-Adresse der Website ein."
+
+msgid "Enter your Standard Ebooks email address to add this feed."
+msgstr "Gib deine E-Mail-Adresse für Standard Ebooks ein, um diesen Feed hinzuzufügen."
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Gib deine E-Mail-Adresse ein. Wir senden dir einen Link, über den du ein neues Passwort festlegen kannst."
@@ -15015,6 +15021,9 @@ msgstr "Diese E-Mail-Adresse wird bereits von einem anderen Konto verwendet. Ver
 
 msgid "This feature requires the Archive subscription"
 msgstr "Für diese Funktion ist das Archive-Abo erforderlich"
+
+msgid "This feed requires a sign-in. No subscription was added."
+msgstr "Für diesen Feed ist eine Anmeldung erforderlich. Es wurde kein Abonnement hinzugefügt."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr ""

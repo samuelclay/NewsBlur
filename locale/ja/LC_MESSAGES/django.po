@@ -2621,6 +2621,9 @@ msgstr "現在の読み取り専用状態を確認"
 msgid "Check the FAQ"
 msgstr "よくある質問を見る"
 
+msgid "Check the Standard Ebooks feed URL and email address."
+msgstr "Standard Ebooks のフィード URL とメールアドレスを確認してください。"
+
 msgid "Check the final preview and apply"
 msgstr "最終プレビューを確認して適用"
 
@@ -3861,6 +3864,9 @@ msgstr "認証情報、ワイルドカード、フラグメントを含まない
 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "HTTPまたはHTTPSのウェブサイトアドレスを入力してください。"
+
+msgid "Enter your Standard Ebooks email address to add this feed."
+msgstr "このフィードを追加するには、Standard Ebooks に登録したメールアドレスを入力してください。"
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "メールアドレスを入力してください。新しいパスワードを設定するためのリンクをお送りします。"
@@ -13266,6 +13272,9 @@ msgstr "このメールアドレスは別のアカウントですでに使用さ
 
 msgid "This feature requires the Archive subscription"
 msgstr "この機能にはアーカイブプランが必要です"
+
+msgid "This feed requires a sign-in. No subscription was added."
+msgstr "このフィードにはログインが必要です。購読は追加されませんでした。"
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr "このギフトリンクは90日後に期限切れになります。引き換えられなかった場合、料金は自動的に返金されます。"

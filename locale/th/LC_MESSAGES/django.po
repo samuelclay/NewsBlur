@@ -2818,6 +2818,9 @@ msgstr "ตรวจสอบสถานะอ่านอย่างเดี
 msgid "Check the FAQ"
 msgstr "ดูคำถามที่พบบ่อย"
 
+msgid "Check the Standard Ebooks feed URL and email address."
+msgstr "ตรวจสอบ URL ฟีดของ Standard Ebooks และที่อยู่อีเมล"
+
 msgid "Check the final preview and apply"
 msgstr "ตรวจสอบตัวอย่างสุดท้ายแล้วนำไปใช้"
 
@@ -4160,6 +4163,9 @@ msgstr "ป้อน URL เปลี่ยนเส้นทางเพีย�
 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "ป้อนที่อยู่เว็บไซต์ HTTP หรือ HTTPS"
+
+msgid "Enter your Standard Ebooks email address to add this feed."
+msgstr "ป้อนที่อยู่อีเมลที่ใช้กับ Standard Ebooks เพื่อเพิ่มฟีดนี้"
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "กรอกที่อยู่อีเมล แล้วเราจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ให้คุณ"
@@ -14487,6 +14493,9 @@ msgstr "บัญชีอื่นใช้ที่อยู่อีเมล
 
 msgid "This feature requires the Archive subscription"
 msgstr "ฟีเจอร์นี้ต้องสมัครสมาชิก Archive"
+
+msgid "This feed requires a sign-in. No subscription was added."
+msgstr "คุณต้องลงชื่อเข้าใช้เพื่อดูฟีดนี้ ระบบยังไม่ได้เพิ่มการสมัครรับข้อมูล"
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr "ลิงก์ของขวัญนี้จะหมดอายุใน 90 วัน หากไม่มีการแลกรับ คุณจะได้รับเงินคืนโดยอัตโนมัติ"

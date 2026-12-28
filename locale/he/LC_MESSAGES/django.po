@@ -2803,6 +2803,9 @@ msgstr "בדיקת מצב הקריאה בלבד הנוכחי"
 msgid "Check the FAQ"
 msgstr "עיינו בשאלות הנפוצות"
 
+msgid "Check the Standard Ebooks feed URL and email address."
+msgstr "יש לבדוק את כתובת הפיד של Standard Ebooks ואת כתובת הדוא״ל."
+
 msgid "Check the final preview and apply"
 msgstr "בדיקת התצוגה המקדימה הסופית והחלה"
 
@@ -4129,6 +4132,9 @@ msgstr "יש להזין כתובת URL אחת להפניה מחדש, ללא פר
 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "יש להזין כתובת אתר HTTP או HTTPS."
+
+msgid "Enter your Standard Ebooks email address to add this feed."
+msgstr "כדי להוסיף את הפיד הזה, יש להזין את כתובת הדוא״ל שלך ב־Standard Ebooks."
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "הזן את כתובת הדוא״ל שלך ונשלח לך קישור להגדרת סיסמה חדשה."
@@ -14302,6 +14308,9 @@ msgstr "כתובת האימייל הזו כבר משמשת חשבון אחר. נ
 
 msgid "This feature requires the Archive subscription"
 msgstr "התכונה הזו דורשת מינוי Archive"
+
+msgid "This feed requires a sign-in. No subscription was added."
+msgstr "נדרשת התחברות כדי לגשת לפיד הזה. לא נוסף מנוי."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr "תוקף קישור המתנה הזה יפוג בעוד 90 יום. אם המתנה לא תמומש, יבוצע החזר כספי אוטומטי."

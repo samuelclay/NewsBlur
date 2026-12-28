@@ -31,7 +31,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         "click .NB-add-discover-source": "close_and_open_discover_tab",
         "focus .NB-add-url": "handle_focus_add_site",
         "blur .NB-add-url": "handle_blur_add_site",
-        "input .NB-add-url": "update_x_pricing_hint",
+        "input .NB-add-url": "handle_url_change",
         "click .NB-add-open-usage-credits": "open_usage_credits",
         "change .NB-folders": "update_folder_placeholder"
     },
@@ -53,12 +53,16 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         this.options.onOpen();
     },
 
-    on_hide: function () {
-
+    close: function () {
+        // reader_popover.js keeps the last popover around after dismissal.
+        this.$('.NB-add-url, .NB-standardebooks-email').val('');
+        this.options.url = '';
+        return NEWSBLUR.ReaderPopover.prototype.close.apply(this, arguments);
     },
 
     render: function () {
         var self = this;
+        var email_label = gettext('Email address');
 
         NEWSBLUR.ReaderPopover.prototype.render.call(this);
 
@@ -79,6 +83,12 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
                         $.make('div', { className: 'NB-loading' }),
                         $.make('div', { className: 'NB-add-url-submit' }, gettext('Add site'))
                     ]),
+                    $.make('div', { className: 'NB-add-input-row NB-standardebooks-signin NB-hidden' }, [
+                        $.make('input', {
+                            type: 'email', className: 'NB-standardebooks-email', autocomplete: 'off',
+                            placeholder: email_label, 'aria-label': email_label, 'aria-describedby': 'NB-add-error-message'
+                        })
+                    ]),
                     $.make('div', { className: 'NB-add-x-hint NB-hidden' }),
                     $.make('div', { className: "NB-add-folder NB-hidden" }, [
                         $.make('div', { className: 'NB-add-folder-input-row' }, [
@@ -88,7 +98,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
                         ])
                     ]),
                     $.make('div', { className: 'NB-group NB-error' }, [
-                        $.make('div', { className: 'NB-error-message' })
+                        $.make('div', { className: 'NB-error-message', id: 'NB-add-error-message', role: 'alert' })
                     ])
                 ]),
                 $.make('div', { className: 'NB-fieldset NB-add-discover-section' }, [
@@ -179,6 +189,10 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
             minLength: 1,
             appendTo: ".NB-add-form",
             source: function (request, response) {
+                if (self.has_url_credentials(request.term)) {
+                    response([]);
+                    return;
+                }
                 // reader_add_feed.js: a term with a space still autocompletes site names, and also offers
                 // the Describe search as the row nearest the input (items are prepended, so index 0 sits lowest).
                 var describe_item = self.make_describe_item(request.term);
@@ -208,7 +222,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
                     return false;
                 }
                 $add.val(ui.item.value);
-                self.update_x_pricing_hint();
+                self.handle_url_change();
                 return false;
             },
             search: function (e, ui) {
@@ -291,6 +305,21 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         });
     },
 
+    has_url_credentials: function (term) {
+        // reader_add_feed.js: only inspect the authority, leaving @user@host and /@user searchable.
+        return /^\s*(?:(?:[a-z]+:)?\/\/)?[^@/?#\s][^/?#\s]*(?:@|%40)/i.test(term);
+    },
+
+    handle_url_change: function () {
+        if (this.standardebooks_url && this.standardebooks_url !== this.$('.NB-add-url').val()) {
+            this.standardebooks_url = null;
+            this.$('.NB-standardebooks-email').val('');
+            this.$('.NB-standardebooks-signin').addClass('NB-hidden');
+            this.$('.NB-error').slideUp(100);
+        }
+        this.update_x_pricing_hint();
+    },
+
     handle_focus_add_site: function () {
         var $add = this.$('.NB-add-url');
         $add.autocomplete('search');
@@ -311,7 +340,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
     handle_keystrokes: function () {
         var self = this;
 
-        this.$('.NB-add-url').bind('keyup', 'return', function (e) {
+        this.$('.NB-add-url, .NB-standardebooks-email').bind('keyup', 'return', function (e) {
             e.preventDefault();
             self.save_add_url();
         });
@@ -470,6 +499,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         var url = this.$('.NB-add-url').val();
         var folder = this.$('.NB-folders').val();
 
+        if ($submit.hasClass('NB-disabled')) return;
         if (this.is_describable(url)) {
             this.open_describe(url);
             return;
@@ -490,11 +520,14 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         $submit.addClass('NB-disabled').text(gettext('Adding site...'));
 
         NEWSBLUR.reader.flags['reloading_feeds'] = true;
-        this.model.save_add_url(url, folder, $.rescope(this.post_save_add_url, this), $.rescope(this.error, this));
+        var options = {};
+        if (url === this.standardebooks_url) {
+            options.standardebooks_email = this.$('.NB-standardebooks-email').val().trim();
+        }
+        this.model.save_add_url(url, folder, _.bind(this.post_save_add_url, this, url), options);
     },
 
-    post_save_add_url: function (e, data) {
-        NEWSBLUR.log(['Data', data]);
+    post_save_add_url: function (url, data) {
         var $submit = this.$('.NB-add-url-submit');
         var $loading = this.$('.NB-add-site .NB-loading');
         $loading.removeClass('NB-active');
@@ -517,9 +550,12 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
             this.model.preference('has_setup_feeds', true);
             NEWSBLUR.reader.check_hide_getting_started();
         } else {
-            var url = this.$('.NB-add-url').val();
-            this.handle_add_failure(url, data);
             $submit.removeClass('NB-disabled');
+            if (url === this.$('.NB-add-url').val()) {
+                this.handle_add_failure(url, data);
+            } else {
+                $submit.text(gettext('Add site'));
+            }
         }
     },
 
@@ -563,6 +599,17 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
     },
 
     handle_add_failure: function (input, data) {
+        if (data.requires_feed_auth || input === this.standardebooks_url || this.has_url_credentials(input)) {
+            if (data.standardebooks) {
+                this.standardebooks_url = input.replace(/^(\s*https:\/\/)[^/?#]*@/i, '$1');
+                this.$('.NB-add-url').val(this.standardebooks_url);
+                this.$('.NB-standardebooks-signin').removeClass('NB-hidden');
+                this.$('.NB-standardebooks-email').focus();
+            }
+            this.error(data);
+            return;
+        }
+
         // X usage-billing and limit errors stay inline with a link to Account > Usage credits
         // instead of redirecting to the Web Feed tab.
         if (data && (data.requires_usage_billing || data.x_billing_reason)) {

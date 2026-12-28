@@ -2908,6 +2908,9 @@ msgstr "Periksa status hanya-baca saat ini"
 msgid "Check the FAQ"
 msgstr "Lihat FAQ"
 
+msgid "Check the Standard Ebooks feed URL and email address."
+msgstr "Periksa URL feed Standard Ebooks dan alamat email Anda."
+
 msgid "Check the final preview and apply"
 msgstr "Periksa pratinjau akhir lalu terapkan"
 
@@ -4277,6 +4280,9 @@ msgstr "Masukkan satu URL pengalihan tanpa kredensial, karakter pengganti, atau 
 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "Masukkan alamat situs web HTTP atau HTTPS."
+
+msgid "Enter your Standard Ebooks email address to add this feed."
+msgstr "Masukkan alamat email Standard Ebooks Anda untuk menambahkan feed ini."
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Masukkan alamat email Anda dan kami akan mengirimkan tautan untuk membuat kata sandi baru."
@@ -14841,6 +14847,9 @@ msgstr "Email ini sudah digunakan oleh akun lain. Coba yang lain."
 
 msgid "This feature requires the Archive subscription"
 msgstr "Fitur ini memerlukan langganan Archive"
+
+msgid "This feed requires a sign-in. No subscription was added."
+msgstr "Anda harus masuk untuk mengakses feed ini. Tidak ada langganan yang ditambahkan."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr ""

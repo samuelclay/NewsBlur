@@ -52,6 +52,7 @@ from django.utils.encoding import smart_str
 from django.utils.translation import gettext, gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_POST
 from mongoengine.queryset import NotUniqueError, OperationError
 from pymongo import ReadPreference
@@ -1352,8 +1353,7 @@ def load_single_feed(request, feed_id):
     except UserSubscription.DoesNotExist:
         usersub = None
 
-    if feed.is_newsletter and not usersub:
-        # User must be subscribed to a newsletter in order to read it
+    if (feed.is_newsletter or feed.feed_address.startswith("standardebooks:")) and not usersub:
         raise Http404
 
     if feed.num_subscribers == 1 and not usersub and not user.is_staff:
@@ -4361,6 +4361,7 @@ def _parse_user_info(user):
     }
 
 
+@sensitive_post_parameters("url", "standardebooks_email")
 @ajax_login_required
 @json.json_view
 @folder_path_errors
@@ -4418,8 +4419,22 @@ def add_url(request):
         folder = folder + [new_folder] if isinstance(folder, list) else new_folder
 
     code, message, us = UserSubscription.add_subscription(
-        user=request.user, feed_address=url, folder=folder, auto_active=auto_active, skip_fetch=skip_fetch
+        user=request.user,
+        feed_address=url,
+        folder=folder,
+        auto_active=auto_active,
+        skip_fetch=skip_fetch,
+        standardebooks_email=request.POST.get("standardebooks_email"),
     )
+    if code == UserSubscription.FEED_AUTH_REQUIRED:
+        from apps.reader import standard_ebooks
+
+        return dict(
+            code=-1,
+            message=message,
+            requires_feed_auth=True,
+            standardebooks=bool(standard_ebooks.feed_url(url)),
+        )
     feed = us and us.feed
     if feed:
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)

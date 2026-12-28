@@ -2623,6 +2623,9 @@ msgstr "檢查目前的唯讀狀態"
 msgid "Check the FAQ"
 msgstr "查看常見問題"
 
+msgid "Check the Standard Ebooks feed URL and email address."
+msgstr "請檢查 Standard Ebooks 訂閱來源網址和電子郵件地址。"
+
 msgid "Check the final preview and apply"
 msgstr "檢查最終預覽並套用"
 
@@ -3851,6 +3854,9 @@ msgstr "請輸入單一重新導向網址，不得包含認證資訊、萬用字
 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "請輸入 HTTP 或 HTTPS 網站網址。"
+
+msgid "Enter your Standard Ebooks email address to add this feed."
+msgstr "請輸入你的 Standard Ebooks 電子郵件地址以新增此訂閱來源。"
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "輸入你的電子郵件地址，我們會寄送設定新密碼的連結給你。"
@@ -13265,6 +13271,9 @@ msgstr "此電子郵件地址已由另一個帳戶使用。請嘗試其他地址
 
 msgid "This feature requires the Archive subscription"
 msgstr "此功能需要 Archive 訂閱"
+
+msgid "This feed requires a sign-in. No subscription was added."
+msgstr "此訂閱來源需要登入。未新增訂閱。"
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr "此贈禮連結將於 90 天後失效。若未兌換，系統會自動退款。"

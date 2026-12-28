@@ -44,6 +44,7 @@ from sentry_sdk import set_user
 from apps.notifications.models import MUserClassifierNotification, MUserFeedNotification
 from apps.notifications.tasks import QueueClassifierNotifications, QueueNotifications
 from apps.push.models import PushSubscription
+from apps.reader import standard_ebooks
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.icon_importer import IconImporter
 from apps.rss_feeds.models import (
@@ -488,6 +489,13 @@ class FetchFeed:
             logging.debug("   ***> [%-30s] ~FRUnsafe feed URL rejected: %s" % (self.feed.log_title[:30], e))
             self.feed.save_feed_history(401, "Unsafe URL", e)
             return FEED_ERRHTTP, None
+
+        if self.feed.feed_address.startswith(standard_ebooks.PREFIX):
+            self.fpf = standard_ebooks.refresh(self.feed)
+            if not self.fpf:
+                self.feed.save_feed_history(401, "Standard Ebooks feed unavailable")
+                return FEED_ERRHTTP, None
+            return FEED_OK, self.fpf
 
         if is_youtube_feed_address(address):
             try:
@@ -2530,6 +2538,9 @@ class FeedFetcherWorker:
 
     def fetch_and_process_archive_pages(self, feed_id):
         feed = Feed.get_by_id(feed_id)
+        # standard_ebooks.py only authenticates the exact collection, never guessed archive URLs.
+        if feed and feed.feed_address.startswith(standard_ebooks.PREFIX):
+            return
         # X/Twitter feeds all route through TwitterFetcher (since_id pagination for users, 410
         # for non-profiles), never RSS RFC 5005 / ?page= / ?paged= archive walks; exit early so
         # user-wide archive backfills skip them too (utils/feed_fetcher.py, utils/twitter_fetcher.py).

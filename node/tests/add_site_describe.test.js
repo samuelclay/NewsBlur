@@ -852,6 +852,64 @@ test('save_add_url preserves X billing denial fields so the Add Site popover sta
     assert.equal($cta.text(), 'Open Usage credits');
 });
 
+test('Add Site retries a Standard Ebooks challenge with an email only for the challenged URL', function () {
+    const requests = [];
+    const sb = load_x_billing_sandbox(function (url, params) {
+        requests.push(params);
+        return { code: -1, requires_feed_auth: true, standardebooks: requests.length === 1 };
+    });
+    const url = 'https://standardebooks.org/feeds/atom/collections/martian';
+    const popover = new sb.context.NEWSBLUR.ReaderAddFeed({ url: url });
+    popover.save_add_url();
+    assert.equal(sb.opened_add_sites.length, 0);
+    assert.notEqual(popover._closed, true);
+    const $email = popover.$('.NB-standardebooks-email');
+    $email.val('reader@example.org');
+    popover.save_add_url();
+    assert.equal(requests[1].url, url);
+    assert.equal(requests[1].standardebooks_email, 'reader@example.org');
+
+    const select = popover.$('.NB-add-url')._nodes[0].autocomplete_opts.select;
+    select({}, { item: { value: 'https://other.example/feed' } });
+    assert.equal($email.val(), '');
+    popover.save_add_url();
+    assert.equal(requests[2].standardebooks_email, undefined);
+    assert.equal(sb.opened_add_sites.length, 0);
+});
+
+test('a late challenge cannot collect an email for a different URL', function () {
+    const sb = load_x_billing_sandbox();
+    const popover = new sb.context.NEWSBLUR.ReaderAddFeed({ url: 'https://standardebooks.org/feeds/atom/all' });
+    let reject;
+    sb.assets.make_request = function (url, params, callback, error_callback) { reject = error_callback; };
+    popover.save_add_url();
+    popover.$('.NB-add-url').val('https://other.example/feed');
+    reject({ code: -1, requires_feed_auth: true, standardebooks: true });
+    assert.equal(popover.$('.NB-standardebooks-signin').hasClass('NB-hidden'), true);
+    assert.equal(sb.opened_add_sites.length, 0);
+});
+
+test('Add Site keeps URLs containing credentials out of autocomplete and Web Feed fallback', function () {
+    const sb = load_x_billing_sandbox({ _network_error: true, xhr: { readyState: 4, status: 504 } });
+    const popover = new sb.context.NEWSBLUR.ReaderAddFeed({ url: '' });
+    const $url = popover.$('.NB-add-url');
+    const lookups = [];
+    sb.dom.$.getJSON = function (url, params) {
+        lookups.push(params.term);
+        return { done() { return this; }, fail() { return this; }, always() {} };
+    };
+    const search = $url._nodes[0].autocomplete_opts.source;
+    for (const login of ['reader@example.org', 'reader%40example.org:']) {
+        $url.val('https://' + login + '@standardebooks.org/feeds/atom/collections/martian');
+        search({ term: $url.val() }, function () {});
+        popover.save_add_url();
+    }
+    search({ term: '@reader@social.example' }, function () {});
+    search({ term: 'https://social.example/@reader' }, function () {});
+    assert.deepEqual(lookups, ['@reader@social.example', 'https://social.example/@reader']);
+    assert.equal(sb.opened_add_sites.length, 0);
+});
+
 test('selecting an X profile from Add Site autocomplete displays the X pricing hint', function () {
     const sb = load_x_billing_sandbox({ code: 1 });
     const popover = new sb.context.NEWSBLUR.ReaderAddFeed({ url: '' });

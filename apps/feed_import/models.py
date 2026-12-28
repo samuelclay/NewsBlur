@@ -222,6 +222,7 @@ class OPMLImporter(Importer):
         "http://newsletter:",
         "https://newsletter:",
         "webfeed:",
+        "standardebooks:",
     )
 
     def existing_feed_match(self, feed_address, feed_link, feed_title):

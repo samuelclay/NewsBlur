@@ -2672,6 +2672,9 @@ msgstr "현재 읽기 전용 상태 확인"
 msgid "Check the FAQ"
 msgstr "FAQ를 확인하세요"
 
+msgid "Check the Standard Ebooks feed URL and email address."
+msgstr "Standard Ebooks 피드 URL과 이메일 주소를 확인하세요."
+
 msgid "Check the final preview and apply"
 msgstr "최종 미리보기를 확인하고 적용하세요"
 
@@ -3937,6 +3940,9 @@ msgstr "자격 증명, 와일드카드 또는 프래그먼트가 없는 리디�
 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "HTTP 또는 HTTPS 웹사이트 주소를 입력하세요."
+
+msgid "Enter your Standard Ebooks email address to add this feed."
+msgstr "이 피드를 추가하려면 Standard Ebooks 이메일 주소를 입력하세요."
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "이메일 주소를 입력하시면 새 비밀번호를 설정할 수 있는 링크를 보내드립니다."
@@ -13615,6 +13621,9 @@ msgstr "이 이메일 주소는 이미 다른 계정에서 사용 중입니다. 
 
 msgid "This feature requires the Archive subscription"
 msgstr "이 기능을 사용하려면 아카이브 구독이 필요합니다"
+
+msgid "This feed requires a sign-in. No subscription was added."
+msgstr "이 피드를 보려면 로그인해야 합니다. 구독이 추가되지 않았습니다."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr "이 선물 링크는 90일 후 만료됩니다. 사용되지 않으면 자동으로 환불됩니다."

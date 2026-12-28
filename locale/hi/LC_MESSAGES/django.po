@@ -2885,6 +2885,9 @@ msgstr "वर्तमान केवल-पठन स्थिति जा�
 msgid "Check the FAQ"
 msgstr "FAQ देखें"
 
+msgid "Check the Standard Ebooks feed URL and email address."
+msgstr "Standard Ebooks फ़ीड का यूआरएल और ईमेल पता जाँचें।"
+
 msgid "Check the final preview and apply"
 msgstr "अंतिम पूर्वावलोकन जाँचें और लागू करें"
 
@@ -4245,6 +4248,9 @@ msgstr "बिना क्रेडेंशियल, वाइल्डका
 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "HTTP या HTTPS वेबसाइट का पता दर्ज करें।"
+
+msgid "Enter your Standard Ebooks email address to add this feed."
+msgstr "इस फ़ीड को जोड़ने के लिए अपना Standard Ebooks ईमेल पता डालें।"
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "अपना ईमेल पता दर्ज करें और हम आपको नया पासवर्ड सेट करने के लिए एक लिंक भेजेंगे।"
@@ -14692,6 +14698,9 @@ msgstr "यह ईमेल पता पहले से किसी अन्
 
 msgid "This feature requires the Archive subscription"
 msgstr "इस सुविधा के लिए Archive सदस्यता आवश्यक है"
+
+msgid "This feed requires a sign-in. No subscription was added."
+msgstr "इस फ़ीड के लिए साइन इन करना ज़रूरी है। कोई सदस्यता नहीं जोड़ी गई।"
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr ""

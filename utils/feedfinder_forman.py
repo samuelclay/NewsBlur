@@ -19,6 +19,17 @@ if not __FEEDFINDER2_SETUP__:
     from utils.url_safety import safe_requests_get
 
 
+class FeedAuthenticationRequired(Exception):
+    """The requested URL challenged the reader to sign in."""
+
+
+def check_feed_auth(response):
+    # A login page can advertise unrelated public feeds. Some sites also use 401
+    # for bot blocks, so only stop discovery on a challenge. utils/feedfinder_forman.py
+    if response.status_code == 401 and response.headers.get("WWW-Authenticate"):
+        raise FeedAuthenticationRequired
+
+
 def coerce_url(url):
     url = url.strip()
     if url.startswith("feed://"):
@@ -46,6 +57,7 @@ class FeedFinder(object):
             logging.warning("Error while getting '{0}'".format(url))
             logging.warning("{0}".format(e))
             return None
+        check_feed_auth(r)
         if not skip_user_agent and (r.status_code in [403, 204, 202] or not r.text.strip()):
             return self.get_feed(url, skip_user_agent=True)
         self.text = r.text
@@ -68,7 +80,10 @@ class FeedFinder(object):
         return '"rendered"' in snippet and '"link"' in snippet and '"type"' in snippet
 
     def is_feed(self, url):
-        text = self.get_feed(url)
+        try:
+            text = self.get_feed(url)
+        except FeedAuthenticationRequired:
+            return False
         if text is None:
             return False
         return self.is_feed_data(text)
@@ -92,10 +107,7 @@ def url_is_feed(url, user_agent=None):
     utils/feedfinder_forman.py
     """
     finder = FeedFinder(user_agent=user_agent)
-    text = finder.get_feed(coerce_url(url))
-    if not text:
-        return False
-    return bool(finder.is_feed_data(text))
+    return bool(finder.is_feed(coerce_url(url)))
 
 
 def find_feeds(url, check_all=False, user_agent=None):

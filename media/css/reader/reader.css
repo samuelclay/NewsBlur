@@ -14597,12 +14597,16 @@ a.NB-feed-story-title.NB-listen-highlight {
     transition: border-color 0.15s ease;
 }
 
+.NB-add-input-row.NB-hidden {
+    display: none;
+}
+
 .NB-add-input-row:focus-within {
     border-color: #5C89C9;
     box-shadow: 0 0 0 2px rgba(92, 137, 201, 0.15);
 }
 
-.NB-add-input-row .NB-add-url {
+.NB-add-input-row input {
     flex: 1;
     min-width: 0;
     border: none;
@@ -14615,7 +14619,7 @@ a.NB-feed-story-title.NB-listen-highlight {
     margin: 0;
 }
 
-.NB-add-input-row .NB-add-url::placeholder {
+.NB-add-input-row input::placeholder {
     color: #A0A0A0;
 }
 

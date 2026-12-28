@@ -76,6 +76,7 @@ from utils.feed_functions import (
     strip_underscore_from_feed_address,
     timelimit,
 )
+from utils.feedfinder_forman import FeedAuthenticationRequired, check_feed_auth
 from utils.fields import AutoOneToOneField
 from utils.reddit_fetcher import (
     KIND_PERSONAL_RSS,
@@ -218,7 +219,7 @@ class Feed(models.Model):
             self.save()
         return "%s%s: %s - %s/%s/%s/%s/%s %s stories (%s bytes)" % (
             self.pk,
-            (" [B: %s]" % self.branch_from_feed.pk if self.branch_from_feed else ""),
+            (" [B: %s]" % self.branch_from_feed_id if self.branch_from_feed_id else ""),
             self.feed_title,
             self.num_subscribers,
             self.active_subscribers,
@@ -983,17 +984,17 @@ class Feed(models.Model):
             feed = feed[offset]
         else:
             if not skip_feedfinder:
-                try:
-                    found_feed_urls = _feedfinder_forman(url)
-                except TimeoutError:
-                    logging.debug("   ---> Feed finder timed out...")
-                    found_feed_urls = []
-                if not found_feed_urls:
+                for finder in (_feedfinder_forman, _feedfinder_pilgrim):
                     try:
-                        found_feed_urls = _feedfinder_pilgrim(url)
+                        found_feed_urls = finder(url)
+                    except FeedAuthenticationRequired:
+                        if user:
+                            raise
+                        return None
                     except TimeoutError:
-                        logging.debug("   ---> Feed finder old timed out...")
-                        found_feed_urls = []
+                        logging.debug("   ---> Feed finder timed out...")
+                    if found_feed_urls:
+                        break
 
             if len(found_feed_urls):
                 feed_finder_url = found_feed_urls[0]
@@ -1040,7 +1041,12 @@ class Feed(models.Model):
         if not feed and fetch and create:
             try:
                 r = safe_requests_get(url, timeout=10)
+                check_feed_auth(r)
                 direct_status = r.status_code
+            except FeedAuthenticationRequired:
+                if user:
+                    raise
+                return None
             except (UnsafeUrlError, requests.RequestException):
                 # RequestException covers everything a hostile or broken site can throw
                 # at a URL the user is trying to add (redirect loops, undecodable
@@ -1286,6 +1292,8 @@ class Feed(models.Model):
 
         try:
             feed_address = _1()
+        except FeedAuthenticationRequired:
+            return False, self
         except TimeoutError as e:
             logging.debug("   ---> [%-30s] Feed address check timed out..." % (self.log_title[:30]))
             self.save_feed_history(505, "Timeout", e)

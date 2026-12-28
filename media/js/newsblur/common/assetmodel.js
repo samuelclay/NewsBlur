@@ -175,11 +175,17 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                     if (options.on_abandon) options.on_abandon();
                     return;
                 }
-                NEWSBLUR.log(['AJAX Error', e, e.status, textStatus, errorThrown,
-                    !!error_callback, error_callback, $.isFunction(callback)]);
+                // assetmodel.js: add_url can carry credentials in the address or the sign-in field.
+                var adding_feed = url === '/reader/add_url/';
+                if (adding_feed) {
+                    NEWSBLUR.log(['AJAX Error', url, e.status, textStatus]);
+                } else {
+                    NEWSBLUR.log(['AJAX Error', e, e.status, textStatus, errorThrown,
+                        !!error_callback, error_callback, $.isFunction(callback)]);
+                }
 
                 if (may_retry() && !NEWSBLUR.Globals.debug) {
-                    NEWSBLUR.log(['Retrying...', url, data, !!callback, !!error_callback, options]);
+                    NEWSBLUR.log(['Retrying...', url, adding_feed ? null : data, !!callback, !!error_callback, options]);
                     options.retry = false;
                     self.make_request(url, data, callback, error_callback, options);
                     return;
@@ -2242,11 +2248,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
     save_add_url: function (url, folder, callback, options) {
         options = _.extend({ 'auto_active': true }, options);
-        this.make_request('/reader/add_url/', {
+        var params = {
             'url': url,
             'folder': folder,
             'auto_active': options.auto_active
-        }, callback, function (data) {
+        };
+        if (options.standardebooks_email) params.standardebooks_email = options.standardebooks_email;
+        this.make_request('/reader/add_url/', params, callback, function (data) {
             // assetmodel.js: Preserve structured JSON denial fields (such as X usage-billing
             // metadata) without leaking jqXHR fields on transport/network errors.
             var is_server_response = _.isObject(data) && !_.isArray(data) && data.readyState === undefined;

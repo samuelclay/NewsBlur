@@ -2870,6 +2870,9 @@ msgstr "Salt okunur durumunu kontrol et"
 msgid "Check the FAQ"
 msgstr "SSS'yi inceleyin"
 
+msgid "Check the Standard Ebooks feed URL and email address."
+msgstr "Standard Ebooks akış URL’sini ve e-posta adresinizi kontrol edin."
+
 msgid "Check the final preview and apply"
 msgstr "Son önizlemeyi kontrol edip uygulayın"
 
@@ -4243,6 +4246,9 @@ msgstr "Kimlik bilgisi, joker karakter veya parça içermeyen tek bir yönlendir
 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "Bir HTTP veya HTTPS site adresi girin."
+
+msgid "Enter your Standard Ebooks email address to add this feed."
+msgstr "Bu akışı eklemek için Standard Ebooks e-posta adresinizi girin."
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "E-posta adresinizi girin; yeni bir şifre belirlemeniz için size bir bağlantı gönderelim."
@@ -14774,6 +14780,9 @@ msgstr "Bu e-posta başka bir hesap tarafından kullanılıyor. Başka bir adres
 
 msgid "This feature requires the Archive subscription"
 msgstr "Bu özellik için Archive aboneliği gerekir"
+
+msgid "This feed requires a sign-in. No subscription was added."
+msgstr "Bu akış için oturum açmanız gerekiyor. Abonelik eklenmedi."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr "Bu hediye bağlantısının süresi 90 gün içinde dolar. Kullanılmazsa ücret otomatik olarak iade edilir."

@@ -2942,6 +2942,9 @@ msgstr "Перевірити поточний статус лише для чи�
 msgid "Check the FAQ"
 msgstr "Переглянути поширені запитання"
 
+msgid "Check the Standard Ebooks feed URL and email address."
+msgstr "Перевірте URL-адресу стрічки Standard Ebooks і адресу електронної пошти."
+
 msgid "Check the final preview and apply"
 msgstr "Перевірте остаточний попередній перегляд і застосуйте зміни"
 
@@ -4314,6 +4317,9 @@ msgstr "Введіть одну URL-адресу перенаправлення 
 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "Введіть адресу вебсайту з HTTP або HTTPS."
+
+msgid "Enter your Standard Ebooks email address to add this feed."
+msgstr "Щоб додати цю стрічку, введіть свою адресу електронної пошти в Standard Ebooks."
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Введіть адресу електронної пошти, і ми надішлемо вам посилання для створення нового пароля."
@@ -14934,6 +14940,9 @@ msgstr "Цю адресу електронної пошти вже викори�
 
 msgid "This feature requires the Archive subscription"
 msgstr "Для цієї функції потрібна підписка Archive"
+
+msgid "This feed requires a sign-in. No subscription was added."
+msgstr "Щоб отримати доступ до цієї стрічки, потрібно ввійти в обліковий запис. Підписку не додано."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr ""

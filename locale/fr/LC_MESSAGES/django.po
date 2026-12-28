@@ -2949,6 +2949,9 @@ msgstr "Vérifier l’état actuel en lecture seule"
 msgid "Check the FAQ"
 msgstr "Consulter la FAQ"
 
+msgid "Check the Standard Ebooks feed URL and email address."
+msgstr "Vérifiez l’URL du flux Standard Ebooks et votre adresse e-mail."
+
 msgid "Check the final preview and apply"
 msgstr "Vérifiez l’aperçu final et appliquez les changements"
 
@@ -4346,6 +4349,9 @@ msgstr "Saisissez une URL de redirection unique, sans identifiants, caractères 
 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "Saisissez l’adresse d’un site Web en HTTP ou HTTPS."
+
+msgid "Enter your Standard Ebooks email address to add this feed."
+msgstr "Saisissez votre adresse e-mail Standard Ebooks pour ajouter ce flux."
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Saisissez votre adresse e-mail et nous vous enverrons un lien pour définir un nouveau mot de passe."
@@ -15143,6 +15149,9 @@ msgstr "Cette adresse e-mail est déjà utilisée par un autre compte. Essayez-e
 
 msgid "This feature requires the Archive subscription"
 msgstr "Cette fonctionnalité nécessite l’abonnement Archive"
+
+msgid "This feed requires a sign-in. No subscription was added."
+msgstr "Ce flux nécessite une connexion. Aucun abonnement n’a été ajouté."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr "Ce lien cadeau expire dans 90 jours. S’il n’est pas utilisé, vous serez automatiquement remboursé."

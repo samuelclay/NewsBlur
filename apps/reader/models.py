@@ -23,6 +23,7 @@ from django.core.cache import cache
 from django.db import IntegrityError, models, transaction
 from django.db.models import Count, Q
 from django.template.defaultfilters import slugify
+from django.utils.translation import gettext
 from redis.exceptions import LockError
 
 from apps.analyzer.models import (
@@ -45,6 +46,7 @@ from apps.analyzer.models import (
     move_feed_classifiers,
 )
 from apps.analyzer.tfidf import tfidf
+from apps.reader import standard_ebooks
 from apps.reader.managers import UserSubscriptionManager
 from apps.reader.metrics import (
     STORY_HASHES_DURATION,
@@ -61,6 +63,7 @@ from apps.rss_feeds.tasks import NewFeeds
 from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import add_object_to_folder, chunks
+from utils.feedfinder_forman import FeedAuthenticationRequired
 from utils.folder_paths import (
     INVALID_FOLDER_PATH,
     InvalidFolderPath,
@@ -86,6 +89,11 @@ def unread_cutoff_default():
     return datetime.datetime.utcnow() - datetime.timedelta(days=settings.DAYS_OF_UNREAD)
 
 
+class StandardEbooksAccess(models.Model):
+    subscription = models.OneToOneField("UserSubscription", primary_key=True, on_delete=models.CASCADE)
+    encrypted_email = models.BinaryField()
+
+
 class UserSubscription(models.Model):
     """
     A feed which a user has subscribed to. Carries all of the cached information
@@ -94,6 +102,8 @@ class UserSubscription(models.Model):
     Also has a dirty flag (needs_unread_recalc) which means that the unread counts
     are not accurate and need to be calculated with `self.calculate_feed_scores()`.
     """
+
+    FEED_AUTH_REQUIRED = -2
 
     user = models.ForeignKey(User, related_name="subscriptions", on_delete=models.CASCADE)
     feed = models.ForeignKey(Feed, related_name="subscribers", on_delete=models.CASCADE)
@@ -1019,10 +1029,26 @@ class UserSubscription(models.Model):
 
     @classmethod
     def add_subscription(
-        cls, user, feed_address, folder=None, bookmarklet=False, auto_active=True, skip_fetch=False
+        cls,
+        user,
+        feed_address,
+        folder=None,
+        bookmarklet=False,
+        auto_active=True,
+        skip_fetch=False,
+        standardebooks_email=None,
     ):
         feed = None
         us = None
+
+        try:
+            feed_address, email = standard_ebooks.subscription_input(feed_address, standardebooks_email)
+        except FeedAuthenticationRequired:
+            return (
+                cls.FEED_AUTH_REQUIRED,
+                gettext("Check the Standard Ebooks feed URL and email address."),
+                None,
+            )
 
         logging.user(
             user,
@@ -1036,7 +1062,20 @@ class UserSubscription(models.Model):
         if x_error:
             return -1, x_error, None
 
-        feed = Feed.get_feed_from_url(feed_address, user=user)
+        try:
+            if email:
+                us, subscription_created = standard_ebooks.subscribe(user, feed_address, email, auto_active)
+                feed = us.feed
+            else:
+                feed = Feed.get_feed_from_url(feed_address, user=user)
+        except FeedAuthenticationRequired:
+            if email:
+                message = gettext("Check the Standard Ebooks feed URL and email address.")
+            elif standard_ebooks.feed_url(feed_address):
+                message = gettext("Enter your Standard Ebooks email address to add this feed.")
+            else:
+                message = gettext("This feed requires a sign-in. No subscription was added.")
+            return cls.FEED_AUTH_REQUIRED, message, None
 
         if not feed:
             code = -1
@@ -1076,7 +1115,7 @@ class UserSubscription(models.Model):
                     if will_activate and not us.active:
                         us.active = True
                         us.save()
-            else:
+            elif not us:
                 us, subscription_created = cls.objects.get_or_create(
                     feed=feed,
                     user=user,

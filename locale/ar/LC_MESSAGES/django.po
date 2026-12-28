@@ -2979,6 +2979,9 @@ msgstr "التحقق من حالة القراءة فقط الحالية"
 msgid "Check the FAQ"
 msgstr "راجع الأسئلة الشائعة"
 
+msgid "Check the Standard Ebooks feed URL and email address."
+msgstr "تحقق من رابط خلاصة Standard Ebooks وعنوان البريد الإلكتروني."
+
 msgid "Check the final preview and apply"
 msgstr "تحقّق من المعاينة النهائية وطبّقها"
 
@@ -4315,6 +4318,9 @@ msgstr "أدخل عنوان URL واحدًا لإعادة التوجيه، من 
 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "أدخل عنوان موقع يبدأ بـ HTTP أو HTTPS."
+
+msgid "Enter your Standard Ebooks email address to add this feed."
+msgstr "أدخل عنوان بريدك الإلكتروني في Standard Ebooks لإضافة هذه الخلاصة."
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "أدخل عنوان بريدك الإلكتروني وسنرسل إليك رابطًا لتعيين كلمة مرور جديدة."
@@ -14663,6 +14669,9 @@ msgstr "يُستخدم هذا البريد الإلكتروني بالفعل ب�
 
 msgid "This feature requires the Archive subscription"
 msgstr "تتطلب هذه الميزة اشتراك Archive"
+
+msgid "This feed requires a sign-in. No subscription was added."
+msgstr "تتطلب هذه الخلاصة تسجيل الدخول. لم تتم إضافة أي اشتراك."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr "تنتهي صلاحية رابط الهدية هذا خلال 90 يومًا. إذا لم يُسترد، فسيُعاد إليك المبلغ تلقائيًا."

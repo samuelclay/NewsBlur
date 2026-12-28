@@ -2856,6 +2856,9 @@ msgstr "Kiểm tra trạng thái chỉ đọc hiện tại"
 msgid "Check the FAQ"
 msgstr "Xem câu hỏi thường gặp"
 
+msgid "Check the Standard Ebooks feed URL and email address."
+msgstr "Kiểm tra URL nguồn cấp Standard Ebooks và địa chỉ email của bạn."
+
 msgid "Check the final preview and apply"
 msgstr "Kiểm tra bản xem trước cuối cùng rồi áp dụng"
 
@@ -4221,6 +4224,9 @@ msgstr "Nhập một URL chuyển hướng duy nhất, không có thông tin đ�
 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "Nhập địa chỉ trang web HTTP hoặc HTTPS."
+
+msgid "Enter your Standard Ebooks email address to add this feed."
+msgstr "Nhập địa chỉ email Standard Ebooks của bạn để thêm nguồn cấp này."
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Nhập địa chỉ email của bạn, chúng tôi sẽ gửi cho bạn liên kết để đặt mật khẩu mới."
@@ -14700,6 +14706,9 @@ msgstr "Email này đã được một tài khoản khác sử dụng. Hãy th�
 
 msgid "This feature requires the Archive subscription"
 msgstr "Tính năng này yêu cầu gói Archive"
+
+msgid "This feed requires a sign-in. No subscription was added."
+msgstr "Bạn cần đăng nhập để truy cập nguồn cấp này. Chưa thêm đăng ký nào."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr "Liên kết quà tặng này sẽ hết hạn sau 90 ngày. Nếu không được sử dụng, bạn sẽ tự động được hoàn tiền."

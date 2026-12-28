@@ -2902,6 +2902,9 @@ msgstr "Huidige alleen-lezenstatus controleren"
 msgid "Check the FAQ"
 msgstr "Bekijk de FAQ"
 
+msgid "Check the Standard Ebooks feed URL and email address."
+msgstr "Controleer de URL van de Standard Ebooks-feed en je e-mailadres."
+
 msgid "Check the final preview and apply"
 msgstr "Controleer het definitieve voorbeeld en pas toe"
 
@@ -4269,6 +4272,9 @@ msgstr "Voer één omleidings-URL in, zonder inloggegevens, jokertekens of fragm
 
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "Voer een HTTP- of HTTPS-websiteadres in."
+
+msgid "Enter your Standard Ebooks email address to add this feed."
+msgstr "Vul je e-mailadres voor Standard Ebooks in om deze feed toe te voegen."
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Voer je e-mailadres in. We sturen je een link om een nieuw wachtwoord in te stellen."
@@ -14857,6 +14863,9 @@ msgstr "Dit e-mailadres wordt al gebruikt door een ander account. Probeer iets a
 
 msgid "This feature requires the Archive subscription"
 msgstr "Voor deze functie is een Archive-abonnement vereist"
+
+msgid "This feed requires a sign-in. No subscription was added."
+msgstr "Je moet inloggen voor deze feed. Er is geen abonnement toegevoegd."
 
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr ""
