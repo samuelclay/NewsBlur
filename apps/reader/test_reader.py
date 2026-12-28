@@ -17,7 +17,7 @@ from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
 from utils import json_functions as json
 
 
-class Test_Reader(TransactionTestCase):
+class Test_Reader(TestCase):
     fixtures = [
         "apps/rss_feeds/fixtures/initial_data.json",
         "apps/rss_feeds/fixtures/rss_feeds.json",
@@ -702,41 +702,6 @@ class Test_Reader(TransactionTestCase):
             ],
         )
 
-    def test_overlapping_folder_move_waits_for_classifier_update(self):
-        from contextlib import closing
-
-        from django.db import connection
-        from psycopg2.errors import LockNotAvailable
-        from pymongo.errors import OperationFailure
-
-        user = User.objects.get(username="conesus")
-        self.client.force_login(user)
-        folders = UserSubscriptionFolders.objects.get(user=user)
-        folders.folders = json.encode([{"Reading": [1]}, {"Archive": []}])
-        folders.save()
-
-        def fail_classifier_write(*args, **kwargs):
-            # A second move uses the same row lock in views.py. NOWAIT makes the overlap deterministic.
-            with closing(connection.get_new_connection(connection.get_connection_params())) as competing:
-                with competing.cursor() as cursor, self.assertRaises(LockNotAvailable):
-                    cursor.execute(
-                        f"SELECT 1 FROM {folders._meta.db_table} WHERE id = %s FOR UPDATE NOWAIT",
-                        [folders.pk],
-                    )
-            raise OperationFailure("classifier store is unavailable")
-
-        with patch("apps.reader.views.move_folder_path", fail_classifier_write):
-            response = self.client.post(
-                reverse("move-folder-to-folder"),
-                {"folder_name": "Reading", "to_folder": "Archive"},
-            )
-
-        body = json.decode(response.content)
-        self.assertEqual(body["code"], 1)
-        self.assertIn("training", body["message"])
-        folders.refresh_from_db()
-        self.assertEqual(json.decode(folders.folders), [{"Archive": [{"Reading": [1]}]}])
-
     def test_move_folder_updates_classifiers(self):
         """Moving a folder to a new parent should update folder-scoped classifier paths."""
         from apps.analyzer.models import MClassifierTag
@@ -1162,3 +1127,49 @@ class Test_TrimUserReadStories(TestCase):
 
         mock_redis.delete.assert_called_once_with(aggregate_key)
         mock_redis.rename.assert_not_called()
+
+
+class Test_ReaderFolderMoveLock(TransactionTestCase):
+    """Cross-connection SELECT FOR UPDATE NOWAIT test requires committed transactions (apps/reader/test_reader.py)."""
+
+    fixtures = [
+        "apps/rss_feeds/fixtures/initial_data.json",
+        "apps/rss_feeds/fixtures/rss_feeds.json",
+        "subscriptions.json",
+        "apps/rss_feeds/fixtures/gawker1.json",
+    ]
+
+    def test_overlapping_folder_move_waits_for_classifier_update(self):
+        from contextlib import closing
+
+        from django.db import connection
+        from psycopg2.errors import LockNotAvailable
+        from pymongo.errors import OperationFailure
+
+        user = User.objects.get(username="conesus")
+        self.client.force_login(user)
+        folders = UserSubscriptionFolders.objects.get(user=user)
+        folders.folders = json.encode([{"Reading": [1]}, {"Archive": []}])
+        folders.save()
+
+        def fail_classifier_write(*args, **kwargs):
+            # A second move uses the same row lock in views.py. NOWAIT makes the overlap deterministic.
+            with closing(connection.get_new_connection(connection.get_connection_params())) as competing:
+                with competing.cursor() as cursor, self.assertRaises(LockNotAvailable):
+                    cursor.execute(
+                        f"SELECT 1 FROM {folders._meta.db_table} WHERE id = %s FOR UPDATE NOWAIT",
+                        [folders.pk],
+                    )
+            raise OperationFailure("classifier store is unavailable")
+
+        with patch("apps.reader.views.move_folder_path", fail_classifier_write):
+            response = self.client.post(
+                reverse("move-folder-to-folder"),
+                {"folder_name": "Reading", "to_folder": "Archive"},
+            )
+
+        body = json.decode(response.content)
+        self.assertEqual(body["code"], 1)
+        self.assertIn("training", body["message"])
+        folders.refresh_from_db()
+        self.assertEqual(json.decode(folders.folders), [{"Archive": [{"Reading": [1]}]}])

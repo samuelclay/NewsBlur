@@ -51,21 +51,12 @@ from requests.structures import CaseInsensitiveDict
 
 from apps.api import social_auth
 from apps.profile.models import SocialIdentity
-from apps.profile.session_index import (
-    end_sessions,
-    list_key,
-    listed_sessions,
-    session_server,
-)
+from apps.profile.session_index import end_sessions, list_key, listed_sessions, session_server
 from apps.team import channel_secrets, sso_oidc
 from apps.team.billing import start_comp_team
 from apps.team.models import Team, TeamActivity, TeamMember, TeamSSOConnection
 from apps.team.tests import TeamClientMixin
-from utils.url_safety import (
-    BLOCKED_PRIVATE_URL_MESSAGE,
-    PublicAddressAdapter,
-    UnsafeUrlError,
-)
+from utils.url_safety import BLOCKED_PRIVATE_URL_MESSAGE, PublicAddressAdapter, UnsafeUrlError
 
 # apps/team/test_team_sso_oidc.py: the block of ids these tests give accounts, teams and connections, which nobody
 # else's tests use.
@@ -212,6 +203,21 @@ class StandInProvider(requests.adapters.BaseAdapter):
         return [call for call in self.calls if call[1] == url]
 
 
+# apps/team/test_team_sso_oidc.py: reuse two RSA-2048 keys across every SSOOidcMixin subclass so tests do not
+# regenerate ~190 RSA keys per run. Keys are immutable; each test still gets fresh nonces, states, and JWTs.
+_SHARED_OIDC_KEYS = None
+
+
+def _shared_oidc_keys():
+    global _SHARED_OIDC_KEYS
+    if _SHARED_OIDC_KEYS is None:
+        _SHARED_OIDC_KEYS = (
+            rsa.generate_private_key(public_exponent=65537, key_size=2048),
+            rsa.generate_private_key(public_exponent=65537, key_size=2048),
+        )
+    return _SHARED_OIDC_KEYS
+
+
 class SSOOidcMixin(TeamClientMixin):
     """apps/team/test_team_sso_oidc.py: Harbor Dispatch on Premium Team Enterprise with its owner, a manager and a
     member; Bayport Courier, another Enterprise team; and Tidewater, a team on Premium Team. The owner's browser is
@@ -224,8 +230,7 @@ class SSOOidcMixin(TeamClientMixin):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.provider_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-        cls.other_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        cls.provider_key, cls.other_key = _shared_oidc_keys()
 
     def setUp(self):
         # apps/team/test_team_sso_oidc.py: a sequence keeps its place through a test's rollback, so it goes back to

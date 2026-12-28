@@ -13,7 +13,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.template.loader import render_to_string
-from django.test import Client, RequestFactory, TransactionTestCase, override_settings
+from django.test import Client, RequestFactory, TestCase, override_settings
 
 from apps.api import social_auth
 from apps.profile import web_social_auth
@@ -32,7 +32,7 @@ from apps.profile.models import SocialIdentity
     SOCIAL_APPLE_KEY_ID="key",
     SOCIAL_APPLE_PRIVATE_KEY_PATH="/not-a-real-key",
 )
-class Test_WebSocialAuthentication(TransactionTestCase):
+class Test_WebSocialAuthentication(TestCase):
     def setUp(self):
         cache.clear()
         for target in [

@@ -37,7 +37,7 @@ from utils.feed_functions import (
 from utils.url_safety import UnsafeUrlError, safe_requests_get, validate_public_url
 
 
-class Test_Feed(TransactionTestCase):
+class Test_Feed(TestCase):
     """
     Tests for feed loading and story processing.
 
@@ -1625,7 +1625,7 @@ class Test_HttpsUpgradeOnDeadHttp(TestCase):
         self.assertEqual(Feed.objects.get(pk=self.feed.pk).feed_address, self.HTTPS_ADDRESS)
 
 
-class Test_HttpsUpgradeMergesIntoTwin(TransactionTestCase):
+class Test_HttpsUpgradeMergesIntoTwin(TestCase):
     """Feed.save handles the address-hash collision by merging into the existing feed,
     which needs a real transaction (the failed UPDATE aborts a TestCase's wrapper)."""
 
@@ -2467,9 +2467,7 @@ class Test_MergeFeedsInventory(TestCase):
 
     def test_inventory_records_feeds_subscriptions_and_folder_placements(self):
         from apps.reader.models import UserSubscriptionFolders
-        from apps.rss_feeds.management.commands.restore_merged_feed import (
-            parse_inventory,
-        )
+        from apps.rss_feeds.management.commands.restore_merged_feed import parse_inventory
         from apps.rss_feeds.models import FeedData, log_merge_feeds_inventory
 
         original = self._feed("https://rss.example.com/lineup/news.xml")
@@ -2854,9 +2852,7 @@ class Test_RestoreMergedFeedCommand(TestCase):
         one can be too; the collision check uses the recomputed hash."""
         from django.core.management import call_command
 
-        from apps.rss_feeds.management.commands.restore_merged_feed import (
-            parse_inventory,
-        )
+        from apps.rss_feeds.management.commands.restore_merged_feed import parse_inventory
         from apps.rss_feeds.models import log_merge_feeds_inventory
 
         survivor = Feed.objects.create(
@@ -3517,9 +3513,7 @@ class Test_RestoreMergedFeedCommand(TestCase):
 
         from apps.rss_feeds import management as management_package  # noqa: F401
         from apps.rss_feeds import models as feed_models
-        from apps.rss_feeds.management.commands import (
-            restore_merged_feed as command_module,
-        )
+        from apps.rss_feeds.management.commands import restore_merged_feed as command_module
         from apps.rss_feeds.models import (
             FETCH_LOCK_TIMEOUT_SECONDS,
             log_merge_feeds_inventory,
@@ -3669,10 +3663,7 @@ class Test_RestoreMergedFeedCommand(TestCase):
         """A restore interrupted before the restored row was recreated leaves the re-added
         feed parked; a save of it meanwhile keeps the marker and folds nothing, so the rerun
         finds the row by the marker and finishes the recovery."""
-        from apps.rss_feeds.management.commands.restore_merged_feed import (
-            parked_feed_for,
-            parking_hash,
-        )
+        from apps.rss_feeds.management.commands.restore_merged_feed import parked_feed_for, parking_hash
 
         parked = Feed.objects.create(
             feed_address="https://www.example.com/webfeed/rss/rss-waiting",
@@ -3952,10 +3943,7 @@ class Test_RestoreMergedFeedCommand(TestCase):
         original. Its later save of an address change finds no row; a plain Django save
         would insert the deleted id again, and the next fetch would lock that row instead
         of following the redirect. The save follows the merge's redirect and inserts nothing."""
-        from apps.rss_feeds.management.commands.restore_merged_feed import (
-            fold_in_parked_feed,
-            parking_hash,
-        )
+        from apps.rss_feeds.management.commands.restore_merged_feed import fold_in_parked_feed, parking_hash
         from apps.rss_feeds.models import feed_write_lock
 
         restored = Feed.objects.create(
@@ -4001,10 +3989,7 @@ class Test_RestoreMergedFeedCommand(TestCase):
         feed's redirect instead of a 404."""
         from django.urls import reverse
 
-        from apps.rss_feeds.management.commands.restore_merged_feed import (
-            fold_in_parked_feed,
-            parking_hash,
-        )
+        from apps.rss_feeds.management.commands.restore_merged_feed import fold_in_parked_feed, parking_hash
 
         restored = Feed.objects.create(
             feed_address="newsletter:lockedin:sender@example.com",
@@ -4601,11 +4586,7 @@ class Test_MergeFeedsLock(TestCase):
         a popular feed that alone can outlast the ten-minute lease. The walk renews the
         locks per record, so the gap between renewals stays well inside the lease."""
         from apps.rss_feeds import models as feed_models
-        from apps.rss_feeds.models import (
-            MERGE_FEEDS_LOCK_TIMEOUT_SECONDS,
-            MStarredStory,
-            merge_feeds_lock,
-        )
+        from apps.rss_feeds.models import MERGE_FEEDS_LOCK_TIMEOUT_SECONDS, MStarredStory, merge_feeds_lock
 
         old = Feed.objects.create(
             feed_address="https://rss.example.com/lineup/starred-old.xml",
@@ -6046,10 +6027,7 @@ class Test_AddressCheckMergesOnTheCallingThread(TransactionTestCase):
         LockError path included. Runs against real Redis so the claim and release scripts run."""
         from redis.exceptions import LockError
 
-        from apps.rss_feeds.models import (
-            MERGE_FEEDS_QUEUED_SECONDS,
-            merge_feeds_queued_key,
-        )
+        from apps.rss_feeds.models import MERGE_FEEDS_QUEUED_SECONDS, merge_feeds_queued_key
         from apps.rss_feeds.tasks import MergeFeeds
 
         real, copy = self.make_heavier_copy(readers=0)
@@ -6321,10 +6299,7 @@ class Test_MergeFeedsQueuedKey(TestCase):
         self.assertIsNone(self.r.get(self.key))
 
     def test_releasing_only_clears_the_callers_own_token(self):
-        from apps.rss_feeds.models import (
-            MERGE_FEEDS_QUEUED_SECONDS,
-            release_merge_feeds_queued,
-        )
+        from apps.rss_feeds.models import MERGE_FEEDS_QUEUED_SECONDS, release_merge_feeds_queued
 
         for holder in ("queued:owner", "running:owner"):
             self.r.set(self.key, holder, ex=MERGE_FEEDS_QUEUED_SECONDS)
@@ -6373,7 +6348,7 @@ class Test_MergeFeedsQueuedKey(TestCase):
         self.assertLess(MergeFeeds.soft_time_limit, MergeFeeds.time_limit)
 
 
-class Test_MergeKeepsTheBranchWithTheReaders(TransactionTestCase):
+class Test_MergeKeepsTheBranchWithTheReaders(TestCase):
     """merge_feeds lets a branched feed give way to the unbranched one, which is right for a
     reader's private copy. When the branch link is inverted (the real feed marked as a
     branch of a small copy, forum #13860), that rule made the empty copy the survivor and
@@ -6382,10 +6357,7 @@ class Test_MergeKeepsTheBranchWithTheReaders(TransactionTestCase):
     read by too few accounts to be mistaken for the real feed."""
 
     def setUp(self):
-        from apps.rss_feeds.models import (
-            MERGE_FEEDS_INVERTED_BRANCH_MIN_READERS,
-            MFetchHistory,
-        )
+        from apps.rss_feeds.models import MERGE_FEEDS_INVERTED_BRANCH_MIN_READERS, MFetchHistory
 
         for patcher in (
             patch("apps.rss_feeds.models.redis"),

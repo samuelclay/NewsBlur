@@ -123,10 +123,17 @@ def stamp(seconds=0):
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + seconds))
 
 
+_SAML_RSA_KEYS = {}
+
+
 def key_pair(folder, name, days=365, started_days_ago=1):
-    """apps/team/test_team_sso_saml.py: an RSA key made now and a certificate for it, valid from started_days_ago
-    days ago for days days, as PEM in memory and as files in folder for xmlsec1."""
-    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    """apps/team/test_team_sso_saml.py: an RSA key (cached per name across test classes) and a certificate for it,
+    valid from started_days_ago days ago for days days, as PEM in memory and as files in folder for xmlsec1.
+    """
+    key = _SAML_RSA_KEYS.get(name)
+    if key is None:
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        _SAML_RSA_KEYS[name] = key
     subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "%s.harbor.example" % name)])
     now = datetime.datetime.now(datetime.timezone.utc)
     certificate = (
@@ -174,12 +181,7 @@ def signed(xml, node, signer, node_id):
 def encrypted(response_xml, certificate_file):
     """response_xml with the assertion inside its EncryptedAssertion encrypted for certificate_file's key, as a
     provider encrypts for NewsBlur."""
-    from saml2.sigver import (
-        ASSERT_XPATH,
-        CryptoBackendXmlSec1,
-        get_xmlsec_binary,
-        pre_encryption_part,
-    )
+    from saml2.sigver import ASSERT_XPATH, CryptoBackendXmlSec1, get_xmlsec_binary, pre_encryption_part
 
     crypto = CryptoBackendXmlSec1(get_xmlsec_binary())
     template = str(pre_encryption_part(msg_enc=AES256))

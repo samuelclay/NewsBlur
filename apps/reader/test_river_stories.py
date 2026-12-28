@@ -15,7 +15,7 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import connection
-from django.test import TestCase, TransactionTestCase, override_settings
+from django.test import TestCase, override_settings
 from django.test.client import Client
 from django.urls import reverse
 
@@ -42,7 +42,7 @@ from utils import json_functions as json
 # (apps/profile/middleware.py), so it passes responses through and count_queries reads them instead.
 @override_settings(DEBUG_QUERIES=True)
 @patch.object(SQLLogToConsoleMiddleware, "process_response", lambda self, request, response: response)
-class Test_RiverStories(TransactionTestCase):
+class Test_RiverStories(TestCase):
     """
     Test river stories endpoint with query counting to prevent performance regressions.
     """

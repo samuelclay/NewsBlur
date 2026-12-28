@@ -64,11 +64,7 @@ from apps.team.models import (
     TeamNotificationRuleChannel,
     TeamSlackWorkspace,
 )
-from apps.team.tasks import (
-    EmailTeamChannelPaused,
-    EmailTeamSlackRemoved,
-    SlackWorkspaceRevoked,
-)
+from apps.team.tasks import EmailTeamChannelPaused, EmailTeamSlackRemoved, SlackWorkspaceRevoked
 from apps.team.tests import TeamClientMixin
 from utils import log as logging
 
@@ -234,17 +230,21 @@ class SlackMixin(TeamClientMixin):
 
     def delete_slack_keys(self):
         r = slack_edits._redis()
-        for pattern in (
-            "team_channel_post:956*",
-            "team_channel_test:956*",
-            "team_channel_slack:956*",
-            "team_slack_channels:956*",
-        ):
-            for key in r.scan_iter(pattern):
-                r.delete(key)
-        for key in r.scan_iter("slackoauth:*"):
-            if text(r.get(key)).startswith("956"):
-                r.delete(key)
+        prefixes = (
+            "team_channel_post:956",
+            "team_channel_test:956",
+            "team_channel_slack:956",
+            "team_slack_channels:956",
+        )
+        to_delete = []
+        for key in r.scan_iter(count=5000):
+            s = text(key)
+            if s.startswith(prefixes):
+                to_delete.append(key)
+            elif s.startswith("slackoauth:") and text(r.get(key)).startswith("956"):
+                to_delete.append(key)
+        if to_delete:
+            r.delete(*to_delete)
 
     def person(self, username):
         return User.objects.create_user(

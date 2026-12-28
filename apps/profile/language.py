@@ -222,7 +222,9 @@ def flipped_stylesheet_sources(bundle):
     """Return ((file path, URL), ...) for the CSS an LTR page links for this bundle, in link order."""
     if pipeline_settings.PIPELINE_ENABLED:
         # language.py reads the compiled bundle that collectstatic wrote, by its manifest name.
-        name = staticfiles_storage.stored_name(pipeline_settings.STYLESHEETS[bundle]["output_filename"])
+        output = pipeline_settings.STYLESHEETS[bundle]["output_filename"]
+        stored_name = getattr(staticfiles_storage, "stored_name", None)
+        name = stored_name(output) if stored_name else output
         return ((staticfiles_storage.path(name), urljoin(settings.STATIC_URL, name)),)
     package = Packager().package_for("css", bundle)
     return tuple(

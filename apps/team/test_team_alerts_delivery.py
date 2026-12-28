@@ -21,6 +21,7 @@ Ways Step 19 can fail, each exercised at the highest level (views / send_team_ru
   mark read / claim / save or fails to update message in place via chat.update."""
 
 import datetime
+import fnmatch
 import hashlib
 import hmac
 import json as stdlib_json
@@ -98,7 +99,7 @@ class AlertsDeliveryMixin(NotifySendMixin):
             {"team_id": {"$gte": FIRST_ALERT_TEAM_ID, "$lte": LAST_ALERT_TEAM_ID}}
         )
         r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-        for pattern in (
+        alert_patterns = (
             "team:nmap:v*:987[0-9][0-9][0-9]:*",
             "team:nsync:987[0-9][0-9][0-9]",
             "notify_budget:team:987[0-9][0-9][0-9]:*",
@@ -117,9 +118,19 @@ class AlertsDeliveryMixin(NotifySendMixin):
             "notify_lease:987*",
             "notify_flush_done:987*",
             "story_notified:*:994037*",
-        ):
-            for key in r.scan_iter(match=pattern, count=1000):
-                r.delete(key)
+        )
+        matched = [
+            key
+            for key in r.scan_iter(count=2000)
+            if any(
+                fnmatch.fnmatchcase(
+                    key.decode("utf-8", errors="ignore") if isinstance(key, bytes) else key, p
+                )
+                for p in alert_patterns
+            )
+        ]
+        if matched:
+            r.delete(*matched)
         for member in r.zrange(frequency.FLUSH_KEY, 0, -1):
             text_m = member.decode("utf-8", errors="ignore") if isinstance(member, bytes) else str(member)
             if ":994037" in text_m:

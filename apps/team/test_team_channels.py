@@ -113,9 +113,11 @@ class ChannelsMixin(TeamClientMixin):
 
     def delete_channel_keys(self):
         r = channel_redis()
+        to_delete = []
         for pattern in ("team_channel_test:95[45]*", "team_channel_post:95[45]*"):
-            for key in r.scan_iter(pattern):
-                r.delete(key)
+            to_delete.extend(r.scan_iter(pattern, count=5000))
+        if to_delete:
+            r.delete(*to_delete)
 
     def person(self, username):
         return User.objects.create_user(

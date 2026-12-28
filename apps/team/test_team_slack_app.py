@@ -123,18 +123,21 @@ class SlackAppMixin(TeamClientMixin):
         r = slack_edits._redis()
         # apps/team/test_team_slack_app.py: a handoff of these tests' accounts, or one whose record is gone, which
         # nothing can finish, including any a test made without reading it.
-        for key in r.scan_iter("slackapphandoff:*"):
-            starter = text(r.hget("slackappoauth:%s" % text(r.get(key)), "user"))
-            if not starter or starter.startswith("960"):
-                r.delete(key)
-        if self.app_keys:
-            r.delete(*self.app_keys)
-        for key in r.scan_iter("slackappoauth:*"):
-            if text(r.hget(key, "user")).startswith("960"):
-                r.delete(key)
-        for key in r.scan_iter("slackoauth:*"):
-            if text(r.get(key)).startswith("960"):
-                r.delete(key)
+        to_delete = list(self.app_keys)
+        for key in r.scan_iter(match="slack*", count=5000):
+            s = text(key)
+            if s.startswith("slackapphandoff:"):
+                starter = text(r.hget("slackappoauth:%s" % text(r.get(key)), "user"))
+                if not starter or starter.startswith("960"):
+                    to_delete.append(key)
+            elif s.startswith("slackappoauth:"):
+                if text(r.hget(key, "user")).startswith("960"):
+                    to_delete.append(key)
+            elif s.startswith("slackoauth:"):
+                if text(r.get(key)).startswith("960"):
+                    to_delete.append(key)
+        if to_delete:
+            r.delete(*to_delete)
 
     def person(self, username):
         return User.objects.create_user(
