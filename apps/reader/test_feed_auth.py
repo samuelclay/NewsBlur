@@ -12,6 +12,7 @@ from sentry_sdk.integrations.django import DjangoIntegration
 
 from apps.reader.models import FeedCredential, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed, MFetchHistory, MStarredStory, MStory, merge_feeds
+from apps.search.models import MUserSearch
 from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FetchFeed
 from utils.sentry_filters import scrub_feed_credentials
 
@@ -27,13 +28,15 @@ class Test_FeedAuth(TransactionTestCase):
         self.client.force_login(self.user)
         for target in (
             "apps.rss_feeds.models.Feed.setup_feed_for_premium_subscribers",
-            "apps.search.models.MUserSearch.schedule_index_feeds_for_search",
             "apps.social.models.MActivity.new_feed_subscription",
             "apps.statistics.rtrending_subscriptions.RTrendingSubscription.add_subscription",
         ):
             mock = patch(target)
             mock.start()
             self.addCleanup(mock.stop)
+        index_task = patch("apps.search.models.IndexFeedsForSearch.apply_async")
+        self.index_task = index_task.start()
+        self.addCleanup(index_task.stop)
         dns = patch(
             "utils.url_safety._resolve_hostname", return_value={ipaddress.ip_address("93.184.216.34")}
         )
@@ -62,6 +65,7 @@ class Test_FeedAuth(TransactionTestCase):
                 response.headers["Location"] = "https://other.example/collect"
             elif self.publisher_status == 200:
                 response._content = self.feed_body
+                response.headers["Content-Type"] = getattr(self, "content_type", "application/atom+xml")
         return response
 
     def add(self, **params):
@@ -128,6 +132,9 @@ class Test_FeedAuth(TransactionTestCase):
         self.send.assert_not_called()
 
     def test_site_settings_only_switches_the_reader_who_signs_in(self):
+        search = MUserSearch.get_user(self.user.pk)
+        search.subscriptions_indexed = True
+        search.save()
         public = Feed.objects.create(feed_address=self.collection)
         other = User.objects.create_user("neptune")
         UserSubscription.objects.create(user=other, feed=public)
@@ -143,10 +150,25 @@ class Test_FeedAuth(TransactionTestCase):
         self.assertTrue(private.feed.is_authenticated_feed)
         self.assertEqual(private.user_title, "My shelf")
         self.assertEqual(private.feed_id, result["new_feed_id"])
+        self.index_task.assert_called_once()
+        self.assertEqual(self.index_task.call_args.kwargs["kwargs"]["feed_ids"], [private.feed_id])
         folders.refresh_from_db()
         self.assertEqual(json.loads(folders.folders), [{"Books": [private.feed_id]}])
         self.assertEqual(other.subscriptions.get().feed_id, public.pk)
         self.assertEqual(FetchFeed(private.feed_id, {}).fetch()[0], FEED_OK)
+
+    def test_refresh_uses_the_publishers_xml_charset_but_converts_json_feed_as_utf8(self):
+        title = "Łódź"
+        self.content_type = "application/atom+xml; charset=iso-8859-2"
+        self.feed_body = f'<feed xmlns="http://www.w3.org/2005/Atom"><title>{title}</title></feed>'.encode(
+            "iso-8859-2"
+        )
+        self.add(feed_auth_type="basic", feed_auth_username=self.email)
+        feed = self.user.subscriptions.get().feed
+        self.assertEqual(FetchFeed(feed.pk, {}).fetch()[1].feed.title, title)
+        self.content_type = "application/feed+json; charset=iso-8859-2"
+        self.feed_body = json.dumps({"title": title, "items": []}).encode()
+        self.assertEqual(FetchFeed(feed.pk, {}).fetch()[1].feed.title, title)
 
     def test_relative_links_resolve_against_the_publisher_without_private_query_parameters(self):
         self.collection = "https://example.org/members/feed.xml?key=private"
@@ -338,6 +360,20 @@ class Test_FeedAuth(TransactionTestCase):
             )
             self.assertEqual(json.loads(response.content)["code"], -1)
             self.assertFalse(MStarredStory.objects(user_id=other.pk, story_hash=story.story_hash))
+
+    def test_saved_copy_stays_in_its_owners_library_after_unsubscribing(self):
+        _, story = self.private_story()
+        response = self.client.post("/reader/mark_story_hash_as_starred", {"story_hash": story.story_hash})
+        self.assertEqual(json.loads(response.content)["code"], 1)
+        self.user.subscriptions.all().delete()
+        self.assertEqual(self.client.get("/reader/print", {"story_hash": story.story_hash}).status_code, 404)
+        response = self.client.get("/reader/starred_stories", {"limit": 1})
+        self.assertEqual(
+            [s["story_hash"] for s in json.loads(response.content)["stories"]], [story.story_hash]
+        )
+        self.client.force_login(User.objects.create_user("saturn"))
+        response = self.client.get("/reader/starred_stories", {"h": story.story_hash})
+        self.assertEqual(json.loads(response.content)["stories"], [])
 
     def test_direct_story_tools_check_the_resolved_feed_even_with_another_feed_id(self):
         _, story = self.private_story()

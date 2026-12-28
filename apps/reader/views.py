@@ -2066,7 +2066,10 @@ def load_starred_stories(request):
         mstories = mstories_query.order_by("%sstarred_date" % order_by)[offset : offset + limit]
         stories = Feed.format_stories(mstories)
 
-    stories = FeedCredential.visible_stories(stories, request.user)
+    # apps/reader/views.py: these are the reader's own saved copies, which survive unsubscribing.
+    # Only anonymous visitors borrowing the homepage account need the original feed check.
+    if request.user.is_anonymous:
+        stories = FeedCredential.visible_stories(stories, request.user)
     stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(stories, user.pk, check_all=True)
 
     story_hashes = [story["story_hash"] for story in stories]
@@ -2295,7 +2298,7 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
             .limit(25)
         )
 
-    starred_stories = Feed.format_stories(FeedCredential.visible_stories(starred_stories, user))
+    starred_stories = Feed.format_stories(starred_stories)
 
     for starred_story in starred_stories:
         story_data = {
@@ -4391,6 +4394,7 @@ def _save_feed_login(user, feed_id, url, credentials):
     subscription.feed.setup_feed_for_premium_subscribers()
     if subscription.feed_id != existing.feed_id:
         existing.feed.count_subscribers()
+        MUserSearch.schedule_index_feeds_for_search(subscription.feed_id, user.pk)
     return dict(code=1, new_feed_id=subscription.feed_id)
 
 

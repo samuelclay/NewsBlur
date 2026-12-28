@@ -134,6 +134,7 @@ def fetch(url, credentials):
     if response.status_code != 200:
         raise FeedFetchError(429 if response.status_code == 429 else 502)
     body = response.content
+    content_type = "application/xml"
     if body.lstrip().startswith(b"{"):
         # utils/json_fetcher.py converts JSON Feed locally. Never pass the private
         # URL as a fallback link or include it in a parser error.
@@ -144,11 +145,18 @@ def fetch(url, credentials):
         if not atom:
             raise FeedFetchError
         body = atom.encode()
+        content_type += "; charset=utf-8"
+    elif re.search(r";\s*charset\s*=", response.headers.get("Content-Type", ""), re.I):
+        # feed_auth.py: let XML declare its encoding when the publisher omits the
+        # charset. Requests otherwise assumes ISO-8859-1 for text/xml.
+        charset = requests.utils.get_encoding_from_headers(response.headers)
+        if charset and re.fullmatch(r"[A-Za-z0-9._-]+", charset):
+            content_type += f"; charset={charset}"
     # feed_auth.py: resolve relative links without copying a private query or
     # response headers into the parsed feed.
     base = urlsplit(url)._replace(query="", fragment="").geturl()
     parsed = feedparser.parse(
-        BytesIO(body), response_headers={"content-location": base, "content-type": "application/xml"}
+        BytesIO(body), response_headers={"content-location": base, "content-type": content_type}
     )
     parsed.pop("headers", None)
     if not parsed.version.startswith(("atom", "rss")):
