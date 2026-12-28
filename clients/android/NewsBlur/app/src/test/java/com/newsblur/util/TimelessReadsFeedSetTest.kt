@@ -812,4 +812,105 @@ class TimelessReadsFeedSetTest {
                 TimelessReadsState.resetForAccountChange()
             }
         }
+
+    @Test
+    fun fetchThemesAndStoriesResponsesPopulateCountsRespectThrottleAndClearOnReset() =
+        runTest {
+            TimelessReadsState.resetForAccountChange()
+            var fakeNowMs = 1_000_000L
+            TimelessReadsState.nowMsProvider = { fakeNowMs }
+            var listenerCalls = 0
+            val listener = Runnable { listenerCalls += 1 }
+            TimelessReadsState.addThemeCountsListener(listener)
+            try {
+                // Non-staff or disabled pref must never invoke /timeless/themes.
+                val gatedClient = mockk<NetworkClient>()
+                var getCalls = 0
+                coEvery { gatedClient.get(any()) } answers {
+                    getCalls += 1
+                    mockk<APIResponse> {
+                        every { isError } returns false
+                        every { responseBody } returns
+                            """
+                            {
+                              "code": 1,
+                              "themes": [
+                                {"slug": "ai", "count": 306},
+                                {"slug": "society", "count": 6736},
+                                {"slug": "games", "count": 0}
+                              ],
+                              "formats": [
+                                {"slug": "deep-dives", "count": 2379},
+                                {"slug": "short-reads", "count": 3710}
+                              ]
+                            }
+                            """.trimIndent()
+                    }
+                }
+
+                TimelessReadsState.fetchThemesIfNeeded(this, gatedClient, isStaff = false, enabled = true, force = true)
+                TimelessReadsState.fetchThemesIfNeeded(this, gatedClient, isStaff = true, enabled = false, force = true)
+                assertEquals(0, getCalls)
+
+                assertTrue(TimelessReadsState.fetchThemes(gatedClient, force = false))
+                assertEquals(1, getCalls)
+                assertEquals(1, listenerCalls)
+                assertEquals(306, TimelessReadsState.themeCountForSlug("ai"))
+                assertEquals(6736, TimelessReadsState.themeCountForSlug("society"))
+                assertEquals(2379, TimelessReadsState.themeCountForSlug("deep-dives"))
+                assertEquals("306", TimelessReadsState.formattedThemeCount("ai", java.util.Locale.US))
+                assertEquals("6,736", TimelessReadsState.formattedThemeCount("society", java.util.Locale.US))
+                assertEquals("2,379", TimelessReadsState.formattedThemeCount("deep-dives", java.util.Locale.US))
+                assertNull(TimelessReadsState.formattedThemeCount("games", java.util.Locale.US))
+
+                // Non-forced check inside throttle window does not refetch.
+                fakeNowMs += 20_000L
+                assertFalse(TimelessReadsState.fetchThemes(gatedClient, force = false))
+                assertEquals(1, getCalls)
+
+                // Nested themes payload from /timeless/stories also updates sidebar counts.
+                val storiesJson =
+                    """
+                    {
+                      "is_archive": true,
+                      "themes": {
+                        "total": 10122,
+                        "themes": [
+                          {"slug": "ai", "count": 412}
+                        ],
+                        "formats": [
+                          {"slug": "deep-dives", "count": 2400}
+                        ]
+                      },
+                      "stories": []
+                    }
+                    """.trimIndent()
+                TimelessReadsState.captureFromStoriesResponse(JsonParser.parseString(storiesJson).asJsonObject)
+                assertEquals(412, TimelessReadsState.themeCountForSlug("ai"))
+                assertEquals(2400, TimelessReadsState.themeCountForSlug("deep-dives"))
+                assertEquals(2, listenerCalls)
+
+                // Resetting account clears sidebar counts cleanly.
+                TimelessReadsState.resetForAccountChange()
+                assertEquals(0, TimelessReadsState.themeCountForSlug("ai"))
+                assertNull(TimelessReadsState.formattedThemeCount("ai", java.util.Locale.US))
+                assertEquals(3, listenerCalls)
+            } finally {
+                TimelessReadsState.removeThemeCountsListener(listener)
+                TimelessReadsState.nowMsProvider = { System.currentTimeMillis() }
+                TimelessReadsState.resetForAccountChange()
+            }
+        }
+
+    @Test
+    fun themeCountColorResCoversLightSepiaDarkAndBlack() {
+        val colors =
+            setOf(
+                TimelessReadsState.themeCountColorRes(ThemeValue.LIGHT),
+                TimelessReadsState.themeCountColorRes(ThemeValue.SEPIA),
+                TimelessReadsState.themeCountColorRes(ThemeValue.DARK),
+                TimelessReadsState.themeCountColorRes(ThemeValue.BLACK),
+            )
+        assertEquals(4, colors.size)
+    }
 }

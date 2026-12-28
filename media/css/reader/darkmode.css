@@ -5847,6 +5847,34 @@ a.mention, a.mention-group {
     color: #707070;
 }
 
+.NB-dark .NB-filter-popover .NB-filter-popover-appearance-row {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.NB-dark .NB-filter-popover .NB-filter-popover-appearance-row:hover {
+    border-color: #6ea3ee;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.NB-dark .NB-filter-popover .NB-filter-popover-appearance-row:focus-visible {
+    outline-color: #6ea3ee;
+}
+
+.NB-dark .NB-filter-popover .NB-filter-popover-appearance-chip {
+    background: rgba(255, 255, 255, 0.09);
+    color: #eceef2;
+}
+
+.NB-dark .NB-filter-popover .NB-filter-popover-appearance-chip.NB-is-override {
+    background: rgba(74, 196, 126, 0.18);
+    color: #7de0a8;
+}
+
+.NB-dark .NB-filter-popover .NB-filter-popover-appearance-link {
+    color: #6ea3ee;
+}
+
 /* ============================== */
 /* = Manage Training Tab Styles = */
 /* ============================== */

@@ -28,12 +28,25 @@
         android:scaleType="fitCenter" />
 
     <TextView
+        android:id="@+id/row_timeless_theme_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentEnd="true"
+        android:layout_centerVertical="true"
+        android:layout_marginEnd="14dp"
+        android:fontFeatureSettings="tnum"
+        android:singleLine="true"
+        android:textSize="11sp"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/row_timeless_theme_name"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_centerVertical="true"
+        android:layout_toStartOf="@id/row_timeless_theme_count"
         android:layout_toEndOf="@id/row_timeless_dot"
-        android:layout_marginEnd="12dp"
+        android:layout_marginEnd="10dp"
         android:ellipsize="end"
         android:maxLines="1"
         android:textAlignment="viewStart"

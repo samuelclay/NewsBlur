@@ -198,3 +198,11 @@ test('the phone layout covers phones in either orientation and small tablets in 
     assert.match(mobile_utils.MEDIA_QUERY, /max-width: 768px/);
     assert.match(mobile_utils.MEDIA_QUERY, /pointer: coarse/);
 });
+
+test('desktop layout preference disables the phone layout on small screens and tablets', function () {
+    assert.equal(mobile_utils.should_use_mobile_layout(true, false, 'auto'), true);
+    assert.equal(mobile_utils.should_use_mobile_layout(true, false, undefined), true);
+    assert.equal(mobile_utils.should_use_mobile_layout(true, false, 'desktop'), false);
+    assert.equal(mobile_utils.should_use_mobile_layout(false, false, 'auto'), false);
+    assert.equal(mobile_utils.should_use_mobile_layout(true, true, 'auto'), false);
+});

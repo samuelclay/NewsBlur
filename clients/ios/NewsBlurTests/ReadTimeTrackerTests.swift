@@ -285,4 +285,111 @@ final class TimelessReadsTelemetryTests: XCTestCase {
         XCTAssertTrue(store.mutedThemes.isEmpty)
         XCTAssertFalse(store.isArchive)
     }
+
+    func test_fetchThemesRespectsStaffVisibilityGatePopulatesCountsAndClearsOnAccountChange() {
+        let store = TimelessReadsStore.shared
+        let appDelegate = NewsBlurAppDelegate()
+        let defaults = UserDefaults.standard
+        let originalShowPref = defaults.object(forKey: "show_timeless_reads")
+        defer {
+            store.getThemesHandler = nil
+            store.nowProvider = { Date() }
+            store.resetForAccountChange()
+            if let originalShowPref {
+                defaults.set(originalShowPref, forKey: "show_timeless_reads")
+            } else {
+                defaults.removeObject(forKey: "show_timeless_reads")
+            }
+        }
+
+        store.resetForAccountChange()
+        defaults.removeObject(forKey: "show_timeless_reads")
+        let expectedThemesURL = "\(appDelegate.url ?? "")/timeless/themes"
+
+        var clock = Date(timeIntervalSince1970: 5_000)
+        store.nowProvider = { clock }
+        var requestedURLs: [String] = []
+        var pendingSuccess: ((NSDictionary?) -> Void)?
+        store.getThemesHandler = { url, onSuccess, _ in
+            requestedURLs.append(url)
+            pendingSuccess = onSuccess
+        }
+
+        // Non-staff users must never trigger /timeless/themes.
+        appDelegate.isStaff = false
+        store.fetchThemesIfNeeded(appDelegate: appDelegate, force: true)
+        XCTAssertTrue(requestedURLs.isEmpty)
+
+        // Staff users who turned off Timeless Reads must also skip fetching.
+        appDelegate.isStaff = true
+        defaults.set(false, forKey: "show_timeless_reads")
+        store.fetchThemesIfNeeded(appDelegate: appDelegate, force: true)
+        XCTAssertTrue(requestedURLs.isEmpty)
+
+        // Enabled staff fetch loads both formats and themes and notifies the feed list.
+        defaults.set(true, forKey: "show_timeless_reads")
+        let updateExp = expectation(forNotification: TimelessReadsStore.themesDidUpdateNotification, object: store)
+        store.fetchThemesIfNeeded(appDelegate: appDelegate, force: false)
+        XCTAssertEqual(requestedURLs, [expectedThemesURL])
+
+        // In-flight guard prevents duplicate overlapping fetches.
+        store.fetchThemesIfNeeded(appDelegate: appDelegate, force: true)
+        XCTAssertEqual(requestedURLs.count, 1)
+
+        pendingSuccess?([
+            "code": 1,
+            "themes": [
+                ["slug": "ai", "count": NSNumber(value: 306)],
+                ["slug": "society", "count": NSNumber(value: 6736)],
+                ["slug": "games", "count": NSNumber(value: 0)],
+            ],
+            "formats": [
+                ["slug": "deep-dives", "count": NSNumber(value: 2379)],
+                ["slug": "short-reads", "count": NSNumber(value: 3710)],
+            ],
+        ])
+        wait(for: [updateExp], timeout: 1.0)
+
+        XCTAssertEqual(TimelessReadsStore.themeCount(for: "timeless:ai"), 306)
+        XCTAssertEqual(TimelessReadsStore.themeCount(for: "timeless:society"), 6736)
+        XCTAssertEqual(TimelessReadsStore.themeCount(for: "timeless:deep-dives"), 2379)
+        XCTAssertEqual(TimelessReadsStore.formattedThemeCount(for: "timeless:ai"), "306")
+        XCTAssertEqual(TimelessReadsStore.formattedThemeCount(for: "timeless:society"), "6,736")
+        XCTAssertEqual(TimelessReadsStore.formattedThemeCount(for: "timeless:deep-dives"), "2,379")
+        XCTAssertNil(TimelessReadsStore.formattedThemeCount(for: "timeless:games"))
+
+        // Non-forced foreground check within throttle window does not refetch.
+        clock = clock.addingTimeInterval(20.0)
+        store.fetchThemesIfNeeded(appDelegate: appDelegate, force: false)
+        XCTAssertEqual(requestedURLs.count, 1)
+
+        // Nested themes payload from /timeless/stories also updates counts.
+        _ = store.requestURL(
+            baseURL: "https://newsblur.com",
+            folder: TimelessReadsStore.rootFolderKey,
+            page: 1,
+            order: "newest",
+            readFilter: "all",
+            query: nil
+        )
+        let storiesUpdateExp = expectation(forNotification: TimelessReadsStore.themesDidUpdateNotification, object: store)
+        store.updateFromResponse([
+            "themes": [
+                "themes": [
+                    ["slug": "ai", "count": 412],
+                ],
+                "formats": [
+                    ["slug": "deep-dives", "count": 2400],
+                ],
+            ],
+        ])
+        wait(for: [storiesUpdateExp], timeout: 1.0)
+        XCTAssertEqual(TimelessReadsStore.themeCount(for: "timeless:ai"), 412)
+        XCTAssertEqual(TimelessReadsStore.themeCount(for: "timeless:deep-dives"), 2400)
+
+        // Resetting account clears counts cleanly.
+        store.resetForAccountChange()
+        XCTAssertEqual(TimelessReadsStore.themeCount(for: "timeless:ai"), 0)
+        XCTAssertNil(TimelessReadsStore.formattedThemeCount(for: "timeless:ai"))
+    }
 }

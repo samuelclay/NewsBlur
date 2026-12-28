@@ -826,6 +826,12 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         }
     },
 
+    dashboard_river_id: function () {
+        return this.options.on_dashboard &&
+            this.options.on_dashboard.model &&
+            this.options.on_dashboard.model.get('river_id');
+    },
+
     show_content_preview: function (template_name) {
         // story_title_view.js: Grid and Magazine have their own independent sg_preview / sm_preview
         // preferences (and no-image quote fallbacks), so always render clean prose and let CSS clamp
@@ -845,7 +851,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
         var pref_layout = this.options.in_add_site_view ? 'list' : (this.options.override_layout ? null : story_layout);
         var preference = NEWSBLUR.Appearance ?
-            NEWSBLUR.Appearance.linear_pref('show_content_preview', pref_layout) :
+            NEWSBLUR.Appearance.linear_pref('show_content_preview', pref_layout, this.dashboard_river_id()) :
             NEWSBLUR.assets.preference('show_content_preview');
         if (!preference || preference === 'title') return false;
 
@@ -879,7 +885,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
         var pref_layout = this.options.in_add_site_view ? 'list' : (this.options.override_layout ? null : story_layout);
         var show_image_preview = NEWSBLUR.Appearance ?
-            NEWSBLUR.Appearance.linear_pref('image_preview', pref_layout) :
+            NEWSBLUR.Appearance.linear_pref('image_preview', pref_layout, this.dashboard_river_id()) :
             NEWSBLUR.assets.preference('image_preview');
         if (!show_image_preview || show_image_preview == "none") {
             return false;
@@ -1366,10 +1372,16 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         var story_layout = this.options.override_layout ||
             NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
         var pref_layout = this.options.in_add_site_view ? 'list' : (this.options.override_layout ? null : story_layout);
+        var river_id = this.dashboard_river_id();
         var image_pref = (NEWSBLUR.Appearance ?
-            NEWSBLUR.Appearance.linear_pref('image_preview', pref_layout) :
+            NEWSBLUR.Appearance.linear_pref('image_preview', pref_layout, river_id) :
             NEWSBLUR.assets.preference('image_preview')) || 'none';
         var show_image = image_pref && image_pref !== 'none';
+        // story_title_view.js: honor the active linear Preview setting for expanded cluster rows.
+        var preview_pref = NEWSBLUR.Appearance ?
+            NEWSBLUR.Appearance.linear_pref('show_content_preview', pref_layout, river_id) :
+            NEWSBLUR.assets.preference('show_content_preview');
+        var show_cluster_preview = !!preview_pref && preview_pref !== 'title' && preview_pref !== 'none';
 
         var $container = $('<div class="NB-story-cluster-sources"></div>');
         cluster_stories = _.sortBy(cluster_stories, function (cs) {
@@ -1422,7 +1434,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 }
 
                 var content_preview = '';
-                if (cs.story_content) {
+                if (show_cluster_preview && cs.story_content) {
                     content_preview = cs.story_content
                         .replace(/<p(>| [^>]+>)/ig, '\n\n')
                         .replace(/(<br(\s*\/)?>\s*){3,}/igm, '\n\n')

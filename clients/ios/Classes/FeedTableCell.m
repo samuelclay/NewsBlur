@@ -283,7 +283,7 @@ static UIFont *textFont = nil;
         (intelligence == 0 ? cell.positiveCount + cell.neutralCount
                            : cell.positiveCount + cell.neutralCount + cell.negativeCount);
     BOOL hasStories = !cell.isInactive && (filteredCount > 0 || cell.savedStoriesCount > 0);
-    BOOL isPlainSite = !cell.isSocial && !cell.isSaved && !cell.isSearch;
+    BOOL isPlainSite = !cell.isSocial && !cell.isSaved && !cell.isSearch && !cell.isTimelessTheme;
     BOOL isSidebar = [FeedListLayout isSidebar];
     BOOL isLarge = [FeedListLayout isLarge] && !cell.isSocial && !cell.isSearch;
     BOOL countsLead = [FeedListLayout countsLead] && !cell.isSocial;
@@ -439,7 +439,39 @@ static UIFont *textFont = nil;
     cell.unreadCount.countBackgroundColor = countBackground;
     cell.unreadCount.onAccent = isSidebar && ![FeedListLayout sidebarIsTinted] && isHighlighted;
     NBFeedListType countListType = cell.isSocial ? NBFeedListSocial : cell.isSaved ? NBFeedListSaved : NBFeedListFeed;
-    if (cell.isInactive) {
+    CGFloat timelessCountWidth = 0;
+    if (cell.isTimelessTheme) {
+        // FeedTableCell.m renders Timeless Reads theme/format totals in muted tabular numerals
+        // matching Web's .NB-timeless-theme-count instead of unread pills.
+        BOOL hidesCounts = [[ReaderAppearance choiceForKey:@"fl_counts"] isEqualToString:@"hidden"];
+        if (!hidesCounts && cell.timelessCountStr.length > 0) {
+            CGFloat countScale = [ReaderAppearance textScaleForKey:@"fl_csize"];
+            CGFloat countPointSize = round(11.0 * countScale * 2.0) / 2.0;
+            UIFont *timelessFont = [FeedListLayout usesMono]
+                ? [UIFont monospacedSystemFontOfSize:countPointSize weight:UIFontWeightRegular]
+                : [UIFont monospacedDigitSystemFontOfSize:countPointSize weight:UIFontWeightRegular];
+            UIColor *timelessColor = (isSidebar && ![FeedListLayout sidebarIsTinted] && isHighlighted)
+                ? [UIColor colorWithWhite:1.0 alpha:0.85]
+                : UIColorFromLightSepiaMediumDarkRGB(0x8B8D87, 0x8B7B6B, 0x9A9A96, 0x8E8E8A);
+            NSDictionary *timelessAttrs = @{
+                NSFontAttributeName: timelessFont,
+                NSForegroundColorAttributeName: timelessColor,
+            };
+            CGSize countSize = [cell.timelessCountStr sizeWithAttributes:timelessAttrs];
+            timelessCountWidth = ceil(countSize.width);
+            CGFloat countHeight = ceil(countSize.height);
+            CGFloat countY = floor(CGRectGetMidY(r) - countHeight / 2.0);
+            CGRect countRect;
+            if (countsLead) {
+                CGFloat leadRight = 44.0;
+                CGFloat drawW = MIN(timelessCountWidth, 40.0);
+                countRect = CGRectMake(MAX(4.0, leadRight - drawW), countY, drawW, countHeight);
+            } else {
+                countRect = CGRectMake(CGRectGetMaxX(r) - 12.0 - timelessCountWidth, countY, timelessCountWidth, countHeight);
+            }
+            [cell.timelessCountStr drawInRect:[self nb_directionalRect:countRect within:r] withAttributes:timelessAttrs];
+        }
+    } else if (cell.isInactive) {
         CGRect imageRect = CGRectMake(CGRectGetMaxX(r) - 25, CGRectGetMidY(r) - 8, 16, 16);
         [[UIImage imageNamed:@"mute_gray.png"] drawInRect:[self nb_directionalRect:imageRect within:r]];
     } else if (countsLead) {
@@ -476,7 +508,7 @@ static UIFont *textFont = nil;
                                                  strongest:UIColorFromRGB(NEWSBLUR_BLACK_COLOR)];
     if (isSidebar && ![FeedListLayout sidebarIsTinted] && isHighlighted) {
         textColor = UIColor.whiteColor;
-    } else if (!isHighlighted && [FeedListLayout graysReadSites]) {
+    } else if (!isHighlighted && !cell.isTimelessTheme && [FeedListLayout graysReadSites]) {
         // Mail, Dots, Spine, Terminal, Index and Meter: a site with nothing to read is gray, one with stories is dark.
         UIColor *ink = UIColorFromRGB(NEWSBLUR_BLACK_COLOR);
         CGFloat readAlpha = [FeedListLayout mailUnreadOnlyFade] ? 0.34 : 0.5;
@@ -591,12 +623,16 @@ static UIFont *textFont = nil;
     }
     CGFloat titleWidth = r.size.width - ([cell.unreadCount offsetWidth] + 36) - 10 - titleTrim;
     // Ledger's counts are in their column, so the name runs to the row's end, clear of a muted site's mark.
-    if (countsLead) titleWidth = r.size.width - titleX - 28;
+    if (countsLead) {
+        titleWidth = r.size.width - titleX - 28;
+    } else if (timelessCountWidth > 0) {
+        titleWidth = MAX(40.0, r.size.width - titleX - timelessCountWidth - 22.0);
+    }
     NSDictionary *titleAttributes = @{NSFontAttributeName: font,
                                       NSForegroundColorAttributeName: textColor,
                                       NSParagraphStyleAttributeName: paragraphStyle};
-    // Large: the unread count written out under the name. A saved tag counts stories, not unread ones, and has none.
-    NSString *unreadLine = (isLarge && !cell.isSaved && [FeedListLayout showsUnreadLine])
+    // Large: the unread count written out under the name. Saved tags and Timeless themes count catalog stories, not unread ones.
+    NSString *unreadLine = (isLarge && !cell.isSaved && !cell.isTimelessTheme && [FeedListLayout showsUnreadLine])
         ? (teamNoteFont ? cell.teamMutedText : [FeedListLayout unreadLineForCount:filteredCount muted:cell.isInactive]) : nil;
     if (unreadLine.length) {
         NSMutableParagraphStyle *lineStyle = [paragraphStyle mutableCopy];

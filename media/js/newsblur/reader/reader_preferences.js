@@ -211,6 +211,10 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
                     { value: 'grid', caption: gettext('Grid'), art: 'layout-grid', tip: gettext('Stories as cards in a grid') },
                     { value: 'magazine', caption: gettext('Magazine'), art: 'layout-magazine', tip: gettext('Roomy rows with a picture and a preview') }
                 ]), this.make_override_links('layout', gettext('You can override this on a per-site basis.'))),
+                this.make_row('NB-preference-mobile-layout', gettext('Small screens'), gettext('Layout on phones and tablets'), this.make_cards('mobile_layout', [
+                    { value: 'auto', caption: gettext('Mobile layout'), art: 'layout-list', tip: gettext('Use the stacked touch layout on narrow screens and portrait tablets') },
+                    { value: 'desktop', caption: gettext('Desktop layout'), art: 'layout-split', tip: gettext('Always use the multi-pane desktop layout, including 3-pane Split view') }
+                ])),
                 // reader_preferences.js: order and read filter are not form fields. change_view_setting
                 // moves NB-active between these cards and serialize_preferences reads it back.
                 this.make_row('NB-preference-view-setting', gettext('Default story order'), null, [
@@ -743,6 +747,13 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
         });
         $('input[name=story_layout]', $modal).each(function () {
             if ($(this).val() == NEWSBLUR.Preferences.story_layout) {
+                $(this).prop('checked', true);
+                return false;
+            }
+        });
+        var mobile_layout_pref = NEWSBLUR.Preferences.mobile_layout || 'auto';
+        $('input[name=mobile_layout]', $modal).each(function () {
+            if ($(this).val() == mobile_layout_pref) {
                 $(this).prop('checked', true);
                 return false;
             }
@@ -1312,6 +1323,9 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
         if (_.any(['show_global_shared_stories', 'show_infrequent_site_stories', 'show_widely_read_stories',
                    'show_long_reads', 'show_good_reads', 'show_timeless_reads', 'briefing_enabled'], function (name) { return name in changed; })) {
             NEWSBLUR.app.feed_list.toggle_filter_feeds();
+        }
+        if ('mobile_layout' in changed && NEWSBLUR.app.mobile) {
+            NEWSBLUR.app.mobile.check_mode(true);
         }
         if ('ssl' in changed) {
             NEWSBLUR.reader.check_and_load_ssl();

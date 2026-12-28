@@ -5,21 +5,31 @@ import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.os.Handler
+import android.os.Looper
+import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.drawable.DrawableCompat
+import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.newsblur.R
 import com.newsblur.domain.ValueMultimap
 import com.newsblur.network.APIConstants
 import com.newsblur.network.NetworkClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.text.NumberFormat
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * TimelessReadsState.kt holds the canonical Timeless Reads theme/format taxonomy, active filter bar
@@ -162,6 +172,17 @@ object TimelessReadsState {
     private val _profile = MutableStateFlow(ProfileState())
     val profile: StateFlow<ProfileState> = _profile.asStateFlow()
 
+    private val _themeCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val themeCounts: StateFlow<Map<String, Int>> = _themeCounts.asStateFlow()
+
+    private val themeCountsListeners = CopyOnWriteArraySet<Runnable>()
+    private val themesFetchInFlight = AtomicBoolean(false)
+    @Volatile
+    private var lastThemesFetchMs: Long = 0L
+    @Volatile
+    internal var nowMsProvider: () -> Long = { System.currentTimeMillis() }
+    private const val THEMES_FETCH_THROTTLE_MS = 60_000L
+
     private val storyMetaCache = ConcurrentHashMap<String, StoryMeta>()
     private val loadedStoryHashes = java.util.Collections.synchronizedList(mutableListOf<String>())
     private val accountGeneration = java.util.concurrent.atomic.AtomicLong(0L)
@@ -201,6 +222,10 @@ object TimelessReadsState {
     @JvmStatic
     fun resetForAccountChange() {
         accountGeneration.incrementAndGet()
+        val hadThemeCounts = _themeCounts.value.isNotEmpty()
+        lastThemesFetchMs = 0L
+        themesFetchInFlight.set(false)
+        _themeCounts.value = emptyMap()
         clearLoadedHashes()
         storyMetaCache.clear()
         feedbackSeqByHash.clear()
@@ -209,7 +234,61 @@ object TimelessReadsState {
         _filters.value = FilterState()
         _profile.value = ProfileState()
         _metaVersion.value += 1
+        if (hadThemeCounts) {
+            notifyThemeCountsListeners()
+        }
     }
+
+    @JvmStatic
+    fun addThemeCountsListener(listener: Runnable) {
+        themeCountsListeners.add(listener)
+    }
+
+    @JvmStatic
+    fun removeThemeCountsListener(listener: Runnable) {
+        themeCountsListeners.remove(listener)
+    }
+
+    private fun notifyThemeCountsListeners() {
+        if (themeCountsListeners.isEmpty()) return
+        val dispatch = Runnable {
+            for (listener in themeCountsListeners) {
+                listener.run()
+            }
+        }
+        val mainLooper = runCatching { Looper.getMainLooper() }.getOrNull()
+        if (mainLooper == null || runCatching { Looper.myLooper() == mainLooper }.getOrDefault(false)) {
+            dispatch.run()
+        } else {
+            Handler(mainLooper).post(dispatch)
+        }
+    }
+
+    @JvmStatic
+    fun themeCountForSlug(slug: String?): Int {
+        if (slug.isNullOrBlank()) return 0
+        return _themeCounts.value[slug] ?: 0
+    }
+
+    @JvmStatic
+    fun formattedThemeCount(
+        slug: String?,
+        locale: Locale = Locale.getDefault(),
+    ): String? {
+        val count = themeCountForSlug(slug)
+        if (count <= 0) return null
+        return NumberFormat.getIntegerInstance(locale).format(count)
+    }
+
+    @JvmStatic
+    @ColorRes
+    fun themeCountColorRes(theme: PrefConstants.ThemeValue): Int =
+        when (theme) {
+            PrefConstants.ThemeValue.SEPIA -> R.color.timeless_theme_count_sepia
+            PrefConstants.ThemeValue.DARK -> R.color.timeless_theme_count_dark
+            PrefConstants.ThemeValue.BLACK -> R.color.timeless_theme_count_black
+            else -> R.color.timeless_theme_count_light
+        }
 
     @JvmStatic
     fun requiresPremiumForStorySearch(
@@ -484,6 +563,7 @@ object TimelessReadsState {
         if (updatedMeta) {
             _metaVersion.value += 1
         }
+        captureThemeCounts(root, requiredGen)
         if (hasTimelessTopLevel) {
             nextScanOffset = root.optInt("next_scan_offset").coerceAtLeast(0)
             lastHasMore = root.get("has_more")?.takeIf { !it.isJsonNull }?.asBoolean ?: false
@@ -502,6 +582,114 @@ object TimelessReadsState {
                     customInterests = profileObj?.optStringList("custom_interests") ?: _profile.value.customInterests,
                     recentSearches = recentSearches,
                 )
+        }
+    }
+
+    /**
+     * TimelessReadsState.kt: Parse sidebar theme/format counts from either /timeless/themes
+     * (top-level themes + formats arrays) or /timeless/stories (nested themes object).
+     */
+    fun captureThemeCounts(
+        root: JsonObject,
+        expectedGeneration: Long? = null,
+    ): Boolean {
+        val requiredGen = expectedGeneration ?: activeResponseGeneration.get()
+        if (requiredGen != null && accountGeneration.get() != requiredGen) return false
+
+        val source =
+            root.get("themes")?.takeIf { it.isJsonObject }?.asJsonObject
+                ?: root
+        val themesArray = source.get("themes")?.takeIf { it.isJsonArray }?.asJsonArray
+        val formatsArray = source.get("formats")?.takeIf { it.isJsonArray }?.asJsonArray
+        if (themesArray == null && formatsArray == null) return false
+
+        val merged = LinkedHashMap(_themeCounts.value)
+        parseThemeCountEntries(themesArray, merged)
+        parseThemeCountEntries(formatsArray, merged)
+        val immutable = merged.toMap()
+        if (immutable != _themeCounts.value) {
+            _themeCounts.value = immutable
+            notifyThemeCountsListeners()
+            return true
+        }
+        return false
+    }
+
+    private fun parseThemeCountEntries(
+        array: JsonArray?,
+        target: MutableMap<String, Int>,
+    ) {
+        if (array == null) return
+        for (el in array) {
+            if (!el.isJsonObject) continue
+            val obj = el.asJsonObject
+            val slug = obj.optString("slug")
+            if (slug.isEmpty()) continue
+            val countEl = obj.get("count") ?: continue
+            if (countEl.isJsonNull) continue
+            val count = runCatching { countEl.asInt }.getOrNull()?.coerceAtLeast(0) ?: continue
+            if (count > 0) {
+                target[slug] = count
+            } else {
+                target.remove(slug)
+            }
+        }
+    }
+
+    /**
+     * TimelessReadsState.kt: Fetch live sidebar counts from /timeless/themes with an in-flight
+     * guard, 60s throttle for non-forced checks, and account-generation check.
+     */
+    suspend fun fetchThemes(
+        networkClient: NetworkClient,
+        force: Boolean = false,
+    ): Boolean {
+        val now = nowMsProvider()
+        if (!force &&
+            _themeCounts.value.isNotEmpty() &&
+            lastThemesFetchMs > 0L &&
+            (now - lastThemesFetchMs) < THEMES_FETCH_THROTTLE_MS
+        ) {
+            return false
+        }
+        if (!themesFetchInFlight.compareAndSet(false, true)) return false
+        val generation = accountGeneration.get()
+        return try {
+            val response =
+                runCatching {
+                    networkClient.get(APIConstants.buildUrl(APIConstants.PATH_TIMELESS_THEMES))
+                }.getOrNull()
+            if (accountGeneration.get() != generation) return false
+            val body = response?.responseBody
+            val root =
+                if (response != null && !response.isError && !body.isNullOrBlank()) {
+                    runCatching { JsonParser.parseString(body).takeIf { it.isJsonObject }?.asJsonObject }.getOrNull()
+                } else {
+                    null
+                }
+            if (root != null) {
+                lastThemesFetchMs = nowMsProvider()
+                captureThemeCounts(root, generation)
+                true
+            } else {
+                false
+            }
+        } finally {
+            themesFetchInFlight.set(false)
+        }
+    }
+
+    @JvmStatic
+    fun fetchThemesIfNeeded(
+        scope: CoroutineScope,
+        networkClient: NetworkClient,
+        isStaff: Boolean,
+        enabled: Boolean,
+        force: Boolean,
+    ) {
+        if (!isStaff || !enabled) return
+        scope.launch(Dispatchers.IO) {
+            fetchThemes(networkClient, force = force)
         }
     }
 

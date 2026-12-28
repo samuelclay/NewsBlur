@@ -469,7 +469,9 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             savedCounter.setTextSize(textSize * defaultTextSize_count);
         } else if (isRowTimelessReads(groupPosition)) {
             if (v == null) v = inflater.inflate(R.layout.row_timeless_theme, parent, false);
+            otherNameId = R.id.row_timeless_theme_name;
             TimelessReadsState.ThemeItem item = TimelessReadsState.SIDEBAR_ITEMS.get(childPosition);
+            PrefConstants.ThemeValue resolvedTheme = prefsRepo.getResolvedTheme(context);
             View divider = v.findViewById(R.id.row_timeless_divider);
             if (divider != null) {
                 divider.setVisibility(TimelessReadsState.isFirstFormatItem(childPosition) ? View.VISIBLE : View.GONE);
@@ -477,7 +479,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             ImageView dot = v.findViewById(R.id.row_timeless_dot);
             if (dot != null) {
                 dot.setImageDrawable(
-                    TimelessReadsState.buildThemePillDrawable(context, item.getSlug(), prefsRepo.getResolvedTheme(context))
+                    TimelessReadsState.buildThemePillDrawable(context, item.getSlug(), resolvedTheme)
                 );
             }
             TextView nameView = v.findViewById(R.id.row_timeless_theme_name);
@@ -485,6 +487,20 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             nameView.setTextSize(textSize * defaultTextSize_childName);
             nameView.setAlpha(NONZERO_UNREADS_ALPHA);
             nameView.setPaddingRelative(nameView.getPaddingStart(), titleVerticalPadding, nameView.getPaddingEnd(), titleVerticalPadding);
+            TextView countView = v.findViewById(R.id.row_timeless_theme_count);
+            if (countView != null) {
+                String countText = "hidden".equals(appearance.value("fl_counts"))
+                        ? null
+                        : TimelessReadsState.formattedThemeCount(item.getSlug(), java.util.Locale.getDefault());
+                if (countText != null) {
+                    countView.setVisibility(View.VISIBLE);
+                    countView.setText(countText);
+                    countView.setTextSize(textSize * defaultTextSize_count);
+                    countView.setTextColor(ContextCompat.getColor(context, TimelessReadsState.themeCountColorRes(resolvedTheme)));
+                } else {
+                    countView.setVisibility(View.GONE);
+                }
+            }
 		} else if (isRowSavedSearches(groupPosition)) {
             if (v == null) v = inflater.inflate(R.layout.row_saved_search_child, parent, false);
             otherNameId = R.id.row_saved_search_title;

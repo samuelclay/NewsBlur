@@ -7307,6 +7307,9 @@
 
             if (type == 'site') {
                 var show_chooser = !NEWSBLUR.Globals.is_premium && NEWSBLUR.Globals.is_authenticated;
+                var small_screen = !!(window.matchMedia && NEWSBLUR.mobile_utils &&
+                    window.matchMedia(NEWSBLUR.mobile_utils.MEDIA_QUERY).matches);
+                var in_mobile_mode = !!(NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.is_active());
                 $manage_menu = $.make('ul', { className: 'NB-menu-manage' }, [
                     $.make('li', { className: 'NB-menu-manage-site-info' }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
@@ -7411,6 +7414,15 @@
                         $.make('div', { className: 'NB-menu-manage-image' }),
                         $.make('div', { className: 'NB-menu-manage-title' }, gettext('Preferences'))
                     ]),
+                    (small_screen && $.make('li', {
+                        className: 'NB-menu-item NB-menu-manage-mobile-layout',
+                        role: "button",
+                        'data-mode': in_mobile_mode ? 'desktop' : 'auto'
+                    }, [
+                        $.make('div', { className: 'NB-menu-manage-image' }),
+                        $.make('div', { className: 'NB-menu-manage-title' },
+                            in_mobile_mode ? gettext('Desktop layout') : gettext('Mobile layout'))
+                    ])),
                     $.make('li', { className: 'NB-menu-separator' }),
                     // reader.js: font, size and spacing are in the Feeds style menu (views/appearance_popover.js)
                     // and are not repeated here. The theme is in no style menu, so it stays.
@@ -13643,6 +13655,15 @@
                         self.open_team_modal();
                     });
                 }
+            });
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-mobile-layout' }, function ($t, $p) {
+                e.preventDefault();
+                var mode = $t.attr('data-mode') || 'auto';
+                $.modal.close(function () {
+                    if (NEWSBLUR.app.mobile) {
+                        NEWSBLUR.app.mobile.set_mobile_layout_mode(mode);
+                    }
+                });
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-theme' }, function ($t, $p) {
                 e.preventDefault();

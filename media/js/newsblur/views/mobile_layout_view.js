@@ -110,8 +110,14 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
         return this.active;
     },
 
-    check_mode: function () {
-        var should_be_active = this.media_query.matches && !NEWSBLUR.Globals.is_anonymous;
+    check_mode: function (immediate) {
+        var force_immediate = immediate === true;
+        var mobile_layout_pref = NEWSBLUR.Preferences && NEWSBLUR.Preferences.mobile_layout;
+        var should_be_active = this.utils.should_use_mobile_layout(
+            this.media_query.matches,
+            NEWSBLUR.Globals.is_anonymous,
+            mobile_layout_pref
+        );
         if (should_be_active) {
             clearTimeout(this.deactivate_timer);
             this.deactivate_timer = null;
@@ -119,17 +125,22 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
                 this.activate();
             }
         } else if (this.active) {
-            // mobile_layout_view.js: iOS Safari can report a non-mobile viewport while switching
-            // apps or briefly during viewport handoff; ignore hidden state and debounce leaving.
-            if (document.hidden) {
+            if (force_immediate) {
+                clearTimeout(this.deactivate_timer);
+                this.deactivate_timer = null;
+                this.deactivate();
+            } else if (document.hidden) {
+                // mobile_layout_view.js: iOS Safari can report a non-mobile viewport while switching
+                // apps or briefly during viewport handoff; ignore hidden state and debounce leaving.
                 clearTimeout(this.deactivate_timer);
                 this.deactivate_timer = null;
             } else if (!this.deactivate_timer) {
                 var self = this;
                 this.deactivate_timer = setTimeout(function () {
                     self.deactivate_timer = null;
+                    var pref = NEWSBLUR.Preferences && NEWSBLUR.Preferences.mobile_layout;
                     if (self.active && !document.hidden &&
-                        !(self.media_query.matches && !NEWSBLUR.Globals.is_anonymous)) {
+                        !self.utils.should_use_mobile_layout(self.media_query.matches, NEWSBLUR.Globals.is_anonymous, pref)) {
                         self.deactivate();
                     }
                 }, this.DEACTIVATE_DELAY_MS);
@@ -137,6 +148,14 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
         }
         // templates/reader/dashboard.xhtml hid the page until the layout knew which it would be.
         this.$body.removeClass('NB-mobile-booting');
+    },
+
+    // mobile_layout_view.js: persists 'auto' (mobile on small screens) or 'desktop' (always multi-pane)
+    // and applies the switch immediately.
+    set_mobile_layout_mode: function (mode) {
+        var next = mode === 'desktop' ? 'desktop' : 'auto';
+        NEWSBLUR.assets.preference('mobile_layout', next);
+        this.check_mode(true);
     },
 
     activate: function () {
@@ -174,6 +193,7 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
             // mobile_layout_view.js: rebuild the story list beneath in phone layout first so
             // opening the story pager and restoring its scroll offset are not disturbed.
             this.refresh_story_layout();
+            if (NEWSBLUR.Appearance) NEWSBLUR.Appearance.apply();
             this.story_pager.open(restore_story);
             this.set_screen('story');
             this.tag_entry('story', restore_story.get('story_hash'));
@@ -209,6 +229,7 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
         this.tag_entry(screen);
         this.update_titles_bar();
         this.refresh_story_layout();
+        if (NEWSBLUR.Appearance) NEWSBLUR.Appearance.apply();
         this.dock_player(true);
         this.sync_page_scroll();
         if (screen === 'titles' && restore_titles_scroll > 0 && NEWSBLUR.assets.stories.length) {
@@ -255,6 +276,7 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
         this.resize_width = window.innerWidth;
         this.dock_player(false);
         this.refresh_story_layout();
+        if (NEWSBLUR.Appearance) NEWSBLUR.Appearance.apply();
         if (NEWSBLUR.reader.layout.outerLayout) {
             NEWSBLUR.reader.layout.outerLayout.resizeAll();
         }

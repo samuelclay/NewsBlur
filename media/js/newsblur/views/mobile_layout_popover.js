@@ -13,7 +13,8 @@ NEWSBLUR.MobileLayoutPopover = NEWSBLUR.ReaderPopover.extend({
     },
 
     events: {
-        "click .NB-mobile-layout-option": "choose_layout"
+        "click .NB-mobile-layout-option[data-layout]": "choose_layout",
+        "click .NB-mobile-layout-desktop-option": "use_desktop_layout"
     },
 
     initialize: function (options) {
@@ -46,7 +47,18 @@ NEWSBLUR.MobileLayoutPopover = NEWSBLUR.ReaderPopover.extend({
                     ]),
                     $.make('div', { className: 'NB-mobile-layout-option-check' })
                 ]);
-            })
+            }),
+            $.make('div', { className: 'NB-mobile-layout-menu-divider' }),
+            $.make('div', {
+                className: 'NB-mobile-layout-option NB-mobile-layout-desktop-option',
+                role: 'button'
+            }, [
+                $.make('div', { className: 'NB-mobile-icon NB-mobile-icon-layout-desktop' }),
+                $.make('div', { className: 'NB-mobile-layout-option-text' }, [
+                    $.make('div', { className: 'NB-mobile-layout-option-title' }, gettext('Desktop layout')),
+                    $.make('div', { className: 'NB-mobile-layout-option-detail' }, gettext('Use the multi-pane desktop layout'))
+                ])
+            ])
         ]));
         return this;
     },
@@ -54,6 +66,13 @@ NEWSBLUR.MobileLayoutPopover = NEWSBLUR.ReaderPopover.extend({
     choose_layout: function (e) {
         NEWSBLUR.app.mobile.set_layout($(e.currentTarget).data('layout'));
         this.close();
+    },
+
+    use_desktop_layout: function () {
+        this.close();
+        if (NEWSBLUR.app.mobile) {
+            NEWSBLUR.app.mobile.set_mobile_layout_mode('desktop');
+        }
     }
 
 });
