@@ -33,6 +33,7 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
     // script keeps its punctuation and truncates at its own end (see reader_rtl.css).
     render: function (options) {
         var $view;
+        this.remove_private_feed_notice();
         this.options = _.extend({}, this.options, options);
         this.showing_fake_folder = NEWSBLUR.reader.flags['river_view'] &&
             NEWSBLUR.reader.active_folder &&
@@ -204,15 +205,13 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
             }).render();
             $view = this.view.$el;
             this.search_view = this.view.search_view;
+            if (this.view.model && this.view.model.get('is_authenticated_feed')) {
+                this.$private_feed_notice = NEWSBLUR.FeedLogin.privacy_notice();
+                NEWSBLUR.reader.$s.$story_titles.children('.NB-story-titles').before(this.$private_feed_notice);
+            }
         }
 
         this.$el.html($view);
-        // story_titles_header_view.js: the list outlives its feed header on navigation.
-        $('#story_titles > .NB-private-feed-notice').remove();
-        var feed = NEWSBLUR.assets.get_feed(this.options.feed_id);
-        if (feed && feed.get('is_authenticated_feed')) {
-            $('#story_titles > .NB-story-titles').before(NEWSBLUR.FeedLogin.privacy_notice());
-        }
         NEWSBLUR.motion.feedbar_parts(this.$el.closest('.NB-feedbar')[0]);
         // story_titles_header_view.js preserves visible identity on rebuilds while a different feed can enter.
         var identity_selector = '.feed_favicon, .feed_title, .folder_title_text';
@@ -264,7 +263,15 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
         this.appearance_observer.observe(this.el, { childList: true, subtree: true });
     },
 
+    // story_titles_header_view.js: the title list outlives this header on navigation.
+    remove_private_feed_notice: function () {
+        if (!this.$private_feed_notice) return;
+        this.$private_feed_notice.remove();
+        delete this.$private_feed_notice;
+    },
+
     remove: function () {
+        this.remove_private_feed_notice();
         if (this.appearance_observer) {
             this.appearance_observer.disconnect();
             delete this.appearance_observer;
