@@ -103,8 +103,9 @@ class Test_StandardEbooks(TransactionTestCase):
     def test_accounts_cannot_reuse_another_readers_credential(self):
         self.add(standardebooks_email=self.email)
         feed = self.user.subscriptions.get().feed
-        other = User.objects.create_user("venus")
+        other = User.objects.create_user("venus", is_staff=True)
         self.client.force_login(other)
+        self.assertEqual(self.client.get(f"/reader/feed/{feed.pk}").status_code, 404)
         self.assertEqual(self.add()["code"], -1)
         self.assertEqual(self.add(url=feed.feed_address)["code"], -1)
         self.assertFalse(other.subscriptions.exists())
@@ -123,6 +124,7 @@ class Test_StandardEbooks(TransactionTestCase):
             dsn="https://key@sentry.example.com/1",
             transport=events.append,
             integrations=[DjangoIntegration()],
+            auto_enabling_integrations=False,
             send_default_pii=True,
             before_send=scrub_feed_credentials,
         )

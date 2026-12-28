@@ -88,6 +88,7 @@ from apps.analyzer.models import (
 )
 from apps.notifications.models import MUserFeedNotification
 from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
+from apps.reader import standard_ebooks
 from apps.reader.forms import FeatureForm, LoginForm, SignupForm
 from apps.reader.metrics import (
     READER_LOAD_PHASE_DURATION,
@@ -1353,7 +1354,8 @@ def load_single_feed(request, feed_id):
     except UserSubscription.DoesNotExist:
         usersub = None
 
-    if (feed.is_newsletter or feed.feed_address.startswith("standardebooks:")) and not usersub:
+    # apps/reader/views.py: these feeds require a subscription even for staff, regardless of counts.
+    if (feed.is_newsletter or feed.feed_address.startswith(standard_ebooks.PREFIX)) and not usersub:
         raise Http404
 
     if feed.num_subscribers == 1 and not usersub and not user.is_staff:
@@ -4427,8 +4429,6 @@ def add_url(request):
         standardebooks_email=request.POST.get("standardebooks_email"),
     )
     if code == UserSubscription.FEED_AUTH_REQUIRED:
-        from apps.reader import standard_ebooks
-
         return dict(
             code=-1,
             message=message,
