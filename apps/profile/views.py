@@ -383,6 +383,27 @@ STYLE_VIEW_SETTING_AREAS = {
 }
 
 
+DASHBOARD_DATE_FILTER_PRESETS = frozenset({"1d", "1w", "1m", "1y"})
+
+
+def _normalize_dashboard_date_filter_value(raw_value):
+    # apps/profile/views.py: accept rolling presets (1d/1w/1m/1y), YYYY-MM-DD dates, or empty string to clear.
+    if raw_value is None:
+        return None
+    val = str(raw_value).strip()
+    if val == "":
+        return ""
+    if val in DASHBOARD_DATE_FILTER_PRESETS:
+        return val
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", val):
+        try:
+            datetime.datetime.strptime(val, "%Y-%m-%d")
+            return val
+        except ValueError:
+            return None
+    return None
+
+
 @ajax_login_required
 @require_POST
 @json.json_view
@@ -416,6 +437,16 @@ def set_view_setting(request):
         val = request.POST.get(post_key)
         if val:
             setting[short_key] = val
+    for post_key, short_key in (
+        ("feed_dashboard_date_filter_start_setting", "dfs"),
+        ("feed_dashboard_date_filter_end_setting", "dfe"),
+    ):
+        if post_key in request.POST:
+            normalized = _normalize_dashboard_date_filter_value(request.POST.get(post_key))
+            if normalized == "":
+                setting.pop(short_key, None)
+            elif normalized and request.user.profile.is_archive:
+                setting[short_key] = normalized
 
     view_settings[feed_id] = setting
     request.user.profile.view_settings = json.encode(view_settings)

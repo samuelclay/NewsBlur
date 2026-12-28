@@ -1770,17 +1770,45 @@ body.NB-dark .NB-modal select,
     border-bottom-color: #252623;
 }
 
-/* Filter popover auto-mark-read slider dark mode */
-.NB-dark .NB-filter-popover .NB-auto-mark-read-slider-container {
-    background: rgba(255, 255, 255, 0.05);
+/* Filter popover Compact Inspector dark tokens (views/feed_options_popover.js) */
+.NB-dark .NB-module-river .NB-feedbar-options .NB-feedbar-options-date {
+    color: #7eb0f5;
 }
 
-.NB-dark .NB-filter-popover .NB-auto-mark-read-slider-value {
-    color: #a0a0a0;
-}
-
-.NB-dark .NB-filter-popover .NB-auto-mark-read-slider-value b {
-    color: #7CA4D8;
+.NB-dark .NB-filter-popover {
+    --fp-bg: var(--nb-dark-surface, #222a31);
+    --fp-surface: var(--nb-dark-raised, #2b343d);
+    --fp-subtle: rgba(255, 255, 255, 0.045);
+    --fp-well: var(--nb-dark-canvas, #1c2228);
+    --fp-hover: rgba(255, 255, 255, 0.085);
+    --fp-active: var(--nb-dark-selected, #394a5b);
+    --fp-border: rgba(255, 255, 255, 0.11);
+    --fp-border-strong: rgba(255, 255, 255, 0.22);
+    --fp-rule: rgba(255, 255, 255, 0.075);
+    --fp-text: var(--nb-dark-text, #eef1f4);
+    --fp-muted: var(--nb-dark-muted, #9aa7b4);
+    --fp-faint: #788694;
+    --fp-track: rgba(255, 255, 255, 0.08);
+    --fp-thumb: #3c4855;
+    --fp-thumb-text: #ffffff;
+    --fp-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.08);
+    --fp-accent: #6ea3ee;
+    --fp-accent-soft: rgba(110, 163, 238, 0.18);
+    --fp-green: #7de0a8;
+    --fp-green-bg: rgba(74, 196, 126, 0.18);
+    --fp-red: #e57a7e;
+    --fp-red-bg: rgba(229, 122, 126, 0.16);
+    --fp-red-border: rgba(229, 122, 126, 0.38);
+    --fp-purple: #a78bfa;
+    --fp-purple-bg: rgba(167, 139, 250, 0.18);
+    --fp-slider-rest: rgba(255, 255, 255, 0.15);
+    --fp-slider-never-soft: rgba(167, 139, 250, 0.32);
+    --fp-archive-bg: linear-gradient(135deg, rgba(99, 102, 241, 0.13) 0%, rgba(139, 92, 246, 0.16) 100%);
+    --fp-archive-hover: linear-gradient(135deg, rgba(99, 102, 241, 0.21) 0%, rgba(139, 92, 246, 0.24) 100%);
+    --fp-archive-border: rgba(129, 140, 248, 0.32);
+    --fp-archive-ink: #b8b5ff;
+    --fp-archive-flash-ring: rgba(139, 92, 246, 0.6);
+    color-scheme: dark;
 }
 
 /* Preferences Days of Unread dark mode */
@@ -5739,16 +5767,6 @@ a.mention, a.mention-group {
     color: #777;
 }
 
-/* Date filter upgrade notice dark mode */
-.NB-dark .NB-date-filter-upgrade-notice {
-    color: #909090;
-}
-
-/* Story Clustering dark mode */
-.NB-dark .NB-filter-popover .NB-clustering-read-label {
-    color: #909090;
-}
-
 /* Discover archive upgrade banner dark mode */
 .NB-dark .NB-discover-popover .NB-discover-archive-banner {
     background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(139, 92, 246, 0.12) 100%);
@@ -5847,43 +5865,13 @@ a.mention, a.mention-group {
     color: #707070;
 }
 
-/* darkmode.css: keep Dashboard story list add/remove buttons readable on hover in dark/gray themes (views/feed_options_popover.js). */
-.NB-dark .NB-filter-popover .NB-filter-popover-manage-button:hover {
-    background-color: var(--nb-dark-raised);
-    color: var(--nb-dark-text);
+.NB-dark .NB-filter-popover .NB-fp-inspector .NB-popover-section-global {
+    background: var(--fp-well);
+    border-top-color: var(--fp-border);
 }
 
-.NB-dark .NB-filter-popover .NB-filter-popover-manage-button:active {
-    background-color: var(--nb-dark-selected);
-    color: var(--nb-dark-text);
-}
-
-.NB-dark .NB-filter-popover .NB-filter-popover-appearance-row {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.1);
-}
-
-.NB-dark .NB-filter-popover .NB-filter-popover-appearance-row:hover {
-    border-color: #6ea3ee;
-    background: rgba(255, 255, 255, 0.08);
-}
-
-.NB-dark .NB-filter-popover .NB-filter-popover-appearance-row:focus-visible {
-    outline-color: #6ea3ee;
-}
-
-.NB-dark .NB-filter-popover .NB-filter-popover-appearance-chip {
-    background: rgba(255, 255, 255, 0.09);
-    color: #eceef2;
-}
-
-.NB-dark .NB-filter-popover .NB-filter-popover-appearance-chip.NB-is-override {
-    background: rgba(74, 196, 126, 0.18);
-    color: #7de0a8;
-}
-
-.NB-dark .NB-filter-popover .NB-filter-popover-appearance-link {
-    color: #6ea3ee;
+.NB-dark .NB-filter-popover .NB-fp-inspector .NB-popover-section-global-label {
+    color: var(--fp-faint);
 }
 
 /* ============================== */

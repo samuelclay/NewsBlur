@@ -191,6 +191,16 @@ html[dir="rtl"] .NB-modal-organizer .NB-organizer-ai-preview-collapsed > .NB-org
     transform: rotate(90deg);
 }
 
+/* reader_rtl.css: flip collapsed disclosure chevrons in views/feed_options_popover.js so they point inline-end (left) in RTL. */
+html[dir="rtl"] .NB-filter-popover .NB-fp-chevron {
+    transform: rotate(180deg);
+}
+
+html[dir="rtl"] .NB-filter-popover .NB-fp-disclosure.NB-open > .NB-fp-disclosure-btn .NB-fp-chevron,
+html[dir="rtl"] .NB-filter-popover .NB-fp-disclosure.NB-open > .NB-fp-disclosure-head .NB-fp-chevron {
+    transform: rotate(90deg);
+}
+
 /* reader_rtl.css: the bar on the folder Folders after marks as the one in view (reader.css
    .NB-organizer-ai-outline-folder[aria-current]) sits on its leading edge, the right. */
 html[dir="rtl"] .NB-modal-organizer .NB-organizer-ai-outline-folder[aria-current] {

@@ -42,6 +42,17 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                         $target[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }
                 });
+            } else if (self.options.scroll_to === 'days_of_unread') {
+                _.defer(function () {
+                    var $target = self.$modal.find('.NB-preference-daysofunread');
+                    if ($target.length) {
+                        $target[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        $target.addClass('NB-highlighted');
+                        _.delay(function () {
+                            $target.removeClass('NB-highlighted');
+                        }, 2000);
+                    }
+                });
             }
         }, this);
         this.make_modal();

@@ -2715,6 +2715,359 @@ test('FeedOptionsPopover V6 appearance row renders summary chips, hides empty Re
     assert.equal(opened_areas[2].area, 'titles');
 });
 
+test('FeedOptionsPopover Compact Inspector collapses disclosures by default, surfaces Premium Archive callouts/routing, and keeps live summaries accurate', () => {
+    const underscore_file = fs
+        .readdirSync(path.join(root, 'media/js/vendor'))
+        .find((name) => /^underscore-.*\.js$/.test(name) && !name.includes('string'));
+    const underscore_src = fs.readFileSync(path.join(root, 'media/js/vendor', underscore_file), 'utf8');
+    const feed_opts_src = fs.readFileSync(path.join(root, 'media/js/newsblur/views/feed_options_popover.js'), 'utf8');
+
+    let FeedOptionsProto = null;
+    const modal_highlights = [];
+    function make_dom_node(tag, attrs, children) {
+        if (typeof attrs === 'string' || Array.isArray(attrs)) {
+            children = attrs;
+            attrs = {};
+        }
+        const flat = (Array.isArray(children) ? children : [children]).flat(Infinity).filter(Boolean);
+        return {
+            tag,
+            className: (attrs && attrs.className) || '',
+            attrs: Object.assign({}, attrs || {}),
+            text: typeof children === 'string' ? children : '',
+            children: flat,
+            has_class(cls) {
+                return this.className.split(/\s+/).includes(cls);
+            },
+            find_all(pred, acc = []) {
+                if (pred(this)) acc.push(this);
+                for (const c of this.children) {
+                    if (c && typeof c.find_all === 'function') c.find_all(pred, acc);
+                }
+                return acc;
+            },
+        };
+    }
+
+    function make_jq_node(initial_classes = [], text_val = '') {
+        const classes = new Set(initial_classes);
+        const attrs = {};
+        let text = text_val;
+        let closest_map = {};
+        return {
+            length: 1,
+            _classes: classes,
+            _attrs: attrs,
+            get _text() { return text; },
+            hasClass(c) { return classes.has(c); },
+            addClass(c) { c.split(/\s+/).filter(Boolean).forEach((k) => classes.add(k)); return this; },
+            removeClass(c) { c.split(/\s+/).filter(Boolean).forEach((k) => classes.delete(k)); return this; },
+            toggleClass(c, state) {
+                const on = state === undefined ? !classes.has(c) : !!state;
+                if (on) classes.add(c);
+                else classes.delete(c);
+                return this;
+            },
+            attr(k, v) {
+                if (v === undefined) return attrs[k];
+                attrs[k] = v;
+                return this;
+            },
+            text(v) {
+                if (v === undefined) return text;
+                text = String(v);
+                return this;
+            },
+            closest(sel) { return closest_map[sel] || { length: 0 }; },
+            _set_closest(sel, target) { closest_map[sel] = target; },
+        };
+    }
+
+    const empty_jq_stub = {
+        length: 0,
+        filter: () => empty_jq_stub,
+        first: () => empty_jq_stub,
+        toggleClass: () => empty_jq_stub,
+        text: () => empty_jq_stub,
+        closest: () => empty_jq_stub,
+    };
+    const fake_feed = {
+        id: 42,
+        is_feed: () => true,
+        get: (k) => ({
+            num_subscribers: 14820,
+            average_stories_per_month: 42,
+            archive_count: 3891,
+            is_push: true,
+            updated: '12m',
+            min_to_decay: 15,
+            auto_mark_read_days: null,
+        })[k],
+    };
+    const prefs = {
+        story_clustering: true,
+        cluster_mode: 'related',
+        cluster_preview_style: 'single_line',
+        cluster_mark_read: false,
+    };
+    const fp_ctx = {
+        window: {},
+        document: {},
+        $: Object.assign(
+            (arg) => (arg && arg.length === 1 ? arg : empty_jq_stub),
+            { make: make_dom_node }
+        ),
+        gettext: (s) => s,
+        ngettext: (s, p, n) => (n === 1 ? s : p),
+        interpolate: (fmt, obj) => fmt.replace(/%\((\w+)\)s/g, (_, k) => (obj && obj[k] !== undefined ? obj[k] : '')),
+        Inflector: { commas: (n) => Number(n).toLocaleString('en-US') },
+        NEWSBLUR: {
+            Globals: { is_archive: false },
+            Preferences: { story_layout: 'split', days_of_unread: 14 },
+            utils: {
+                make_feed_chooser: () => make_dom_node('select', { className: 'NB-modal-feed-chooser' }),
+                calculate_update_interval: (m) => m + ' min',
+            },
+            Views: {
+                FeedNotificationView: function () {
+                    this.render = () => ({ $el: make_dom_node('div', { className: 'NB-feed-notification' }) });
+                },
+            },
+            assets: {
+                active_feed: fake_feed,
+                get_feed: () => fake_feed,
+                preference: (k) => prefs[k],
+            },
+            reader: {
+                active_feed: 42,
+                active_folder: null,
+                story_layout: 'split',
+                flags: { date_filter_start: '', date_filter_end: '' },
+                is_timeless_feed: () => false,
+                open_premium_upgrade_modal: (opts) => modal_highlights.push(opts.highlight_feature),
+            },
+            app: { story_titles_header: { $: () => empty_jq_stub } },
+            Appearance: {
+                active_linear_area: () => 'split',
+                titles_summary: () => ({
+                    area: 'split',
+                    layout: 'split',
+                    layout_label: 'Split',
+                    style_name: 'standard',
+                    style_label: 'Standard',
+                    is_override: false,
+                    preview_label: 'Medium preview',
+                }),
+            },
+            ReaderPopover: {
+                extend(proto) {
+                    FeedOptionsProto = proto;
+                    return function () {};
+                },
+                prototype: { render() {} },
+            },
+        },
+    };
+    vm.createContext(fp_ctx);
+    vm.runInContext(underscore_src, fp_ctx);
+    fp_ctx._.string = { contains: (s, sub) => String(s || '').includes(sub) };
+    vm.runInContext(feed_opts_src, fp_ctx);
+
+    let rendered_tree = null;
+    function make_instance(opts) {
+        return Object.assign(Object.create(FeedOptionsProto), {
+            options: Object.assign({
+                feed_id: 42,
+                on_dashboard: false,
+                show_markscroll: true,
+                show_readfilter: true,
+                show_order: true,
+            }, opts),
+            $el: { html(node) { rendered_tree = node; } },
+            close(cb) { if (cb) cb(); },
+        });
+    }
+
+    // 1. Non-archive Feed: all three disclosures start collapsed and all three Premium Archive callouts render.
+    const non_archive_feed = make_instance({ feed_id: 42 });
+    non_archive_feed.render();
+
+    const date_disc = rendered_tree.find_all((n) => n.has_class('NB-fp-disclosure-date'))[0];
+    const auto_disc = rendered_tree.find_all((n) => n.has_class('NB-fp-disclosure-auto-mark-read'))[0];
+    const cluster_disc = rendered_tree.find_all((n) => n.has_class('NB-fp-disclosure-clustering'))[0];
+    assert.ok(date_disc && !date_disc.has_class('NB-open'), 'Date range disclosure starts collapsed when no date filter is active');
+    assert.ok(auto_disc && !auto_disc.has_class('NB-open'), 'Auto mark read disclosure starts collapsed by default');
+    assert.ok(cluster_disc && !cluster_disc.has_class('NB-open'), 'Story clustering disclosure starts collapsed by default');
+
+    assert.equal(date_disc.has_class('NB-fp-archive-feature'), true, 'Date range gets Premium Archive feature highlight for non-archive users');
+    assert.equal(auto_disc.has_class('NB-fp-archive-feature'), true, 'Auto mark read gets Premium Archive feature highlight for non-archive users');
+    const cluster_read_sec = rendered_tree.find_all((n) => n.has_class('NB-clustering-read-section'))[0];
+    assert.equal(cluster_read_sec.has_class('NB-fp-archive-callout'), true, 'Cluster mark-read sub-section gets Premium Archive callout for non-archive users');
+    assert.equal(rendered_tree.find_all((n) => n.has_class('NB-date-filter-upgrade-notice')).length, 1);
+    assert.equal(rendered_tree.find_all((n) => n.has_class('NB-auto-mark-read-upgrade-notice')).length, 1);
+    assert.equal(rendered_tree.find_all((n) => n.has_class('NB-clustering-upgrade-notice')).length, 1);
+    assert.equal(rendered_tree.find_all((n) => n.has_class('NB-fp-live-pill')).length, 1, 'Feed with is_push renders compact Live pill in stats strip');
+
+    // Clicking each Premium Archive notice routes to the matching highlight_feature in the upgrade modal.
+    for (const [cls, expected] of [
+        ['NB-date-filter-upgrade-notice', 'date-filter'],
+        ['NB-auto-mark-read-upgrade-notice', 'auto-mark-read'],
+        ['NB-clustering-upgrade-notice', 'clustering'],
+    ]) {
+        const notice_jq = make_jq_node([cls, 'NB-premium-link']);
+        non_archive_feed.open_premium_modal({ currentTarget: notice_jq, preventDefault() {}, stopPropagation() {} });
+        assert.equal(modal_highlights[modal_highlights.length - 1], expected);
+    }
+
+    // Clicking disclosure toggles NB-open + aria-expanded, while clicking a nested Premium Archive link does not toggle it.
+    const disc_jq = make_jq_node(['NB-fp-disclosure']);
+    const btn_jq = make_jq_node(['NB-fp-disclosure-btn']);
+    btn_jq._set_closest('.NB-fp-disclosure', disc_jq);
+    const link_target = make_jq_node(['NB-archive-badge']);
+    link_target._set_closest('.NB-premium-link', make_jq_node(['NB-premium-link']));
+    non_archive_feed.toggle_disclosure({ target: link_target, currentTarget: btn_jq, preventDefault() {}, stopPropagation() {} });
+    assert.equal(disc_jq.hasClass('NB-open'), false, 'Clicking Premium Archive link inside disclosure header must not toggle disclosure');
+    non_archive_feed.toggle_disclosure({ target: btn_jq, currentTarget: btn_jq, preventDefault() {}, stopPropagation() {} });
+    assert.equal(disc_jq.hasClass('NB-open'), true, 'Clicking disclosure header expands it');
+    assert.equal(btn_jq.attr('aria-expanded'), 'true');
+
+    // 2. Archive user with active date filter: zero upgrade callouts, date disclosure auto-opens, live summaries update accurately.
+    fp_ctx.NEWSBLUR.Globals.is_archive = true;
+    fp_ctx.NEWSBLUR.reader.flags.date_filter_start = non_archive_feed.get_date_string(7);
+    const archive_feed = make_instance({ feed_id: 42 });
+    archive_feed.render();
+    assert.equal(rendered_tree.find_all((n) => n.has_class('NB-fp-archive-feature')).length, 0);
+    assert.equal(rendered_tree.find_all((n) => n.has_class('NB-fp-archive-callout')).length, 0);
+    assert.equal(rendered_tree.find_all((n) => n.has_class('NB-fp-disclosure-date'))[0].has_class('NB-open'), true, 'Active date filter auto-opens Date range disclosure');
+
+    const date_sum_jq = make_jq_node(['NB-fp-date-summary']);
+    const auto_sum_jq = make_jq_node(['NB-fp-auto-mark-summary']);
+    const cluster_sum_jq = make_jq_node(['NB-fp-clustering-summary']);
+    archive_feed.$ = (sel) => {
+        if (sel === '.NB-fp-date-summary') return date_sum_jq;
+        if (sel === '.NB-fp-auto-mark-summary') return auto_sum_jq;
+        if (sel === '.NB-fp-clustering-summary') return cluster_sum_jq;
+        return empty_jq_stub;
+    };
+    archive_feed.update_date_summary(archive_feed.get_date_string(7), '');
+    assert.equal(date_sum_jq._text, 'Past 1w');
+    assert.equal(date_sum_jq.hasClass('NB-is-active'), true);
+
+    archive_feed.update_auto_mark_summary('never', 0);
+    assert.equal(auto_sum_jq._text, 'Never');
+    assert.equal(auto_sum_jq.hasClass('NB-is-purple'), true);
+    archive_feed.update_auto_mark_summary('default', 14);
+    assert.equal(auto_sum_jq._text, '14d');
+    assert.equal(auto_sum_jq.hasClass('NB-is-active'), false);
+
+    archive_feed.update_clustering_ui();
+    assert.equal(cluster_sum_jq._text, 'Match + Related');
+    assert.equal(cluster_sum_jq.hasClass('NB-is-active'), true);
+    prefs.story_clustering = false;
+    archive_feed.update_clustering_ui();
+    assert.equal(cluster_sum_jq._text, 'Off');
+    assert.equal(cluster_sum_jq.hasClass('NB-is-active'), false);
+
+    // 3. Dashboard module date filters persist rolling presets per module, reload the module in place,
+    // and auto-expand Date range only on modules that have a saved date filter.
+    const saved_dashboard_dates = {};
+    const dashboard_reloads = [];
+    fp_ctx.NEWSBLUR.reader.flags.date_filter_start = '';
+    fp_ctx.NEWSBLUR.reader.flags.date_filter_end = '';
+    fp_ctx.NEWSBLUR.assets.dashboard_date_filter = (fid) => {
+        const entry = saved_dashboard_dates[fid] || { start: '', end: '' };
+        const days_map = { '1d': 1, '1w': 7, '1m': 30, '1y': 365 };
+        const resolve = (v) => (days_map[v] ? archive_feed.get_date_string(days_map[v]) : v);
+        return {
+            start: entry.start,
+            end: entry.end,
+            resolved_start: resolve(entry.start),
+            resolved_end: resolve(entry.end),
+        };
+    };
+    fp_ctx.NEWSBLUR.assets.set_dashboard_date_filter = (fid, start, end) => {
+        saved_dashboard_dates[fid] = { start, end };
+    };
+
+    const start_input = Object.assign(make_jq_node(['NB-date-start']), {
+        _val: '',
+        val(v) { if (v === undefined) return this._val; this._val = String(v); return this; },
+    });
+    const end_input = Object.assign(make_jq_node(['NB-date-end']), {
+        _val: '',
+        val(v) { if (v === undefined) return this._val; this._val = String(v); return this; },
+    });
+    const dash_date_summary = make_jq_node(['NB-fp-date-summary']);
+    const fake_dashboard = {
+        options_template() { dashboard_reloads.push('options_template'); },
+        load_stories() { dashboard_reloads.push('load_stories'); },
+        $: () => make_jq_node(['NB-feedbar-options']),
+    };
+    const dash_pop = make_instance({ feed_id: 'river:', on_dashboard: fake_dashboard, show_markscroll: false });
+    dash_pop.$ = (sel) => {
+        if (sel === '.NB-date-start') return start_input;
+        if (sel === '.NB-date-end') return end_input;
+        if (sel === '.NB-fp-date-summary') return dash_date_summary;
+        return empty_jq_stub;
+    };
+    dash_pop.render();
+    assert.equal(rendered_tree.find_all((n) => n.has_class('NB-fp-disclosure-date'))[0].has_class('NB-open'), false);
+
+    dash_pop.change_date_filter_duration({
+        currentTarget: make_jq_node(['NB-date-filter-duration', 'NB-date-filter-end-1year']),
+        preventDefault() {},
+        stopPropagation() {},
+    });
+    assert.deepEqual(saved_dashboard_dates['river:'], { start: '', end: '1y' }, 'Dashboard preset persists rolling token 1y');
+    assert.deepEqual(dashboard_reloads, ['options_template', 'load_stories'], 'Dashboard reloads module header and stories in place');
+    assert.equal(fp_ctx.NEWSBLUR.reader.flags.date_filter_end, '', 'Dashboard date filter must not leak into main reader flags');
+    assert.equal(dash_date_summary._text, 'Older than 1y');
+
+    // Re-rendering the popover on river: auto-opens Date range; river:Tech stays collapsed.
+    dash_pop.render();
+    assert.equal(rendered_tree.find_all((n) => n.has_class('NB-fp-disclosure-date'))[0].has_class('NB-open'), true);
+    const other_dash = make_instance({ feed_id: 'river:Tech', on_dashboard: fake_dashboard, show_markscroll: false });
+    other_dash.render();
+    assert.equal(rendered_tree.find_all((n) => n.has_class('NB-fp-disclosure-date'))[0].has_class('NB-open'), false);
+
+    // Clearing the Dashboard date filter clears persisted values and reloads the module.
+    dash_pop.clear_date_range();
+    assert.deepEqual(saved_dashboard_dates['river:'], { start: '', end: '' });
+    assert.equal(dash_date_summary._text, 'Any date');
+    assert.equal(dashboard_reloads.length, 4);
+
+    // 4. Auto mark read settings gear routes All Site Stories (river:) to Preferences -> Behavior,
+    // real folders to folder settings, feeds to feed settings, and hides Auto mark read on virtual rivers.
+    const opened_modals = [];
+    fp_ctx.NEWSBLUR.reader.open_preferences_modal = (opts) => opened_modals.push({ kind: 'prefs', opts });
+    fp_ctx.NEWSBLUR.reader.open_feed_exception_modal = (id, opts) => opened_modals.push({ kind: 'exception', id, opts });
+
+    dash_pop.open_auto_mark_read({ preventDefault() {}, stopPropagation() {} });
+    assert.deepEqual(JSON.parse(JSON.stringify(opened_modals[0])), {
+        kind: 'prefs',
+        opts: { tab: 'behavior', scroll_to: 'days_of_unread' },
+    });
+
+    other_dash.open_auto_mark_read({ preventDefault() {}, stopPropagation() {} });
+    assert.deepEqual(JSON.parse(JSON.stringify(opened_modals[1])), {
+        kind: 'exception',
+        id: 'Tech',
+        opts: { folder_title: 'Tech', scroll_to_auto_mark_read: true },
+    });
+
+    archive_feed.open_auto_mark_read({ preventDefault() {}, stopPropagation() {} });
+    assert.deepEqual(JSON.parse(JSON.stringify(opened_modals[2])), {
+        kind: 'exception',
+        id: 42,
+        opts: { scroll_to_auto_mark_read: true },
+    });
+
+    const infrequent_pop = make_instance({ feed_id: 'river:infrequent', on_dashboard: fake_dashboard, show_markscroll: false });
+    infrequent_pop.render();
+    assert.equal(rendered_tree.find_all((n) => n.has_class('NB-popover-section-auto-mark-read')).length, 0,
+        'Virtual rivers like river:infrequent must not render Auto mark read');
+});
+
 test('Use as default (promote_style_to_default) promotes the overridden Style + Variant while preserving customized options', () => {
     const env = load_appearance_env({
         preferences: {
