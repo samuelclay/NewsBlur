@@ -163,7 +163,7 @@ def _readable_story(user, story_hash):
     if story and _can_read_feed(user, Feed.get_by_id(story.story_feed_id)):
         return story
     saved_story = MStarredStory.objects(user_id=user.pk, story_hash=story_hash).first()
-    if FeedCredential.can_read_story(saved_story, user):
+    if saved_story:
         return saved_story
     for shared_story in MSharedStory.objects(story_hash=story_hash):
         if _can_read_blurblog(user, shared_story.user_id) and FeedCredential.can_read_story(
