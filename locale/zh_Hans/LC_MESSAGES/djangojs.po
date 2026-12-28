@@ -8279,6 +8279,9 @@ msgstr "保存评论／发送电子邮件"
 msgid "Save limit"
 msgstr "保存限额"
 
+msgid "Save login"
+msgstr "保存登录信息"
+
 msgid "Save my profile"
 msgstr "保存我的个人资料"
 
@@ -10265,6 +10268,9 @@ msgid ""
 "reader returns."
 msgstr "此示例请求读取权限。每次登录时都生成新的 state 值，并在读者返回时进行验证。"
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "这是私密订阅源。其他读者无法通过搜索找到它，也无法订阅。"
+
 msgid "This is just the demo."
 msgstr "这只是演示版。"
 
@@ -10904,6 +10910,9 @@ msgstr "更新历史记录"
 
 msgid "Update card on Stripe"
 msgstr "在 Stripe 更新银行卡"
+
+msgid "Update login"
+msgstr "更新登录信息"
 
 msgid "Updated"
 msgstr "更新时间"

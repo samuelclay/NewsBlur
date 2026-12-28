@@ -8657,6 +8657,9 @@ msgstr "Enregistrer les commentaires / envoyer un e-mail"
 msgid "Save limit"
 msgstr "Enregistrer la limite"
 
+msgid "Save login"
+msgstr "Enregistrer les identifiants"
+
 msgid "Save my profile"
 msgstr "Enregistrer mon profil"
 
@@ -10736,6 +10739,11 @@ msgstr ""
 "Cet exemple demande un accès en lecture. Générez une nouvelle valeur d’état pour chaque connexion et "
 "vérifiez-la lorsque le lecteur revient."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Ce flux est privé. Les autres lecteurs ne peuvent ni le trouver dans les résultats de recherche ni s’y "
+"abonner."
+
 msgid "This is just the demo."
 msgstr "Ceci n’est qu’une démo."
 
@@ -11415,6 +11423,9 @@ msgstr "Historique des mises à jour"
 
 msgid "Update card on Stripe"
 msgstr "Mettre à jour la carte sur Stripe"
+
+msgid "Update login"
+msgstr "Modifier les identifiants"
 
 msgid "Updated"
 msgstr "Mis à jour"

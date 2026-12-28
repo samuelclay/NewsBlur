@@ -8607,6 +8607,9 @@ msgstr "Reacties opslaan / e-mail versturen"
 msgid "Save limit"
 msgstr "Limiet opslaan"
 
+msgid "Save login"
+msgstr "Inloggegevens opslaan"
+
 msgid "Save my profile"
 msgstr "Mijn profiel opslaan"
 
@@ -10667,6 +10670,11 @@ msgstr ""
 "In dit voorbeeld wordt leestoegang aangevraagd. Genereer voor elke keer dat iemand inlogt een nieuwe state-"
 "waarde en controleer die wanneer de lezer terugkeert."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Deze feed is privé. Andere lezers kunnen hem niet vinden via de zoekfunctie en kunnen zich er niet op "
+"abonneren."
+
 msgid "This is just the demo."
 msgstr "Dit is alleen de demo."
 
@@ -11341,6 +11349,9 @@ msgstr "Updategeschiedenis"
 
 msgid "Update card on Stripe"
 msgstr "Kaart bijwerken op Stripe"
+
+msgid "Update login"
+msgstr "Inloggegevens bijwerken"
 
 msgid "Updated"
 msgstr "Bijgewerkt"

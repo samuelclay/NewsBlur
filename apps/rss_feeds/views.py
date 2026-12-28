@@ -316,6 +316,15 @@ def load_feed_settings(request, feed_id):
     stats["page_fetch_history"] = fetch_history["page_fetch_history"]
     stats["feed_push_history"] = fetch_history["push_history"]
     stats["duplicate_addresses"] = feed.duplicate_addresses.all()
+    if feed.is_authenticated_feed:
+        access = (
+            FeedCredential.objects.select_related("subscription")
+            .filter(subscription__feed=feed, subscription__user=request.user)
+            .first()
+        )
+        login = feed_auth.decrypt_credentials(access, feed)
+        if login:
+            stats["feed_auth_type"] = login["credentials"]["type"]
 
     return stats
 

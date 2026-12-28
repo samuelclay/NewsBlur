@@ -9276,6 +9276,9 @@ msgstr "حفظ التعليقات / إرسال البريد الإلكتروني
 msgid "Save limit"
 msgstr "حد الإنفاق"
 
+msgid "Save login"
+msgstr "حفظ بيانات الدخول"
+
 msgid "Save my profile"
 msgstr "حفظ ملفي الشخصي"
 
@@ -11377,6 +11380,9 @@ msgid ""
 "reader returns."
 msgstr "يطلب هذا المثال صلاحية القراءة. أنشئ قيمة state جديدة لكل عملية تسجيل دخول، وتحقق منها عند عودة القارئ."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "هذه الخلاصة خاصة. لا يمكن للقرّاء الآخرين العثور عليها في البحث أو الاشتراك فيها."
+
 msgid "This is just the demo."
 msgstr "هذا مجرد عرض تجريبي."
 
@@ -12060,6 +12066,9 @@ msgstr "سجل التحديثات"
 
 msgid "Update card on Stripe"
 msgstr "تحديث البطاقة على Stripe"
+
+msgid "Update login"
+msgstr "تحديث بيانات الدخول"
 
 msgid "Updated"
 msgstr "آخر تحديث"

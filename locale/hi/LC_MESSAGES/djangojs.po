@@ -8587,6 +8587,9 @@ msgstr "टिप्पणियाँ सहेजें / ईमेल भे�
 msgid "Save limit"
 msgstr "सीमा सहेजें"
 
+msgid "Save login"
+msgstr "लॉगिन जानकारी सहेजें"
+
 msgid "Save my profile"
 msgstr "मेरी प्रोफ़ाइल सहेजें"
 
@@ -10639,6 +10642,9 @@ msgstr ""
 "यह उदाहरण पढ़ने की पहुँच का अनुरोध करता है। हर साइन-इन के लिए नया state मान बनाएँ और पाठक के लौटने पर उसे "
 "सत्यापित करें।"
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "यह फ़ीड निजी है। दूसरे पाठक इसे खोज में नहीं ढूँढ सकते और न ही इसकी सदस्यता ले सकते हैं।"
+
 msgid "This is just the demo."
 msgstr "यह सिर्फ़ डेमो है।"
 
@@ -11304,6 +11310,9 @@ msgstr "अपडेट इतिहास"
 
 msgid "Update card on Stripe"
 msgstr "Stripe पर कार्ड अपडेट करें"
+
+msgid "Update login"
+msgstr "लॉगिन जानकारी अपडेट करें"
 
 msgid "Updated"
 msgstr "अपडेट किया गया"

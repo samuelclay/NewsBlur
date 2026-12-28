@@ -8632,6 +8632,9 @@ msgstr "Salva i commenti / invia un'email"
 msgid "Save limit"
 msgstr "Salva il limite"
 
+msgid "Save login"
+msgstr "Salva credenziali"
+
 msgid "Save my profile"
 msgstr "Salva il mio profilo"
 
@@ -10704,6 +10707,9 @@ msgstr ""
 "Questo esempio richiede l'accesso in lettura. Genera un nuovo valore state per ogni accesso e verificalo "
 "quando il lettore torna."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "Questo feed è privato. Gli altri lettori non possono trovarlo nelle ricerche né abbonarsi."
+
 msgid "This is just the demo."
 msgstr "Questa è solo la demo."
 
@@ -11373,6 +11379,9 @@ msgstr "Cronologia degli aggiornamenti"
 
 msgid "Update card on Stripe"
 msgstr "Aggiorna la carta su Stripe"
+
+msgid "Update login"
+msgstr "Aggiorna credenziali"
 
 msgid "Updated"
 msgstr "Aggiornato"

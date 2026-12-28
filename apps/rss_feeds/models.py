@@ -382,6 +382,7 @@ class Feed(models.Model):
             "subs": self.num_subscribers,
             "is_push": self.is_push,
             "is_newsletter": self.is_newsletter,
+            "is_authenticated_feed": self.is_authenticated_feed,
             "is_webfeed": self.is_webfeed,
             "is_daily_briefing": self.is_daily_briefing,
             "fetched_once": self.fetched_once,

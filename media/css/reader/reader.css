@@ -14674,7 +14674,8 @@ a.NB-feed-story-title.NB-listen-highlight {
     padding: 3px 6px;
 }
 
-.NB-feed-auth-toggle::before {
+.NB-feed-auth-toggle::before,
+.NB-private-feed-notice::before {
     content: "";
     display: inline-block;
     width: 14px;
@@ -14694,6 +14695,72 @@ a.NB-feed-story-title.NB-listen-highlight {
 .NB-feed-auth {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.NB-private-feed-notice {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: normal;
+    line-height: 1.4;
+    color: #505f54;
+    background: rgba(112, 143, 109, 0.09);
+    border-block: 1px solid rgba(112, 143, 109, 0.18);
+}
+
+.NB-private-feed-notice::before {
+    flex: 0 0 14px;
+    margin: 0;
+}
+
+.NB-feed-auth .NB-private-feed-notice {
+    border-bottom: 0;
+}
+
+.NB-modal-exception.NB-modal-feed-settings .NB-tab-login {
+    min-height: 0;
+}
+
+.NB-modal-exception .NB-tab-login {
+    height: auto;
+    padding: 22px 4px 8px;
+}
+
+.NB-login-destination {
+    overflow-wrap: anywhere;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.NB-settings-login {
+    text-align: end;
+}
+
+.NB-settings-login .NB-feed-auth {
+    text-align: start;
+}
+
+.NB-modal-exception .NB-feed-auth input[type=text] {
+    width: 100%;
+    margin: 0;
+}
+
+.NB-settings-login .NB-feed-auth-type {
+    grid-column: 1 / -1;
+}
+
+#NB-login-error:not(:empty) {
+    color: #bf4e38;
+    text-align: start;
+    margin-bottom: 10px;
+}
+
+.NB-settings-login button:disabled {
+    opacity: .55;
+    cursor: progress;
 }
 
 .NB-feed-auth .NB-feed-auth-type {

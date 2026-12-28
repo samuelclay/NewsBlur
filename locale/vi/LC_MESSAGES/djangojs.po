@@ -8406,6 +8406,9 @@ msgstr "Lưu bình luận / gửi email"
 msgid "Save limit"
 msgstr "Lưu giới hạn"
 
+msgid "Save login"
+msgstr "Lưu thông tin đăng nhập"
+
 msgid "Save my profile"
 msgstr "Lưu hồ sơ của tôi"
 
@@ -10446,6 +10449,11 @@ msgstr ""
 "Ví dụ này yêu cầu quyền đọc. Hãy tạo giá trị state mới cho mỗi lần đăng nhập và xác minh giá trị đó khi "
 "người đọc quay lại."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Nguồn cấp này là riêng tư. Người đọc khác không thể tìm thấy nguồn cấp này khi tìm kiếm hoặc đăng ký theo "
+"dõi."
+
 msgid "This is just the demo."
 msgstr "Đây chỉ là bản demo."
 
@@ -11107,6 +11115,9 @@ msgstr "Lịch sử cập nhật"
 
 msgid "Update card on Stripe"
 msgstr "Cập nhật thẻ trên Stripe"
+
+msgid "Update login"
+msgstr "Cập nhật thông tin đăng nhập"
 
 msgid "Updated"
 msgstr "Đã cập nhật"

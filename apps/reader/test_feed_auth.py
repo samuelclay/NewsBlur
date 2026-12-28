@@ -10,7 +10,7 @@ from django.utils import timezone
 from mongoengine.context_managers import switch_db
 from sentry_sdk.integrations.django import DjangoIntegration
 
-from apps.reader.models import FeedCredential
+from apps.reader.models import FeedCredential, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed, MFetchHistory, MStarredStory, MStory, merge_feeds
 from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FetchFeed
 from utils.sentry_filters import scrub_feed_credentials
@@ -76,6 +76,7 @@ class Test_FeedAuth(TransactionTestCase):
         self.assertFalse(self.user.subscriptions.exists())
         added = self.add(feed_auth_type="basic", feed_auth_username=self.email)
         self.assertEqual(added["code"], 1)
+        self.assertTrue(added["feed"]["is_authenticated_feed"])
         feed = self.user.subscriptions.get().feed
         self.assertNotIn("patron", feed.feed_address)
         self.assertTrue(feed.is_private_branch)
@@ -96,6 +97,56 @@ class Test_FeedAuth(TransactionTestCase):
         self.send.reset_mock()
         self.assertEqual(FetchFeed(feed.pk, {}).fetch()[0], FEED_ERRHTTP)
         self.send.assert_not_called()
+
+    def save_login(self, feed, secret, address=""):
+        return self.add(
+            url=address, feed_auth_feed_id=feed.pk, feed_auth_type="bearer", feed_auth_secret=secret
+        )
+
+    def test_site_settings_validates_new_login_before_replacing_the_old_login(self):
+        self.add(feed_auth_type="basic", feed_auth_username=self.email)
+        feed = self.user.subscriptions.get().feed
+        self.assertEqual(self.save_login(feed, "wrong")["code"], -1)
+        self.assertEqual(FetchFeed(feed.pk, {}).fetch()[0], FEED_OK)
+        self.required_header = ("Authorization", "Bearer refreshed")
+        result = self.save_login(feed, "refreshed")
+        self.assertEqual(result["new_feed_id"], feed.pk)
+        self.assertNotIn("refreshed", str(result))
+        settings = self.client.get(f"/rss_feeds/feed_settings/{feed.pk}")
+        self.assertEqual(json.loads(settings.content)["feed_auth_type"], "bearer")
+        self.assertNotIn(b"refreshed", settings.content)
+        self.assertNotIn(self.collection.encode(), settings.content)
+        self.assertEqual(FetchFeed(feed.pk, {}).fetch()[0], FEED_OK)
+        self.assertEqual(self.user.subscriptions.count(), 1)
+        self.send.reset_mock()
+        self.assertEqual(self.save_login(feed, "refreshed", "https://other.example.org")["code"], -1)
+        other = User.objects.create_user("pluto")
+        other.profile.is_archive = True
+        other.profile.save()
+        self.client.force_login(other)
+        self.assertEqual(self.save_login(feed, "refreshed")["code"], -1)
+        self.send.assert_not_called()
+
+    def test_site_settings_only_switches_the_reader_who_signs_in(self):
+        public = Feed.objects.create(feed_address=self.collection)
+        other = User.objects.create_user("neptune")
+        UserSubscription.objects.create(user=other, feed=public)
+        UserSubscription.objects.create(user=self.user, feed=public, user_title="My shelf")
+        folders, _ = UserSubscriptionFolders.objects.get_or_create(user=self.user)
+        folders.folders = json.dumps([{"Books": [public.pk]}])
+        folders.save()
+        self.required_header = ("Authorization", "Bearer valid")
+        self.assertEqual(self.save_login(public, "valid", "https://other.example.org")["code"], -1)
+        self.send.assert_not_called()
+        result = self.save_login(public, "valid", self.collection)
+        private = self.user.subscriptions.get()
+        self.assertTrue(private.feed.is_authenticated_feed)
+        self.assertEqual(private.user_title, "My shelf")
+        self.assertEqual(private.feed_id, result["new_feed_id"])
+        folders.refresh_from_db()
+        self.assertEqual(json.loads(folders.folders), [{"Books": [private.feed_id]}])
+        self.assertEqual(other.subscriptions.get().feed_id, public.pk)
+        self.assertEqual(FetchFeed(private.feed_id, {}).fetch()[0], FEED_OK)
 
     def test_relative_links_resolve_against_the_publisher_without_private_query_parameters(self):
         self.collection = "https://example.org/members/feed.xml?key=private"

@@ -8363,6 +8363,9 @@ msgstr "บันทึกความคิดเห็น / ส่งอีเ
 msgid "Save limit"
 msgstr "บันทึกวงเงิน"
 
+msgid "Save login"
+msgstr "บันทึกข้อมูลเข้าสู่ระบบ"
+
 msgid "Save my profile"
 msgstr "บันทึกโปรไฟล์ของฉัน"
 
@@ -10385,6 +10388,9 @@ msgstr ""
 "ตัวอย่างนี้ขอสิทธิ์เข้าถึงเพื่ออ่าน สร้างค่า state ใหม่ทุกครั้งที่ลงชื่อเข้าใช้ "
 "และตรวจสอบค่านั้นเมื่อผู้อ่านกลับมา"
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "ฟีดนี้เป็นส่วนตัว ผู้อ่านคนอื่นค้นหาฟีดนี้หรือสมัครรับข้อมูลไม่ได้"
+
 msgid "This is just the demo."
 msgstr "นี่เป็นเพียงเดโม"
 
@@ -11040,6 +11046,9 @@ msgstr "ประวัติการอัปเดต"
 
 msgid "Update card on Stripe"
 msgstr "อัปเดตบัตรใน Stripe"
+
+msgid "Update login"
+msgstr "อัปเดตข้อมูลเข้าสู่ระบบ"
 
 msgid "Updated"
 msgstr "อัปเดตล่าสุด"

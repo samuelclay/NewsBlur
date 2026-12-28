@@ -207,6 +207,12 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
         }
 
         this.$el.html($view);
+        // story_titles_header_view.js: the list outlives its feed header on navigation.
+        $('#story_titles > .NB-private-feed-notice').remove();
+        var feed = NEWSBLUR.assets.get_feed(this.options.feed_id);
+        if (feed && feed.get('is_authenticated_feed')) {
+            $('#story_titles > .NB-story-titles').before(NEWSBLUR.FeedLogin.privacy_notice());
+        }
         NEWSBLUR.motion.feedbar_parts(this.$el.closest('.NB-feedbar')[0]);
         // story_titles_header_view.js preserves visible identity on rebuilds while a different feed can enter.
         var identity_selector = '.feed_favicon, .feed_title, .folder_title_text';

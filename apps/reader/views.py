@@ -139,6 +139,7 @@ from apps.social.views import blurblog_unread_hashes, load_social_page
 from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import relative_timesince
+from utils.feedfinder_forman import FeedAuthenticationRequired
 from utils.folder_paths import (
     InvalidFolderPath,
     folder_path_errors,
@@ -4371,6 +4372,28 @@ def _parse_user_info(user):
     }
 
 
+def _save_feed_login(user, feed_id, url, credentials):
+    if not feed_auth.allowed(user):
+        return dict(code=-1, message=gettext("Feed login requires Premium Archive or Premium Pro."))
+    if not re.fullmatch(r"[1-9][0-9]{0,17}", feed_id):
+        return dict(code=-1, message=gettext("Invalid feed ID"))
+    existing = user.subscriptions.select_related("feed", "feedcredential").filter(feed_id=feed_id).first()
+    if not existing:
+        return dict(code=-1, message=gettext("You are not subscribed to this feed"))
+    try:
+        if any(banned_url in url for banned_url in BANNED_URLS):
+            raise FeedAuthenticationRequired
+        subscription, _ = feed_auth.subscribe(user, url, credentials, existing.active, existing=existing)
+    except feed_auth.FeedFetchError:
+        return dict(code=-1, message=gettext("Could not load this feed. Check the URL and try again."))
+    except FeedAuthenticationRequired:
+        return dict(code=-1, message=gettext("Check the feed URL and login details."))
+    subscription.feed.setup_feed_for_premium_subscribers()
+    if subscription.feed_id != existing.feed_id:
+        existing.feed.count_subscribers()
+    return dict(code=1, new_feed_id=subscription.feed_id)
+
+
 @sensitive_post_parameters()
 @ajax_login_required
 @json.json_view
@@ -4378,6 +4401,14 @@ def _parse_user_info(user):
 def add_url(request):
     code = 0
     url = request.POST.get("url", "")
+    credentials = None
+    if any(key.startswith("feed_auth_") for key in request.POST):
+        credentials = {
+            key: request.POST.get("feed_auth_" + key, "") for key in ("type", "username", "secret", "header")
+        }
+    if "feed_auth_feed_id" in request.POST:
+        return _save_feed_login(request.user, request.POST["feed_auth_feed_id"], url, credentials)
+
     folder = request.POST.get("folder", "").replace("river:", "")
     new_folder = request.POST.get("new_folder", "").replace("river:", "")
     auto_active = is_true(request.POST.get("auto_active", 1))
@@ -4428,11 +4459,6 @@ def add_url(request):
         usf.add_folder(folder, new_folder)
         folder = folder + [new_folder] if isinstance(folder, list) else new_folder
 
-    credentials = None
-    if any(key.startswith("feed_auth_") for key in request.POST):
-        credentials = {
-            key: request.POST.get("feed_auth_" + key, "") for key in ("type", "username", "secret", "header")
-        }
     code, message, us = UserSubscription.add_subscription(
         user=request.user,
         feed_address=url,

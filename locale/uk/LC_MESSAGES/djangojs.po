@@ -8802,6 +8802,9 @@ msgstr "Зберегти коментарі / надіслати електро�
 msgid "Save limit"
 msgstr "Зберегти ліміт"
 
+msgid "Save login"
+msgstr "Зберегти дані для входу"
+
 msgid "Save my profile"
 msgstr "Зберегти мій профіль"
 
@@ -10883,6 +10886,9 @@ msgstr ""
 "У цьому прикладі запитується доступ лише для читання. Створюйте нове значення state для кожного входу й "
 "перевіряйте його, коли читач повернеться."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "Ця стрічка приватна. Інші читачі не можуть знайти її в пошуку чи підписатися на неї."
+
 msgid "This is just the demo."
 msgstr "Це лише демоверсія."
 
@@ -11558,6 +11564,9 @@ msgstr "Історія оновлень"
 
 msgid "Update card on Stripe"
 msgstr "Оновити картку у Stripe"
+
+msgid "Update login"
+msgstr "Оновити дані для входу"
 
 msgid "Updated"
 msgstr "Оновлено"

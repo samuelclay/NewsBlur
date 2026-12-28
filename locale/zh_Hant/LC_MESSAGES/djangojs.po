@@ -8279,6 +8279,9 @@ msgstr "儲存留言／傳送電子郵件"
 msgid "Save limit"
 msgstr "儲存上限"
 
+msgid "Save login"
+msgstr "儲存登入資訊"
+
 msgid "Save my profile"
 msgstr "儲存我的個人檔案"
 
@@ -10265,6 +10268,9 @@ msgid ""
 "reader returns."
 msgstr "此範例會要求讀取權限。每次登入都請產生新的 state 值，並在讀者返回時驗證該值。"
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "這是私人訂閱來源。其他讀者無法透過搜尋找到它，也無法訂閱。"
+
 msgid "This is just the demo."
 msgstr "這只是示範。"
 
@@ -10904,6 +10910,9 @@ msgstr "更新記錄"
 
 msgid "Update card on Stripe"
 msgstr "在 Stripe 更新卡片"
+
+msgid "Update login"
+msgstr "更新登入資訊"
 
 msgid "Updated"
 msgstr "更新時間"

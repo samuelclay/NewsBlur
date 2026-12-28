@@ -8658,6 +8658,9 @@ msgstr "Kommentare speichern / E-Mail senden"
 msgid "Save limit"
 msgstr "Limit speichern"
 
+msgid "Save login"
+msgstr "Anmeldedaten speichern"
+
 msgid "Save my profile"
 msgstr "Profil speichern"
 
@@ -10724,6 +10727,9 @@ msgstr ""
 "Dieses Beispiel fordert Lesezugriff an. Erzeuge für jede Anmeldung einen neuen Statuswert und überprüfe "
 "ihn, wenn der Leser zurückkehrt."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "Dieser Feed ist privat. Andere Leser können ihn weder in der Suche finden noch abonnieren."
+
 msgid "This is just the demo."
 msgstr "Das ist nur die Demo."
 
@@ -11405,6 +11411,9 @@ msgstr "Änderungsverlauf"
 
 msgid "Update card on Stripe"
 msgstr "Karte bei Stripe aktualisieren"
+
+msgid "Update login"
+msgstr "Anmeldedaten ändern"
 
 msgid "Updated"
 msgstr "Aktualisiert"

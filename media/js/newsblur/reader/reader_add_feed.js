@@ -1,3 +1,63 @@
+// reader_add_feed.js and reader_feed_exception.js use the same write-only login fields.
+NEWSBLUR.FeedLogin = {
+    privacy_notice: function () {
+        return $.make('div', { className: 'NB-private-feed-notice' },
+            gettext("This feed is private. Other readers can’t find it in search or subscribe to it."));
+    },
+
+    fields: function (cancel) {
+        var login = gettext('Feed login');
+        var username = gettext('Username or email...');
+        var header = gettext('Header name');
+
+        return $.make('div', { className: 'NB-add-input-row NB-feed-auth' }, [
+            $.make('select', { className: 'NB-feed-auth-type', 'aria-label': login }, [
+                $.make('option', { value: 'basic' }, gettext('HTTP Basic')),
+                $.make('option', { value: 'bearer' }, gettext('Bearer token')),
+                $.make('option', { value: 'cookie' }, gettext('Cookie')),
+                $.make('option', { value: 'header' }, gettext('Custom header'))
+            ]),
+            $.make('input', {
+                type: 'text', className: 'NB-feed-auth-username', autocomplete: 'off',
+                placeholder: username, 'aria-label': username, spellcheck: 'false'
+            }),
+            $.make('input', {
+                type: 'text', className: 'NB-feed-auth-header', autocomplete: 'off',
+                placeholder: header, 'aria-label': header, spellcheck: 'false'
+            }),
+            $.make('input', {
+                type: 'password', className: 'NB-feed-auth-secret', autocomplete: 'new-password',
+                'aria-describedby': cancel ? 'NB-add-error-message' : 'NB-login-error'
+            }),
+            cancel && $.make('button', { type: 'button', className: 'NB-feed-auth-cancel' }, gettext('Cancel')),
+            this.privacy_notice()
+        ]);
+    },
+
+    change_method: function ($fields) {
+        var method = $fields.find('.NB-feed-auth-type').val();
+        var label = {
+            basic: gettext('Password (optional)'), bearer: gettext('Bearer token'),
+            cookie: gettext('Cookie'), header: gettext('Header value')
+        }[method];
+        $fields.find('.NB-feed-auth-username').val('').toggleClass('NB-hidden', method !== 'basic');
+        $fields.find('.NB-feed-auth-header').val('').toggleClass('NB-hidden', method !== 'header');
+        $fields.find('.NB-feed-auth-secret').val('').attr('placeholder', label).attr('aria-label', label);
+    },
+
+    values: function ($fields) {
+        var options = {};
+        options.feed_auth_type = $fields.find('.NB-feed-auth-type').val();
+        options.feed_auth_secret = $fields.find('.NB-feed-auth-secret').val();
+        if (options.feed_auth_type === 'basic') {
+            options.feed_auth_username = $fields.find('.NB-feed-auth-username').val();
+        } else if (options.feed_auth_type === 'header') {
+            options.feed_auth_header = $fields.find('.NB-feed-auth-header').val();
+        }
+        return options;
+    }
+};
+
 NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
 
     className: "NB-add-popover",
@@ -68,8 +128,6 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
     render: function () {
         var self = this;
         var login = gettext('Feed login');
-        var username = gettext('Username or email...');
-        var header = gettext('Header name');
 
         NEWSBLUR.ReaderPopover.prototype.render.call(this);
 
@@ -91,27 +149,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
                         $.make('div', { className: 'NB-add-url-submit' }, gettext('Add site'))
                     ]),
                     $.make('button', { type: 'button', className: 'NB-feed-auth-toggle NB-hidden' }, login),
-                    $.make('div', { className: 'NB-add-input-row NB-feed-auth NB-hidden' }, [
-                        $.make('select', { className: 'NB-feed-auth-type', 'aria-label': login }, [
-                            $.make('option', { value: 'basic' }, gettext('HTTP Basic')),
-                            $.make('option', { value: 'bearer' }, gettext('Bearer token')),
-                            $.make('option', { value: 'cookie' }, gettext('Cookie')),
-                            $.make('option', { value: 'header' }, gettext('Custom header'))
-                        ]),
-                        $.make('input', {
-                            type: 'text', className: 'NB-feed-auth-username', autocomplete: 'off',
-                            placeholder: username, 'aria-label': username, spellcheck: 'false'
-                        }),
-                        $.make('input', {
-                            type: 'text', className: 'NB-feed-auth-header', autocomplete: 'off',
-                            placeholder: header, 'aria-label': header, spellcheck: 'false'
-                        }),
-                        $.make('input', {
-                            type: 'password', className: 'NB-feed-auth-secret', autocomplete: 'new-password',
-                            'aria-describedby': 'NB-add-error-message'
-                        }),
-                        $.make('button', { type: 'button', className: 'NB-feed-auth-cancel' }, gettext('Cancel'))
-                    ]),
+                    NEWSBLUR.FeedLogin.fields(true).addClass('NB-hidden'),
                     $.make('div', { className: 'NB-add-x-hint NB-hidden' }),
                     $.make('div', { className: "NB-add-folder NB-hidden" }, [
                         $.make('div', { className: 'NB-add-folder-input-row' }, [
@@ -380,14 +418,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
     },
 
     change_feed_auth_type: function () {
-        var method = this.$('.NB-feed-auth-type').val();
-        var label = {
-            basic: gettext('Password (optional)'), bearer: gettext('Bearer token'),
-            cookie: gettext('Cookie'), header: gettext('Header value')
-        }[method];
-        this.$('.NB-feed-auth-username').val('').toggleClass('NB-hidden', method !== 'basic');
-        this.$('.NB-feed-auth-header').val('').toggleClass('NB-hidden', method !== 'header');
-        this.$('.NB-feed-auth-secret').val('').attr('placeholder', label).attr('aria-label', label);
+        NEWSBLUR.FeedLogin.change_method(this.$('.NB-feed-auth'));
     },
 
     upgrade_feed_auth: function () {
@@ -596,16 +627,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         $submit.addClass('NB-disabled').text(gettext('Adding site...'));
 
         NEWSBLUR.reader.flags['reloading_feeds'] = true;
-        var options = {};
-        if (url === this.feed_auth_url) {
-            options.feed_auth_type = this.$('.NB-feed-auth-type').val();
-            options.feed_auth_secret = this.$('.NB-feed-auth-secret').val();
-            if (options.feed_auth_type === 'basic') {
-                options.feed_auth_username = this.$('.NB-feed-auth-username').val();
-            } else if (options.feed_auth_type === 'header') {
-                options.feed_auth_header = this.$('.NB-feed-auth-header').val();
-            }
-        }
+        var options = url === this.feed_auth_url ? NEWSBLUR.FeedLogin.values(this.$('.NB-feed-auth')) : {};
         this.model.save_add_url(url, folder, _.bind(this.post_save_add_url, this, url, this.feed_auth_url), options);
     },
 

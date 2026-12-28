@@ -168,12 +168,39 @@ def credential_cipher(subscription):
     return Fernet(base64.urlsafe_b64encode(key.digest()))
 
 
-def subscribe(user, url, credentials, active):
+def decrypt_credentials(access, feed):
+    if not access or access.subscription.feed_id != feed.pk:
+        return None
+    try:
+        payload = json.loads(
+            credential_cipher(access.subscription).decrypt(bytes(access.encrypted_credentials))
+        )
+    except (InvalidToken, ValueError):
+        return None
+    if not isinstance(payload, dict) or not isinstance(payload.get("credentials"), dict):
+        return None
+    url = payload.get("url")
+    if not isinstance(url, str) or feed.feed_address != private_address(access.subscription.user_id, url):
+        return None
+    return payload
+
+
+def subscribe(user, url, credentials, active, existing=None):
     from apps.reader.models import FeedCredential, UserSubscription
     from apps.rss_feeds.models import Feed
 
     if not allowed(user):
         raise FeedAuthenticationRequired
+    if existing is not None:
+        if existing.user_id != user.pk:
+            raise FeedAuthenticationRequired
+        if existing.feed.is_authenticated_feed:
+            payload = decrypt_credentials(getattr(existing, "feedcredential", None), existing.feed)
+            if url or not payload:
+                raise FeedAuthenticationRequired
+            url = payload["url"]
+        elif not url or url != existing.feed.feed_address:
+            raise FeedAuthenticationRequired
     parsed = fetch(url, credentials)
     origin = "https://" + urlsplit(url).netloc
 
@@ -188,9 +215,28 @@ def subscribe(user, url, credentials, active):
         if created:
             feed.branch_from_feed = feed
             feed.save(update_fields=["branch_from_feed"])
-        subscription, new = UserSubscription.objects.get_or_create(
-            user=user, feed=feed, defaults=dict(needs_unread_recalc=True, active=active)
-        )
+        if existing is None:
+            subscription, new = UserSubscription.objects.get_or_create(
+                user=user, feed=feed, defaults=dict(needs_unread_recalc=True, active=active)
+            )
+        else:
+            # feed_auth.py: don't resurrect or move a changed subscription after the HTTP request.
+            subscription = (
+                UserSubscription.objects.select_for_update()
+                .filter(
+                    pk=existing.pk,
+                    user=user,
+                    feed=existing.feed,
+                    feed__feed_address=existing.feed.feed_address,
+                )
+                .first()
+            )
+            if not subscription:
+                raise FeedAuthenticationRequired
+            if subscription.feed_id != feed.pk:
+                subscription.switch_feed(feed, existing.feed)
+                subscription = UserSubscription.objects.get(user=user, feed=feed)
+            new = False
         fields = {"type", "secret"}
         if credentials["type"] == "basic":
             fields.add("username")
@@ -216,12 +262,7 @@ def refresh(feed):
     )
     if not access or not allowed(access.subscription.user):
         return None
-    try:
-        payload = json.loads(
-            credential_cipher(access.subscription).decrypt(bytes(access.encrypted_credentials))
-        )
-    except InvalidToken:
-        return None
-    if feed.feed_address != private_address(access.subscription.user_id, payload["url"]):
+    payload = decrypt_credentials(access, feed)
+    if not payload:
         return None
     return fetch(payload["url"], payload["credentials"])

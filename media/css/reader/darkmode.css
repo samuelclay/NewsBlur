@@ -585,6 +585,15 @@ body.NB-dark .NB-modal-submit-button:is(:disabled, .NB-disabled):hover {
     color-scheme: dark;
 }
 
+.NB-dark .NB-private-feed-notice {
+    color: #bfcebf;
+    background: rgba(137, 173, 137, .1);
+}
+
+.NB-dark #NB-login-error {
+    color: #ff9c89;
+}
+
 .NB-dark .NB-feed-auth input::placeholder {
     color: #C2C6CB;
 }

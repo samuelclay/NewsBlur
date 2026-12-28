@@ -8439,6 +8439,9 @@ msgstr "Yorumları kaydet / e-posta gönder"
 msgid "Save limit"
 msgstr "Sınırı kaydet"
 
+msgid "Save login"
+msgstr "Giriş bilgilerini kaydet"
+
 msgid "Save my profile"
 msgstr "Profilimi kaydet"
 
@@ -10484,6 +10487,9 @@ msgstr ""
 "Bu örnek, okuma erişimi ister. Her oturum açma işleminde yeni bir state değeri oluşturun ve okuyucu geri "
 "döndüğünde bunu doğrulayın."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "Bu akış gizli. Diğer okuyucular bu akışı aramada bulamaz veya bu akışa abone olamaz."
+
 msgid "This is just the demo."
 msgstr "Bu yalnızca bir demo."
 
@@ -11145,6 +11151,9 @@ msgstr "Güncelleme Geçmişi"
 
 msgid "Update card on Stripe"
 msgstr "Stripe'taki kartı güncelleyin"
+
+msgid "Update login"
+msgstr "Giriş bilgilerini güncelle"
 
 msgid "Updated"
 msgstr "Son güncelleme"

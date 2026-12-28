@@ -8812,6 +8812,9 @@ msgstr "Сохранить комментарии / отправить пись�
 msgid "Save limit"
 msgstr "Сохранить лимит"
 
+msgid "Save login"
+msgstr "Сохранить данные для входа"
+
 msgid "Save my profile"
 msgstr "Сохранить профиль"
 
@@ -10894,6 +10897,9 @@ msgstr ""
 "В этом примере запрашивается доступ на чтение. Создавайте новое значение state при каждом входе и "
 "проверяйте его, когда читатель возвращается."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "Эта лента приватная. Другие читатели не смогут найти её в поиске или подписаться на неё."
+
 msgid "This is just the demo."
 msgstr "Это всего лишь демонстрация."
 
@@ -11573,6 +11579,9 @@ msgstr "История обновлений"
 
 msgid "Update card on Stripe"
 msgstr "Обновить карту в Stripe"
+
+msgid "Update login"
+msgstr "Обновить данные для входа"
 
 msgid "Updated"
 msgstr "Обновлено"

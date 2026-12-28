@@ -8612,6 +8612,9 @@ msgstr "Simpan komentar / kirim email"
 msgid "Save limit"
 msgstr "Simpan batas"
 
+msgid "Save login"
+msgstr "Simpan login"
+
 msgid "Save my profile"
 msgstr "Simpan profil saya"
 
@@ -10676,6 +10679,11 @@ msgstr ""
 "Contoh ini meminta akses baca. Buat nilai state baru untuk setiap proses masuk dan verifikasikan saat "
 "pembaca kembali."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Feed ini bersifat pribadi. Pembaca lain tidak dapat menemukannya di hasil pencarian atau berlangganan feed "
+"ini."
+
 msgid "This is just the demo."
 msgstr "Ini hanya demo."
 
@@ -11345,6 +11353,9 @@ msgstr "Perbarui Riwayat"
 
 msgid "Update card on Stripe"
 msgstr "Perbarui kartu di Stripe"
+
+msgid "Update login"
+msgstr "Perbarui login"
 
 msgid "Updated"
 msgstr "Diperbarui"

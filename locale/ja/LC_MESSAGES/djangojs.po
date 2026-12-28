@@ -8279,6 +8279,9 @@ msgstr "コメントを保存／メールを送信"
 msgid "Save limit"
 msgstr "上限を保存"
 
+msgid "Save login"
+msgstr "ログイン情報を保存"
+
 msgid "Save my profile"
 msgstr "プロフィールを保存"
 
@@ -10267,6 +10270,9 @@ msgid ""
 "reader returns."
 msgstr "この例では読み取りアクセスをリクエストします。ログインごとに新しいstate値を生成し、読者が戻ってきたときに検証してください。"
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "このフィードは非公開です。他の読者は検索で見つけたり、購読したりできません。"
+
 msgid "This is just the demo."
 msgstr "これはデモです。"
 
@@ -10908,6 +10914,9 @@ msgstr "更新履歴"
 
 msgid "Update card on Stripe"
 msgstr "Stripeのカード情報を更新"
+
+msgid "Update login"
+msgstr "ログイン情報を更新"
 
 msgid "Updated"
 msgstr "更新日"

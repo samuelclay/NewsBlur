@@ -8287,6 +8287,9 @@ msgstr "댓글 저장 / 이메일 보내기"
 msgid "Save limit"
 msgstr "한도 저장"
 
+msgid "Save login"
+msgstr "로그인 정보 저장"
+
 msgid "Save my profile"
 msgstr "프로필 저장"
 
@@ -10279,6 +10282,9 @@ msgid ""
 "reader returns."
 msgstr "이 예시는 읽기 액세스를 요청합니다. 로그인할 때마다 새로운 state 값을 생성하고 독자가 돌아왔을 때 이를 확인하세요."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "이 피드는 비공개입니다. 다른 독자는 검색으로 찾거나 구독할 수 없습니다."
+
 msgid "This is just the demo."
 msgstr "이것은 데모일 뿐입니다."
 
@@ -10922,6 +10928,9 @@ msgstr "업데이트 기록"
 
 msgid "Update card on Stripe"
 msgstr "Stripe에서 카드 업데이트"
+
+msgid "Update login"
+msgstr "로그인 정보 업데이트"
 
 msgid "Updated"
 msgstr "업데이트됨"

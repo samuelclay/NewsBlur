@@ -8537,6 +8537,9 @@ msgstr "שמירת תגובות / שליחת אימייל"
 msgid "Save limit"
 msgstr "שמירת המכסה"
 
+msgid "Save login"
+msgstr "שמירת פרטי הכניסה"
+
 msgid "Save my profile"
 msgstr "שמירת הפרופיל שלי"
 
@@ -10564,6 +10567,9 @@ msgid ""
 "reader returns."
 msgstr "בדוגמה הזו מתבקשת גישת קריאה. צרו ערך state חדש לכל התחברות ואמתו אותו כשהקורא חוזר."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "הפיד הזה פרטי. קוראים אחרים לא יכולים למצוא אותו בחיפוש או להירשם אליו."
+
 msgid "This is just the demo."
 msgstr "זו רק הדגמה."
 
@@ -11217,6 +11223,9 @@ msgstr "היסטוריית עדכונים"
 
 msgid "Update card on Stripe"
 msgstr "עדכון הכרטיס ב-Stripe"
+
+msgid "Update login"
+msgstr "עדכון פרטי הכניסה"
 
 msgid "Updated"
 msgstr "עודכן"
