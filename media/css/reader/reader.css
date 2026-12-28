@@ -36318,6 +36318,65 @@ button.NB-static-card-altlink {
     background-color: #d5d6d2;
 }
 
+/* reader.css: V6 Story titles appearance status row in views/feed_options_popover.js */
+.NB-filter-popover .NB-popover-section-appearance .NB-popover-section-title {
+    margin-bottom: 8px;
+}
+
+.NB-filter-popover .NB-filter-popover-appearance-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.NB-filter-popover .NB-filter-popover-appearance-row:hover {
+    border-color: #3b6fb8;
+}
+
+.NB-filter-popover .NB-filter-popover-appearance-row:focus-visible {
+    outline: 2px solid #3b6fb8;
+    outline-offset: 1px;
+}
+
+.NB-filter-popover .NB-filter-popover-appearance-chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+}
+
+.NB-filter-popover .NB-filter-popover-appearance-chip {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: rgba(0, 0, 0, 0.055);
+    color: #2c2d29;
+}
+
+.NB-filter-popover .NB-filter-popover-appearance-chip.NB-is-override {
+    background: rgba(46, 138, 86, 0.13);
+    color: #216e43;
+}
+
+.NB-filter-popover .NB-filter-popover-appearance-link {
+    font-size: 11px;
+    font-weight: 700;
+    color: #3b6fb8;
+    white-space: nowrap;
+    flex: none;
+}
+
 .NB-filter-popover .NB-filter-popover-manage-button .NB-icon {
     /* flex: 1 1 0; */
     width: 16px;

@@ -19,6 +19,8 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
 
     events: {
         "click .NB-view-setting-option": "change_view_setting",
+        "click .NB-filter-popover-appearance-row": "open_style_menu",
+        "keydown .NB-filter-popover-appearance-row": "handle_appearance_keydown",
         "click .NB-filter-popover-filter-icon": "open_site_settings",
         "click .NB-filter-popover-stats-icon": "open_site_statistics",
         "click .NB-filter-popover-notifications-icon": "open_notifications",
@@ -90,6 +92,15 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         }
         var is_feed = feed && feed.is_feed && feed.is_feed();
         var is_timeless = NEWSBLUR.reader.is_timeless_feed(this.options.feed_id);
+        var appearance_area = this.options.on_dashboard && NEWSBLUR.Appearance ?
+            NEWSBLUR.Appearance.active_linear_area() :
+            null;
+        var appearance_summary = NEWSBLUR.Appearance && NEWSBLUR.Appearance.titles_summary ?
+            NEWSBLUR.Appearance.titles_summary(appearance_area, {
+                on_dashboard: !!this.options.on_dashboard,
+                feed_id: this.options.feed_id
+            }) :
+            null;
 
         NEWSBLUR.ReaderPopover.prototype.render.call(this);
 
@@ -259,19 +270,33 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
             ])),
             $.make('div', { className: 'NB-popover-section-global' }, [
                 $.make('div', { className: 'NB-popover-section-global-label' }, is_timeless ? gettext('Timeless Reads') : gettext('Global settings')),
-                $.make('div', { className: 'NB-popover-section' }, [
+                (appearance_summary && $.make('div', { className: 'NB-popover-section NB-popover-section-appearance' }, [
+                    $.make('div', { className: 'NB-popover-section-title' }, gettext('Story titles appearance')),
+                    $.make('div', {
+                        className: 'NB-filter-popover-appearance-row',
+                        role: 'button',
+                        tabindex: 0
+                    }, [
+                        $.make('div', { className: 'NB-filter-popover-appearance-chips' }, [
+                            $.make('span', { className: 'NB-filter-popover-appearance-chip' }, appearance_summary.layout_label),
+                            $.make('span', {
+                                className: 'NB-filter-popover-appearance-chip' + (appearance_summary.is_override ? ' NB-is-override' : '')
+                            }, appearance_summary.style_label),
+                            (appearance_summary.preview_label && $.make('span', { className: 'NB-filter-popover-appearance-chip' }, appearance_summary.preview_label))
+                        ]),
+                        $.make('span', { className: 'NB-filter-popover-appearance-link' }, gettext('Style') + ' \u2192')
+                    ])
+                ])),
+                (this.options.show_markscroll && $.make('div', { className: 'NB-popover-section' }, [
                     $.make('div', { className: 'NB-popover-section-title' }, gettext('Reading')),
-                    (this.options.show_markscroll && $.make('div', { className: 'NB-popover-icon-control NB-popover-icon-control-markscroll' }, [
+                    $.make('div', { className: 'NB-popover-icon-control NB-popover-icon-control-markscroll' }, [
                         $.make('div', { className: 'NB-icon' }),
                         $.make('ul', { className: 'segmented-control NB-menu-manage-view-setting-markscroll' }, [
                             $.make('li', { className: 'NB-view-setting-option NB-view-setting-markscroll-read NB-active', role: "button" }, gettext('Read on scroll')),
                             $.make('li', { className: 'NB-view-setting-option NB-view-setting-markscroll-unread', role: "button" }, gettext('Leave unread'))
                         ])
-                    ])),
-                    // feed_options_popover.js: spacing, preview, image, font and size are in the Story
-                    // titles menu now (views/appearance_popover.js).
-                    null
-                ]),
+                    ])
+                ])),
                 ((is_feed || is_river) && $.make('div', { className: 'NB-popover-section NB-popover-section-clustering' }, [
                     $.make('div', { className: 'NB-clustering-title-row' }, [
                         $.make('div', { className: 'NB-popover-section-title' }, gettext('Story clustering'))
@@ -651,6 +676,65 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
     open_site_settings: function () {
         this.close(function () {
             NEWSBLUR.reader.open_feed_exception_modal();
+        });
+    },
+
+    handle_appearance_keydown: function (e) {
+        if (e.which == 13 || e.which == 32) {
+            this.open_style_menu(e);
+        }
+    },
+
+    // feed_options_popover.js: hands off cleanly to the Story titles Style popover. On the
+    // Dashboard (where the story titles header is hidden), prefer the sidebar Feeds style button
+    // so switching between Feeds, Story titles, and Story tabs stays anchored in one spot.
+    open_style_menu: function (e) {
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        if (!NEWSBLUR.Appearance) return;
+        var on_dashboard = !!this.options.on_dashboard;
+        var dash_ov = (on_dashboard && NEWSBLUR.Appearance.dashboard_linear_override) ?
+            NEWSBLUR.Appearance.dashboard_linear_override(this.options.feed_id) :
+            null;
+        var target_area = on_dashboard ? (dash_ov ? dash_ov.area : NEWSBLUR.Appearance.active_linear_area()) : 'titles';
+        var $feeds_trigger = on_dashboard ? $('.NB-appearance-trigger-feeds').filter(':visible').first() : $();
+        var fallback = null;
+        if ($feeds_trigger.length) {
+            fallback = {
+                anchor: function () { return $('.NB-appearance-trigger-feeds').filter(':visible').first(); },
+                placement: '-bottom',
+                offset: {
+                    top: $feeds_trigger.outerHeight(),
+                    left: 0
+                },
+                overlay_top: true,
+                overlay_bottom: false
+            };
+        } else {
+            var $anchor = $(_.result(this.options, 'anchor')).filter(':visible').first();
+            if ($anchor.length) {
+                fallback = {
+                    anchor: function () { return $anchor; },
+                    placement: '-bottom right',
+                    offset: {
+                        top: $anchor.outerHeight() + 14,
+                        left: -1 * $anchor.outerWidth()
+                    },
+                    overlay_top: true,
+                    overlay_bottom: false
+                };
+            }
+        }
+        if (fallback && on_dashboard) {
+            fallback.view_layout = target_area == 'split' ? 'split' : 'list';
+            if (this.options.feed_id !== undefined && this.options.feed_id !== null) {
+                fallback.scope_feed_id = this.options.feed_id;
+            }
+        }
+        this.close(function () {
+            NEWSBLUR.Appearance.open_area(target_area, fallback);
         });
     },
 

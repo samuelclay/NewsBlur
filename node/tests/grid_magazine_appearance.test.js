@@ -1905,9 +1905,9 @@ test('Byline position (st_place / ss_place) works on stacked styles and Wire, ad
     // places feed before title under NB-st-place-above.
     const options_css = fs.readFileSync(path.join(root, 'media/css/reader/story_titles_options.css'), 'utf8');
     const rows_css = fs.readFileSync(path.join(root, 'media/css/reader/story_titles_rows.css'), 'utf8');
-    assert.match(options_css, /body\.NB-st-place-above:where\(:not\(\.NB-st-row-wire,/);
-    assert.match(options_css, /body\.NB-image-preview-none\s*&\s*\.NB-storytitles-story-image-container/);
-    assert.match(rows_css, /body\.NB-st-row-wire\.NB-st-place-above[\s\S]*--st-areas:\s*"dot feed title preview flags author date"/);
+    assert.match(options_css, /\.NB-st-scope\.NB-st-place-above:where\(:not\(\.NB-st-row-wire,/);
+    assert.match(options_css, /\.NB-st-scope\.NB-image-preview-none\s*&\s*\.NB-storytitles-story-image-container/);
+    assert.match(rows_css, /\.NB-st-scope\.NB-st-row-wire\.NB-st-place-above[\s\S]*--st-areas:\s*"dot feed title preview flags author date"/);
     assert.doesNotMatch(rows_css, /NB-st-row-wire[\s\S]{0,1200}& \.NB-storytitles-author,\s*\n\s*& \.NB-storytitles-byline \.NB-middot\s*\{\s*display:\s*none/);
 });
 
@@ -2218,14 +2218,14 @@ test('Split byline and Date · Author order DOM wrapper and CSS selectors cover 
     assert.match(titles_css, /\.NB-storytitles-meta\s*\{\s*display:\s*contents;\s*\}/);
     assert.match(titles_css, /content:\s*var\(--st-sep,\s*"\\00B7"\)/);
 
-    assert.match(options_css, /body\.NB-st-place-split:not\(\.NB-st-site-off\):where\(:not\(\.NB-st-row-wire,[\s\S]*?\.NB-story-title\.NB-is-river[\s\S]*?"dot feed image"[\s\S]*?& \.NB-storytitles-meta\s*\{[\s\S]*?grid-template-areas:\s*"author date flags"[\s\S]*?"image dot feed"/);
-    assert.match(options_css, /body\.NB-st-order-date-author:not\(\.NB-st-meta-time\):not\(\.NB-st-row-dateline\):not\(\.NB-st-row-wire\)[\s\S]*?grid-template-areas:\s*"feed date author flags"/);
-    assert.match(options_css, /body\.NB-st-place-split\.NB-st-order-date-author:not\(\.NB-st-site-off\):not\(\.NB-st-meta-time\)[\s\S]*?grid-template-areas:\s*"date author flags"/);
+    assert.match(options_css, /\.NB-st-scope\.NB-st-place-split:not\(\.NB-st-site-off\):where\(:not\(\.NB-st-row-wire,[\s\S]*?\.NB-story-title\.NB-is-river[\s\S]*?"dot feed image"[\s\S]*?& \.NB-storytitles-meta\s*\{[\s\S]*?grid-template-areas:\s*"author date flags"[\s\S]*?"image dot feed"/);
+    assert.match(options_css, /\.NB-st-scope\.NB-st-order-date-author:not\(\.NB-st-meta-time\):not\(\.NB-st-row-dateline\):not\(\.NB-st-row-wire\)[\s\S]*?grid-template-areas:\s*"feed date author flags"/);
+    assert.match(options_css, /\.NB-st-scope\.NB-st-place-split\.NB-st-order-date-author:not\(\.NB-st-site-off\):not\(\.NB-st-meta-time\)[\s\S]*?grid-template-areas:\s*"date author flags"/);
 
-    assert.match(rows_css, /body\.NB-st-row-wire\.NB-st-place-above\.NB-st-order-date-author[\s\S]*?--st-areas:\s*"dot feed title preview flags date author"/);
-    assert.match(rows_css, /body\.NB-st-row-terminal &\s*\{\s*--st-sep:\s*"";/);
-    assert.match(rows_css, /body:is\(\.NB-st-row-front,\s*\.NB-st-row-gazette\.NB-st-variant-front-page\)\.NB-st-order-date-author[\s\S]*?"dot date\s+author\s+flags"/);
-    assert.match(rows_css, /body\.NB-st-row-section\.NB-st-order-date-author:not\(\.NB-st-meta-time\)[\s\S]*?:has\(\.NB-storytitles-kicker-site\) \.story_date::before/);
+    assert.match(rows_css, /\.NB-st-scope\.NB-st-row-wire\.NB-st-place-above\.NB-st-order-date-author[\s\S]*?--st-areas:\s*"dot feed title preview flags date author"/);
+    assert.match(rows_css, /\.NB-st-scope\.NB-st-row-terminal &\s*\{\s*--st-sep:\s*"";/);
+    assert.match(rows_css, /\.NB-st-scope:is\(\.NB-st-row-front,\s*\.NB-st-row-gazette\.NB-st-variant-front-page\)\.NB-st-order-date-author[\s\S]*?"dot date\s+author\s+flags"/);
+    assert.match(rows_css, /\.NB-st-scope\.NB-st-row-section\.NB-st-order-date-author:not\(\.NB-st-meta-time\)[\s\S]*?:has\(\.NB-storytitles-kicker-site\) \.story_date::before/);
     assert.match(rows_css, /@container story-meta \(width < 17em\)/);
 });
 
@@ -2488,4 +2488,384 @@ test('Preview Hide does not pin stale Medium onto unset Split, propagates across
     view.render_cluster_sources();
     assert.equal(appended_html.length, 1);
     assert.match(appended_html[0], /NB-storytitles-content-preview/, 'Expanded cluster row renders preview when Preview is enabled');
+});
+
+test('FeedOptionsPopover V6 appearance row renders summary chips, hides empty Reading on Dashboard, and opens Style anchored cleanly on Dashboard and reader views', () => {
+    // 1. Appearance.open_area skips story-header/taskbar triggers hidden behind #NB-splash and uses dashboard fallback anchor.
+    const env = load_appearance_env({
+        preferences: {
+            story_layout: 'split',
+            ss_row: 'standard',
+            ss_content_preview: 'title',
+            st_row: 'wire',
+            show_content_preview: 'small',
+            view_settings: {},
+        },
+        reader: {
+            story_layout: 'split',
+            active_feed: null,
+            flags: { splash_page_frontmost: true },
+        },
+    });
+    const dashboard_btn = {
+        tag: 'span',
+        length: 1,
+        outerHeight: () => 24,
+        outerWidth: () => 118,
+        filter: () => dashboard_btn,
+        first: () => dashboard_btn,
+        is: (sel) => sel.includes('.NB-feedbar-options'),
+    };
+    const fallback = {
+        anchor: () => dashboard_btn,
+        placement: '-bottom right',
+        offset: { top: 38, left: -118 },
+        overlay_top: true,
+        overlay_bottom: false,
+        view_layout: 'split',
+    };
+    // Verify summary helper exists and reports Layout, Style, Override, and Preview accurately.
+    assert.equal(typeof env.Appearance.titles_summary, 'function', 'Appearance.titles_summary must exist');
+    assert.deepEqual(JSON.parse(JSON.stringify(env.Appearance.titles_summary('split', { on_dashboard: true }))), {
+        area: 'split',
+        layout: 'split',
+        layout_label: 'Split',
+        style_name: 'standard',
+        style_label: 'Standard',
+        is_override: false,
+        preview_label: 'Hide preview',
+    });
+
+    env.Appearance.open_area('split', fallback);
+    assert.equal(env.created_popovers.length, 1);
+    assert.equal(env.created_popovers[0].kind, 'AppearancePopover');
+    assert.equal(env.created_popovers[0].opts.area, 'split');
+    assert.equal(env.created_popovers[0].opts.anchor(), dashboard_btn);
+    assert.equal(env.created_popovers[0].opts.view_layout, 'split');
+
+    // Switching to Story tab on Dashboard also falls back to the dashboard anchor instead of hidden .NB-taskbar-options.
+    env.Appearance.open_area('detail', fallback);
+    assert.equal(env.created_popovers.length, 2);
+    assert.equal(env.created_popovers[1].kind, 'StoryOptionsPopover');
+    assert.equal(env.created_popovers[1].opts.anchor(), dashboard_btn);
+
+    // 2. FeedOptionsPopover renders V6 appearance row, omits empty Reading section when show_markscroll=false (Dashboard),
+    // and clicking the V6 row closes the filter popover and opens Appearance for the active titles area.
+    const underscore_file = fs
+        .readdirSync(path.join(root, 'media/js/vendor'))
+        .find((name) => /^underscore-.*\.js$/.test(name) && !name.includes('string'));
+    const underscore_src = fs.readFileSync(path.join(root, 'media/js/vendor', underscore_file), 'utf8');
+    const feed_opts_src = fs.readFileSync(path.join(root, 'media/js/newsblur/views/feed_options_popover.js'), 'utf8');
+
+    let FeedOptionsProto = null;
+    const opened_areas = [];
+    function make_dom_node(tag, attrs, children) {
+        if (typeof attrs === 'string' || Array.isArray(attrs)) {
+            children = attrs;
+            attrs = {};
+        }
+        const flat = (Array.isArray(children) ? children : [children]).flat(Infinity).filter(Boolean);
+        return {
+            tag,
+            className: (attrs && attrs.className) || '',
+            attrs: Object.assign({}, attrs || {}),
+            text: typeof children === 'string' ? children : '',
+            children: flat,
+            find_all(pred, acc = []) {
+                if (pred(this)) acc.push(this);
+                for (const c of this.children) {
+                    if (c && typeof c.find_all === 'function') c.find_all(pred, acc);
+                }
+                return acc;
+            },
+        };
+    }
+    const feeds_trigger_stub = {
+        length: 1,
+        outerHeight: () => 28,
+        outerWidth: () => 24,
+        filter: () => feeds_trigger_stub,
+        first: () => feeds_trigger_stub,
+    };
+    const anchor_stub = {
+        length: 1,
+        outerHeight: () => 24,
+        outerWidth: () => 118,
+        width: () => 118,
+        filter: () => anchor_stub,
+        first: () => anchor_stub,
+        removeClass: () => anchor_stub,
+    };
+    let feeds_trigger_visible = true;
+    const empty_jq_stub = { length: 0, filter: () => empty_jq_stub, first: () => empty_jq_stub };
+    const fp_ctx = {
+        window: {},
+        document: {},
+        $: Object.assign(
+            (arg) => {
+                if (arg === '.NB-appearance-trigger-feeds' && feeds_trigger_visible) return feeds_trigger_stub;
+                if (arg === anchor_stub) return anchor_stub;
+                return empty_jq_stub;
+            },
+            { make: make_dom_node }
+        ),
+        gettext: (s) => s,
+        ngettext: (s, p, n) => (n === 1 ? s : p),
+        interpolate: (fmt) => fmt,
+        Inflector: { commas: (n) => String(n) },
+        NEWSBLUR: {
+            Globals: { is_archive: true },
+            Preferences: { story_layout: 'grid' },
+            utils: { make_feed_chooser: () => make_dom_node('select', {}) },
+            assets: { active_feed: null, get_feed: () => null },
+            reader: { active_feed: null, active_folder: null, story_layout: 'grid', is_timeless_feed: () => false },
+            app: { story_titles_header: { $: () => anchor_stub } },
+            Appearance: {
+                active_linear_area: () => 'titles',
+                active_titles_area: () => 'grid',
+                titles_summary: (area_name) => {
+                    const resolved = area_name || 'grid';
+                    return {
+                        area: resolved,
+                        layout: resolved === 'titles' ? 'list' : resolved,
+                        layout_label: resolved === 'titles' ? 'List' : 'Grid',
+                        style_name: 'wire',
+                        style_label: 'Wire',
+                        is_override: resolved === 'grid',
+                        preview_label: 'Hide preview',
+                    };
+                },
+                open_area: (area, fb) => opened_areas.push({ area, fallback: fb }),
+            },
+            ReaderPopover: {
+                extend(proto) {
+                    FeedOptionsProto = proto;
+                    return function () {};
+                },
+                prototype: { render() {} },
+            },
+        },
+    };
+    vm.createContext(fp_ctx);
+    vm.runInContext(underscore_src, fp_ctx);
+    fp_ctx._.string = { contains: (s, sub) => String(s || '').includes(sub) };
+    vm.runInContext(feed_opts_src, fp_ctx);
+
+    // Dashboard instance: show_markscroll=false, on_dashboard=truthy
+    let rendered_tree = null;
+    const dash_pop = Object.assign(Object.create(FeedOptionsProto), {
+        options: {
+            feed_id: 'river:',
+            anchor: anchor_stub,
+            on_dashboard: { $: () => anchor_stub },
+            show_markscroll: false,
+            show_readfilter: true,
+            show_order: true,
+        },
+        $el: { html(node) { rendered_tree = node; } },
+        close(cb) { if (cb) cb(); },
+    });
+    dash_pop.render();
+
+    const appearance_sec = rendered_tree.find_all((n) => n.className.includes('NB-popover-section-appearance'));
+    assert.equal(appearance_sec.length, 1, 'Dashboard FeedOptionsPopover must render V6 appearance section');
+    const chips = appearance_sec[0]
+        .find_all((n) => n.className.split(/\s+/).includes('NB-filter-popover-appearance-chip'))
+        .map((n) => n.text);
+    assert.deepEqual(chips, ['List', 'Wire', 'Hide preview']);
+    const reading_titles = rendered_tree.find_all((n) => n.className.includes('NB-popover-section-title') && n.text === 'Reading');
+    assert.equal(reading_titles.length, 0, 'Empty Reading section must not render when show_markscroll is false');
+
+    dash_pop.open_style_menu({ preventDefault() {}, stopPropagation() {} });
+    assert.equal(opened_areas.length, 1);
+    assert.equal(opened_areas[0].area, 'titles', 'Dashboard V6 opens the active linear area styling dashboard rows');
+    assert.equal(opened_areas[0].fallback.view_layout, 'list');
+    assert.equal(opened_areas[0].fallback.placement, '-bottom');
+    assert.equal(opened_areas[0].fallback.anchor(), feeds_trigger_stub, 'Dashboard V6 anchors to the sidebar Feeds style button when visible');
+
+    // When sidebar is collapsed (Feeds style trigger hidden), Dashboard V6 falls back cleanly to its own anchor.
+    feeds_trigger_visible = false;
+    dash_pop.open_style_menu({ preventDefault() {}, stopPropagation() {} });
+    assert.equal(opened_areas.length, 2);
+    assert.equal(opened_areas[1].fallback.anchor(), anchor_stub);
+    feeds_trigger_visible = true;
+
+    // Regular feed instance: show_markscroll=true, on_dashboard=false
+    const feed_pop = Object.assign(Object.create(FeedOptionsProto), {
+        options: {
+            feed_id: 'river:Tech',
+            anchor: anchor_stub,
+            on_dashboard: false,
+            show_markscroll: true,
+            show_readfilter: true,
+            show_order: true,
+        },
+        $el: { html(node) { rendered_tree = node; } },
+        close(cb) { if (cb) cb(); },
+    });
+    feed_pop.render();
+    const feed_reading = rendered_tree.find_all((n) => n.className.includes('NB-popover-section-title') && n.text === 'Reading');
+    assert.equal(feed_reading.length, 1, 'Reading section renders when show_markscroll is true');
+    const feed_chips = rendered_tree.find_all((n) => n.className.split(/\s+/).includes('NB-filter-popover-appearance-chip'));
+    assert.deepEqual(feed_chips.map((n) => n.text), ['Grid', 'Wire', 'Hide preview']);
+    assert.equal(feed_chips[1].className.includes('NB-is-override'), true, 'Overridden style chip gets NB-is-override class');
+
+    feed_pop.open_style_menu({ preventDefault() {}, stopPropagation() {} });
+    assert.equal(opened_areas.length, 3);
+    assert.equal(opened_areas[2].area, 'titles');
+});
+
+test('Use as default (promote_style_to_default) promotes the overridden Style + Variant while preserving customized options', () => {
+    const env = load_appearance_env({
+        preferences: {
+            story_layout: 'split',
+            view_settings: {},
+            ss_row: 'standard',
+            ss_variant: 'default',
+            ss_place: 'below',
+            ss_meta: 'site',
+            ss_bar: 'inset',
+            ss_author: 'on',
+            ss_order: 'author-date',
+            ss_content_preview: 'medium',
+            ss_image_preview: 'small-right',
+        },
+        reader: { story_layout: 'split', active_feed: 'river:' },
+    });
+
+    // Override All Stories to Inbox, then customize Preview -> Hide and Order -> Date · Author.
+    env.Appearance.choose_style('split', 'inbox');
+    assert.equal(env.Appearance.active_style_override('split').style.name, 'inbox');
+    assert.equal(env.Appearance.effective_pref('ss_place', 'split'), 'above');
+    assert.equal(env.Appearance.effective_pref('ss_content_preview', 'split'), 'small');
+
+    env.Appearance.change('split', 'ss_content_preview', 'title');
+    env.Appearance.change('split', 'ss_order', 'date-author');
+    assert.equal(env.Appearance.effective_pref('ss_content_preview', 'split'), 'title');
+    assert.equal(env.Appearance.effective_pref('ss_order', 'split'), 'date-author');
+    assert.equal(env.Appearance.is_modified('split'), true);
+
+    // Promote Inbox to global default for Split: must adopt Inbox's baseline (above, time, bar=none, author=off)
+    // WITHOUT resetting the user's customized ss_content_preview='title' or ss_order='date-author'.
+    env.Appearance.promote_style_to_default('split');
+    assert.equal(env.Appearance.active_style_override('split'), null);
+    assert.equal(env.preferences.ss_row, 'inbox');
+    assert.equal(env.preferences.ss_place, 'above');
+    assert.equal(env.preferences.ss_meta, 'time');
+    assert.equal(env.preferences.ss_bar, 'none');
+    assert.equal(env.preferences.ss_author, 'off');
+    assert.equal(env.preferences.ss_content_preview, 'title', 'Use as default must preserve customized Preview: Hide');
+    assert.equal(env.preferences.ss_order, 'date-author', 'Use as default must preserve customized Order');
+    assert.equal(env.Appearance.effective_pref('ss_content_preview', 'split'), 'title');
+    assert.equal(env.Appearance.is_modified('split'), true, 'Customized options remain reflected as modified until Reset');
+});
+
+test('Dashboard modules resolve and apply each folder/feed style override independently without bleeding across modules', () => {
+    const env = load_appearance_env({
+        preferences: {
+            story_layout: 'split',
+            ss_row: 'standard',
+            ss_variant: 'default',
+            ss_content_preview: 'medium',
+            ss_image_preview: 'small-right',
+            st_row: 'standard',
+            show_content_preview: 'medium',
+            image_preview: 'small-right',
+            view_settings: {
+                'river:Tech': { sp: 'wire', spv: 'titles-only' },
+                '42': { st: 'pullquote', stv: 'clean-quote' },
+            },
+        },
+        reader: {
+            story_layout: 'split',
+            active_feed: null,
+            flags: { splash_page_frontmost: true },
+        },
+    });
+
+    assert.equal(typeof env.Appearance.dashboard_linear_override, 'function', 'Appearance.dashboard_linear_override must exist');
+    assert.equal(typeof env.Appearance.apply_dashboard_river, 'function', 'Appearance.apply_dashboard_river must exist');
+
+    // Per-module linear_pref resolves Tech -> Wire Titles-only (hide preview, no image),
+    // Feed 42 -> Pullquote Open rail (medium preview, no image), and Cooking -> global Standard.
+    assert.equal(env.Appearance.linear_pref('show_content_preview', null, 'river:Tech'), 'title');
+    assert.equal(env.Appearance.linear_pref('image_preview', null, 'river:Tech'), 'none');
+    assert.equal(env.Appearance.linear_pref('show_content_preview', null, '42'), 'medium');
+    assert.equal(env.Appearance.linear_pref('image_preview', null, '42'), 'none');
+    assert.equal(env.Appearance.linear_pref('show_content_preview', null, 'river:Cooking'), 'medium');
+    assert.equal(env.Appearance.linear_pref('image_preview', null, 'river:Cooking'), 'small-right');
+
+    // Dashboard titles_summary reflects each module's folder/feed override accurately.
+    const tech_summary = env.Appearance.titles_summary(null, { on_dashboard: true, feed_id: 'river:Tech' });
+    assert.equal(tech_summary.style_name, 'wire');
+    assert.equal(tech_summary.is_override, true);
+    assert.equal(tech_summary.preview_label, 'Hide preview');
+
+    const cooking_summary = env.Appearance.titles_summary(null, { on_dashboard: true, feed_id: 'river:Cooking' });
+    assert.equal(cooking_summary.style_name, 'standard');
+    assert.equal(cooking_summary.is_override, false);
+    assert.equal(cooking_summary.preview_label, 'Medium');
+
+    // Applying to sibling DashboardRiver modules writes independent NB-st-scope class sets onto each module.
+    function make_scope_box() {
+        const classes = new Set();
+        const box = {
+            length: 1,
+            addClass(c) {
+                for (const p of String(c || '').split(/\s+/).filter(Boolean)) classes.add(p);
+                return box;
+            },
+            toggleClass(c, on) {
+                if (on) classes.add(c);
+                else classes.delete(c);
+                return box;
+            },
+            hasClass(c) {
+                return classes.has(c);
+            },
+        };
+        return { box, classes };
+    }
+
+    const tech_box = make_scope_box();
+    const feed42_box = make_scope_box();
+    const cooking_box = make_scope_box();
+
+    env.Appearance.apply_dashboard_river({
+        model: { get: (k) => (k === 'river_id' ? 'river:Tech' : null) },
+        $: () => tech_box.box,
+    });
+    env.Appearance.apply_dashboard_river({
+        model: { get: (k) => (k === 'river_id' ? '42' : null) },
+        $: () => feed42_box.box,
+    });
+    env.Appearance.apply_dashboard_river({
+        model: { get: (k) => (k === 'river_id' ? 'river:Cooking' : null) },
+        $: () => cooking_box.box,
+    });
+
+    assert.equal(tech_box.classes.has('NB-st-scope'), true);
+    assert.equal(tech_box.classes.has('NB-st-row-wire'), true);
+    assert.equal(tech_box.classes.has('NB-st-variant-titles-only'), true);
+    assert.equal(tech_box.classes.has('NB-content-preview-title'), true);
+    assert.equal(tech_box.classes.has('NB-image-preview-none'), true);
+
+    assert.equal(feed42_box.classes.has('NB-st-scope'), true);
+    assert.equal(feed42_box.classes.has('NB-st-row-pullquote'), true);
+    assert.equal(feed42_box.classes.has('NB-st-variant-clean-quote'), true);
+    assert.equal(feed42_box.classes.has('NB-image-preview-none'), true);
+
+    assert.equal(cooking_box.classes.has('NB-st-scope'), true);
+    assert.equal(cooking_box.classes.has('NB-st-row-standard'), true);
+    assert.equal(cooking_box.classes.has('NB-st-row-wire'), false);
+    assert.equal(cooking_box.classes.has('NB-content-preview-medium'), true);
+    assert.equal(cooking_box.classes.has('NB-image-preview-small-right'), true);
+});
+
+test('Pullquote CSS applies !important left padding beside the full-height accent rail and prevents line-clamp padding bleed', () => {
+    const rows_css = fs.readFileSync(path.join(root, 'media/css/reader/story_titles_rows.css'), 'utf8');
+    assert.match(rows_css, /NB-st-row-pullquote[\s\S]*?padding:\s*0\s+13px\s+0\s+15px\s*!important/);
+    assert.match(rows_css, /NB-st-row-pullquote[\s\S]*?border-block:\s*8px solid transparent/);
+    assert.match(rows_css, /NB-st-row-pullquote[\s\S]*?background-origin:\s*border-box/);
+    assert.match(rows_css, /NB-st-row-pullquote\.NB-st-variant-clean-quote[\s\S]*?padding:\s*0\s+4px\s+0\s+14px\s*!important/);
 });

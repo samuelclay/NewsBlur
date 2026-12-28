@@ -62,7 +62,7 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
             </h5>\
             \
             <div class="NB-view-river">\
-                <div class="NB-module-item <% if (single_column) { %>NB-story-pane-south<% } else { %>NB-story-pane-west<% } %>">\
+                <div class="NB-module-item NB-st-scope <% if (single_column) { %>NB-story-pane-south<% } else { %>NB-story-pane-west<% } %>">\
                     <div class="NB-story-titles"></div>\
                 </div>\
             </div>\
@@ -79,6 +79,9 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
         this.render_columns();
 
         this.$stories = this.$(".NB-module-item .NB-story-titles");
+        if (NEWSBLUR.Appearance && NEWSBLUR.Appearance.apply_dashboard_river) {
+            NEWSBLUR.Appearance.apply_dashboard_river(this);
+        }
 
         // console.log(['dashboard stories view', this.$stories, this.options, this.$stories.el]);
 
@@ -222,6 +225,9 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
     // ==========
 
     redraw: function () {
+        if (NEWSBLUR.Appearance && NEWSBLUR.Appearance.apply_dashboard_river) {
+            NEWSBLUR.Appearance.apply_dashboard_river(this);
+        }
         this.story_titles.render({ immediate: true });
     },
 

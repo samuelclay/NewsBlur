@@ -3889,6 +3889,29 @@ body:where(.NB-sepia) {
     color: var(--nb-sepia-500);
 }
 
+:where(.NB-sepia) .NB-filter-popover .NB-filter-popover-appearance-row {
+    background: var(--nb-sepia-0);
+    border-color: rgba(88, 66, 36, 0.14);
+}
+
+:where(.NB-sepia) .NB-filter-popover .NB-filter-popover-appearance-row:hover {
+    border-color: #3d6ca8;
+}
+
+:where(.NB-sepia) .NB-filter-popover .NB-filter-popover-appearance-chip {
+    background: rgba(88, 66, 36, 0.08);
+    color: var(--nb-sepia-900);
+}
+
+:where(.NB-sepia) .NB-filter-popover .NB-filter-popover-appearance-chip.NB-is-override {
+    background: rgba(45, 128, 76, 0.14);
+    color: #21633a;
+}
+
+:where(.NB-sepia) .NB-filter-popover .NB-filter-popover-appearance-link {
+    color: #3d6ca8;
+}
+
 :where(.NB-sepia) .popover {
     background-color: var(--nb-sepia-0);
 }
