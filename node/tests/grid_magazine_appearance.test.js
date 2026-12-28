@@ -3059,6 +3059,102 @@ test('FeedOptionsPopover Compact Inspector collapses disclosures by default, sur
         'Virtual rivers like river:infrequent must not render Auto mark read');
 });
 
+test('DashboardRiver.new_story rejects realtime RSS inserts for Timeless Reads, Trending, saved searches, and past date-filtered modules', () => {
+    const underscore_file = fs
+        .readdirSync(path.join(root, 'media/js/vendor'))
+        .find((name) => /^underscore-.*\.js$/.test(name) && !name.includes('string'));
+    const underscore_src = fs.readFileSync(path.join(root, 'media/js/vendor', underscore_file), 'utf8');
+    const dash_river_src = fs.readFileSync(path.join(root, 'media/js/newsblur/views/dashboard_river_view.js'), 'utf8');
+
+    let DashRiverProto = null;
+    const inserted = [];
+    const saved_dates = {};
+    const ctx = {
+        window: {},
+        document: {},
+        Backbone: {
+            View: {
+                extend(proto) {
+                    DashRiverProto = proto;
+                    return function () {};
+                },
+            },
+        },
+        NEWSBLUR: {
+            Views: {},
+            Globals: { is_archive: true },
+            reader: { flags: {} },
+            assets: {
+                folders: {
+                    feed_ids_in_folder: () => [101, 202],
+                    feeds_with_unreads: () => [{ id: 101 }],
+                },
+                get_folder: () => null,
+                get_feed: (id) => ({
+                    id: parseInt(id, 10),
+                    get: (k) => (k === 'num_subscribers' ? 10 : k === 'is_daily_briefing' ? false : 0),
+                }),
+                is_starred_river_id: (rid) => rid === 'starred' || String(rid).startsWith('starred:'),
+                dashboard_target_river_id: (rid) => {
+                    if (String(rid).startsWith('search:')) {
+                        return rid.substring('search:'.length, rid.lastIndexOf(':'));
+                    }
+                    return rid;
+                },
+                dashboard_date_filter: (rid) => saved_dates[rid] || { resolved_start: '', resolved_end: '' },
+                view_setting: (rid, k) => (k === 'order' ? 'newest' : k === 'dashboard_count' ? 5 : 'unread'),
+                add_dashboard_story: (hash, stories) => inserted.push({ hash, river: stories.river_id }),
+            },
+        },
+    };
+    vm.createContext(ctx);
+    vm.runInContext(underscore_src, ctx);
+    ctx._.string = {
+        startsWith: (s, p) => String(s || '').startsWith(p),
+        contains: (s, sub) => String(s || '').includes(sub),
+    };
+    vm.runInContext(dash_river_src, ctx);
+
+    const now_ts = Math.floor(Date.now() / 1000) - 30;
+    function run_new_story(river_id) {
+        const view = Object.assign(Object.create(DashRiverProto), {
+            model: { get: (k) => (k === 'river_id' ? river_id : null) },
+            options: {
+                dashboard_stories: {
+                    river_id,
+                    last: () => ({ get: () => now_ts - 86400 * 365 }),
+                },
+            },
+        });
+        view.new_story('101:abcdef', now_ts);
+    }
+
+    // Curated rivers and saved searches must never accept live All Site Stories inserts.
+    for (const rid of [
+        'trending:timeless_reads',
+        'timeless:ai',
+        'trending:good_reads',
+        'trending:long_reads',
+        'trending:well_read',
+        'river:read',
+        'search:river::ai',
+    ]) {
+        run_new_story(rid);
+    }
+    assert.deepEqual(inserted, [], 'Curated rivers and saved searches must not receive realtime RSS inserts');
+
+    // A Dashboard river with an older-than date filter must reject today's live story.
+    saved_dates['river:'] = { resolved_start: '', resolved_end: '2025-12-28' };
+    run_new_story('river:');
+    assert.deepEqual(inserted, [], 'Date-filtered river ending in the past must reject realtime stories');
+
+    // Ordinary unfiltered All Site Stories still receives realtime RSS stories normally.
+    delete saved_dates['river:'];
+    run_new_story('river:');
+    assert.equal(inserted.length, 1);
+    assert.equal(inserted[0].hash, '101:abcdef');
+});
+
 test('Use as default (promote_style_to_default) promotes the overridden Style + Variant while preserving customized options', () => {
     const env = load_appearance_env({
         preferences: {
