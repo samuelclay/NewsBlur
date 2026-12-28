@@ -104,14 +104,19 @@ class FeedCredential(models.Model):
         )
 
     @classmethod
+    def can_read_story(cls, story, user):
+        return bool(story and cls.visible_stories([story], user))
+
+    @classmethod
     def visible_stories(cls, stories, user):
         # apps/reader/views.py accepts story hashes independently of the user's subscriptions.
+        # Use the resolved feed on both Mongo documents and formatted search results.
         stories = list(stories)
-        feed_ids = {story.story_feed_id for story in stories}
+        feed_ids = {story["story_feed_id"] for story in stories}
         private = Feed.objects.filter(pk__in=feed_ids, feed_address__startswith=feed_auth.PREFIX)
         owned = cls.objects.filter(subscription__user_id=user.pk).values("subscription__feed_id")
         hidden = set(private.exclude(pk__in=owned).values_list("pk", flat=True))
-        return [story for story in stories if story.story_feed_id not in hidden]
+        return [story for story in stories if story["story_feed_id"] not in hidden]
 
 
 class UserSubscription(models.Model):

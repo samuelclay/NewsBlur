@@ -413,7 +413,7 @@ def discover_stories(request, story_hash):
     limit = 5
     offset = (page - 1) * limit
     story, _ = MStory.find_story(story_hash=story_hash)
-    if not story:
+    if not FeedCredential.can_read_story(story, request.user):
         return {"code": -1, "message": gettext("Story not found."), "discover_stories": None, "failed": True}
 
     user_search = MUserSearch.get_user(request.user.pk)

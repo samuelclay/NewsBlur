@@ -8,6 +8,7 @@ from django.core.exceptions import RequestDataTooBig
 from django.http import Http404, HttpResponse
 
 from apps.newsletters.models import EmailNewsletter
+from apps.reader.models import FeedCredential
 from apps.rss_feeds.models import Feed, MStory
 from utils import log as logging
 
@@ -206,8 +207,8 @@ def newsletter_story(request, story_hash):
         # A link mailed before the feed was merged still opens (see apps/rss_feeds/models.py
         # move_one_story for the stored permalink itself).
         story = newsletter_story_after_a_merge(story_hash)
-        if story is None:
-            raise Http404
+    if not FeedCredential.can_read_story(story, request.user):
+        raise Http404
 
     story = Feed.format_story(story)
     # apps/newsletters/views.py: keep private forwarded newsletter permalinks out of search indexes.

@@ -2065,6 +2065,7 @@ def load_starred_stories(request):
         mstories = mstories_query.order_by("%sstarred_date" % order_by)[offset : offset + limit]
         stories = Feed.format_stories(mstories)
 
+    stories = FeedCredential.visible_stories(stories, request.user)
     stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(stories, user.pk, check_all=True)
 
     story_hashes = [story["story_hash"] for story in stories]
@@ -2293,7 +2294,7 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
             .limit(25)
         )
 
-    starred_stories = Feed.format_stories(starred_stories)
+    starred_stories = Feed.format_stories(FeedCredential.visible_stories(starred_stories, user))
 
     for starred_story in starred_stories:
         story_data = {
@@ -2358,7 +2359,7 @@ def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
         story_hashes = []
 
     mstories = MStory.objects(story_hash__in=story_hashes).order_by("-story_date")
-    stories = Feed.format_stories(mstories)
+    stories = Feed.format_stories(FeedCredential.visible_stories(mstories, user))
 
     filtered_stories = []
     found_feed_ids = list(set([story["story_feed_id"] for story in stories]))
@@ -2609,7 +2610,7 @@ def load_read_stories(request):
                 RUserStory.get_read_stories(user.pk, offset=0, limit=1000, order=order)
             )
             stories = [s for s in search_stories if s["story_hash"] in read_story_hashes_set]
-            stories = stories[offset : offset + limit]
+            stories = FeedCredential.visible_stories(stories, request.user)[offset : offset + limit]
             has_more = len(stories) >= limit
         else:
             stories = []
@@ -2632,7 +2633,7 @@ def load_read_stories(request):
         )
         seen_read_hashes = set()
         unique_mstories = []
-        for ms in mstories:
+        for ms in FeedCredential.visible_stories(mstories, request.user):
             if ms.story_hash not in seen_read_hashes:
                 seen_read_hashes.add(ms.story_hash)
                 unique_mstories.append(ms)
@@ -5193,7 +5194,7 @@ def find_story_by_permalink(request):
         .order_by("-num_subscribers")
         .first()
     )
-    if not feed:
+    if not feed or not FeedCredential.can_read(feed, request.user):
         return dict(code=-1, message=gettext("No feed found for this URL."))
 
     # Search for the story in this single feed
@@ -5835,7 +5836,7 @@ def _mark_story_as_starred(request):
 
     for story_hash in story_hashes:
         story, _ = MStory.find_story(story_hash=story_hash)
-        if not story:
+        if not FeedCredential.can_read_story(story, request.user):
             logging.user(request, "~FCStarring ~FRfailed~FC: %s not found" % (story_hash))
             datas.append(
                 {"code": -1, "message": gettext("Could not save story, not found"), "story_hash": story_hash}
@@ -6175,6 +6176,8 @@ def send_story_email(request):
         message = gettext("You need to provide your name.")
     else:
         story, _ = MStory.find_story(feed_id, story_id)
+        if not FeedCredential.can_read_story(story, request.user):
+            return dict(code=-1, message=gettext("Story not found."))
         story = Feed.format_story(story, feed_id, text=True)
         feed = Feed.get_by_id(story["story_feed_id"])
         params = {
@@ -6325,6 +6328,8 @@ def print_story(request):
             raise Http404
         story = timeless_story.as_mstory()
 
+    if not FeedCredential.can_read_story(story, request.user):
+        raise Http404
     story_date = story.story_date
 
     if text_view:
@@ -6475,7 +6480,7 @@ def load_trending_stories(request):
         )
 
     mstories = MStory.objects(story_hash__in=story_hashes).order_by()
-    stories = Feed.format_stories(mstories)
+    stories = Feed.format_stories(FeedCredential.visible_stories(mstories, request.user))
 
     # Sort stories to match the order from the sorted set
     story_hash_order = {h: i for i, h in enumerate(story_hashes)}

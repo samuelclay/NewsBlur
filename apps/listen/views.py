@@ -29,7 +29,7 @@ from apps.listen.manifest import (
 )
 from apps.listen.storage import cached_segment, object_key
 from apps.listen.usage import ListenUsageTracker
-from apps.reader.models import UserSubscription
+from apps.reader.models import FeedCredential, UserSubscription
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 from apps.social.models import MSharedStory, MSocialProfile
 from utils import json_functions as json_functions
@@ -132,6 +132,8 @@ def _can_read_feed(user, feed):
     subscription, and so does a feed with a single subscriber, since it may be that reader's private feed."""
     if not feed:
         return False
+    if feed.is_authenticated_feed:
+        return FeedCredential.can_read(feed, user)
     if UserSubscription.objects.filter(user=user, feed=feed).exists():
         return True
     if feed.is_newsletter:
@@ -161,10 +163,12 @@ def _readable_story(user, story_hash):
     if story and _can_read_feed(user, Feed.get_by_id(story.story_feed_id)):
         return story
     saved_story = MStarredStory.objects(user_id=user.pk, story_hash=story_hash).first()
-    if saved_story:
+    if FeedCredential.can_read_story(saved_story, user):
         return saved_story
     for shared_story in MSharedStory.objects(story_hash=story_hash):
-        if _can_read_blurblog(user, shared_story.user_id):
+        if _can_read_blurblog(user, shared_story.user_id) and FeedCredential.can_read_story(
+            shared_story, user
+        ):
             return shared_story
     # apps/listen/views.py: Timeless Reads essays are curated public articles that may not exist
     # in MStory (e.g. Flaneur/backlink ingests or expired RSS items), so allow Listen narration

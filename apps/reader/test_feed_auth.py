@@ -10,7 +10,7 @@ from django.utils import timezone
 from sentry_sdk.integrations.django import DjangoIntegration
 
 from apps.reader.models import FeedCredential
-from apps.rss_feeds.models import Feed, MStory, merge_feeds
+from apps.rss_feeds.models import Feed, MStarredStory, MStory, merge_feeds
 from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FetchFeed
 from utils.sentry_filters import scrub_feed_credentials
 
@@ -219,7 +219,7 @@ class Test_FeedAuth(TransactionTestCase):
                     self.assertEqual(self.client.get(f"/{endpoint}/{feed.pk}").status_code, 404)
             update.assert_not_called()
 
-    def test_private_story_stays_out_of_discovery_and_other_readers_rivers(self):
+    def private_story(self):
         self.add(feed_auth_type="basic", feed_auth_username=self.email)
         feed = self.user.subscriptions.get().feed
         story = MStory(
@@ -231,6 +231,70 @@ class Test_FeedAuth(TransactionTestCase):
             story_permalink="https://example.org/members-only",
         )
         story.save()
+        return feed, story
+
+    def test_private_story_hash_does_not_authorize_print_or_newsletter_links(self):
+        _, story = self.private_story()
+        print_url = "/reader/print?story_hash=" + story.story_hash
+        self.assertContains(self.client.get(print_url), "Private contents")
+        self.client.logout()
+        for url in (print_url, "/newsletters/story/" + story.story_hash):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_a_private_story_cannot_be_copied_into_another_accounts_saved_or_read_stories(self):
+        _, story = self.private_story()
+        other = User.objects.create_user("saturn")
+        self.client.force_login(other)
+        with patch("apps.reader.views.RUserStory.get_read_stories", return_value=[story.story_hash]):
+            response = self.client.get("/reader/read_stories")
+        with self.subTest(action="read"):
+            self.assertEqual(json.loads(response.content)["stories"], [])
+        with self.subTest(action="save"):
+            response = self.client.post(
+                "/reader/mark_story_hash_as_starred", {"story_hash": story.story_hash}
+            )
+            self.assertEqual(json.loads(response.content)["code"], -1)
+            self.assertFalse(MStarredStory.objects(user_id=other.pk, story_hash=story.story_hash))
+
+    def test_direct_story_tools_check_the_resolved_feed_even_with_another_feed_id(self):
+        _, story = self.private_story()
+        self.client.force_login(User.objects.create_user("jupiter"))
+        public = Feed.objects.create(feed_address="https://public.example.org/feed")
+        with self.subTest(tool="comments"):
+            response = self.client.get(
+                "/social/public_comments", {"story_id": story.story_hash, "feed_id": public.pk}
+            )
+            self.assertEqual(json.loads(response.content).get("code"), -1)
+        with self.subTest(tool="search"), patch(
+            "apps.search.views.SearchStory.more_like_this", return_value=[story.story_hash]
+        ):
+            response = self.client.get("/search/more_like_this", {"story_hash": story.story_hash})
+            self.assertEqual(json.loads(response.content)["stories"], [])
+        with self.subTest(tool="classifier"), patch(
+            "apps.analyzer.jev.is_configured", return_value=True
+        ), patch("apps.analyzer.views._run_prompt_test", return_value={"code": 0}) as classify:
+            response = self.client.post(
+                "/classifier/test_prompt", {"story_hash": story.story_hash, "prompt": "Books"}
+            )
+            self.assertEqual(json.loads(response.content)["code"], -1)
+            classify.assert_not_called()
+
+    @patch("apps.ask_ai.views.AskAIQuestion.apply_async")
+    @patch("apps.ask_ai.views.AskAIUsageTracker")
+    def test_only_the_owner_can_ask_ai_about_an_authenticated_story(self, tracker, enqueue):
+        tracker.return_value.can_use.return_value = (True, None)
+        _, story = self.private_story()
+        data = {"story_hash": story.story_hash, "question_id": "sentence"}
+        self.assertEqual(json.loads(self.client.post("/ask-ai/question", data).content)["code"], 1)
+        enqueue.assert_called_once()
+        enqueue.reset_mock()
+        self.client.force_login(User.objects.create_user("venus", is_staff=True))
+        self.assertEqual(json.loads(self.client.post("/ask-ai/question", data).content)["code"], -1)
+        enqueue.assert_not_called()
+
+    def test_private_story_stays_out_of_discovery_and_other_readers_rivers(self):
+        feed, story = self.private_story()
         with patch("apps.rss_feeds.models.DiscoverStory.index") as index:
             feed.index_stories_for_discover(force=True)
             index.assert_not_called()

@@ -669,8 +669,7 @@ def status(request):
 
 def _check_story_access(request, story):
     # apps/rss_feeds/views.py: use the resolved story, never an ID supplied alongside its hash.
-    feed = Feed.objects.only("feed_address").filter(pk=story.story_feed_id).first()
-    if feed and not FeedCredential.can_read(feed, request.user):
+    if not FeedCredential.can_read_story(story, request.user):
         raise Http404
 
 
@@ -787,7 +786,7 @@ def discover_feeds(request, feed_id=None):
     else:
         return {"code": -1, "message": gettext("Missing feed_ids."), "discover_feeds": None, "failed": True}
 
-    feeds = Feed.objects.filter(pk__in=similar_feed_ids)
+    feeds = Feed.objects.filter(pk__in=similar_feed_ids).exclude(feed_address__startswith=feed_auth.PREFIX)
     discover_feeds = defaultdict(dict)
     for feed in feeds:
         discover_feeds[feed.pk]["feed"] = feed.canonical(include_favicon=False)
@@ -806,7 +805,7 @@ def discover_stories(request, story_hash):
     limit = 5
     offset = (page - 1) * limit
     story, _ = MStory.find_story(story_hash=story_hash)
-    if not story:
+    if not FeedCredential.can_read_story(story, request.user):
         return {"code": -1, "message": gettext("Story not found."), "discover_stories": None, "failed": True}
 
     user_search = MUserSearch.get_user(request.user.pk)
@@ -815,7 +814,9 @@ def discover_stories(request, story_hash):
 
     similar_stories = story.fetch_similar_stories(feed_ids=feed_ids, offset=offset, limit=limit)
     similar_story_hashes = [result["_id"] for result in similar_stories]
-    stories = MStory.objects.filter(story_hash__in=similar_story_hashes)
+    stories = FeedCredential.visible_stories(
+        MStory.objects.filter(story_hash__in=similar_story_hashes), request.user
+    )
     stories = Feed.format_stories(stories)
 
     # Find unsubscribed feeds

@@ -23,7 +23,7 @@ from apps.listen.usage import (
     SAMPLE_FRESH_SECONDS_PER_DAY,
     ListenUsageTracker,
 )
-from apps.reader.models import UserSubscription
+from apps.reader.models import FeedCredential, UserSubscription
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 from apps.social.models import MSharedStory, MSocialProfile
 from utils.llm_costs import LLMCostTracker
@@ -677,6 +677,14 @@ class Test_ListenStoryAccess(ListenTestCase):
     def test_another_accounts_private_feed_story_is_not_found(self, configured):
         feed = self.private_feed(feed_address="https://private.example/rss?token=secret", num_subscribers=1)
         story = self.make_story(story_hash="private", feed_id=feed.pk)
+        self.assert_only_the_owner_can_listen(story.story_hash)
+
+    def test_an_authenticated_story_needs_its_owner_even_before_subscribers_are_counted(self, configured):
+        feed = self.private_feed(feed_address="privatefeed:uncounted", num_subscribers=-1)
+        FeedCredential.objects.create(
+            subscription=self.user.subscriptions.get(feed=feed), encrypted_credentials=b"encrypted"
+        )
+        story = self.make_story(story_hash="member", feed_id=feed.pk)
         self.assert_only_the_owner_can_listen(story.story_hash)
 
     def test_another_accounts_saved_story_is_not_found(self, configured):
