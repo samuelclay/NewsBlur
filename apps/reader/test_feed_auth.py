@@ -7,10 +7,11 @@ import sentry_sdk
 from django.contrib.auth.models import User
 from django.test import TransactionTestCase
 from django.utils import timezone
+from mongoengine.context_managers import switch_db
 from sentry_sdk.integrations.django import DjangoIntegration
 
 from apps.reader.models import FeedCredential
-from apps.rss_feeds.models import Feed, MStarredStory, MStory, merge_feeds
+from apps.rss_feeds.models import Feed, MFetchHistory, MStarredStory, MStory, merge_feeds
 from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FetchFeed
 from utils.sentry_filters import scrub_feed_credentials
 
@@ -41,7 +42,8 @@ class Test_FeedAuth(TransactionTestCase):
         outbound = patch("requests.adapters.HTTPAdapter.send", side_effect=self.publisher)
         self.send = outbound.start()
         self.addCleanup(outbound.stop)
-        self.redirect = False
+        self.publisher_status = 200
+        self.feed_body = b'<feed xmlns="http://www.w3.org/2005/Atom"><title>Martian</title></feed>'
 
     def publisher(self, request, **kwargs):
         self.assertEqual(request.url, self.collection)
@@ -55,12 +57,11 @@ class Test_FeedAuth(TransactionTestCase):
         expected = requests.Request("GET", self.collection, auth=auth).prepare().headers["Authorization"]
         name, value = getattr(self, "required_header", ("Authorization", expected))
         if request.headers.get(name) == value:
-            if self.redirect:
-                response.status_code = 302
+            response.status_code = self.publisher_status
+            if self.publisher_status == 302:
                 response.headers["Location"] = "https://other.example/collect"
-            else:
-                response.status_code = 200
-                response._content = b'<feed xmlns="http://www.w3.org/2005/Atom"><title>Martian</title></feed>'
+            elif self.publisher_status == 200:
+                response._content = self.feed_body
         return response
 
     def add(self, **params):
@@ -87,7 +88,7 @@ class Test_FeedAuth(TransactionTestCase):
         self.assertEqual(status, FEED_OK)
         self.assertEqual(parsed.feed.title, "Martian")
         self.send.reset_mock()
-        self.redirect = True
+        self.publisher_status = 302
         self.assertEqual(FetchFeed(feed.pk, {}).fetch()[0], FEED_ERRHTTP)
         self.assertEqual(self.send.call_count, 1)
         self.user.subscriptions.all().delete()
@@ -95,6 +96,33 @@ class Test_FeedAuth(TransactionTestCase):
         self.send.reset_mock()
         self.assertEqual(FetchFeed(feed.pk, {}).fetch()[0], FEED_ERRHTTP)
         self.send.assert_not_called()
+
+    def test_relative_links_resolve_against_the_publisher_without_private_query_parameters(self):
+        self.collection = "https://example.org/members/feed.xml?key=private"
+        self.feed_body = b"""<feed xmlns="http://www.w3.org/2005/Atom">
+            <title>Member news</title>
+            <entry><title>News</title><link href="news/1"/>
+            <content type="html">&lt;img src="photos/1.jpg"/&gt;</content></entry></feed>"""
+        self.add(feed_auth_type="basic", feed_auth_username=self.email)
+        feed = self.user.subscriptions.get().feed
+        _, parsed = FetchFeed(feed.pk, {}).fetch()
+        entry = parsed.entries[0]
+        self.assertEqual(entry.link, "https://example.org/members/news/1")
+        self.assertIn("https://example.org/members/photos/1.jpg", entry.content[0].value)
+        self.assertNotIn("key=private", str(parsed))
+
+    def test_repeated_rate_limits_reach_the_refresh_scheduler(self):
+        self.add(feed_auth_type="basic", feed_auth_username=self.email)
+        feed = self.user.subscriptions.get().feed
+        self.publisher_status = 429
+        # test_feed_auth.py: keep the two failures in the worktree's isolated test database.
+        with switch_db(MFetchHistory, "default"), patch(
+            "utils.analytics_degradation.analytics_available", return_value=True
+        ):
+            for _ in range(2):
+                self.assertEqual(FetchFeed(feed.pk, {}).fetch()[0], FEED_ERRHTTP)
+        feed.refresh_from_db()
+        self.assertEqual(feed.exception_code, 429)
 
     def test_add_and_refresh_different_publishers_and_logins(self):
         for method, header, value, fields in (
@@ -163,6 +191,8 @@ class Test_FeedAuth(TransactionTestCase):
         self.assertNotIn(self.email, str(events))
 
     def test_login_rejects_insecure_or_ambiguous_destinations(self):
+        insecure = self.collection.replace("https://", "http://user:pass@")
+        self.assertEqual(self.add(url=insecure)["code"], -1)
         for url in (
             self.collection.replace("https:", "http:"),
             self.collection.replace(".org/", ".org:65536/"),
@@ -185,6 +215,7 @@ class Test_FeedAuth(TransactionTestCase):
         self.assertEqual(FetchFeed(feed.pk, {}).fetch()[0], FEED_ERRHTTP)
         for result in (
             self.add(feed_auth_type="basic", feed_auth_username=self.email),
+            self.add(url=self.collection.replace("://", "://user:pass@")),
             self.add(url=self.collection.replace("://", "://patron+books%40example.org@")),
         ):
             self.assertEqual(result["code"], -1)

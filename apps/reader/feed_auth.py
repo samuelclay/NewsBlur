@@ -24,6 +24,9 @@ PREFIX = "privatefeed:"
 class FeedFetchError(FeedAuthenticationRequired):
     """The publisher failed to return a usable feed."""
 
+    def __init__(self, status_code=502):
+        self.status_code = status_code
+
 
 def allowed(user):
     return bool(user.is_authenticated and (user.profile.is_archive or user.profile.is_pro))
@@ -129,7 +132,7 @@ def fetch(url, credentials):
     if response.status_code in (401, 403):
         raise FeedAuthenticationRequired
     if response.status_code != 200:
-        raise FeedFetchError
+        raise FeedFetchError(429 if response.status_code == 429 else 502)
     body = response.content
     if body.lstrip().startswith(b"{"):
         # utils/json_fetcher.py converts JSON Feed locally. Never pass the private
@@ -141,7 +144,13 @@ def fetch(url, credentials):
         if not atom:
             raise FeedFetchError
         body = atom.encode()
-    parsed = feedparser.parse(BytesIO(body))
+    # feed_auth.py: resolve relative links without copying a private query or
+    # response headers into the parsed feed.
+    base = urlsplit(url)._replace(query="", fragment="").geturl()
+    parsed = feedparser.parse(
+        BytesIO(body), response_headers={"content-location": base, "content-type": "application/xml"}
+    )
+    parsed.pop("headers", None)
     if not parsed.version.startswith(("atom", "rss")):
         raise FeedFetchError
     return parsed

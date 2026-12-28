@@ -496,8 +496,9 @@ class FetchFeed:
                 self.fpf = feed_auth.refresh(self.feed)
                 if not self.fpf:
                     raise FeedAuthenticationRequired
-            except feed_auth.FeedFetchError:
-                self.feed.save_feed_history(502, "Private feed unavailable")
+            except feed_auth.FeedFetchError as error:
+                message = "Rate Limited (429)" if error.status_code == 429 else "Private feed unavailable"
+                self.feed.save_feed_history(error.status_code, message)
                 return FEED_ERRHTTP, None
             except FeedAuthenticationRequired:
                 self.feed.save_feed_history(401, "Private feed sign-in required")
