@@ -57,6 +57,7 @@ class StoryTitlesHeaderBar: NSObject {
     private let contentBottomGuide = UILayoutGuide()
     private let privacyNotice = UILabel()
     private let privacyBanner = UIStackView()
+    private lazy var collapsedPrivacyBanner = privacyBanner.heightAnchor.constraint(equalToConstant: 0)
     var contentTopAnchor: NSLayoutYAxisAnchor { privacyBanner.bottomAnchor }
     var contentBottomAnchor: NSLayoutYAxisAnchor { contentBottomGuide.topAnchor }
     private var positionConstraints: [NSLayoutConstraint] = []
@@ -72,6 +73,7 @@ class StoryTitlesHeaderBar: NSObject {
     // StoryTitlesHeaderBar.swift shares this inset between Classic and SwiftUI layouts.
     func setPrivateFeed(_ isPrivate: Bool) {
         guard privacyNotice.isHidden == isPrivate else { return }
+        collapsedPrivacyBanner.isActive = !isPrivate
         privacyNotice.isHidden = !isPrivate
         privacyBanner.directionalLayoutMargins = isPrivate
             ? NSDirectionalEdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14)
@@ -423,6 +425,9 @@ class StoryTitlesHeaderBar: NSObject {
         privacyNotice.font = .preferredFont(forTextStyle: .footnote)
         privacyNotice.adjustsFontForContentSizeCategory = true
         privacyNotice.numberOfLines = 0
+        // StoryTitlesHeaderBar.swift keeps a short SwiftUI grid from giving its extra height
+        // to the notice, even when the stack has no visible views.
+        privacyNotice.setContentHuggingPriority(.required, for: .vertical)
         privacyNotice.isHidden = true
         privacyBanner.axis = .vertical
         privacyBanner.isLayoutMarginsRelativeArrangement = true
@@ -432,6 +437,7 @@ class StoryTitlesHeaderBar: NSObject {
         privacyBanner.addArrangedSubview(privacyNotice)
         parentView.addSubview(privacyBanner)
         NSLayoutConstraint.activate([
+            collapsedPrivacyBanner,
             privacyBanner.topAnchor.constraint(equalTo: contentTopGuide.topAnchor),
             privacyBanner.leadingAnchor.constraint(equalTo: parentView.safeAreaLayoutGuide.leadingAnchor),
             privacyBanner.trailingAnchor.constraint(equalTo: parentView.safeAreaLayoutGuide.trailingAnchor)
