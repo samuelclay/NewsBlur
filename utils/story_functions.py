@@ -165,7 +165,7 @@ def _image_url_matches_content(media_url, story_content):
 
 def _alt_attribute(media_content):
     """utils/story_functions.py: an alt attribute holding a media:content item's description, if it has one."""
-    alt_text = html.unescape(strip_tags(media_content.get("description")))
+    alt_text = html.unescape(strip_tags_to_single_line(media_content.get("description")))
     return ' alt="%s"' % html.escape(alt_text) if alt_text else ""
 
 

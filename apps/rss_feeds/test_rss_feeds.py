@@ -7588,9 +7588,10 @@ class Test_PreProcessStoryContentSelection(TestCase):
         content = self._mastodon_content(
             """<description>Lunch</description>
             <media:content url="https://files.example/one.jpg" medium="image"><media:description type="html">
-            &lt;p&gt;Fish &amp;amp; &amp;quot;chips&amp;quot;&lt;/p&gt;</media:description></media:content>"""
+            &lt;p&gt;Fish &amp;amp; &amp;quot;chips&amp;quot;&lt;/p&gt;&lt;p&gt;on a&lt;br&gt;plate&lt;/p&gt;
+            </media:description></media:content>"""
         )
-        self.assertIn('alt="Fish &amp; &quot;chips&quot;"', content)
+        self.assertIn('alt="Fish &amp; &quot;chips&quot; on a plate"', content)
 
     def test_media_group_description_is_still_the_body(self):
         # apps/rss_feeds/test_rss_feeds.py: YouTube describes the video in media:group, beside media:content instead of inside it.
