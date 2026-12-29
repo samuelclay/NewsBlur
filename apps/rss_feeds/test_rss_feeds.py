@@ -7508,13 +7508,29 @@ class Test_PreProcessStoryContentSelection(TestCase):
                 self.assertEqual(self._mastodon_content(item), expected)
 
     def test_image_description_is_the_body_of_a_post_without_text(self):
-        for post in ("", "<description></description>"):
+        empty_markup = "<description>&lt;p&gt;&amp;nbsp;&lt;/p&gt;&lt;p&gt;&lt;/p&gt;</description>"
+        for post in ("", "<description></description>", empty_markup):
             with self.subTest(post=post):
-                content = self._mastodon_content(post + self._mastodon_image("one", "A red barn at sunrise"))
-                self.assertTrue(content.startswith("A red barn at sunrise<br>"), content)
+                content = self._mastodon_content(post + self._mastodon_image("one", "A red barn"))
+                self.assertTrue(content.startswith("A red barn<br>"), content)
+
+    def test_a_post_with_only_an_inline_image_is_not_replaced_by_a_description(self):
+        content = self._mastodon_content(
+            '<description>&lt;img src="https://files.example/inline.jpg" /&gt;</description>'
+            + self._mastodon_image("one", "A red barn at sunrise")
+        )
+        self.assertTrue(content.startswith('<img src="https://files.example/inline.jpg"'), content)
+
+    def test_html_image_description_becomes_plain_alt_text(self):
+        content = self._mastodon_content(
+            """<description>Lunch</description>
+            <media:content url="https://files.example/one.jpg" medium="image"><media:description type="html">
+            &lt;p&gt;Fish &amp;amp; &amp;quot;chips&amp;quot;&lt;/p&gt;</media:description></media:content>"""
+        )
+        self.assertIn('alt="Fish &amp; &quot;chips&quot;"', content)
 
     def test_media_group_description_is_still_the_body(self):
-        # YouTube describes the video in media:group, beside media:content instead of inside it.
+        # apps/rss_feeds/test_rss_feeds.py: YouTube describes the video in media:group, beside media:content instead of inside it.
         content = self._mastodon_content(
             """<media:group><media:content url="https://video.example/v/1" type="application/x-shockwave-flash" />
             <media:description>What this video is about</media:description></media:group>"""
@@ -7544,6 +7560,7 @@ class Test_UntitledStoryTitle(TestCase):
             "<ul><li>Line one</li><li>Line two</li></ul>",
             "<div>Line one</div>Line two",
             "Line one<P class='x'>Line two",
+            'Line one<p title="2 > 1">Line two</p>',
         ):
             with self.subTest(content=content):
                 story = self.format(content)
@@ -7552,7 +7569,7 @@ class Test_UntitledStoryTitle(TestCase):
                 self.assertEqual(story["story_content"], content)
 
     def test_inline_markup_does_not_split_words(self):
-        # Mastodon wraps the parts of one link in spans.
+        # apps/rss_feeds/test_rss_feeds.py: Mastodon wraps the parts of one link in spans.
         story = self.format(
             '<p>See <a href="https://example.com/a"><span class="invisible">https://</span>'
             "<span>example.com/a</span></a> and <b>new</b>s</p>"

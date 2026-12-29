@@ -41,9 +41,9 @@ _IMG_SRC_RE = re.compile(r'<img[^>]+src=["\']([^"\']+)["\']', re.IGNORECASE)
 _CDN_PROXY_HOSTS = {"i0.wp.com", "i1.wp.com", "i2.wp.com", "i3.wp.com"}
 _SIZE_PREFIX_RE = re.compile(r"^[lsm]-")
 _IMAGE_MEDIA_EXTENSIONS = (".avif", ".gif", ".jpeg", ".jpg", ".png", ".webp")
-_BLOCK_TAG_RE = re.compile(
-    r"</?(?:address|article|aside|blockquote|br|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li"
-    r"|main|nav|ol|p|pre|section|table|td|th|tr|ul)\b[^>]*>",
+_BLOCK_TAG_START_RE = re.compile(
+    r"(?=</?(?:address|article|aside|blockquote|br|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li"
+    r"|main|nav|ol|p|pre|section|table|td|th|tr|ul)\b)",
     re.IGNORECASE,
 )
 
@@ -67,7 +67,7 @@ def _patch_feedparser_media_descriptions():
         self.current_media_content = None
 
     def _end_media_description(self):
-        # Same as feedparser's _end_description, which doesn't return the parsed text.
+        # utils/story_functions.py: same as feedparser's _end_description, which doesn't return the parsed text.
         description = self.pop_content("content" if self._summaryKey == "content" else "description")
         self._summaryKey = None
         if description and self.current_media_content is not None:
@@ -350,6 +350,13 @@ def strip_non_embeddable_iframes(content):
     return re.sub(r"<iframe\b[^>]*>.*?</iframe>", replace_iframe, content, flags=re.IGNORECASE | re.DOTALL)
 
 
+def _has_visible_content(content):
+    """utils/story_functions.py: whether story HTML has text or media, and not just empty tags."""
+    if re.search(r"<(?:img|picture|audio|video|iframe|embed|object)\b", content or "", re.I):
+        return True
+    return bool(html.unescape(strip_tags(content)).strip())
+
+
 def pre_process_story(entry, encoding):
     entry["published"] = extract_story_date(entry)
 
@@ -369,14 +376,18 @@ def pre_process_story(entry, encoding):
     if not summary and "summary_detail" in entry:
         summary = entry["summary_detail"].get("value", "")
     content_items = entry.get("content") or []
-    # Mastodon has no content:encoded, so its alt text would replace a shorter post.
+    # utils/story_functions.py: Mastodon has no content:encoded, so its alt text would replace a shorter post.
     # Alt text is only the story when there is nothing else.
-    media_descriptions = {media.get("description") for media in entry.get("media_content", [])} - {None}
+    media_descriptions = [m["description"] for m in entry.get("media_content", []) if m.get("description")]
     if media_descriptions:
         story_items = [c for c in content_items if c.get("value") not in media_descriptions]
         story_summary = "" if summary in media_descriptions else summary
-        if story_summary or any(c.get("value") for c in story_items):
+        if any(
+            _has_visible_content(value) for value in [story_summary, *(c.get("value") for c in story_items)]
+        ):
             content_items, summary = story_items, story_summary
+        else:
+            content_items, summary = [], max(media_descriptions, key=len)
     if content_items:
         # Some feeds (e.g. Ghost-published 404media) emit a media:description
         # alongside content:encoded, which feedparser merges into entry.content.
@@ -439,7 +450,7 @@ def pre_process_story(entry, encoding):
                 }
             elif "image" in media_type and media_url:
                 if not _image_url_matches_content(media_url, entry["story_content"]):
-                    alt_text = strip_tags(media_content.get("description"))
+                    alt_text = html.unescape(strip_tags(media_content.get("description")))
                     alt = ' alt="%s"' % html.escape(alt_text) if alt_text else ""
                     entry["story_content"] += """<br><br><img src="%s"%s />""" % (media_url, alt)
                 continue
@@ -582,7 +593,7 @@ def strip_tags(text):
 
 def strip_tags_to_single_line(text):
     """utils/story_functions.py: strip tags, keeping a space where a block or line break was."""
-    return " ".join(strip_tags(_BLOCK_TAG_RE.sub(" ", text or "")).split())
+    return " ".join(strip_tags(_BLOCK_TAG_START_RE.sub(" ", text or "")).split())
 
 
 def strip_tags_preserve_blockquote(text):
