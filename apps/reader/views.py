@@ -52,6 +52,7 @@ from django.utils.encoding import smart_str
 from django.utils.translation import gettext, gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_POST
 from mongoengine.queryset import NotUniqueError, OperationError
 from pymongo import ReadPreference
@@ -87,6 +88,7 @@ from apps.analyzer.models import (
 )
 from apps.notifications.models import MUserFeedNotification
 from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
+from apps.reader import feed_auth
 from apps.reader.forms import FeatureForm, LoginForm, SignupForm
 from apps.reader.metrics import (
     READER_LOAD_PHASE_DURATION,
@@ -96,6 +98,7 @@ from apps.reader.metrics import (
 )
 from apps.reader.models import (
     Feature,
+    FeedCredential,
     MCustomFeedIcon,
     MFolderAutoMarkRead,
     MFolderIcon,
@@ -136,6 +139,7 @@ from apps.social.views import blurblog_unread_hashes, load_social_page
 from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import relative_timesince
+from utils.feedfinder_forman import FeedAuthenticationRequired
 from utils.folder_paths import (
     InvalidFolderPath,
     folder_path_errors,
@@ -1166,6 +1170,8 @@ def refresh_feed(request, feed_id):
     start = time.time()
     user = get_user(request)
     feed = get_object_or_404(Feed, pk=feed_id)
+    if not FeedCredential.can_read(feed, request.user):
+        raise Http404
 
     from utils.twitter_fetcher import is_x_host, x_refresh_caller_check
 
@@ -1344,7 +1350,7 @@ def load_single_feed(request, feed_id):
 
     feed_address = request.GET.get("feed_address")
     feed = Feed.get_by_id(feed_id, feed_address=feed_address)
-    if not feed:
+    if not feed or not FeedCredential.can_read(feed, request.user):
         raise Http404
 
     try:
@@ -1352,8 +1358,8 @@ def load_single_feed(request, feed_id):
     except UserSubscription.DoesNotExist:
         usersub = None
 
+    # apps/reader/views.py: newsletters also require a subscription, even for staff.
     if feed.is_newsletter and not usersub:
-        # User must be subscribed to a newsletter in order to read it
         raise Http404
 
     if feed.num_subscribers == 1 and not usersub and not user.is_staff:
@@ -1876,6 +1882,8 @@ def load_feed_page(request, feed_id):
 
     feed = Feed.get_by_id(feed_id)
     if feed:
+        if not FeedCredential.can_read(feed, request.user):
+            raise Http404
         # The fetcher only keeps a page fresh while it is being opened, see
         # Feed.is_original_page_in_use in apps/rss_feeds/models.py.
         feed.mark_original_page_read()
@@ -2058,6 +2066,10 @@ def load_starred_stories(request):
         mstories = mstories_query.order_by("%sstarred_date" % order_by)[offset : offset + limit]
         stories = Feed.format_stories(mstories)
 
+    # apps/reader/views.py: these are the reader's own saved copies, which survive unsubscribing.
+    # Only anonymous visitors borrowing the homepage account need the original feed check.
+    if request.user.is_anonymous:
+        stories = FeedCredential.visible_stories(stories, request.user)
     stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(stories, user.pk, check_all=True)
 
     story_hashes = [story["story_hash"] for story in stories]
@@ -2351,7 +2363,7 @@ def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
         story_hashes = []
 
     mstories = MStory.objects(story_hash__in=story_hashes).order_by("-story_date")
-    stories = Feed.format_stories(mstories)
+    stories = Feed.format_stories(FeedCredential.visible_stories(mstories, user))
 
     filtered_stories = []
     found_feed_ids = list(set([story["story_feed_id"] for story in stories]))
@@ -2602,7 +2614,7 @@ def load_read_stories(request):
                 RUserStory.get_read_stories(user.pk, offset=0, limit=1000, order=order)
             )
             stories = [s for s in search_stories if s["story_hash"] in read_story_hashes_set]
-            stories = stories[offset : offset + limit]
+            stories = FeedCredential.visible_stories(stories, request.user)[offset : offset + limit]
             has_more = len(stories) >= limit
         else:
             stories = []
@@ -2625,7 +2637,7 @@ def load_read_stories(request):
         )
         seen_read_hashes = set()
         unique_mstories = []
-        for ms in mstories:
+        for ms in FeedCredential.visible_stories(mstories, request.user):
             if ms.story_hash not in seen_read_hashes:
                 seen_read_hashes.add(ms.story_hash)
                 unique_mstories.append(ms)
@@ -2965,7 +2977,9 @@ def load_river_stories__redis(request):
     if story_hashes:
         unread_feed_story_hashes = None
         read_filter = "all"
-        mstories = list(MStory.objects(story_hash__in=story_hashes).order_by(story_date_order))
+        mstories = FeedCredential.visible_stories(
+            MStory.objects(story_hash__in=story_hashes).order_by(story_date_order), request.user
+        )
         found_hashes = {s.story_hash for s in mstories}
         missing_hashes = [h for h in story_hashes if h not in found_hashes]
         if missing_hashes:
@@ -4361,12 +4375,44 @@ def _parse_user_info(user):
     }
 
 
+def _save_feed_login(user, feed_id, url, credentials):
+    if not feed_auth.allowed(user):
+        return dict(code=-1, message=gettext("Feed login requires Premium Archive or Premium Pro."))
+    if not re.fullmatch(r"[1-9][0-9]{0,17}", feed_id):
+        return dict(code=-1, message=gettext("Invalid feed ID"))
+    existing = user.subscriptions.select_related("feed", "feedcredential").filter(feed_id=feed_id).first()
+    if not existing:
+        return dict(code=-1, message=gettext("You are not subscribed to this feed"))
+    try:
+        if any(banned_url in url for banned_url in BANNED_URLS):
+            raise FeedAuthenticationRequired
+        subscription, _ = feed_auth.subscribe(user, url, credentials, existing.active, existing=existing)
+    except feed_auth.FeedFetchError:
+        return dict(code=-1, message=gettext("Could not load this feed. Check the URL and try again."))
+    except FeedAuthenticationRequired:
+        return dict(code=-1, message=gettext("Check the feed URL and login details."))
+    subscription.feed.setup_feed_for_premium_subscribers()
+    if subscription.feed_id != existing.feed_id:
+        existing.feed.count_subscribers()
+        MUserSearch.schedule_index_feeds_for_search(subscription.feed_id, user.pk)
+    return dict(code=1, new_feed_id=subscription.feed_id)
+
+
+@sensitive_post_parameters()
 @ajax_login_required
 @json.json_view
 @folder_path_errors
 def add_url(request):
     code = 0
     url = request.POST.get("url", "")
+    credentials = None
+    if any(key.startswith("feed_auth_") for key in request.POST):
+        credentials = {
+            key: request.POST.get("feed_auth_" + key, "") for key in ("type", "username", "secret", "header")
+        }
+    if "feed_auth_feed_id" in request.POST:
+        return _save_feed_login(request.user, request.POST["feed_auth_feed_id"], url, credentials)
+
     folder = request.POST.get("folder", "").replace("river:", "")
     new_folder = request.POST.get("new_folder", "").replace("river:", "")
     auto_active = is_true(request.POST.get("auto_active", 1))
@@ -4418,8 +4464,23 @@ def add_url(request):
         folder = folder + [new_folder] if isinstance(folder, list) else new_folder
 
     code, message, us = UserSubscription.add_subscription(
-        user=request.user, feed_address=url, folder=folder, auto_active=auto_active, skip_fetch=skip_fetch
+        user=request.user,
+        feed_address=url,
+        folder=folder,
+        auto_active=auto_active,
+        skip_fetch=skip_fetch,
+        credentials=credentials,
     )
+    if code == UserSubscription.FEED_AUTH_REQUIRED:
+        secure = bool(feed_auth.feed_url(url))
+        allowed = feed_auth.allowed(request.user)
+        return dict(
+            code=-1,
+            message=message,
+            requires_feed_auth=True,
+            feed_auth_allowed=secure and allowed,
+            feed_auth_upgrade=secure and not allowed,
+        )
     feed = us and us.feed
     if feed:
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
@@ -5163,7 +5224,7 @@ def find_story_by_permalink(request):
         .order_by("-num_subscribers")
         .first()
     )
-    if not feed:
+    if not feed or not FeedCredential.can_read(feed, request.user):
         return dict(code=-1, message=gettext("No feed found for this URL."))
 
     # Search for the story in this single feed
@@ -5805,7 +5866,7 @@ def _mark_story_as_starred(request):
 
     for story_hash in story_hashes:
         story, _ = MStory.find_story(story_hash=story_hash)
-        if not story:
+        if not FeedCredential.can_read_story(story, request.user):
             logging.user(request, "~FCStarring ~FRfailed~FC: %s not found" % (story_hash))
             datas.append(
                 {"code": -1, "message": gettext("Could not save story, not found"), "story_hash": story_hash}
@@ -6145,6 +6206,8 @@ def send_story_email(request):
         message = gettext("You need to provide your name.")
     else:
         story, _ = MStory.find_story(feed_id, story_id)
+        if not FeedCredential.can_read_story(story, request.user):
+            return dict(code=-1, message=gettext("Story not found."))
         story = Feed.format_story(story, feed_id, text=True)
         feed = Feed.get_by_id(story["story_feed_id"])
         params = {
@@ -6295,6 +6358,8 @@ def print_story(request):
             raise Http404
         story = timeless_story.as_mstory()
 
+    if not FeedCredential.can_read_story(story, request.user):
+        raise Http404
     story_date = story.story_date
 
     if text_view:
@@ -6445,7 +6510,7 @@ def load_trending_stories(request):
         )
 
     mstories = MStory.objects(story_hash__in=story_hashes).order_by()
-    stories = Feed.format_stories(mstories)
+    stories = Feed.format_stories(FeedCredential.visible_stories(mstories, request.user))
 
     # Sort stories to match the order from the sorted set
     story_hash_order = {h: i for i, h in enumerate(story_hashes)}

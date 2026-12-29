@@ -1562,6 +1562,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "Додати навичку ШІ"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "Додайте новий URL як окрему приватну стрічку."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "Додати до <code>%(path)s</code> у розділі <code>%(key)s</code>:"
@@ -2942,6 +2945,9 @@ msgstr "Перевірити поточний статус лише для чи�
 msgid "Check the FAQ"
 msgstr "Переглянути поширені запитання"
 
+msgid "Check the feed URL and login details."
+msgstr "Перевірте URL стрічки та дані для входу."
+
 msgid "Check the final preview and apply"
 msgstr "Перевірте остаточний попередній перегляд і застосуйте зміни"
 
@@ -3528,6 +3534,9 @@ msgstr "Не вдалося знайти статтю для збереженн�
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "Не вдалося знайти оригінальну статтю та її копії."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "Не вдалося завантажити стрічку. Перевірте URL і спробуйте ще раз."
 
 msgid "Could not parse YouTube results."
 msgstr "Не вдалося обробити результати YouTube."
@@ -4318,6 +4327,9 @@ msgstr "Введіть адресу вебсайту з HTTP або HTTPS."
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Введіть адресу електронної пошти, і ми надішлемо вам посилання для створення нового пароля."
 
+msgid "Enter your login details for this feed."
+msgstr "Введіть дані для входу в цю стрічку."
+
 msgid "Enterprise market reports only"
 msgstr "Лише галузеві звіти для підприємств"
 
@@ -4792,6 +4804,12 @@ msgid ""
 msgstr ""
 "Отримання стрічок через Celery, сервіси Node.js для роботи з текстом і зображеннями, а також PostgreSQL, "
 "MongoDB, Redis і Elasticsearch."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "Для входу в стрічку потрібен Premium Archive або Premium Pro."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "Для входу в стрічку потрібен URL з HTTPS."
 
 msgid "Feed metadata and stats"
 msgstr "Метадані та статистика стрічки"

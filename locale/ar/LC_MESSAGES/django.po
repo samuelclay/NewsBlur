@@ -1609,6 +1609,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "أضف مهارة الذكاء الاصطناعي"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "أضف الرابط الجديد كخلاصة خاصة منفصلة."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "أضف إلى <code>%(path)s</code> ضمن <code>%(key)s</code>:"
@@ -2979,6 +2982,9 @@ msgstr "التحقق من حالة القراءة فقط الحالية"
 msgid "Check the FAQ"
 msgstr "راجع الأسئلة الشائعة"
 
+msgid "Check the feed URL and login details."
+msgstr "تحقق من رابط الخلاصة وبيانات الدخول."
+
 msgid "Check the final preview and apply"
 msgstr "تحقّق من المعاينة النهائية وطبّقها"
 
@@ -3549,6 +3555,9 @@ msgstr "تعذّر العثور على القصة لحفظها."
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "تعذّر العثور على القصة الأصلية ولم يُعثر على أي نسخ منها."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "تعذّر تحميل الخلاصة. تحقق من الرابط وحاول مجددًا."
 
 msgid "Could not parse YouTube results."
 msgstr "تعذّر تحليل نتائج YouTube."
@@ -4319,6 +4328,9 @@ msgstr "أدخل عنوان موقع يبدأ بـ HTTP أو HTTPS."
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "أدخل عنوان بريدك الإلكتروني وسنرسل إليك رابطًا لتعيين كلمة مرور جديدة."
 
+msgid "Enter your login details for this feed."
+msgstr "أدخل بيانات الدخول لهذه الخلاصة."
+
 msgid "Enterprise market reports only"
 msgstr "تقارير السوق للمؤسسات فقط"
 
@@ -4777,6 +4789,12 @@ msgid ""
 "Feed fetching on Celery, Node.js services for text and images, and PostgreSQL, MongoDB, Redis and "
 "Elasticsearch."
 msgstr "جلب الخلاصات عبر Celery، وخدمات Node.js للنصوص والصور، وPostgreSQL وMongoDB وRedis وElasticsearch."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "يتطلب تسجيل الدخول إلى الخلاصة اشتراك Premium Archive أو Premium Pro."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "يتطلب تسجيل الدخول إلى الخلاصة رابط HTTPS."
 
 msgid "Feed metadata and stats"
 msgstr "بيانات الخلاصة الوصفية وإحصاءاتها"

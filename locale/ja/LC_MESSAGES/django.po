@@ -1375,6 +1375,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "AIスキルを追加"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "新しいURLを別の非公開フィードとして追加してください。"
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "<code>%(path)s</code>の<code>%(key)s</code>に追加:"
@@ -2621,6 +2624,9 @@ msgstr "現在の読み取り専用状態を確認"
 msgid "Check the FAQ"
 msgstr "よくある質問を見る"
 
+msgid "Check the feed URL and login details."
+msgstr "フィードのURLとログイン情報を確認してください。"
+
 msgid "Check the final preview and apply"
 msgstr "最終プレビューを確認して適用"
 
@@ -3139,6 +3145,9 @@ msgstr "保存する記事が見つかりませんでした。"
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "元の記事もコピーも見つかりませんでした。"
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "フィードを読み込めませんでした。URLを確認してもう一度お試しください。"
 
 msgid "Could not parse YouTube results."
 msgstr "YouTubeの検索結果を解析できませんでした。"
@@ -3865,6 +3874,9 @@ msgstr "HTTPまたはHTTPSのウェブサイトアドレスを入力してくだ
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "メールアドレスを入力してください。新しいパスワードを設定するためのリンクをお送りします。"
 
+msgid "Enter your login details for this feed."
+msgstr "このフィードのログイン情報を入力してください。"
+
 msgid "Enterprise market reports only"
 msgstr "企業向け市場レポートのみ"
 
@@ -4284,6 +4296,12 @@ msgid ""
 "Feed fetching on Celery, Node.js services for text and images, and PostgreSQL, MongoDB, Redis and "
 "Elasticsearch."
 msgstr "Celeryでのフィード取得、テキストと画像にはNode.jsサービス、PostgreSQL、MongoDB、Redis、Elasticsearchを使用しています。"
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "フィードへのログインにはPremium ArchiveまたはPremium Proが必要です。"
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "フィードへのログインにはHTTPSのURLが必要です。"
 
 msgid "Feed metadata and stats"
 msgstr "フィードのメタデータと統計"

@@ -1494,6 +1494,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "Thêm kỹ năng AI"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "Thêm URL mới dưới dạng một nguồn cấp riêng tư khác."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "Thêm vào <code>%(path)s</code> trong <code>%(key)s</code>:"
@@ -2856,6 +2859,9 @@ msgstr "Kiểm tra trạng thái chỉ đọc hiện tại"
 msgid "Check the FAQ"
 msgstr "Xem câu hỏi thường gặp"
 
+msgid "Check the feed URL and login details."
+msgstr "Kiểm tra URL nguồn cấp và thông tin đăng nhập."
+
 msgid "Check the final preview and apply"
 msgstr "Kiểm tra bản xem trước cuối cùng rồi áp dụng"
 
@@ -3438,6 +3444,9 @@ msgstr "Không tìm thấy bài viết để lưu."
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "Không tìm thấy bài viết gốc và cũng không tìm thấy bản sao nào."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "Không thể tải nguồn cấp này. Hãy kiểm tra URL và thử lại."
 
 msgid "Could not parse YouTube results."
 msgstr "Không thể phân tích kết quả YouTube."
@@ -4225,6 +4234,9 @@ msgstr "Nhập địa chỉ trang web HTTP hoặc HTTPS."
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Nhập địa chỉ email của bạn, chúng tôi sẽ gửi cho bạn liên kết để đặt mật khẩu mới."
 
+msgid "Enter your login details for this feed."
+msgstr "Nhập thông tin đăng nhập cho nguồn cấp này."
+
 msgid "Enterprise market reports only"
 msgstr "Chỉ dành cho báo cáo thị trường doanh nghiệp"
 
@@ -4694,6 +4706,12 @@ msgid ""
 msgstr ""
 "Tải nguồn cấp bằng Celery, các dịch vụ Node.js cho văn bản và hình ảnh, cùng PostgreSQL, MongoDB, Redis và "
 "Elasticsearch."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "Bạn cần Premium Archive hoặc Premium Pro để đăng nhập vào nguồn cấp."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "Bạn cần URL HTTPS để đăng nhập vào nguồn cấp."
 
 msgid "Feed metadata and stats"
 msgstr "Siêu dữ liệu và thống kê nguồn cấp dữ liệu"

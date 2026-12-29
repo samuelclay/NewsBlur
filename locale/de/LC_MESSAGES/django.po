@@ -1539,6 +1539,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "KI-Funktion hinzufügen"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "Füge die neue URL als separaten privaten Feed hinzu."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "Unter <code>%(key)s</code> zu <code>%(path)s</code> hinzufügen:"
@@ -2931,6 +2934,9 @@ msgstr "Aktuellen Nur-Lese-Status prüfen"
 msgid "Check the FAQ"
 msgstr "Sieh in den FAQ nach"
 
+msgid "Check the feed URL and login details."
+msgstr "Überprüfe die Feed-URL und die Anmeldedaten."
+
 msgid "Check the final preview and apply"
 msgstr "Prüfe die endgültige Vorschau und wende sie an"
 
@@ -3520,6 +3526,9 @@ msgstr "Der zu speichernde Artikel wurde nicht gefunden."
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "Der Originalartikel wurde nicht gefunden und es konnten auch keine Kopien gefunden werden."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "Dieser Feed konnte nicht geladen werden. Überprüfe die URL und versuche es erneut."
 
 msgid "Could not parse YouTube results."
 msgstr "YouTube-Ergebnisse konnten nicht verarbeitet werden."
@@ -4318,6 +4327,9 @@ msgstr "Gib eine HTTP- oder HTTPS-Adresse der Website ein."
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Gib deine E-Mail-Adresse ein. Wir senden dir einen Link, über den du ein neues Passwort festlegen kannst."
 
+msgid "Enter your login details for this feed."
+msgstr "Gib deine Anmeldedaten für diesen Feed ein."
+
 msgid "Enterprise market reports only"
 msgstr "Nur Branchenberichte für Unternehmen"
 
@@ -4793,6 +4805,12 @@ msgid ""
 msgstr ""
 "Feed-Abruf mit Celery, Node.js-Dienste für Text und Bilder sowie PostgreSQL, MongoDB, Redis und "
 "Elasticsearch."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "Für die Feed-Anmeldung brauchst du Premium Archive oder Premium Pro."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "Für die Feed-Anmeldung ist eine HTTPS-URL erforderlich."
 
 msgid "Feed metadata and stats"
 msgstr "Feed-Metadaten und Statistiken"

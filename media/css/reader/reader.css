@@ -14597,12 +14597,16 @@ a.NB-feed-story-title.NB-listen-highlight {
     transition: border-color 0.15s ease;
 }
 
+.NB-add-input-row.NB-hidden {
+    display: none;
+}
+
 .NB-add-input-row:focus-within {
     border-color: #5C89C9;
     box-shadow: 0 0 0 2px rgba(92, 137, 201, 0.15);
 }
 
-.NB-add-input-row .NB-add-url {
+.NB-add-input-row input {
     flex: 1;
     min-width: 0;
     border: none;
@@ -14615,7 +14619,7 @@ a.NB-feed-story-title.NB-listen-highlight {
     margin: 0;
 }
 
-.NB-add-input-row .NB-add-url::placeholder {
+.NB-add-input-row input::placeholder {
     color: #A0A0A0;
 }
 
@@ -14656,6 +14660,150 @@ a.NB-feed-story-title.NB-listen-highlight {
 .NB-add-input-row .NB-loading.NB-active {
     width: 16px;
     margin-right: 8px;
+}
+
+.NB-feed-auth-toggle,
+.NB-feed-auth-cancel,
+.NB-feed-auth-upgrade {
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 3px 6px;
+}
+
+.NB-feed-auth-toggle::before,
+.NB-private-feed-notice::before {
+    content: "";
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-inline-end: 5px;
+    vertical-align: -2px;
+    background: currentColor;
+    mask: url('/media/embed/icons/nouns/lock.svg') center / contain no-repeat;
+}
+
+.NB-feed-auth-toggle:hover,
+.NB-feed-auth-cancel:hover,
+.NB-feed-auth-upgrade {
+    text-decoration: underline;
+}
+
+.NB-feed-auth {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.NB-private-feed-notice {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: normal;
+    line-height: 1.4;
+    color: #505f54;
+    background: rgba(112, 143, 109, 0.09);
+    border-block: 1px solid rgba(112, 143, 109, 0.18);
+}
+
+.NB-private-feed-notice::before {
+    flex: 0 0 14px;
+    margin: 0;
+}
+
+.NB-feed-auth .NB-private-feed-notice {
+    border-bottom: 0;
+}
+
+.NB-modal-exception.NB-modal-feed-settings .NB-tab-login {
+    min-height: 0;
+}
+
+.NB-modal-exception .NB-tab-login {
+    height: auto;
+    padding: 22px 4px 8px;
+}
+
+.NB-login-destination {
+    overflow-wrap: anywhere;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.NB-settings-login {
+    text-align: end;
+}
+
+.NB-settings-login .NB-feed-auth {
+    text-align: start;
+}
+
+.NB-modal-exception .NB-feed-auth input[type=text] {
+    width: 100%;
+    margin: 0;
+}
+
+.NB-settings-login .NB-feed-auth-type {
+    grid-column: 1 / -1;
+}
+
+#NB-login-error:not(:empty) {
+    color: #bf4e38;
+    text-align: start;
+    margin-bottom: 10px;
+}
+
+.NB-settings-login button:disabled {
+    opacity: .55;
+    cursor: progress;
+}
+
+.NB-feed-auth .NB-feed-auth-type {
+    justify-self: start;
+    max-width: 100%;
+    border: 0;
+    padding: 8px;
+    color: inherit;
+    background: transparent;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.NB-feed-auth input {
+    width: 100%;
+    padding: 10px;
+    font-size: 14px;
+    border-top: 1px solid rgba(140, 145, 150, 0.32);
+}
+
+.NB-feed-auth input::placeholder {
+    color: #707070;
+}
+
+.NB-feed-auth .NB-feed-auth-secret {
+    border-inline-start: 1px solid rgba(140, 145, 150, 0.32);
+}
+
+.NB-feed-auth-username.NB-hidden + .NB-feed-auth-header.NB-hidden + .NB-feed-auth-secret {
+    grid-column: 1 / -1;
+    border-inline-start: 0;
+}
+
+.NB-feed-auth input:focus {
+    box-shadow: inset 0 -2px #5C89C9;
+}
+
+.NB-feed-auth-cancel {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    padding: 0 12px;
+    overflow-wrap: anywhere;
 }
 
 /* Folder selector row (inside header) */

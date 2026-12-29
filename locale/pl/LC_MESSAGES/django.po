@@ -1569,6 +1569,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "Dodaj umiejętność AI"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "Dodaj nowy adres URL jako osobny kanał prywatny."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "Dodaj do <code>%(path)s</code> w sekcji <code>%(key)s</code>:"
@@ -2958,6 +2961,9 @@ msgstr "Sprawdź aktualny status tylko do odczytu"
 msgid "Check the FAQ"
 msgstr "Sprawdź FAQ"
 
+msgid "Check the feed URL and login details."
+msgstr "Sprawdź adres URL kanału i dane logowania."
+
 msgid "Check the final preview and apply"
 msgstr "Sprawdź podgląd końcowy i zastosuj"
 
@@ -3543,6 +3549,9 @@ msgstr "Nie można znaleźć artykułu do zapisania."
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "Nie udało się znaleźć oryginalnego artykułu ani żadnych jego kopii."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "Nie udało się wczytać kanału. Sprawdź adres URL i spróbuj ponownie."
 
 msgid "Could not parse YouTube results."
 msgstr "Nie udało się przetworzyć wyników YouTube."
@@ -4338,6 +4347,9 @@ msgstr "Wpisz adres witryny HTTP lub HTTPS."
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Podaj swój adres e-mail, a wyślemy Ci link do ustawienia nowego hasła."
 
+msgid "Enter your login details for this feed."
+msgstr "Podaj dane logowania do tego kanału."
+
 msgid "Enterprise market reports only"
 msgstr "Wyłącznie raporty rynkowe dla firm"
 
@@ -4810,6 +4822,12 @@ msgid ""
 msgstr ""
 "Pobieranie kanałów w Celery, usługi Node.js do obsługi tekstu i obrazów oraz PostgreSQL, MongoDB, Redis i "
 "Elasticsearch."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "Logowanie do kanału wymaga Premium Archive lub Premium Pro."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "Logowanie do kanału wymaga adresu URL z HTTPS."
 
 msgid "Feed metadata and stats"
 msgstr "Metadane i statystyki kanału"

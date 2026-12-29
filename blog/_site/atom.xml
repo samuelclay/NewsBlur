@@ -1,6 +1,42 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blog.newsblur.com/atom.xml" rel="self" type="application/atom+xml" /><link href="https://blog.newsblur.com/" rel="alternate" type="text/html" /><updated>2026-12-28T12:27:51-05:00</updated><id>https://blog.newsblur.com/atom.xml</id><title type="html">The NewsBlur Blog</title><subtitle>NewsBlur is a personal news reader that brings people together to talk about the world.
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blog.newsblur.com/atom.xml" rel="self" type="application/atom+xml" /><link href="https://blog.newsblur.com/" rel="alternate" type="text/html" /><updated>2026-12-28T22:03:55-05:00</updated><id>https://blog.newsblur.com/atom.xml</id><title type="html">The NewsBlur Blog</title><subtitle>NewsBlur is a personal news reader that brings people together to talk about the world.
 A new sound of an old instrument.
-</subtitle><entry><title type="html">Restyle everything: feeds, story titles, and stories</title><link href="https://blog.newsblur.com/2026/12/25/restyle-everything-feeds-story-titles-and-stories/" rel="alternate" type="text/html" title="Restyle everything: feeds, story titles, and stories" /><published>2026-12-25T12:00:00-05:00</published><updated>2026-12-25T12:00:00-05:00</updated><id>https://blog.newsblur.com/2026/12/25/restyle-everything-feeds-story-titles-and-stories</id><content type="html" xml:base="https://blog.newsblur.com/2026/12/25/restyle-everything-feeds-story-titles-and-stories/"><![CDATA[<p>NewsBlur has looked about the same for a long time. You could pick a font, a size, and a theme, and that was most of it. I’ve spent the fall redrawing the three places you spend your time in, the feed list, the story titles, and the story itself, and giving each one its own <strong>Style</strong> menu full of presets.</p>
+</subtitle><entry><title type="html">Subscribe to feeds that require a login</title><link href="https://blog.newsblur.com/2026/12/29/private-feeds-with-a-login/" rel="alternate" type="text/html" title="Subscribe to feeds that require a login" /><published>2026-12-29T03:00:00-05:00</published><updated>2026-12-29T03:00:00-05:00</updated><id>https://blog.newsblur.com/2026/12/29/private-feeds-with-a-login</id><content type="html" xml:base="https://blog.newsblur.com/2026/12/29/private-feeds-with-a-login/"><![CDATA[<p>Click the RSS link on a site you pay for and there’s the full text of every story. Paste that same address into NewsBlur and the site sends back a login page. Your browser knows you’re signed in. NewsBlur has to fetch the feed on its own.</p>
+
+<p>So I’ve added <strong>Feed login</strong>. You can now subscribe to feeds that use HTTP Basic, a bearer token, a cookie or a custom header. NewsBlur signs in for you every time it checks for new stories.</p>
+
+<p><img src="/assets/private-feeds-basic.png" alt="Add site with the HTTP Basic login form open for a Standard Ebooks collection" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="signing-in-to-a-feed">Signing in to a feed</h3>
+
+<p>On the web, click the <strong>+</strong> at the bottom of the sidebar or press <code class="language-plaintext highlighter-rouge">a</code>. Paste the feed’s HTTPS address and click <strong>Feed login</strong>. If you click <strong>Add site</strong> first and the publisher asks you to sign in, the form opens automatically.</p>
+
+<p>For <strong>HTTP Basic</strong>, enter the username and password the publisher gave you. Some feeds only need an email address. A reader on the forum <a href="https://forum.newsblur.com/t/issue-with-website-with-multiple-feeds/14000">wanted to follow the Martian collection at Standard Ebooks</a>. For that one, enter your contributor email as the username and leave the password blank.</p>
+
+<p>If the publisher gives you a different way to sign in, choose it from the same menu.</p>
+
+<ul>
+  <li>For <strong>Bearer token</strong>, paste just the token. NewsBlur adds the <code class="language-plaintext highlighter-rouge">Bearer</code> prefix.</li>
+  <li>For <strong>Cookie</strong>, paste the name and value together, as in <code class="language-plaintext highlighter-rouge">session=abc123</code>.</li>
+  <li>For <strong>Custom header</strong>, enter the header name, like <code class="language-plaintext highlighter-rouge">X-API-Key</code>, in one field and the key in the other.</li>
+</ul>
+
+<p><img src="/assets/private-feeds-header.png" alt="Custom header selected with X-API-Key entered as the header name" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Click <strong>Add site</strong> and NewsBlur tries your login before subscribing. Your copy of the feed is private, so other readers can’t find it in search or subscribe to it.</p>
+
+<h3 id="already-subscribed">Already subscribed?</h3>
+
+<p>Open the site’s menu and choose <strong>Site Settings → Feed login</strong>. You can sign in to a feed you already follow without losing your folder, custom title or notifications.</p>
+
+<p><img src="/assets/private-feeds-settings.png" alt="The Feed login tab in Site Settings with an Update login button" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>If your password changes or a token expires, come back here to update it. NewsBlur checks that the new login works before replacing the old one.</p>
+
+<h3 id="availability">Availability</h3>
+
+<p>Feed login is available on the web with <a href="https://newsblur.com/?next=premium">Premium Archive or Premium Pro</a>. Use the final HTTPS address of the feed, since NewsBlur won’t follow redirects when signing in. The login applies to the feed only. It doesn’t unlock articles in Text view.</p>
+
+<p>Did I miss a way to sign in? Let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>. Just the name of the login method is enough.</p>]]></content><author><name></name></author><category term="web" /><summary type="html"><![CDATA[Sign in to RSS, Atom and JSON feeds in NewsBlur with HTTP Basic, a bearer token, a cookie or a custom header.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/private-feeds-basic.png" /><media:content medium="image" url="https://blog.newsblur.com/assets/private-feeds-basic.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">Restyle everything: feeds, story titles, and stories</title><link href="https://blog.newsblur.com/2026/12/25/restyle-everything-feeds-story-titles-and-stories/" rel="alternate" type="text/html" title="Restyle everything: feeds, story titles, and stories" /><published>2026-12-25T12:00:00-05:00</published><updated>2026-12-25T12:00:00-05:00</updated><id>https://blog.newsblur.com/2026/12/25/restyle-everything-feeds-story-titles-and-stories</id><content type="html" xml:base="https://blog.newsblur.com/2026/12/25/restyle-everything-feeds-story-titles-and-stories/"><![CDATA[<p>NewsBlur has looked about the same for a long time. You could pick a font, a size, and a theme, and that was most of it. I’ve spent the fall redrawing the three places you spend your time in, the feed list, the story titles, and the story itself, and giving each one its own <strong>Style</strong> menu full of presets.</p>
 
 <p>Every picture below is the same handful of stories. Nothing changed between them but the style and the theme.</p>
 
@@ -526,51 +562,4 @@ A new sound of an old instrument.
 
 <p>The pill is live on the web now. Live updates and new stories are in the latest NewsBlur for iPhone, iPad, and Mac on the <a href="https://apps.apple.com/app/newsblur/id463981119">App Store</a>, and for Android on <a href="https://play.google.com/store/apps/details?id=com.newsblur">Google Play</a>.</p>
 
-<p>If the pill shows up when it shouldn’t, or one device’s counts fall behind another’s, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><category term="ios" /><category term="android" /><category term="macos" /><summary type="html"><![CDATA[Read state, saves, and unread counts now sync live across web, iOS, Mac, and Android, with a new stories button that brings in fresh posts as you read.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/realtime-new-stories.jpg" /><media:content medium="image" url="https://blog.newsblur.com/assets/realtime-new-stories.jpg" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">Everything moves into place</title><link href="https://blog.newsblur.com/2026/11/22/newsblur-17-motion/" rel="alternate" type="text/html" title="Everything moves into place" /><published>2026-11-22T15:08:54-05:00</published><updated>2026-11-22T15:08:54-05:00</updated><id>https://blog.newsblur.com/2026/11/22/newsblur-17-motion</id><content type="html" xml:base="https://blog.newsblur.com/2026/11/22/newsblur-17-motion/"><![CDATA[<p>NewsBlur 17 is out for iPhone, iPad, Mac, and Android, and the same work is live on the web. Feeds, folders, and stories now move into place as they load, in the order you read them.</p>
-
-<figure class="mobile-release-phone mobile-release-phone--iphone-17">
-  <div class="mobile-release-phone__device">
-    <div class="mobile-release-phone__screen">
-      
-      <video muted="" loop="" playsinline="" controls="" preload="none" poster="/assets/motion-folder-and-story.webp" aria-label="Tapping the Cooking folder: the screen slides over and the folder&#39;s stories fade in from the top, one row after the next. Then tapping the first story: its site, title, byline, tags, photo, and story buttons arrive in order">
-        <source src="/assets/motion-folder-and-story.mp4" type="video/mp4" />
-        <img src="/assets/motion-folder-and-story.webp" alt="Tapping the Cooking folder: the screen slides over and the folder&#39;s stories fade in from the top, one row after the next. Then tapping the first story: its site, title, byline, tags, photo, and story buttons arrive in order" />
-      </video>
-      
-    </div>
-  </div>
-</figure>
-
-<h3 id="one-row-after-the-next">One row after the next</h3>
-
-<p>Open a folder and its stories come in from the top, one after the next. Open a story and its site, title, byline, tags, and text arrive in order, followed by the story buttons. The list you’re leaving fades out as it looked, and menus, dialogs, and theme changes get the same treatment.</p>
-
-<p>It stays out of your way. Each row fades in quickly, scrolling finishes anything still animating, and things already on screen don’t move again.</p>
-
-<h3 id="reduce-motion">Reduce motion</h3>
-
-<p>If you’d rather have less of it, turn on <strong>Reduce motion</strong> under Appearance in Preferences, on the web, iOS, Mac, and Android. Nothing slides, but things still fade in. NewsBlur also follows your device’s own Reduce Motion setting.</p>
-
-<p><img src="/assets/reduce-motion.webp" alt="The Reduce motion setting under Appearance in Preferences on the web, on iOS, and on Android, each described as Keep fades, without movement" style="width: 90%;margin: 24px auto;display: block;" /></p>
-
-<h3 id="a-new-frame-for-the-mac">A new frame for the Mac</h3>
-
-<p>The Mac app now has one translucent sidebar and toolbar around a rounded reading area, and new windows open with all three panes.</p>
-
-<p><img src="/assets/mac-17-reader-frame.webp" alt="The NewsBlur Mac app with a translucent sidebar and toolbar around the story list and the reader, showing the Cooking folder" style="width: 100%;margin: 24px auto;display: block;" /></p>
-
-<h3 id="a-few-fixes">A few fixes</h3>
-
-<ul>
-  <li>On iPhone, marking stories older than a number of days now updates the list on screen.</li>
-  <li>On iPad, the Ask AI and sharing composers stay above the keyboard in landscape.</li>
-  <li>On iPhone and Android phones, the Grid and List switch in Discover sits next to search, so the category tags get the whole row.</li>
-  <li>On iOS, stories load more smoothly in the Gray theme.</li>
-  <li>On Android, read titles are lighter so they’re easier to tell apart from unread ones, and article headlines wrap in balanced lines.</li>
-  <li>On Android, stories that arrive after you mark a folder as read no longer show up already read.</li>
-  <li>On Android tablets, settings dialogs keep what you’d chosen when you rotate the screen.</li>
-</ul>
-
-<h3 id="availability">Availability</h3>
-
-<p>NewsBlur 17 is available now on the <a href="https://apps.apple.com/app/newsblur/id463981119">App Store</a> and <a href="https://play.google.com/store/apps/details?id=com.newsblur">Google Play</a>. If something moves in a way that bothers you, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><category term="ios" /><category term="android" /><category term="macos" /><summary type="html"><![CDATA[NewsBlur 17 is out for iPhone, iPad, Mac, and Android, and the same work is live on the web. Feeds, folders, and stories now move into place as they load, in the order you read them.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/motion-folder-and-story.jpg" /><media:content medium="image" url="https://blog.newsblur.com/assets/motion-folder-and-story.jpg" xmlns:media="http://search.yahoo.com/mrss/" /></entry></feed>
+<p>If the pill shows up when it shouldn’t, or one device’s counts fall behind another’s, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><category term="ios" /><category term="android" /><category term="macos" /><summary type="html"><![CDATA[Read state, saves, and unread counts now sync live across web, iOS, Mac, and Android, with a new stories button that brings in fresh posts as you read.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/realtime-new-stories.jpg" /><media:content medium="image" url="https://blog.newsblur.com/assets/realtime-new-stories.jpg" xmlns:media="http://search.yahoo.com/mrss/" /></entry></feed>

@@ -171,7 +171,7 @@ def add_site(request, token):
         message = "OK"
 
     if profile:
-        logging.user(profile.user, "~FRAdding URL from site: ~SB%s (in %s)" % (url, folder), request=request)
+        logging.user(profile.user, "~FRAdding feed from site (in %s)" % folder, request=request)
 
     return HttpResponse(
         callback
@@ -211,7 +211,7 @@ def add_site_authed(request):
     if code > 0:
         message = "OK"
 
-    logging.user(user, "~FRAdding authed URL from site: ~SB%s (in %s)" % (url, folder), request=request)
+    logging.user(user, "~FRAdding authed feed from site (in %s)" % folder, request=request)
 
     return HttpResponse(
         callback

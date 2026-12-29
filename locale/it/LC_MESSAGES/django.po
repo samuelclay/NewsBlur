@@ -1539,6 +1539,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "Aggiungi la competenza IA"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "Aggiungi il nuovo URL come feed privato separato."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "Aggiungi a <code>%(path)s</code> in <code>%(key)s</code>:"
@@ -2917,6 +2920,9 @@ msgstr "Verifica lo stato di sola lettura attuale"
 msgid "Check the FAQ"
 msgstr "Consulta le FAQ"
 
+msgid "Check the feed URL and login details."
+msgstr "Controlla l’URL del feed e i dati di accesso."
+
 msgid "Check the final preview and apply"
 msgstr "Controlla l’anteprima finale e applica"
 
@@ -3499,6 +3505,9 @@ msgstr "Impossibile trovare l'articolo da salvare."
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "Impossibile trovare l'articolo originale né eventuali copie."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "Impossibile caricare il feed. Controlla l’URL e riprova."
 
 msgid "Could not parse YouTube results."
 msgstr "Impossibile analizzare i risultati di YouTube."
@@ -4293,6 +4302,9 @@ msgstr "Inserisci l'indirizzo di un sito web HTTP o HTTPS."
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Inserisci il tuo indirizzo email e ti invieremo un link per impostare una nuova password."
 
+msgid "Enter your login details for this feed."
+msgstr "Inserisci i dati di accesso per questo feed."
+
 msgid "Enterprise market reports only"
 msgstr "Solo report di mercato aziendali"
 
@@ -4764,6 +4776,12 @@ msgid ""
 msgstr ""
 "Recupero dei feed con Celery, servizi Node.js per testi e immagini e PostgreSQL, MongoDB, Redis ed "
 "Elasticsearch."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "Per accedere al feed serve Premium Archive o Premium Pro."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "Per accedere al feed serve un URL HTTPS."
 
 msgid "Feed metadata and stats"
 msgstr "Metadati e statistiche del feed"

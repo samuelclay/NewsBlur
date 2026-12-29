@@ -1528,6 +1528,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "Adicionar a habilidade de IA"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "Adicione a nova URL como um feed privado separado."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "Adicionar a <code>%(path)s</code> em <code>%(key)s</code>:"
@@ -2904,6 +2907,9 @@ msgstr "Verificar o status atual de somente leitura"
 msgid "Check the FAQ"
 msgstr "Consulte as perguntas frequentes"
 
+msgid "Check the feed URL and login details."
+msgstr "Confira a URL do feed e os dados de acesso."
+
 msgid "Check the final preview and apply"
 msgstr "Confira a prévia final e aplique"
 
@@ -3487,6 +3493,9 @@ msgstr "Não foi possível encontrar o artigo para salvar."
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "Não foi possível encontrar o artigo original nem cópias dele."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "Não foi possível carregar o feed. Confira a URL e tente de novo."
 
 msgid "Could not parse YouTube results."
 msgstr "Não foi possível analisar os resultados do YouTube."
@@ -4272,6 +4281,9 @@ msgstr "Digite o endereço de um site HTTP ou HTTPS."
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Digite seu endereço de e-mail e enviaremos um link para definir uma nova senha."
 
+msgid "Enter your login details for this feed."
+msgstr "Digite os dados de acesso a este feed."
+
 msgid "Enterprise market reports only"
 msgstr "Somente relatórios de mercado para empresas"
 
@@ -4742,6 +4754,12 @@ msgid ""
 msgstr ""
 "Busca de feeds com Celery, serviços Node.js para texto e imagens e PostgreSQL, MongoDB, Redis e "
 "Elasticsearch."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "O login no feed requer Premium Archive ou Premium Pro."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "O login no feed requer uma URL HTTPS."
 
 msgid "Feed metadata and stats"
 msgstr "Metadados e estatísticas do feed"

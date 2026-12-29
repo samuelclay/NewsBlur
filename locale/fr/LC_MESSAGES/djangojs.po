@@ -2313,6 +2313,9 @@ msgstr "Chiffres seuls"
 msgid "Based on your interests"
 msgstr "Selon vos centres d’intérêt"
 
+msgid "Bearer token"
+msgstr "Jeton Bearer"
+
 msgid "Begin Training"
 msgstr "Commencer l’entraînement"
 
@@ -3100,6 +3103,9 @@ msgstr ""
 "Contrôlez quels sites Web sont archivés. Les sites bloqués ne seront pas enregistrés par l’extension du "
 "navigateur."
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Copied"
 msgstr "Copié"
 
@@ -3291,6 +3297,9 @@ msgstr "URL personnalisées"
 
 msgid "Custom date range"
 msgstr "Plage de dates personnalisée"
+
+msgid "Custom header"
+msgstr "En-tête personnalisé"
 
 msgid "Custom icon"
 msgstr "Icône personnalisée"
@@ -4235,6 +4244,9 @@ msgstr "Push des flux"
 msgid "Feed bar"
 msgstr "Barre des flux"
 
+msgid "Feed login"
+msgstr "Connexion au flux"
+
 msgid "Feed opens:"
 msgstr "Ouverture des flux :"
 
@@ -5038,6 +5050,9 @@ msgstr "Regroupé"
 msgid "Groups similar stories from different feeds"
 msgstr "Regroupe les articles similaires provenant de différents flux"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "Repères fins"
 
@@ -5053,8 +5068,14 @@ msgstr "Sélection de partages de NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Patientez, indexation en cours…"
 
+msgid "Header name"
+msgstr "Nom de l’en-tête"
+
 msgid "Header pad"
 msgstr "Marge de l’en-tête"
+
+msgid "Header value"
+msgstr "Valeur de l’en-tête"
 
 msgid "Headlines"
 msgstr "Titres"
@@ -7471,6 +7492,9 @@ msgstr "Analyse en cours…"
 msgid "Part of a story URL"
 msgstr "Partie d’une URL d’article"
 
+msgid "Password (optional)"
+msgstr "Mot de passe (facultatif)"
+
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr ""
@@ -8632,6 +8656,9 @@ msgstr "Enregistrer les commentaires / envoyer un e-mail"
 
 msgid "Save limit"
 msgstr "Enregistrer la limite"
+
+msgid "Save login"
+msgstr "Enregistrer les identifiants"
 
 msgid "Save my profile"
 msgstr "Enregistrer mon profil"
@@ -10712,6 +10739,11 @@ msgstr ""
 "Cet exemple demande un accès en lecture. Générez une nouvelle valeur d’état pour chaque connexion et "
 "vérifiez-la lorsque le lecteur revient."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Ce flux est privé. Les autres lecteurs ne peuvent ni le trouver dans les résultats de recherche ni s’y "
+"abonner."
+
 msgid "This is just the demo."
 msgstr "Ceci n’est qu’une démo."
 
@@ -11391,6 +11423,9 @@ msgstr "Historique des mises à jour"
 
 msgid "Update card on Stripe"
 msgstr "Mettre à jour la carte sur Stripe"
+
+msgid "Update login"
+msgstr "Modifier les identifiants"
 
 msgid "Updated"
 msgstr "Mis à jour"

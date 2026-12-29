@@ -2161,6 +2161,9 @@ msgstr "Chỉ chữ số"
 msgid "Based on your interests"
 msgstr "Dựa trên sở thích của bạn"
 
+msgid "Bearer token"
+msgstr "Mã Bearer"
+
 msgid "Begin Training"
 msgstr "Bắt đầu huấn luyện"
 
@@ -2939,6 +2942,9 @@ msgstr "Điều chỉnh thời điểm chuyển sang bài viết chưa đọc ti
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "Kiểm soát những trang web được lưu trữ. Các trang bị chặn sẽ không được tiện ích trình duyệt lưu lại."
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Copied"
 msgstr "Đã sao chép"
 
@@ -3130,6 +3136,9 @@ msgstr "URL tùy chỉnh"
 
 msgid "Custom date range"
 msgstr "Khoảng ngày tùy chỉnh"
+
+msgid "Custom header"
+msgstr "Tiêu đề tùy chỉnh"
 
 msgid "Custom icon"
 msgstr "Biểu tượng tùy chỉnh"
@@ -4062,6 +4071,9 @@ msgstr "Đẩy nguồn cấp"
 msgid "Feed bar"
 msgstr "Thanh nguồn cấp"
 
+msgid "Feed login"
+msgstr "Đăng nhập nguồn cấp"
+
 msgid "Feed opens:"
 msgstr "Mở nguồn cấp dữ liệu:"
 
@@ -4853,6 +4865,9 @@ msgstr "Đã nhóm"
 msgid "Groups similar stories from different feeds"
 msgstr "Gộp các bài viết tương tự từ nhiều nguồn cấp dữ liệu"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "Đường chỉ dẫn mảnh"
 
@@ -4868,8 +4883,14 @@ msgstr "Các mục chia sẻ được tuyển chọn từ khắp NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Vui lòng chờ, đang lập chỉ mục..."
 
+msgid "Header name"
+msgstr "Tên tiêu đề"
+
 msgid "Header pad"
 msgstr "Lề đầu trang"
+
+msgid "Header value"
+msgstr "Giá trị tiêu đề"
 
 msgid "Headlines"
 msgstr "Tiêu đề tin"
@@ -7249,6 +7270,9 @@ msgstr "Đang phân tích..."
 msgid "Part of a story URL"
 msgstr "Một phần URL của bài viết"
 
+msgid "Password (optional)"
+msgstr "Mật khẩu (không bắt buộc)"
+
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "Sau khi dùng hết tín dụng trong gói, bộ phân loại tiếp tục chạy với giá %(cents)s¢ mỗi tín dụng."
@@ -8381,6 +8405,9 @@ msgstr "Lưu bình luận / gửi email"
 
 msgid "Save limit"
 msgstr "Lưu giới hạn"
+
+msgid "Save login"
+msgstr "Lưu thông tin đăng nhập"
 
 msgid "Save my profile"
 msgstr "Lưu hồ sơ của tôi"
@@ -10422,6 +10449,11 @@ msgstr ""
 "Ví dụ này yêu cầu quyền đọc. Hãy tạo giá trị state mới cho mỗi lần đăng nhập và xác minh giá trị đó khi "
 "người đọc quay lại."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Nguồn cấp này là riêng tư. Người đọc khác không thể tìm thấy nguồn cấp này khi tìm kiếm hoặc đăng ký theo "
+"dõi."
+
 msgid "This is just the demo."
 msgstr "Đây chỉ là bản demo."
 
@@ -11083,6 +11115,9 @@ msgstr "Lịch sử cập nhật"
 
 msgid "Update card on Stripe"
 msgstr "Cập nhật thẻ trên Stripe"
+
+msgid "Update login"
+msgstr "Cập nhật thông tin đăng nhập"
 
 msgid "Updated"
 msgstr "Đã cập nhật"

@@ -1476,6 +1476,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "เพิ่มทักษะ AI"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "เพิ่ม URL ใหม่เป็นฟีดส่วนตัวแยกต่างหาก"
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "เพิ่มไปยัง <code>%(path)s</code> ใน <code>%(key)s</code>:"
@@ -2818,6 +2821,9 @@ msgstr "ตรวจสอบสถานะอ่านอย่างเดี
 msgid "Check the FAQ"
 msgstr "ดูคำถามที่พบบ่อย"
 
+msgid "Check the feed URL and login details."
+msgstr "ตรวจสอบ URL ของฟีดและข้อมูลเข้าสู่ระบบ"
+
 msgid "Check the final preview and apply"
 msgstr "ตรวจสอบตัวอย่างสุดท้ายแล้วนำไปใช้"
 
@@ -3390,6 +3396,9 @@ msgstr "ไม่พบบทความที่จะบันทึก"
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "ไม่พบบทความต้นฉบับและไม่พบสำเนาใด ๆ"
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "โหลดฟีดนี้ไม่ได้ โปรดตรวจสอบ URL แล้วลองอีกครั้ง"
 
 msgid "Could not parse YouTube results."
 msgstr "แยกวิเคราะห์ผลลัพธ์จาก YouTube ไม่สำเร็จ"
@@ -4164,6 +4173,9 @@ msgstr "ป้อนที่อยู่เว็บไซต์ HTTP หรื
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "กรอกที่อยู่อีเมล แล้วเราจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ให้คุณ"
 
+msgid "Enter your login details for this feed."
+msgstr "ป้อนข้อมูลเข้าสู่ระบบสำหรับฟีดนี้"
+
 msgid "Enterprise market reports only"
 msgstr "สำหรับรายงานตลาดระดับองค์กรเท่านั้น"
 
@@ -4629,6 +4641,12 @@ msgid ""
 msgstr ""
 "ดึงข้อมูลฟีดด้วย Celery บริการ Node.js สำหรับข้อความและรูปภาพ และ PostgreSQL, MongoDB, Redis และ "
 "Elasticsearch"
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "การเข้าสู่ระบบฟีดต้องใช้ Premium Archive หรือ Premium Pro"
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "การเข้าสู่ระบบฟีดต้องใช้ URL แบบ HTTPS"
 
 msgid "Feed metadata and stats"
 msgstr "ข้อมูลเมตาและสถิติของฟีด"

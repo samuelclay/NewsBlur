@@ -2141,6 +2141,9 @@ msgstr "숫자만"
 msgid "Based on your interests"
 msgstr "관심사 기반"
 
+msgid "Bearer token"
+msgstr "Bearer 토큰"
+
 msgid "Begin Training"
 msgstr "학습 시작"
 
@@ -2899,6 +2902,9 @@ msgstr "페이지 아래로 이동할 때 다음 읽지 않은 스토리로 넘�
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "보관할 웹사이트를 관리하세요. 차단된 사이트는 브라우저 확장 프로그램에 저장되지 않습니다."
 
+msgid "Cookie"
+msgstr "쿠키"
+
 msgid "Copied"
 msgstr "복사됨"
 
@@ -3090,6 +3096,9 @@ msgstr "맞춤 URL"
 
 msgid "Custom date range"
 msgstr "사용자 지정 날짜 범위"
+
+msgid "Custom header"
+msgstr "사용자 지정 헤더"
 
 msgid "Custom icon"
 msgstr "사용자 지정 아이콘"
@@ -4007,6 +4016,9 @@ msgstr "피드 푸시"
 msgid "Feed bar"
 msgstr "피드 바"
 
+msgid "Feed login"
+msgstr "피드 로그인"
+
 msgid "Feed opens:"
 msgstr "피드 열기:"
 
@@ -4784,6 +4796,9 @@ msgstr "그룹화"
 msgid "Groups similar stories from different feeds"
 msgstr "서로 다른 피드의 유사한 스토리를 그룹으로 묶습니다"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "가는 선 가이드"
 
@@ -4799,8 +4814,14 @@ msgstr "NewsBlur 전역에서 엄선한 공유 콘텐츠"
 msgid "Hang tight, indexing..."
 msgstr "잠시만 기다려 주세요. 색인 생성 중..."
 
+msgid "Header name"
+msgstr "헤더 이름"
+
 msgid "Header pad"
 msgstr "헤더 여백"
+
+msgid "Header value"
+msgstr "헤더 값"
 
 msgid "Headlines"
 msgstr "헤드라인"
@@ -7142,6 +7163,9 @@ msgstr "분석 중..."
 msgid "Part of a story URL"
 msgstr "스토리 URL의 일부"
 
+msgid "Password (optional)"
+msgstr "비밀번호(선택)"
+
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "요금제 크레딧을 초과하면 분류기가 크레딧당 %(cents)s¢의 요금으로 계속 실행됩니다."
@@ -8262,6 +8286,9 @@ msgstr "댓글 저장 / 이메일 보내기"
 
 msgid "Save limit"
 msgstr "한도 저장"
+
+msgid "Save login"
+msgstr "로그인 정보 저장"
 
 msgid "Save my profile"
 msgstr "프로필 저장"
@@ -10255,6 +10282,9 @@ msgid ""
 "reader returns."
 msgstr "이 예시는 읽기 액세스를 요청합니다. 로그인할 때마다 새로운 state 값을 생성하고 독자가 돌아왔을 때 이를 확인하세요."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "이 피드는 비공개입니다. 다른 독자는 검색으로 찾거나 구독할 수 없습니다."
+
 msgid "This is just the demo."
 msgstr "이것은 데모일 뿐입니다."
 
@@ -10898,6 +10928,9 @@ msgstr "업데이트 기록"
 
 msgid "Update card on Stripe"
 msgstr "Stripe에서 카드 업데이트"
+
+msgid "Update login"
+msgstr "로그인 정보 업데이트"
 
 msgid "Updated"
 msgstr "업데이트됨"

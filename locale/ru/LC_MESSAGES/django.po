@@ -1571,6 +1571,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "Добавить навык ИИ"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "Добавьте новый URL как отдельную закрытую ленту."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "Добавить в <code>%(path)s</code> в разделе <code>%(key)s</code>:"
@@ -2956,6 +2959,9 @@ msgstr "Проверить текущий статус только для чт�
 msgid "Check the FAQ"
 msgstr "Посмотрите ответы на частые вопросы"
 
+msgid "Check the feed URL and login details."
+msgstr "Проверьте URL ленты и данные для входа."
+
 msgid "Check the final preview and apply"
 msgstr "Проверьте итоговый вариант и примените изменения"
 
@@ -3537,6 +3543,9 @@ msgstr "Не удалось найти статью для сохранения.
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "Не удалось найти исходную статью и её копии."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "Не удалось загрузить ленту. Проверьте URL и повторите попытку."
 
 msgid "Could not parse YouTube results."
 msgstr "Не удалось обработать результаты YouTube."
@@ -4335,6 +4344,9 @@ msgstr "Введите HTTP- или HTTPS-адрес сайта."
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Введите адрес электронной почты, и мы отправим вам ссылку для создания нового пароля."
 
+msgid "Enter your login details for this feed."
+msgstr "Введите данные для входа в эту ленту."
+
 msgid "Enterprise market reports only"
 msgstr "Только отчёты о рынках для компаний"
 
@@ -4811,6 +4823,12 @@ msgid ""
 msgstr ""
 "Загрузка лент с помощью Celery, службы Node.js для текста и изображений, а также PostgreSQL, MongoDB, Redis"
 " и Elasticsearch."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "Для входа в ленту нужен Premium Archive или Premium Pro."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "Для входа в ленту нужен URL с HTTPS."
 
 msgid "Feed metadata and stats"
 msgstr "Метаданные и статистика ленты"

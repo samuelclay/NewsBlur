@@ -2307,6 +2307,9 @@ msgstr "Digit saja"
 msgid "Based on your interests"
 msgstr "Berdasarkan minat Anda"
 
+msgid "Bearer token"
+msgstr "Token Bearer"
+
 msgid "Begin Training"
 msgstr "Mulai Pelatihan"
 
@@ -3089,6 +3092,9 @@ msgstr "Atur kapan menggulir ke bawah halaman akan beralih ke artikel belum diba
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "Kontrol situs web mana yang diarsipkan. Situs yang diblokir tidak akan disimpan oleh ekstensi browser."
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Copied"
 msgstr "Disalin"
 
@@ -3280,6 +3286,9 @@ msgstr "URL khusus"
 
 msgid "Custom date range"
 msgstr "Rentang tanggal khusus"
+
+msgid "Custom header"
+msgstr "Header khusus"
 
 msgid "Custom icon"
 msgstr "Ikon khusus"
@@ -4221,6 +4230,9 @@ msgstr "Feed Push"
 msgid "Feed bar"
 msgstr "Bilah feed"
 
+msgid "Feed login"
+msgstr "Login ke feed"
+
 msgid "Feed opens:"
 msgstr "Feed dibuka:"
 
@@ -5018,6 +5030,9 @@ msgstr "Dikelompokkan"
 msgid "Groups similar stories from different feeds"
 msgstr "Mengelompokkan artikel serupa dari feed yang berbeda"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "Garis panduan tipis"
 
@@ -5033,8 +5048,14 @@ msgstr "Pilihan artikel yang dibagikan dari seluruh NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Mohon tunggu, sedang mengindeks..."
 
+msgid "Header name"
+msgstr "Nama header"
+
 msgid "Header pad"
 msgstr "Bantalan header"
+
+msgid "Header value"
+msgstr "Nilai header"
 
 msgid "Headlines"
 msgstr "Judul berita"
@@ -7442,6 +7463,9 @@ msgstr "Mengurai..."
 msgid "Part of a story URL"
 msgstr "Bagian dari URL artikel"
 
+msgid "Password (optional)"
+msgstr "Kata sandi (opsional)"
+
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "Setelah kredit paket Anda habis, pengklasifikasi akan tetap berjalan dengan biaya %(cents)s¢ per kredit."
@@ -8587,6 +8611,9 @@ msgstr "Simpan komentar / kirim email"
 
 msgid "Save limit"
 msgstr "Simpan batas"
+
+msgid "Save login"
+msgstr "Simpan login"
 
 msgid "Save my profile"
 msgstr "Simpan profil saya"
@@ -10652,6 +10679,11 @@ msgstr ""
 "Contoh ini meminta akses baca. Buat nilai state baru untuk setiap proses masuk dan verifikasikan saat "
 "pembaca kembali."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Feed ini bersifat pribadi. Pembaca lain tidak dapat menemukannya di hasil pencarian atau berlangganan feed "
+"ini."
+
 msgid "This is just the demo."
 msgstr "Ini hanya demo."
 
@@ -11321,6 +11353,9 @@ msgstr "Perbarui Riwayat"
 
 msgid "Update card on Stripe"
 msgstr "Perbarui kartu di Stripe"
+
+msgid "Update login"
+msgstr "Perbarui login"
 
 msgid "Updated"
 msgstr "Diperbarui"

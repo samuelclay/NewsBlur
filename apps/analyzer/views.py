@@ -31,7 +31,7 @@ from apps.analyzer.models import (
     save_classifier_score,
     validate_regex_pattern,
 )
-from apps.reader.models import UserSubscription
+from apps.reader.models import FeedCredential, UserSubscription
 from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSocialSubscription
 from apps.statistics.rtrending import RTrendingStory
@@ -463,6 +463,8 @@ def test_prompt_classifier(request):
     try:
         story_db = MStory.objects.get(story_hash=story_hash)
     except MStory.DoesNotExist:
+        story_db = None
+    if not FeedCredential.can_read_story(story_db, request.user):
         return {"code": -1, "message": gettext("Story not found")}
 
     image_urls = (story_db.image_urls or [])[:TEST_PROMPT_MAX_IMAGES]

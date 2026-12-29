@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-28T12:27:51-05:00</updated>
+  <updated>2026-12-28T22:03:55-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -20,6 +20,65 @@ A new sound of an old instrument.
   
   
 
+  
+  <entry>
+    <title type="html">Subscribe to feeds that require a login</title>
+    <link href="https://blog.newsblur.com/2026/12/29/private-feeds-with-a-login/" rel="alternate" type="text/html" title="Subscribe to feeds that require a login" />
+    <published>2026-12-29T03:00:00-05:00</published>
+    <updated>2026-12-29T03:00:00-05:00</updated>
+    <id>https://blog.newsblur.com/2026/12/29/private-feeds-with-a-login</id>
+    <content type="html" xml:base="https://blog.newsblur.com/2026/12/29/private-feeds-with-a-login/">
+      <![CDATA[<p>Click the RSS link on a site you pay for and there’s the full text of every story. Paste that same address into NewsBlur and the site sends back a login page. Your browser knows you’re signed in. NewsBlur has to fetch the feed on its own.</p>
+
+<p>So I’ve added <strong>Feed login</strong>. You can now subscribe to feeds that use HTTP Basic, a bearer token, a cookie or a custom header. NewsBlur signs in for you every time it checks for new stories.</p>
+
+<p><img src="/assets/private-feeds-basic.png" alt="Add site with the HTTP Basic login form open for a Standard Ebooks collection" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="signing-in-to-a-feed">Signing in to a feed</h3>
+
+<p>On the web, click the <strong>+</strong> at the bottom of the sidebar or press <code class="language-plaintext highlighter-rouge">a</code>. Paste the feed’s HTTPS address and click <strong>Feed login</strong>. If you click <strong>Add site</strong> first and the publisher asks you to sign in, the form opens automatically.</p>
+
+<p>For <strong>HTTP Basic</strong>, enter the username and password the publisher gave you. Some feeds only need an email address. A reader on the forum <a href="https://forum.newsblur.com/t/issue-with-website-with-multiple-feeds/14000">wanted to follow the Martian collection at Standard Ebooks</a>. For that one, enter your contributor email as the username and leave the password blank.</p>
+
+<p>If the publisher gives you a different way to sign in, choose it from the same menu.</p>
+
+<ul>
+  <li>For <strong>Bearer token</strong>, paste just the token. NewsBlur adds the <code class="language-plaintext highlighter-rouge">Bearer</code> prefix.</li>
+  <li>For <strong>Cookie</strong>, paste the name and value together, as in <code class="language-plaintext highlighter-rouge">session=abc123</code>.</li>
+  <li>For <strong>Custom header</strong>, enter the header name, like <code class="language-plaintext highlighter-rouge">X-API-Key</code>, in one field and the key in the other.</li>
+</ul>
+
+<p><img src="/assets/private-feeds-header.png" alt="Custom header selected with X-API-Key entered as the header name" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Click <strong>Add site</strong> and NewsBlur tries your login before subscribing. Your copy of the feed is private, so other readers can’t find it in search or subscribe to it.</p>
+
+<h3 id="already-subscribed">Already subscribed?</h3>
+
+<p>Open the site’s menu and choose <strong>Site Settings → Feed login</strong>. You can sign in to a feed you already follow without losing your folder, custom title or notifications.</p>
+
+<p><img src="/assets/private-feeds-settings.png" alt="The Feed login tab in Site Settings with an Update login button" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>If your password changes or a token expires, come back here to update it. NewsBlur checks that the new login works before replacing the old one.</p>
+
+<h3 id="availability">Availability</h3>
+
+<p>Feed login is available on the web with <a href="https://newsblur.com/?next=premium">Premium Archive or Premium Pro</a>. Use the final HTTPS address of the feed, since NewsBlur won’t follow redirects when signing in. The login applies to the feed only. It doesn’t unlock articles in Text view.</p>
+
+<p>Did I miss a way to sign in? Let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>. Just the name of the login method is enough.</p>
+]]>
+    </content>
+    
+    
+    
+    <category term="web" />
+    
+    
+    <summary type="html">
+      <![CDATA[Click the RSS link on a site you pay for and there’s the full text of every story. Paste that same address into NewsBlur and the site sends back a login page. Your browser knows you’re signed in. NewsBlur has to fetch the feed on its own.
+]]>
+    </summary>
+    
+  </entry>
   
   <entry>
     <title type="html">Restyle everything: feeds, story titles, and stories</title>
@@ -2092,43 +2151,6 @@ A new sound of an old instrument.
     <summary type="html">
       <![CDATA[I’m announcing two new global feeds: a redesigned Global Shared Stories and a new feed called Good Reads.
 ]]>
-    </summary>
-    
-  </entry>
-  
-  <entry>
-    <title type="html">Custom app icons for iOS, Mac, and Android</title>
-    <link href="https://blog.newsblur.com/2026/05/15/custom-app-icons/" rel="alternate" type="text/html" title="Custom app icons for iOS, Mac, and Android" />
-    <published>2026-05-15T00:00:00-04:00</published>
-    <updated>2026-05-15T00:00:00-04:00</updated>
-    <id>https://blog.newsblur.com/2026/05/15/custom-app-icons</id>
-    <content type="html" xml:base="https://blog.newsblur.com/2026/05/15/custom-app-icons/">
-      <![CDATA[<p>Someone on the forum posted <a href="https://forum.newsblur.com/t/a-long-ish-list-of-ideas-and-bugs/13674/11">a long-ish list of ideas</a>, and one of them was small enough that I built it the same week: let people change the NewsBlur app icon. Your home screen is yours, and an app you open dozens of times a day should look the way you want it to. So premium subscribers can now choose a custom app icon on iOS, Mac, and Android.</p>
-
-<p>There are 12 color flavors: Sunrise Gold, Ember Orange, Coral Rose, Ruby Red, Plum Berry, Lavender Iris, Atlantic Blue, Arctic Cyan, Teal Mint, Meadow Sage, Slate Gray, and Sepia Cocoa. Every flavor comes in a light and a dark variant, so there are 24 icons to pick from. Match a bright home screen, match a dark one, or just pick the color you like best.</p>
-
-<p><img src="/assets/app-icons-preferences.png" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>To change yours, open Preferences and find the App Icon section, then tap Choose Icon. The chooser shows a live preview of every flavor, and the new icon takes effect right away.</p>
-
-<div style="display: flex; gap: 12px; justify-content: center; margin: 24px auto;">
-<img src="/assets/app-icons-ios.png" style="width: 42%;border: 1px solid rgba(0,0,0,0.1);" />
-<img src="/assets/app-icons-android.png" style="width: 42%;border: 1px solid rgba(0,0,0,0.1);" />
-</div>
-
-<p>Custom app icons are available now on the latest iOS, Mac, and Android apps for any premium subscriber. If you have an idea for a flavor that’s missing, or anything else, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-]]>
-    </content>
-    
-    
-    
-    <category term="ios" />
-    
-    <category term="android" />
-    
-    
-    <summary type="html">
-      <![CDATA[Someone on the forum posted a long-ish list of ideas, and one of them was small enough that I built it the same week: let people change the NewsBlur app icon. Your home screen is yours, and an app you open dozens of times a day should look the way...]]>
     </summary>
     
   </entry>

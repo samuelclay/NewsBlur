@@ -1378,6 +1378,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "新增 AI 技能"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "請將新網址新增為獨立的私人訂閱來源。"
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "新增至 <code>%(path)s</code> 的 <code>%(key)s</code> 底下："
@@ -2623,6 +2626,9 @@ msgstr "檢查目前的唯讀狀態"
 msgid "Check the FAQ"
 msgstr "查看常見問題"
 
+msgid "Check the feed URL and login details."
+msgstr "請檢查訂閱來源網址和登入資訊。"
+
 msgid "Check the final preview and apply"
 msgstr "檢查最終預覽並套用"
 
@@ -3136,6 +3142,9 @@ msgstr "找不到要儲存的文章。"
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "找不到原始文章，也找不到任何副本。"
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "無法載入此訂閱來源。請檢查網址後再試一次。"
 
 msgid "Could not parse YouTube results."
 msgstr "無法解析 YouTube 搜尋結果。"
@@ -3855,6 +3864,9 @@ msgstr "請輸入 HTTP 或 HTTPS 網站網址。"
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "輸入你的電子郵件地址，我們會寄送設定新密碼的連結給你。"
 
+msgid "Enter your login details for this feed."
+msgstr "請輸入此訂閱來源的登入資訊。"
+
 msgid "Enterprise market reports only"
 msgstr "僅限企業市場報告"
 
@@ -4275,6 +4287,12 @@ msgid ""
 "Feed fetching on Celery, Node.js services for text and images, and PostgreSQL, MongoDB, Redis and "
 "Elasticsearch."
 msgstr "使用 Celery 擷取訂閱來源、Node.js 服務處理文字和圖片，以及 PostgreSQL、MongoDB、Redis 和 Elasticsearch。"
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "登入訂閱來源需要 Premium Archive 或 Premium Pro。"
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "登入訂閱來源需要 HTTPS 網址。"
 
 msgid "Feed metadata and stats"
 msgstr "訂閱來源中繼資料與統計"

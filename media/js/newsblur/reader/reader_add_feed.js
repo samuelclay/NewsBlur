@@ -1,3 +1,63 @@
+// reader_add_feed.js and reader_feed_exception.js use the same write-only login fields.
+NEWSBLUR.FeedLogin = {
+    privacy_notice: function () {
+        return $.make('div', { className: 'NB-private-feed-notice' },
+            gettext("This feed is private. Other readers can’t find it in search or subscribe to it."));
+    },
+
+    fields: function (cancel) {
+        var login = gettext('Feed login');
+        var username = gettext('Username or email...');
+        var header = gettext('Header name');
+
+        return $.make('div', { className: 'NB-add-input-row NB-feed-auth' }, [
+            $.make('select', { className: 'NB-feed-auth-type', 'aria-label': login }, [
+                $.make('option', { value: 'basic' }, gettext('HTTP Basic')),
+                $.make('option', { value: 'bearer' }, gettext('Bearer token')),
+                $.make('option', { value: 'cookie' }, gettext('Cookie')),
+                $.make('option', { value: 'header' }, gettext('Custom header'))
+            ]),
+            $.make('input', {
+                type: 'text', className: 'NB-feed-auth-username', autocomplete: 'off',
+                placeholder: username, 'aria-label': username, spellcheck: 'false'
+            }),
+            $.make('input', {
+                type: 'text', className: 'NB-feed-auth-header', autocomplete: 'off',
+                placeholder: header, 'aria-label': header, spellcheck: 'false'
+            }),
+            $.make('input', {
+                type: 'password', className: 'NB-feed-auth-secret', autocomplete: 'new-password',
+                'aria-describedby': cancel ? 'NB-add-error-message' : 'NB-login-error'
+            }),
+            cancel && $.make('button', { type: 'button', className: 'NB-feed-auth-cancel' }, gettext('Cancel')),
+            this.privacy_notice()
+        ]);
+    },
+
+    change_method: function ($fields) {
+        var method = $fields.find('.NB-feed-auth-type').val();
+        var label = {
+            basic: gettext('Password (optional)'), bearer: gettext('Bearer token'),
+            cookie: gettext('Cookie'), header: gettext('Header value')
+        }[method];
+        $fields.find('.NB-feed-auth-username').val('').toggleClass('NB-hidden', method !== 'basic');
+        $fields.find('.NB-feed-auth-header').val('').toggleClass('NB-hidden', method !== 'header');
+        $fields.find('.NB-feed-auth-secret').val('').attr('placeholder', label).attr('aria-label', label);
+    },
+
+    values: function ($fields) {
+        var options = {};
+        options.feed_auth_type = $fields.find('.NB-feed-auth-type').val();
+        options.feed_auth_secret = $fields.find('.NB-feed-auth-secret').val();
+        if (options.feed_auth_type === 'basic') {
+            options.feed_auth_username = $fields.find('.NB-feed-auth-username').val();
+        } else if (options.feed_auth_type === 'header') {
+            options.feed_auth_header = $fields.find('.NB-feed-auth-header').val();
+        }
+        return options;
+    }
+};
+
 NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
 
     className: "NB-add-popover",
@@ -31,7 +91,11 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         "click .NB-add-discover-source": "close_and_open_discover_tab",
         "focus .NB-add-url": "handle_focus_add_site",
         "blur .NB-add-url": "handle_blur_add_site",
-        "input .NB-add-url": "update_x_pricing_hint",
+        "input .NB-add-url": "handle_url_change",
+        "click .NB-feed-auth-toggle": "toggle_feed_auth",
+        "click .NB-feed-auth-cancel": "toggle_feed_auth",
+        "change .NB-feed-auth-type": "change_feed_auth_type",
+        "click .NB-feed-auth-upgrade": "upgrade_feed_auth",
         "click .NB-add-open-usage-credits": "open_usage_credits",
         "change .NB-folders": "update_folder_placeholder"
     },
@@ -43,7 +107,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         this.render();
         this.handle_keystrokes();
         this.setup_autocomplete();
-        this.update_x_pricing_hint();
+        this.handle_url_change();
 
         // this.setup_chosen();
         this.focus_add_feed();
@@ -53,12 +117,17 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         this.options.onOpen();
     },
 
-    on_hide: function () {
-
+    close: function () {
+        // reader_popover.js keeps the last popover around after dismissal.
+        this.$('.NB-add-url').val('');
+        this.clear_feed_auth();
+        this.options.url = '';
+        return NEWSBLUR.ReaderPopover.prototype.close.apply(this, arguments);
     },
 
     render: function () {
         var self = this;
+        var login = gettext('Feed login');
 
         NEWSBLUR.ReaderPopover.prototype.render.call(this);
 
@@ -79,6 +148,8 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
                         $.make('div', { className: 'NB-loading' }),
                         $.make('div', { className: 'NB-add-url-submit' }, gettext('Add site'))
                     ]),
+                    $.make('button', { type: 'button', className: 'NB-feed-auth-toggle NB-hidden' }, login),
+                    NEWSBLUR.FeedLogin.fields(true).addClass('NB-hidden'),
                     $.make('div', { className: 'NB-add-x-hint NB-hidden' }),
                     $.make('div', { className: "NB-add-folder NB-hidden" }, [
                         $.make('div', { className: 'NB-add-folder-input-row' }, [
@@ -88,7 +159,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
                         ])
                     ]),
                     $.make('div', { className: 'NB-group NB-error' }, [
-                        $.make('div', { className: 'NB-error-message' })
+                        $.make('div', { className: 'NB-error-message', id: 'NB-add-error-message', role: 'alert' })
                     ])
                 ]),
                 $.make('div', { className: 'NB-fieldset NB-add-discover-section' }, [
@@ -179,6 +250,10 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
             minLength: 1,
             appendTo: ".NB-add-form",
             source: function (request, response) {
+                if (self.feed_auth_url || self.has_url_credentials(request.term)) {
+                    response([]);
+                    return;
+                }
                 // reader_add_feed.js: a term with a space still autocompletes site names, and also offers
                 // the Describe search as the row nearest the input (items are prepended, so index 0 sits lowest).
                 var describe_item = self.make_describe_item(request.term);
@@ -208,7 +283,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
                     return false;
                 }
                 $add.val(ui.item.value);
-                self.update_x_pricing_hint();
+                self.handle_url_change();
                 return false;
             },
             search: function (e, ui) {
@@ -275,7 +350,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         term = (term || '').trim();
         if (term.length < 3) return false;
         if (!/\s/.test(term)) return false;
-        if (/^https?:\/\//i.test(term) || term.indexOf('://') !== -1) return false;
+        if (term.indexOf('://') !== -1 || this.has_url_credentials(term)) return false;
         return true;
     },
 
@@ -288,6 +363,67 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
     open_describe: function (term) {
         this.close(function () {
             NEWSBLUR.reader.open_add_site({ tab: 'describe', initial_query: term });
+        });
+    },
+
+    has_url_credentials: function (term) {
+        // reader_add_feed.js: leave @user@host and /@user searchable, but never look up URL logins.
+        return /^\s*(?:[a-z]+:)?\/\/[^/?#]*(?:@|%40)/i.test(term) ||
+            /^\s*[^@/?#\s][^/?#\s]*(?:@|%40)/i.test(term) ||
+            /[?&#](?:access_token|api[_-]?key|token|password|auth|signature)=/i.test(term);
+    },
+
+    without_url_credentials: function (url) {
+        return url.replace(/^(\s*(?:(?:https?:)?\/\/)?)[^/?#]*@/i, '$1');
+    },
+
+    handle_url_change: function () {
+        if (this.feed_auth_url) this.clear_feed_auth();
+        var secure = /^\s*https:\/\/[^/?#\s]+/i.test(this.$('.NB-add-url').val());
+        var eligible = NEWSBLUR.Globals.is_archive || NEWSBLUR.Globals.is_pro;
+        this.$('.NB-feed-auth-toggle').toggleClass('NB-hidden', !secure || !eligible);
+        if (this.$('.NB-error').is(':visible')) this.$('.NB-error').slideUp(100);
+        this.update_x_pricing_hint();
+    },
+
+    clear_feed_auth: function () {
+        this.feed_auth_url = null;
+        this.$('.NB-feed-auth').addClass('NB-hidden');
+        this.$('.NB-feed-auth-username').val('');
+        this.$('.NB-feed-auth-header').val('');
+        this.$('.NB-feed-auth-secret').val('');
+    },
+
+    toggle_feed_auth: function () {
+        if (this.feed_auth_url) {
+            this.handle_url_change();
+            this.$('.NB-add-url').focus();
+        } else if (!this.$('.NB-feed-auth-toggle').hasClass('NB-hidden')) {
+            this.show_feed_auth();
+        }
+    },
+
+    show_feed_auth: function () {
+        var $url = this.$('.NB-add-url');
+        var url = this.without_url_credentials($url.val().trim());
+        if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = 'https://' + url.replace(/^\/\//, '');
+        if (!/^https:\/\/[^/?#\s]+/i.test(url)) return;
+        this.feed_auth_url = url;
+        $url.val(this.feed_auth_url).autocomplete('close');
+        this.$('.NB-feed-auth-toggle').addClass('NB-hidden');
+        this.$('.NB-feed-auth').removeClass('NB-hidden');
+        this.$('.NB-feed-auth-type').val('basic');
+        this.change_feed_auth_type();
+        this.$('.NB-feed-auth-username').focus();
+    },
+
+    change_feed_auth_type: function () {
+        NEWSBLUR.FeedLogin.change_method(this.$('.NB-feed-auth'));
+    },
+
+    upgrade_feed_auth: function () {
+        this.close(function () {
+            NEWSBLUR.reader.open_premium_upgrade_modal();
         });
     },
 
@@ -311,7 +447,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
     handle_keystrokes: function () {
         var self = this;
 
-        this.$('.NB-add-url').bind('keyup', 'return', function (e) {
+        this.$('.NB-add-url, .NB-feed-auth input').bind('keyup', 'return', function (e) {
             e.preventDefault();
             self.save_add_url();
         });
@@ -470,6 +606,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         var url = this.$('.NB-add-url').val();
         var folder = this.$('.NB-folders').val();
 
+        if ($submit.hasClass('NB-disabled')) return;
         if (this.is_describable(url)) {
             this.open_describe(url);
             return;
@@ -490,11 +627,11 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         $submit.addClass('NB-disabled').text(gettext('Adding site...'));
 
         NEWSBLUR.reader.flags['reloading_feeds'] = true;
-        this.model.save_add_url(url, folder, $.rescope(this.post_save_add_url, this), $.rescope(this.error, this));
+        var options = url === this.feed_auth_url ? NEWSBLUR.FeedLogin.values(this.$('.NB-feed-auth')) : {};
+        this.model.save_add_url(url, folder, _.bind(this.post_save_add_url, this, url, this.feed_auth_url), options);
     },
 
-    post_save_add_url: function (e, data) {
-        NEWSBLUR.log(['Data', data]);
+    post_save_add_url: function (url, auth_url, data) {
         var $submit = this.$('.NB-add-url-submit');
         var $loading = this.$('.NB-add-site .NB-loading');
         $loading.removeClass('NB-active');
@@ -517,9 +654,12 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
             this.model.preference('has_setup_feeds', true);
             NEWSBLUR.reader.check_hide_getting_started();
         } else {
-            var url = this.$('.NB-add-url').val();
-            this.handle_add_failure(url, data);
             $submit.removeClass('NB-disabled');
+            if (url === this.$('.NB-add-url').val() && auth_url === this.feed_auth_url) {
+                this.handle_add_failure(url, data);
+            } else {
+                $submit.text(gettext('Add site'));
+            }
         }
     },
 
@@ -563,6 +703,19 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
     },
 
     handle_add_failure: function (input, data) {
+        if (data.requires_feed_auth || input === this.feed_auth_url || this.has_url_credentials(input)) {
+            this.$('.NB-add-url').val(this.without_url_credentials(input));
+            this.$('.NB-feed-auth-secret').val('');
+            if (data.requires_feed_auth && !data.feed_auth_allowed) {
+                this.clear_feed_auth();
+                this.$('.NB-feed-auth-toggle').addClass('NB-hidden');
+            } else if (data.feed_auth_allowed && !this.feed_auth_url) {
+                this.show_feed_auth();
+            }
+            this.error(data);
+            return;
+        }
+
         // X usage-billing and limit errors stay inline with a link to Account > Usage credits
         // instead of redirecting to the Web Feed tab.
         if (data && (data.requires_usage_billing || data.x_billing_reason)) {
@@ -605,6 +758,9 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         ));
         if ((data.requires_usage_billing || data.x_billing_reason) && NEWSBLUR.AICredits) {
             $message.append(NEWSBLUR.AICredits.make_x_billing_action(data));
+        }
+        if (data.feed_auth_upgrade) {
+            $message.append($.make('button', { type: 'button', className: 'NB-feed-auth-upgrade' }, gettext('Upgrade to Premium Archive')));
         }
         $error.slideDown(300);
         $submit.text(gettext('Add site'));

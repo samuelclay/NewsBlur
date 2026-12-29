@@ -2305,6 +2305,9 @@ msgstr "Apenas números"
 msgid "Based on your interests"
 msgstr "Com base nos seus interesses"
 
+msgid "Bearer token"
+msgstr "Token Bearer"
+
 msgid "Begin Training"
 msgstr "Iniciar treinamento"
 
@@ -3083,6 +3086,9 @@ msgstr "Controle quando avançar para baixo leva ao próximo artigo não lido"
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "Controle quais sites são arquivados. Sites bloqueados não serão salvos pela extensão do navegador."
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Copied"
 msgstr "Copiado"
 
@@ -3274,6 +3280,9 @@ msgstr "URLs personalizadas"
 
 msgid "Custom date range"
 msgstr "Período personalizado"
+
+msgid "Custom header"
+msgstr "Cabeçalho personalizado"
 
 msgid "Custom icon"
 msgstr "Ícone personalizado"
@@ -4210,6 +4219,9 @@ msgstr "Feed Push"
 msgid "Feed bar"
 msgstr "Barra de feeds"
 
+msgid "Feed login"
+msgstr "Login no feed"
+
 msgid "Feed opens:"
 msgstr "Aberturas de feeds:"
 
@@ -5007,6 +5019,9 @@ msgstr "Agrupado"
 msgid "Groups similar stories from different feeds"
 msgstr "Agrupa artigos semelhantes de diferentes feeds"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "Guias finas"
 
@@ -5022,8 +5037,14 @@ msgstr "Compartilhamentos selecionados a dedo de todo o NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Aguarde, indexando..."
 
+msgid "Header name"
+msgstr "Nome do cabeçalho"
+
 msgid "Header pad"
 msgstr "Espaçamento do cabeçalho"
+
+msgid "Header value"
+msgstr "Valor do cabeçalho"
 
 msgid "Headlines"
 msgstr "Manchetes"
@@ -7431,6 +7452,9 @@ msgstr "Analisando..."
 msgid "Part of a story URL"
 msgstr "Parte da URL de um artigo"
 
+msgid "Password (optional)"
+msgstr "Senha (opcional)"
+
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "Acima dos créditos do seu plano, os classificadores continuam funcionando por %(cents)s¢ por crédito."
@@ -8580,6 +8604,9 @@ msgstr "Salvar comentários / enviar e-mail"
 
 msgid "Save limit"
 msgstr "Salvar limite"
+
+msgid "Save login"
+msgstr "Salvar login"
 
 msgid "Save my profile"
 msgstr "Salvar meu perfil"
@@ -10643,6 +10670,9 @@ msgstr ""
 "Este exemplo solicita acesso de leitura. Gere um novo valor de estado a cada início de sessão e verifique-o"
 " quando o leitor retornar."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "Este feed é privado. Outros leitores não podem encontrá-lo na busca nem assiná-lo."
+
 msgid "This is just the demo."
 msgstr "Isto é apenas uma demonstração."
 
@@ -11315,6 +11345,9 @@ msgstr "Histórico de atualizações"
 
 msgid "Update card on Stripe"
 msgstr "Atualizar cartão na Stripe"
+
+msgid "Update login"
+msgstr "Atualizar login"
 
 msgid "Updated"
 msgstr "Atualizado"
