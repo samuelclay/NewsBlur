@@ -7514,6 +7514,28 @@ class Test_PreProcessStoryContentSelection(TestCase):
                 content = self._mastodon_content(post + self._mastodon_image("one", "A red barn"))
                 self.assertTrue(content.startswith("A red barn<br>"), content)
 
+    def test_a_post_that_repeats_one_image_description_is_not_replaced_by_another(self):
+        post = "<description>Barn</description>"
+        images = (
+            self._mastodon_image("one", "Barn")
+            + self._mastodon_image("two", "A long sentence about the field behind the barn")
+            + self._mastodon_image("three", "Barn")
+        )
+        for item in (post + images, images + post):
+            with self.subTest(item=item):
+                content = self._mastodon_content(item)
+                self.assertTrue(content.startswith("Barn<br>"), content)
+
+    def test_described_image_of_the_feed_itself_does_not_stop_parsing(self):
+        image = self._mastodon_image("cover", "The cover of this feed")
+        for channel in (image, "<description>A feed</description>" + image + image):
+            with self.subTest(channel=channel):
+                _, entry = self._parse_first_entry(
+                    f"""<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel>{channel}
+                    <item><title>Post</title></item></channel></rss>""".encode()
+                )
+                self.assertEqual(entry["title"], "Post")
+
     def test_a_post_with_only_an_inline_image_is_not_replaced_by_a_description(self):
         content = self._mastodon_content(
             '<description>&lt;img src="https://files.example/inline.jpg" /&gt;</description>'

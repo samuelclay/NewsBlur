@@ -51,13 +51,18 @@ _BLOCK_TAG_START_RE = re.compile(
 )
 
 
+class _MediaDescription(str):
+    """utils/story_functions.py: marks entry text that came from a description inside media:content."""
+
+
 def _patch_feedparser_media_descriptions():
     """utils/story_functions.py: note which media:content each media:description belongs to.
 
     feedparser files an image's description under the entry's own summary or content and drops
-    the link to the image. This also stores it on the media_content item, so pre_process_story
-    can tell alt text from the story. A description outside media:content is left alone, since
-    YouTube describes the whole video that way.
+    the link to the image. This also stores it on the media_content item, and marks the filed
+    text as a _MediaDescription so pre_process_story can tell alt text from the story. A
+    description outside media:content is left alone, since YouTube describes the whole video
+    that way.
     """
     namespace = feedparser.namespaces.mediarss.Namespace
     start_media_content = namespace._start_media_content
@@ -71,10 +76,23 @@ def _patch_feedparser_media_descriptions():
 
     def _end_media_description(self):
         # utils/story_functions.py: same as feedparser's _end_description, which doesn't return the parsed text.
-        description = self.pop_content("content" if self._summaryKey == "content" else "description")
+        context = self._get_context()
+        summary = context.get("summary")
+        is_content = self._summaryKey == "content"
+        description = self.pop_content("content" if is_content else "description")
         self._summaryKey = None
-        if description and self.current_media_content is not None:
-            self.current_media_content["description"] = description
+        if not description or self.current_media_content is None:
+            return
+        self.current_media_content["description"] = description
+        if not self.inentry or self.insource:
+            return
+        if is_content:
+            context["content"][-1]["value"] = _MediaDescription(description)
+        else:
+            context["summary_detail"]["value"] = _MediaDescription(description)
+            # utils/story_functions.py: feedparser keeps a summary from higher up, such as the post itself.
+            if context.get("summary") is not summary:
+                context["summary"] = _MediaDescription(description)
 
     namespace.current_media_content = None
     namespace._start_media_content = _start_media_content
@@ -410,8 +428,8 @@ def pre_process_story(entry, encoding):
     # Alt text is only the story when there is nothing else.
     media_descriptions = [m["description"] for m in entry.get("media_content", []) if m.get("description")]
     if media_descriptions:
-        story_items = [c for c in content_items if c.get("value") not in media_descriptions]
-        story_summary = "" if summary in media_descriptions else summary
+        story_items = [c for c in content_items if not isinstance(c.get("value"), _MediaDescription)]
+        story_summary = "" if isinstance(summary, _MediaDescription) else summary
         if any(
             _has_visible_content(value) for value in [story_summary, *(c.get("value") for c in story_items)]
         ):
