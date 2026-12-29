@@ -38,6 +38,9 @@ from utils.tornado_escape import xhtml_unescape as xhtml_unescape_tornado
 COMMENTS_RE = re.compile("\<!--.*?--\>")
 
 _IMG_SRC_RE = re.compile(r'<img[^>]+src=["\']([^"\']+)["\']', re.IGNORECASE)
+_IMG_TAG_RE = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
+_IMG_ALT_RE = re.compile(r"""\salt\s*=\s*(?:"[^"]|'[^']|[^\s"'>])""", re.IGNORECASE)
+_IMG_EMPTY_ALT_RE = re.compile(r"""\salt\s*=\s*(?:""|'')""", re.IGNORECASE)
 _CDN_PROXY_HOSTS = {"i0.wp.com", "i1.wp.com", "i2.wp.com", "i3.wp.com"}
 _SIZE_PREFIX_RE = re.compile(r"^[lsm]-")
 _IMAGE_MEDIA_EXTENSIONS = (".avif", ".gif", ".jpeg", ".jpg", ".png", ".webp")
@@ -139,6 +142,33 @@ def _image_url_matches_content(media_url, story_content):
             return True
 
     return False
+
+
+def _alt_attribute(media_content):
+    """utils/story_functions.py: an alt attribute holding a media:content item's description, if it has one."""
+    alt_text = html.unescape(strip_tags(media_content.get("description")))
+    return ' alt="%s"' % html.escape(alt_text) if alt_text else ""
+
+
+def _describe_embedded_images(story_content, media_contents):
+    """utils/story_functions.py: give images already in the story the alt text of their media:content item."""
+    alts = {}
+    for media_content in media_contents:
+        url, alt = _normalize_image_url_for_dedup(media_content.get("url")), _alt_attribute(media_content)
+        if url and alt:
+            alts.setdefault(url, alt)
+    if not alts:
+        return story_content
+
+    def add_alt(match):
+        tag = match.group(0)
+        src = _IMG_SRC_RE.match(tag)
+        alt = src and alts.get(_normalize_image_url_for_dedup(html.unescape(src.group(1))))
+        if not alt or _IMG_ALT_RE.search(tag):
+            return tag
+        return tag[:4] + alt + _IMG_EMPTY_ALT_RE.sub("", tag[4:])
+
+    return _IMG_TAG_RE.sub(add_alt, story_content)
 
 
 def _media_url_looks_like_image(media_url):
@@ -417,6 +447,10 @@ def pre_process_story(entry, encoding):
         except UnicodeEncodeError:
             pass
 
+    entry["story_content"] = _describe_embedded_images(
+        entry["story_content"], entry.get("media_content", [])[:15]
+    )
+
     # Add each media enclosure as a Download link
     for media_content, is_media_content in chain(
         ((media, True) for media in entry.get("media_content", [])[:15]),
@@ -450,9 +484,10 @@ def pre_process_story(entry, encoding):
                 }
             elif "image" in media_type and media_url:
                 if not _image_url_matches_content(media_url, entry["story_content"]):
-                    alt_text = html.unescape(strip_tags(media_content.get("description")))
-                    alt = ' alt="%s"' % html.escape(alt_text) if alt_text else ""
-                    entry["story_content"] += """<br><br><img src="%s"%s />""" % (media_url, alt)
+                    entry["story_content"] += """<br><br><img src="%s"%s />""" % (
+                        media_url,
+                        _alt_attribute(media_content),
+                    )
                 continue
             elif media_content.get("rel", "") == "alternative" or "text" in media_content.get("type", ""):
                 continue

@@ -7521,6 +7521,26 @@ class Test_PreProcessStoryContentSelection(TestCase):
         )
         self.assertTrue(content.startswith('<img src="https://files.example/inline.jpg"'), content)
 
+    def test_image_description_fills_in_missing_alt_text_of_the_same_image_in_the_post(self):
+        described = 'alt="A &quot;red&quot; barn at sunrise"'
+        for image, expected in (
+            ('<img src="https://files.example/one.jpg" />', described),
+            ('<img alt="" src="https://files.example/one.jpg?w=300&amp;alt=media" />', described),
+            ('<img src="https://files.example/one.jpg" alt="From the author" />', 'alt="From the author"'),
+            ('<img src="https://files.example/other.jpg" />', None),
+        ):
+            with self.subTest(image=image):
+                content = self._mastodon_content(
+                    f"<description><![CDATA[<p>Hi</p>{image}]]></description>"
+                    + self._mastodon_image("one", "A &quot;red&quot; barn at sunrise")
+                )
+                in_post = content.split("<br><br>")[0]
+                self.assertEqual(in_post.count("<img"), 1)
+                self.assertEqual(
+                    in_post.count("alt="), 0 if expected is None else 1 + image.count("alt=media")
+                )
+                self.assertIn(expected or image.split(" ")[1], in_post)
+
     def test_html_image_description_becomes_plain_alt_text(self):
         content = self._mastodon_content(
             """<description>Lunch</description>
