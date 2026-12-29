@@ -12,8 +12,9 @@ from datetime import datetime, timedelta
 from apps.archive_extension.models import MArchivedStory
 from apps.archive_extension.search import SearchArchive
 from apps.archive_extension.utils import format_datetime_utc
+from apps.reader import feed_auth
 from apps.reader.models import UserSubscription
-from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts
+from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts, MStory
 from apps.search.models import SearchStory
 from utils import log as logging
 
@@ -669,6 +670,12 @@ def _get_starred_summary(user_id):
     }
 
 
+def _readable_subscriptions(user_id):
+    return UserSubscription.objects.filter(user_id=user_id).exclude(
+        feed__feed_address__startswith=feed_auth.PREFIX, feedcredential__isnull=True
+    )
+
+
 def _search_feed_stories(user_id, query, feed_ids=None, limit=10):
     """Search user's feed stories using Elasticsearch."""
     limit = min(limit or 10, 30)
@@ -676,9 +683,12 @@ def _search_feed_stories(user_id, query, feed_ids=None, limit=10):
     if not query:
         return {"error": "query is required for feed story search"}
 
-    # Get the user's subscribed feed IDs if not provided
-    if not feed_ids:
-        feed_ids = list(UserSubscription.objects.filter(user_id=user_id).values_list("feed_id", flat=True))
+    subscribed_ids = _readable_subscriptions(user_id).values_list("feed_id", flat=True)
+    if feed_ids:
+        allowed = set(subscribed_ids.filter(feed_id__in=feed_ids))
+        feed_ids = [feed_id for feed_id in feed_ids if feed_id in allowed]
+    else:
+        feed_ids = list(subscribed_ids)
 
     if not feed_ids:
         return {
@@ -709,50 +719,13 @@ def _search_feed_stories(user_id, query, feed_ids=None, limit=10):
             "message": "No matching stories found in your feeds.",
         }
 
-    # Fetch story details
-    from apps.rss_feeds.models import MStory
-
+    stories = _readable_feed_stories(user_id, story_hashes, feed_ids)
     results = []
-    for story_hash in story_hashes:
-        try:
-            story = MStory.objects.get(story_hash=story_hash)
-            # Get content
-            content = ""
-            if story.story_content:
-                content = story.story_content
-            elif story.story_content_z:
-                import zlib
-
-                try:
-                    content = zlib.decompress(story.story_content_z).decode("utf-8")
-                except Exception:
-                    content = ""
-
-            excerpt = content[:400] + "..." if len(content) > 400 else content
-
-            # Get feed title
-            feed_title = ""
-            try:
-                feed = Feed.objects.get(pk=story.story_feed_id)
-                feed_title = feed.feed_title
-            except Feed.DoesNotExist:
-                pass
-
-            results.append(
-                {
-                    "story_hash": story.story_hash,
-                    "feed_id": story.story_feed_id,
-                    "title": story.story_title,
-                    "url": story.story_permalink,
-                    "feed": feed_title,
-                    "author": story.story_author_name,
-                    "excerpt": excerpt,
-                    "story_date": format_datetime_utc(story.story_date),
-                    "tags": story.story_tags or [],
-                }
-            )
-        except MStory.DoesNotExist:
-            continue
+    for story, feed_title in stories:
+        result = _feed_story_details(story, feed_title)
+        content = result.pop("content")
+        result["excerpt"] = content[:400] + "..." if len(content) > 400 else content
+        results.append(result)
 
     return {
         "count": len(results),
@@ -761,18 +734,38 @@ def _search_feed_stories(user_id, query, feed_ids=None, limit=10):
     }
 
 
+def _readable_feed_stories(user_id, story_hashes, feed_ids=None):
+    # tools.py: search hits can be stale. Check the actual Mongo stories against current
+    # subscriptions in one query, then iterate in the order returned by search.
+    stories = {story.story_hash: story for story in MStory.objects(story_hash__in=story_hashes)}
+    resolved_ids = {story.story_feed_id for story in stories.values()}
+    if feed_ids is not None:
+        resolved_ids.intersection_update(feed_ids)
+    titles = dict(
+        _readable_subscriptions(user_id)
+        .filter(feed_id__in=resolved_ids)
+        .values_list("feed_id", "feed__feed_title")
+    )
+    for story_hash in story_hashes:
+        story = stories.get(story_hash)
+        if story and story.story_feed_id in titles:
+            yield story, titles[story.story_feed_id]
+
+
 def _get_feed_story_content(user_id, story_hash):
     """Get full content of a specific feed story."""
-    from apps.rss_feeds.models import MStory
-
     if not story_hash:
         return {"error": "story_hash is required"}
 
-    try:
-        story = MStory.objects.get(story_hash=story_hash)
-    except MStory.DoesNotExist:
+    match = next(_readable_feed_stories(user_id, [story_hash]), None)
+    if not match:
         return {"error": f"Story not found: {story_hash}"}
+    result = _feed_story_details(*match)
+    result["content_length"] = len(result["content"])
+    return result
 
+
+def _feed_story_details(story, feed_title):
     # Get content from compressed field if available
     content = ""
     if story.story_content:
@@ -785,14 +778,6 @@ def _get_feed_story_content(user_id, story_hash):
         except Exception:
             content = ""
 
-    # Get feed title
-    feed_title = ""
-    try:
-        feed = Feed.objects.get(pk=story.story_feed_id)
-        feed_title = feed.feed_title
-    except Feed.DoesNotExist:
-        pass
-
     return {
         "story_hash": story.story_hash,
         "feed_id": story.story_feed_id,
@@ -801,7 +786,6 @@ def _get_feed_story_content(user_id, story_hash):
         "feed": feed_title,
         "author": story.story_author_name,
         "content": content,
-        "content_length": len(content),
         "story_date": format_datetime_utc(story.story_date),
         "tags": story.story_tags or [],
     }

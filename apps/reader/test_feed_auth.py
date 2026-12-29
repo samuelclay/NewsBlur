@@ -11,6 +11,7 @@ from django.utils import timezone
 from mongoengine.context_managers import switch_db
 from sentry_sdk.integrations.django import DjangoIntegration
 
+from apps.archive_assistant.tools import execute_tool
 from apps.notifications.models import MUserClassifierNotification, MUserFeedNotification
 from apps.reader.models import FeedCredential, MCustomFeedIcon, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.fake_redis import FakeRedis
@@ -497,6 +498,54 @@ class Test_FeedAuth(TransactionTestCase):
         self.client.force_login(User.objects.create_user("venus", is_staff=True))
         self.assertEqual(json.loads(self.client.post("/ask-ai/question", data).content)["code"], -1)
         enqueue.assert_not_called()
+
+    @patch("apps.archive_assistant.tools.SearchStory.query")
+    def test_archive_assistant_checks_the_subscription_and_the_resolved_story(self, search):
+        feed, story = self.private_story()
+        other = User.objects.create_user("europa")
+        public = Feed.objects.create(feed_address="https://public.example.org/feed")
+        UserSubscription.objects.create(user=other, feed=public)
+        search.return_value = [story.story_hash]
+        lookup = {"story_hash": story.story_hash}
+        query = {"query": "Members", "feed_ids": [feed.pk]}
+
+        results = execute_tool("search_feed_stories", query, self.user.pk)
+        self.assertIn("Private contents", results["stories"][0]["excerpt"])
+        self.assertIn(
+            "Private contents", execute_tool("get_feed_story_content", lookup, self.user.pk)["content"]
+        )
+
+        with self.subTest(access="explicit feed"):
+            search.reset_mock()
+            results = execute_tool("search_feed_stories", query, other.pk)
+            self.assertEqual(results["stories"], [])
+            search.assert_not_called()
+        with self.subTest(access="stale search result"):
+            article = MStory(
+                story_feed_id=public.pk,
+                story_date=timezone.now(),
+                story_title="New members",
+                story_guid="welcome",
+                story_content="Public welcome",
+                story_permalink="https://public.example.org/welcome",
+            ).save()
+            search.return_value = [story.story_hash, article.story_hash]
+            results = execute_tool(
+                "search_feed_stories", {**query, "feed_ids": [public.pk, feed.pk]}, other.pk
+            )
+            self.assertEqual([hit["story_hash"] for hit in results["stories"]], [article.story_hash])
+            self.assertEqual(search.call_args.kwargs["feed_ids"], [public.pk])
+            self.assertNotIn("Private contents", str(results))
+        with self.subTest(access="full story"):
+            self.assertIn("error", execute_tool("get_feed_story_content", lookup, other.pk))
+        with self.subTest(access="subscription with missing login"):
+            FeedCredential.objects.filter(subscription__user=self.user).delete()
+            search.reset_mock()
+            self.assertEqual(
+                execute_tool("search_feed_stories", {"query": "Members"}, self.user.pk)["stories"], []
+            )
+            search.assert_not_called()
+            self.assertIn("error", execute_tool("get_feed_story_content", lookup, self.user.pk))
 
     def test_private_story_stays_out_of_discovery_and_other_readers_rivers(self):
         feed, story = self.private_story()
