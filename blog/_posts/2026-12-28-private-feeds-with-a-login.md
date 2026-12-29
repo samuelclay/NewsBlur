@@ -1,38 +1,44 @@
 ---
 layout: post
-title: "Feeds you sign in to are yours alone"
-description: "Add a login to a feed in NewsBlur and get a private copy that other readers can’t find in search or subscribe to."
+title: "Subscribe to feeds that require a login"
+description: "Sign in to RSS, Atom and JSON feeds in NewsBlur with HTTP Basic, a bearer token, a cookie or a custom header."
 date: 2026-12-28 09:00:00 -0800
 tags: ["web"]
-image: /assets/private-feeds-stories.png
+image: /assets/private-feeds-basic.png
 ---
 
-If you and I subscribe to the same blog, NewsBlur fetches it once for both of us. That works fine until you pay for a subscription and the very same feed address gives you the whole story and me the first paragraph.
+Click the RSS link on a site you pay for and there’s the full text of every story. Paste that same address into NewsBlur and the site sends back a login page. Your browser knows you’re signed in. NewsBlur has to fetch the feed on its own.
 
-Now when you sign in to a feed, NewsBlur fetches a separate copy just for you. Other readers can’t find your copy in search or subscribe to it. If I want the whole story, I’ll need my own subscription.
+So I’ve added **Feed login**. You can now subscribe to feeds that use HTTP Basic, a bearer token, a cookie or a custom header. NewsBlur signs in for you every time it checks for new stories.
 
-<img src="/assets/private-feeds-stories.png" alt="A lock above the story titles marks this feed as private. Other readers can’t find it in search or subscribe to it." style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
+<img src="/assets/private-feeds-basic.png" alt="Add site with the HTTP Basic login form open for a Standard Ebooks collection" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
 
-### Adding a private feed
+### Signing in to a feed
 
-On the web, click the **+** at the bottom of the sidebar or press `a`. Paste the feed’s HTTPS address and click **Feed login**. If you click **Add site** first and the publisher asks you to sign in, NewsBlur opens the login form for you.
+On the web, click the **+** at the bottom of the sidebar or press `a`. Paste the feed’s HTTPS address and click **Feed login**. If you click **Add site** first and the publisher asks you to sign in, the form opens automatically.
 
-<img src="/assets/private-feeds-add-site.png" alt="Add site with a Feed login button below the feed address" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
+For **HTTP Basic**, enter the username and password the publisher gave you. Some feeds only need an email address. A reader on the forum [wanted to follow the Martian collection at Standard Ebooks](https://forum.newsblur.com/t/issue-with-website-with-multiple-feeds/14000). For that one, enter your contributor email as the username and leave the password blank.
 
-A reader on the forum [wanted to follow the Martian collection at Standard Ebooks](https://forum.newsblur.com/t/issue-with-website-with-multiple-feeds/14000). For that feed, choose **HTTP Basic**, enter your contributor email as the username and leave the password blank. Then click **Add site**.
+If the publisher gives you a different way to sign in, choose it from the same menu.
 
-<img src="/assets/private-feeds-basic.png" alt="The Standard Ebooks Martian collection in Add site with HTTP Basic selected and an optional password" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
+* For **Bearer token**, paste just the token. NewsBlur adds the `Bearer` prefix.
+* For **Cookie**, paste the name and value together, as in `session=abc123`.
+* For **Custom header**, enter the header name, like `X-API-Key`, in one field and the key in the other.
 
-HTTP Basic also works with a username and password. If your publisher gives you a bearer token, a cookie or a custom header for the feed, choose that instead.
+<img src="/assets/private-feeds-header.png" alt="Custom header selected with X-API-Key entered as the header name" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
 
-NewsBlur encrypts the feed address and login and uses them each time it checks for new stories. Use the final feed address, since NewsBlur won’t forward your login through a redirect. The login applies only to the feed. It doesn’t sign you in to the publisher’s website or unlock articles in Text view.
+Click **Add site** and NewsBlur tries your login before subscribing. Your copy of the feed is private, so other readers can’t find it in search or subscribe to it.
 
 ### Already subscribed?
 
-Open the site’s menu and choose **Site Settings → Feed login**. You can add a login to a feed you already follow and keep it in the same folder with your custom title and notifications. Everybody else keeps getting the public feed.
+Open the site’s menu and choose **Site Settings → Feed login**. You can sign in to a feed you already follow without losing your folder, custom title or notifications.
 
-<img src="/assets/private-feeds-settings.png" alt="The Feed login tab in Site Settings with empty fields for replacing a saved login and an Update login button" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
+<img src="/assets/private-feeds-settings.png" alt="The Feed login tab in Site Settings with an Update login button" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
 
-If your password changes or a token expires, come back here to update it. NewsBlur checks that the new login works before replacing the old one. Unsubscribing removes the saved login.
+If your password changes or a token expires, come back here to update it. NewsBlur checks that the new login works before replacing the old one.
 
-You can add and update feed logins on the web with [Premium Archive or Premium Pro](https://newsblur.com/?next=premium). If you run into trouble, let me know which publisher and login method you’re using on the [NewsBlur forum](https://forum.newsblur.com). Please keep your private feed address and login out of the post.
+### Availability
+
+Feed login is available on the web with [Premium Archive or Premium Pro](https://newsblur.com/?next=premium). Use the final HTTPS address of the feed, since NewsBlur won’t follow redirects when signing in. The login applies to the feed only. It doesn’t unlock articles in Text view.
+
+Is there a feed you’ve been waiting to add? Let me know how it goes on the [NewsBlur forum](https://forum.newsblur.com).
