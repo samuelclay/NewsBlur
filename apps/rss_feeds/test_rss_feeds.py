@@ -7563,6 +7563,27 @@ class Test_PreProcessStoryContentSelection(TestCase):
                 )
                 self.assertIn(expected or image.split(" ")[1], in_post)
 
+    def test_images_that_differ_only_in_their_query_keep_their_own_alt_text(self):
+        def media(number, description):
+            return f"""<media:content url="https://files.example/photo?id={number}" medium="image">
+                <media:description type="plain">{description}</media:description></media:content>"""
+
+        def image(number, alt=""):
+            return f'<img{alt} src="https://files.example/photo?id={number}">'
+
+        barn, horse = ' alt="Barn"', ' alt="Horse"'
+        for images, described, expected in (
+            (image(1) + image(2), media(1, "Barn") + media(2, "Horse"), image(1, barn) + image(2, horse)),
+            (image(1) + image(2), media(1, "Barn") + media(2, ""), image(1, barn) + image(2)),
+            (image(1) + image(2), media(1, "Barn"), image(1, barn) + image(2)),
+            (image(3), media(1, "Barn") + media(2, "Horse"), image(3)),
+        ):
+            with self.subTest(images=images, described=described):
+                content = self._mastodon_content(
+                    f"<description><![CDATA[{images}]]></description>{described}"
+                )
+                self.assertEqual(content.replace(" />", ">"), expected)
+
     def test_html_image_description_becomes_plain_alt_text(self):
         content = self._mastodon_content(
             """<description>Lunch</description>

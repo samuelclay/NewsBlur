@@ -15,6 +15,7 @@ import struct
 import sys
 import urllib.parse
 from binascii import hexlify
+from collections import defaultdict
 from hashlib import sha1
 from itertools import chain
 from random import randint
@@ -169,20 +170,40 @@ def _alt_attribute(media_content):
 
 
 def _describe_embedded_images(story_content, media_contents):
-    """utils/story_functions.py: give images already in the story the alt text of their media:content item."""
+    """utils/story_functions.py: give images already in the story the alt text of their media:content item.
+
+    The exact URL decides. A resized copy of an image often differs only in its query, but so do
+    different images on some sites, so the normalized URL counts only when it fits a single image.
+    """
     alts = {}
+    normalized_alts = defaultdict(set)
     for media_content in media_contents:
-        url, alt = _normalize_image_url_for_dedup(media_content.get("url")), _alt_attribute(media_content)
-        if url and alt:
-            alts.setdefault(url, alt)
-    if not alts:
+        url = media_content.get("url")
+        if url:
+            alt = _alt_attribute(media_content)
+            alts[url] = alts.get(url) or alt
+            normalized_alts[_normalize_image_url_for_dedup(url)].add(alt)
+    if not any(alts.values()):
         return story_content
+
+    embedded_urls = defaultdict(set)
+    for src in _IMG_SRC_RE.findall(story_content):
+        src = html.unescape(src)
+        embedded_urls[_normalize_image_url_for_dedup(src)].add(src)
 
     def add_alt(match):
         tag = match.group(0)
-        src = _IMG_SRC_RE.match(tag)
-        alt = src and alts.get(_normalize_image_url_for_dedup(html.unescape(src.group(1))))
-        if not alt or _IMG_ALT_RE.search(tag):
+        src_match = _IMG_SRC_RE.match(tag)
+        if not src_match or _IMG_ALT_RE.search(tag):
+            return tag
+        src = html.unescape(src_match.group(1))
+        alt = alts.get(src)
+        if alt is None:
+            normalized = _normalize_image_url_for_dedup(src)
+            candidates = normalized_alts.get(normalized, set())
+            if len(candidates) == 1 and len(embedded_urls[normalized]) == 1:
+                (alt,) = candidates
+        if not alt:
             return tag
         return tag[:4] + alt + _IMG_EMPTY_ALT_RE.sub("", tag[4:])
 
