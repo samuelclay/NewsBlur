@@ -2,7 +2,7 @@
 layout: post
 title: "Subscribe to feeds that require a login"
 description: "Sign in to RSS, Atom and JSON feeds in NewsBlur with HTTP Basic, a bearer token, a cookie or a custom header."
-date: 2026-12-28 09:00:00 -0800
+date: 2026-12-29 00:00:00 -0800
 tags: ["web"]
 image: /assets/private-feeds-basic.png
 ---
