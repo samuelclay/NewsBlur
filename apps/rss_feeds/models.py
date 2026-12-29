@@ -95,6 +95,7 @@ from utils.story_functions import (
     strip_comments,
     strip_comments__lxml,
     strip_tags,
+    strip_tags_to_single_line,
 )
 from utils.twitter_fetcher import (
     canonical_x_user_url,
@@ -3249,7 +3250,7 @@ class Feed(models.Model):
         if not story_title:
             blank_story_title = True
             if story_content:
-                story_title = strip_tags(story_content)
+                story_title = strip_tags_to_single_line(story_content)
             if not story_title and story_db.story_permalink:
                 story_title = story_db.story_permalink
             if story_title and len(story_title) > 80:

@@ -7465,7 +7465,103 @@ class Test_PreProcessStoryContentSelection(TestCase):
         self.assertIsNone(media_content.get("medium"))
 
         out = pre_process_story(entry, fp.encoding)
-        self.assertIn(f'<img src="{image_url}" />', out["story_content"])
+        self.assertIn(f'<img src="{image_url}" alt="Caption" />', out["story_content"])
+
+    def _mastodon_content(self, item):
+        """apps/rss_feeds/test_rss_feeds.py: the story_content of one untitled Mastodon item."""
+        from utils.story_functions import pre_process_story
+
+        fp, entry = self._parse_first_entry(
+            f"""<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><item>
+            <guid isPermaLink="true">https://mastodon.example/@user/1</guid>
+            <link>https://mastodon.example/@user/1</link>{item}
+            </item></channel></rss>""".encode()
+        )
+        return pre_process_story(entry, fp.encoding)["story_content"]
+
+    def _mastodon_image(self, name, description=""):
+        if description:
+            description = f'<media:description type="plain">{description}</media:description>'
+        return f"""<media:content url="https://files.example/{name}.jpg" type="image/jpeg" medium="image">
+            <media:rating scheme="urn:simple">nonadult</media:rating>{description}</media:content>"""
+
+    def test_image_descriptions_become_alt_text_instead_of_the_post(self):
+        post = "<description>&lt;p&gt;Good morning!&lt;/p&gt;</description>"
+        images = (
+            self._mastodon_image("one", "A long sentence about a &quot;red&quot; barn at sunrise")
+            + self._mastodon_image("two")
+            + self._mastodon_image("three", "A second long sentence, about the field behind the barn")
+            + self._mastodon_image("four", "A third long sentence, about the horse in that field")
+        )
+        expected = (
+            "<p>Good morning!</p>"
+            '<br><br><img src="https://files.example/one.jpg" '
+            'alt="A long sentence about a &quot;red&quot; barn at sunrise" />'
+            '<br><br><img src="https://files.example/two.jpg" />'
+            '<br><br><img src="https://files.example/three.jpg" '
+            'alt="A second long sentence, about the field behind the barn" />'
+            '<br><br><img src="https://files.example/four.jpg" '
+            'alt="A third long sentence, about the horse in that field" />'
+        )
+        for item in (post + images, images + post):
+            with self.subTest(item=item):
+                self.assertEqual(self._mastodon_content(item), expected)
+
+    def test_image_description_is_the_body_of_a_post_without_text(self):
+        for post in ("", "<description></description>"):
+            with self.subTest(post=post):
+                content = self._mastodon_content(post + self._mastodon_image("one", "A red barn at sunrise"))
+                self.assertTrue(content.startswith("A red barn at sunrise<br>"), content)
+
+    def test_media_group_description_is_still_the_body(self):
+        # YouTube describes the video in media:group, beside media:content instead of inside it.
+        content = self._mastodon_content(
+            """<media:group><media:content url="https://video.example/v/1" type="application/x-shockwave-flash" />
+            <media:description>What this video is about</media:description></media:group>"""
+        )
+        self.assertIn("What this video is about", content)
+
+
+class Test_UntitledStoryTitle(TestCase):
+    """apps/rss_feeds/models.py format_story makes up a title from the body of an untitled story,
+    such as a Mastodon post. Lines that were separate in the post must not run together."""
+
+    def format(self, content):
+        story = MStory(
+            story_feed_id=1,
+            story_title="",
+            story_permalink="https://mastodon.example/@user/1",
+            story_date=datetime.datetime.utcnow(),
+        )
+        story.story_content_z = zlib.compress(content.encode("utf-8"))
+        return Feed.format_story(story)
+
+    def test_line_and_paragraph_breaks_become_single_spaces(self):
+        for content in (
+            "<p>Line one</p><p>Line two</p>",
+            "Line one<br>Line two",
+            "Line one<br />\n<br />Line two",
+            "<ul><li>Line one</li><li>Line two</li></ul>",
+            "<div>Line one</div>Line two",
+            "Line one<P class='x'>Line two",
+        ):
+            with self.subTest(content=content):
+                story = self.format(content)
+                self.assertEqual(story["story_title"], "Line one Line two")
+                self.assertTrue(story["story_title_blank"])
+                self.assertEqual(story["story_content"], content)
+
+    def test_inline_markup_does_not_split_words(self):
+        # Mastodon wraps the parts of one link in spans.
+        story = self.format(
+            '<p>See <a href="https://example.com/a"><span class="invisible">https://</span>'
+            "<span>example.com/a</span></a> and <b>new</b>s</p>"
+        )
+        self.assertEqual(story["story_title"], "See https://example.com/a and news")
+
+    def test_a_body_without_text_falls_back_to_the_permalink(self):
+        story = self.format('<p> </p><br><img src="https://files.example/one.jpg" />')
+        self.assertEqual(story["story_title"], "https://mastodon.example/@user/1")
 
 
 class Test_FetchedStoryIframes(TestCase):

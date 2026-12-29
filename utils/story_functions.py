@@ -41,6 +41,45 @@ _IMG_SRC_RE = re.compile(r'<img[^>]+src=["\']([^"\']+)["\']', re.IGNORECASE)
 _CDN_PROXY_HOSTS = {"i0.wp.com", "i1.wp.com", "i2.wp.com", "i3.wp.com"}
 _SIZE_PREFIX_RE = re.compile(r"^[lsm]-")
 _IMAGE_MEDIA_EXTENSIONS = (".avif", ".gif", ".jpeg", ".jpg", ".png", ".webp")
+_BLOCK_TAG_RE = re.compile(
+    r"</?(?:address|article|aside|blockquote|br|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li"
+    r"|main|nav|ol|p|pre|section|table|td|th|tr|ul)\b[^>]*>",
+    re.IGNORECASE,
+)
+
+
+def _patch_feedparser_media_descriptions():
+    """utils/story_functions.py: note which media:content each media:description belongs to.
+
+    feedparser files an image's description under the entry's own summary or content and drops
+    the link to the image. This also stores it on the media_content item, so pre_process_story
+    can tell alt text from the story. A description outside media:content is left alone, since
+    YouTube describes the whole video that way.
+    """
+    namespace = feedparser.namespaces.mediarss.Namespace
+    start_media_content = namespace._start_media_content
+
+    def _start_media_content(self, attrs_d):
+        start_media_content(self, attrs_d)
+        self.current_media_content = attrs_d
+
+    def _end_media_content(self):
+        self.current_media_content = None
+
+    def _end_media_description(self):
+        # Same as feedparser's _end_description, which doesn't return the parsed text.
+        description = self.pop_content("content" if self._summaryKey == "content" else "description")
+        self._summaryKey = None
+        if description and self.current_media_content is not None:
+            self.current_media_content["description"] = description
+
+    namespace.current_media_content = None
+    namespace._start_media_content = _start_media_content
+    namespace._end_media_content = _end_media_content
+    namespace._end_media_description = _end_media_description
+
+
+_patch_feedparser_media_descriptions()
 
 
 def _normalize_image_url_for_dedup(url):
@@ -329,16 +368,25 @@ def pre_process_story(entry, encoding):
     content = ""
     if not summary and "summary_detail" in entry:
         summary = entry["summary_detail"].get("value", "")
-    if entry.get("content"):
+    content_items = entry.get("content") or []
+    # Mastodon has no content:encoded, so its alt text would replace a shorter post.
+    # Alt text is only the story when there is nothing else.
+    media_descriptions = {media.get("description") for media in entry.get("media_content", [])} - {None}
+    if media_descriptions:
+        story_items = [c for c in content_items if c.get("value") not in media_descriptions]
+        story_summary = "" if summary in media_descriptions else summary
+        if story_summary or any(c.get("value") for c in story_items):
+            content_items, summary = story_items, story_summary
+    if content_items:
         # Some feeds (e.g. Ghost-published 404media) emit a media:description
         # alongside content:encoded, which feedparser merges into entry.content.
         # Prefer text/html so we don't drop the real article body for a short
         # plain-text caption; fall back to the longest value if no html exists.
-        html_items = [c for c in entry["content"] if c.get("type") == "text/html"]
+        html_items = [c for c in content_items if c.get("type") == "text/html"]
         chosen = (
             max(html_items, key=lambda c: len(c.get("value", "") or ""))
             if html_items
-            else max(entry["content"], key=lambda c: len(c.get("value", "") or ""))
+            else max(content_items, key=lambda c: len(c.get("value", "") or ""))
         )
         content = chosen.get("value", "") or ""
     if len(content) > len(summary):
@@ -391,7 +439,9 @@ def pre_process_story(entry, encoding):
                 }
             elif "image" in media_type and media_url:
                 if not _image_url_matches_content(media_url, entry["story_content"]):
-                    entry["story_content"] += """<br><br><img src="%s" />""" % media_url
+                    alt_text = strip_tags(media_content.get("description"))
+                    alt = ' alt="%s"' % html.escape(alt_text) if alt_text else ""
+                    entry["story_content"] += """<br><br><img src="%s"%s />""" % (media_url, alt)
                 continue
             elif media_content.get("rel", "") == "alternative" or "text" in media_content.get("type", ""):
                 continue
@@ -528,6 +578,11 @@ def strip_tags(text):
     if not text:
         return ""
     return strip_tags_django(text)
+
+
+def strip_tags_to_single_line(text):
+    """utils/story_functions.py: strip tags, keeping a space where a block or line break was."""
+    return " ".join(strip_tags(_BLOCK_TAG_RE.sub(" ", text or "")).split())
 
 
 def strip_tags_preserve_blockquote(text):
