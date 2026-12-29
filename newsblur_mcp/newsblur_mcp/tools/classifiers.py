@@ -23,8 +23,9 @@ async def _train_classifier(
     dislike_feed: bool | None = None,
 ) -> dict:
     """Train the intelligence classifier to like, dislike, or hide stories."""
-    # httpx sends each list in a dict as repeated form fields (like_title=python&like_title=rust),
-    # which is what NewsBlur's classifier API expects. AsyncClient rejects a list of tuples.
+    # newsblur_mcp/client.py: httpx sends each list in a dict as repeated form fields
+    # (like_title=python&like_title=rust), which is what NewsBlur's classifier API expects.
+    # Its AsyncClient rejects a list of tuples.
     fields = {
         "feed_id": feed_id,
         "like_title": like_title,
