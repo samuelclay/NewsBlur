@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://blog.newsblur.com/</loc><lastmod>2026-12-25T12:00:00-05:00</lastmod><changefreq>weekly</changefreq>
+    <loc>https://blog.newsblur.com/</loc><lastmod>2026-12-28T12:00:00-05:00</lastmod><changefreq>weekly</changefreq>
     <priority>1.0</priority>
+  </url><url>
+    <loc>https://blog.newsblur.com/2026/12/28/private-feeds-with-a-login/</loc>
+    <lastmod>2026-12-28T12:00:00-05:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url><url>
     <loc>https://blog.newsblur.com/2026/12/25/restyle-everything-feeds-story-titles-and-stories/</loc>
     <lastmod>2026-12-25T12:00:00-05:00</lastmod>
