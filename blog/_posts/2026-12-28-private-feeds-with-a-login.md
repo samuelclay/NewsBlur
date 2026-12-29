@@ -41,4 +41,4 @@ If your password changes or a token expires, come back here to update it. NewsBl
 
 Feed login is available on the web with [Premium Archive or Premium Pro](https://newsblur.com/?next=premium). Use the final HTTPS address of the feed, since NewsBlur won’t follow redirects when signing in. The login applies to the feed only. It doesn’t unlock articles in Text view.
 
-Is there a feed you’ve been waiting to add? Let me know how it goes on the [NewsBlur forum](https://forum.newsblur.com).
+Did I miss a way to sign in? Let me know on the [NewsBlur forum](https://forum.newsblur.com). Just the name of the login method is enough.
