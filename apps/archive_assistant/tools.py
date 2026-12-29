@@ -734,13 +734,12 @@ def _search_feed_stories(user_id, query, feed_ids=None, limit=10):
     }
 
 
-def _readable_feed_stories(user_id, story_hashes, feed_ids=None):
+def _readable_feed_stories(user_id, story_hashes, feed_ids):
     # tools.py: search hits can be stale. Check the actual Mongo stories against current
     # subscriptions in one query, then iterate in the order returned by search.
     stories = {story.story_hash: story for story in MStory.objects(story_hash__in=story_hashes)}
     resolved_ids = {story.story_feed_id for story in stories.values()}
-    if feed_ids is not None:
-        resolved_ids.intersection_update(feed_ids)
+    resolved_ids.intersection_update(feed_ids)
     titles = dict(
         _readable_subscriptions(user_id)
         .filter(feed_id__in=resolved_ids)
@@ -757,10 +756,16 @@ def _get_feed_story_content(user_id, story_hash):
     if not story_hash:
         return {"error": "story_hash is required"}
 
-    match = next(_readable_feed_stories(user_id, [story_hash]), None)
-    if not match:
+    # tools.py also opens articles from search_shared_stories. As in apps/reader/views.py,
+    # require a subscription for newsletters and feeds with only one reader.
+    story = MStory.objects(story_hash=story_hash).first()
+    feed = Feed.objects.filter(pk=story.story_feed_id).first() if story else None
+    if not feed or (
+        (feed.is_authenticated_feed or feed.is_newsletter or feed.num_subscribers == 1)
+        and not _readable_subscriptions(user_id).filter(feed_id=feed.pk).exists()
+    ):
         return {"error": f"Story not found: {story_hash}"}
-    result = _feed_story_details(*match)
+    result = _feed_story_details(story, feed.feed_title)
     result["content_length"] = len(result["content"])
     return result
 

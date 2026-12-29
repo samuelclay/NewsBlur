@@ -499,6 +499,24 @@ class Test_FeedAuth(TransactionTestCase):
         self.assertEqual(json.loads(self.client.post("/ask-ai/question", data).content)["code"], -1)
         enqueue.assert_not_called()
 
+    def test_archive_assistant_can_open_a_shared_public_story_without_subscribing(self):
+        feed = Feed.objects.create(feed_address="https://books.example.org/feed", num_subscribers=2)
+        story = MStory(
+            story_feed_id=feed.pk,
+            story_title="Book club",
+            story_guid="book-club",
+            story_content="What we are reading",
+            story_date=timezone.now(),
+            story_permalink="https://books.example.org/book-club",
+        ).save()
+        lookup = {"story_hash": story.story_hash}
+        content = execute_tool("get_feed_story_content", lookup, self.user.pk)
+        self.assertEqual(content.get("content"), "What we are reading")
+
+        feed.num_subscribers = 1
+        feed.save(update_fields=["num_subscribers"])
+        self.assertIn("error", execute_tool("get_feed_story_content", lookup, self.user.pk))
+
     @patch("apps.archive_assistant.tools.SearchStory.query")
     def test_archive_assistant_checks_the_subscription_and_the_resolved_story(self, search):
         feed, story = self.private_story()
