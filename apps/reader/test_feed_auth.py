@@ -6,15 +6,17 @@ import requests
 import sentry_sdk
 from django.contrib.auth.models import User
 from django.db import transaction
-from django.test import TransactionTestCase
+from django.test import TransactionTestCase, override_settings
 from django.utils import timezone
 from mongoengine.context_managers import switch_db
 from sentry_sdk.integrations.django import DjangoIntegration
 
 from apps.notifications.models import MUserClassifierNotification, MUserFeedNotification
 from apps.reader.models import FeedCredential, MCustomFeedIcon, UserSubscription, UserSubscriptionFolders
+from apps.rss_feeds.fake_redis import FakeRedis
 from apps.rss_feeds.models import Feed, MFetchHistory, MStarredStory, MStory, merge_feeds
 from apps.search.models import MUserSearch
+from utils import domain_fetch_limiter
 from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FetchFeed
 from utils.sentry_filters import scrub_feed_credentials
 
@@ -244,6 +246,30 @@ class Test_FeedAuth(TransactionTestCase):
         self.assertEqual(entry.link, "https://example.org/members/news/1")
         self.assertIn("https://example.org/members/photos/1.jpg", entry.content[0].value)
         self.assertNotIn("key=private", str(parsed))
+
+    @override_settings(DOMAIN_FETCHES_PER_MINUTE=1, DOMAIN_FETCHES_PER_MINUTE_OVERRIDES={})
+    def test_private_refresh_shares_the_publishers_public_fetch_budget(self):
+        self.add(feed_auth_type="basic", feed_auth_username=self.email)
+        feed = self.user.subscriptions.get().feed
+        with patch.object(domain_fetch_limiter, "redis") as budget, patch(
+            "utils.feed_fetcher.Dispatcher.run_jobs", return_value=None
+        ) as dispatch, patch.object(feed, "set_next_scheduled_update") as schedule:
+            budget.Redis.return_value = FakeRedis()
+            domain_fetch_limiter.reserve_fetch_slot("https://standardebooks.org/feeds/atom/new-releases")
+            feed.update()
+            dispatch.assert_not_called()
+            self.assertGreater(schedule.call_args.kwargs["delay_fetch_sec"], 0)
+
+            feed.update(force=True)
+            dispatch.assert_called_once()
+
+            # feed_auth.py already fetched the feed to check this login. Import it even at the limit.
+            dispatch.reset_mock()
+            self.client.post(
+                "/reader/add_url",
+                {"feed_auth_feed_id": feed.pk, "feed_auth_type": "basic", "feed_auth_username": self.email},
+            )
+            dispatch.assert_called_once()
 
     def test_repeated_rate_limits_reach_the_refresh_scheduler(self):
         self.add(feed_auth_type="basic", feed_auth_username=self.email)

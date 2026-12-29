@@ -2071,8 +2071,12 @@ class Feed(models.Model):
         if not self.is_newsletter:
             from utils import domain_fetch_limiter
 
-            allowed, defer_sec = domain_fetch_limiter.reserve_fetch_slot(self.feed_address)
-            if not allowed and not options.get("force"):
+            # apps/reader/feed_auth.py locks feed_link to the publisher's origin. Count the
+            # sign-in request too, but always import the result it has already fetched.
+            budget_address = self.feed_link if self.is_authenticated_feed else self.feed_address
+            allowed, defer_sec = domain_fetch_limiter.reserve_fetch_slot(budget_address)
+            prefetched_login = self.is_authenticated_feed and options.get("fpf")
+            if not allowed and not options.get("force") and not prefetched_login:
                 logging.debug(
                     "   ---> [%-30s] ~FY~SBDomain fetch budget spent~SN~FY, deferring %s min: %s"
                     % (self.log_title[:30], defer_sec // 60, self.feed_address)
