@@ -334,6 +334,7 @@
 "Back to review" = "確認に戻る";
 "Back to story titles" = "記事タイトルに戻る";
 "Based on your interests" = "興味に基づく";
+"Bearer token" = "Bearerトークン";
 "Below" = "下";
 "Bento Tile" = "ベントータイル";
 "Bike touring and long-distance cycling trip reports" = "自転車ツーリングや長距離サイクリングの旅行記";
@@ -375,6 +376,7 @@
 "Centered serif" = "中央寄せのセリフ体";
 "Change Story List" = "記事一覧を変更";
 "Change limit" = "上限を変更";
+"Check the feed URL and login details." = "フィードのURLとログイン情報を確認してください。";
 "Checking for dead sites" = "停止したサイトを確認中";
 "Checking your folder locks and latest proposal..." = "フォルダーのロックと最新の提案を確認しています…";
 "Chip" = "チップ";
@@ -455,6 +457,7 @@
 "Content Classifier" = "コンテンツ分類器";
 "Continue" = "続行";
 "Control how much is included and how it is written" = "含める量と文章の書き方を調整";
+"Cookie" = "Cookie";
 "Cooking" = "料理";
 "Copied" = "コピーしました";
 "Copied URL" = "URLをコピーしました";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "カスタム検索クエリ";
 "Custom [listen delivery]" = "カスタム";
 "Custom feed title" = "カスタムフィード名";
+"Custom header" = "カスタムヘッダー";
 "Custom server" = "カスタムサーバー";
 "Customize" = "カスタマイズ";
 "Customize Header" = "ヘッダーをカスタマイズ";
@@ -650,6 +654,7 @@
 "Extra small" = "極小";
 "Faded" = "薄く表示";
 "Failed" = "失敗しました";
+"Failed to add site" = "サイトを追加できませんでした";
 "Failing to fetch" = "取得に失敗しました";
 "Failing to fetch %@" = "%@の取得に失敗しました";
 "Faster" = "速く";
@@ -662,6 +667,7 @@
 "Feed bar" = "フィードバー";
 "Feed list" = "フィード一覧";
 "Feed list order" = "フィード一覧の順序";
+"Feed login" = "フィードにログイン";
 "Feed name" = "フィード名";
 "Feed source" = "フィードのソース";
 "Feeds" = "フィード";
@@ -785,8 +791,11 @@
 "Grid Columns" = "グリッドの列数";
 "Grid Height" = "グリッドの高さ";
 "Grid styles" = "グリッドスタイル";
+"HTTP Basic" = "HTTP Basic認証";
 "Hairline rule" = "極細の罫線";
+"Header name" = "ヘッダー名";
 "Header pad" = "ヘッダーの余白";
+"Header value" = "ヘッダーの値";
 "Headlines" = "見出し";
 "Health & Medicine" = "健康・医療";
 "Height" = "高さ";
@@ -1270,6 +1279,7 @@
 "Paper band" = "紙の帯";
 "Paper texture" = "紙の質感";
 "Password" = "パスワード";
+"Password (optional)" = "パスワード（任意）";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "プランのクレジットを超えた場合も、分類器は1クレジットあたり%@¢で引き続き実行されます。";
 "Paste a story title from the page" = "ページから記事のタイトルを貼り付け";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "URLを貼り付けると、RSSがなくてもNewsBlurがページからフィードを作成します。";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "引用を削除";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "記事本文から繰り返しのテキストを削除します。記事は非表示になりません。段落内の任意のテキストに一致させるには * を使用します。";
 "Remove the folder %@" = "フォルダー%@を削除";
+"Remove the login from the URL and use Feed login instead." = "URLからログイン情報を削除し、代わりに「フィードログイン」を使用してください。";
 "Removed from Up Next" = "次に再生から削除しました";
 "Rename" = "名前を変更";
 "Rename \"%@\"" = "「%@」の名前を変更";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "この記事を保存";
 "Save failed" = "保存に失敗しました";
 "Save limit" = "保存上限";
+"Save login" = "ログイン情報を保存";
 "Save reply" = "返信を保存";
 "Save search" = "検索を保存";
 "Save stories with searchable tags" = "検索可能なタグを付けて記事を保存";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "購読";
 "Subscribe to Google News Feed" = "Googleニュースフィードを購読";
 "Subscribe to Web Feed" = "ウェブフィードを登録";
+"Subscribe to feeds that require a login" = "ログインが必要なフィードを購読";
 "Subscribe to recommended sites:" = "おすすめのサイトを購読する：";
 "Subscribed" = "登録済み";
 "Subscribed to %@ new sites" = "新しいサイト%@件を購読しました";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "この変更は、ほかの選択内容と両立しません。";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "このフォルダーを削除すると、別のフォルダーに入っていないサイトの購読も解除されます。";
 "This feature requires iOS 15 or later." = "この機能にはiOS 15以降が必要です。";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "このフィードは非公開です。他の読者は検索で見つけたり、購読したりできません。";
 "This might take a minute.\nFeel free to continue..." = "1分ほどかかる場合があります。\nそのまま続けてご利用いただけます...";
 "This month" = "今月";
 "This proposal can't be changed right now." = "この提案は現在変更できません。";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "近日公開";
 "Update" = "更新";
 "Update card on Stripe" = "Stripeでカードを更新";
+"Update login" = "ログイン情報を更新";
 "Updated %@ days ago" = "%@日前に更新";
 "Updated %@ months ago" = "%@か月前に更新";
 "Updated %@ weeks ago" = "%@週間前に更新";
@@ -2074,6 +2089,7 @@
 "User info" = "ユーザー情報";
 "Username" = "ユーザー名";
 "Username or Email" = "ユーザー名またはメールアドレス";
+"Username or email" = "ユーザー名またはメールアドレス";
 "Valid" = "有効";
 "Variant" = "バリエーション";
 "Variant %@" = "バリエーション%@";

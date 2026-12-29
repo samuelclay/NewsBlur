@@ -9825,6 +9825,9 @@ msgstr ""
 "Đăng ký nhận nội dung từ bất kỳ trang web nào dưới dạng nguồn cấp, kể cả khi không có RSS. Nâng cấp lên "
 "Premium Archive để mở khóa Nguồn cấp web."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Đăng ký nguồn cấp cần đăng nhập"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Đăng ký nhận bản tin từ Substack, Medium, Ghost, Buttondown và nhiều dịch vụ khác."
 

@@ -10740,6 +10740,9 @@ msgstr "اشترك لإضافة هذه الخلاصة إلى NewsBlur الخاص
 msgid "Subscribe to any website as a feed, even without RSS. Upgrade to Premium Archive to unlock Web Feeds."
 msgstr "اشترك في أي موقع إلكتروني كخلاصة، حتى من دون RSS. رقِّ إلى Premium Archive لفتح خلاصات الويب."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "اشترك في الخلاصات التي تتطلب تسجيل الدخول"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "اشترك في النشرات البريدية من Substack وMedium وGhost وButtondown وغيرها."
 

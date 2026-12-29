@@ -9671,6 +9671,9 @@ msgstr "訂閱即可將此訂閱來源新增至你的 NewsBlur"
 msgid "Subscribe to any website as a feed, even without RSS. Upgrade to Premium Archive to unlock Web Feeds."
 msgstr "將任何網站當作訂閱來源訂閱，即使沒有 RSS 也可以。升級至 Premium Archive 即可使用網頁訂閱來源。"
 
+msgid "Subscribe to feeds that require a login"
+msgstr "訂閱需要登入的訂閱來源"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "訂閱 Substack、Medium、Ghost、Buttondown 等電子報。"
 

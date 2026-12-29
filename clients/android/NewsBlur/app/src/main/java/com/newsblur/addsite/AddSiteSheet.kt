@@ -38,6 +38,8 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.material.icons.rounded.Newspaper
@@ -46,12 +48,15 @@ import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -80,6 +85,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -95,7 +102,9 @@ import com.newsblur.design.WindowLightSheetMetrics
 import com.newsblur.design.windowLightCard
 import com.newsblur.design.windowLightPressScale
 import com.newsblur.discover.DiscoveryTab
+import com.newsblur.domain.FeedLogin
 import com.newsblur.domain.FeedResult
+import com.newsblur.network.APIConstants
 import com.newsblur.util.AppConstants
 import com.newsblur.util.BidiText
 import com.newsblur.util.ImageLoader
@@ -117,13 +126,16 @@ private val CHANNEL_SHORTCUTS =
 @Composable
 fun AddSiteSheet(
     state: AddSiteState,
+    loginAllowed: Boolean,
+    onToggleLogin: () -> Unit,
+    onUpgrade: () -> Unit,
     theme: ThemeValue,
     iconLoader: ImageLoader,
     onQueryChanged: (String) -> Unit,
     onFolderNameChanged: (String) -> Unit,
     onChooseFolder: (String) -> Unit,
     onToggleFolder: () -> Unit,
-    onSubmit: (String) -> Unit,
+    onSubmit: (String, FeedLogin?) -> Unit,
     onDiscover: (DiscoveryTab) -> Unit,
     onDescribe: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -135,10 +147,23 @@ fun AddSiteSheet(
     var choosingFolder by remember { mutableStateOf(false) }
     val enabled = !state.submitting
     val folderOnly = state.query.isBlank() && state.creatingFolder
-    val canSubmit = enabled && (state.query.isNotBlank() || (folderOnly && state.newFolder.isNotBlank()))
+    val editing = state.editingFeedId != null
+    val address = state.query.trim()
+    val hasUserInfo = FeedLogin.hasUserInfo(address)
+    val secureServer = APIConstants.buildUrl(APIConstants.PATH_ADD_FEED).startsWith("https://", ignoreCase = true)
+    val canLogin = loginAllowed && !state.upgradeRequired && secureServer
+    // AddSiteSheet.kt intentionally forgets all fields on rotation, dismissal, or a new destination.
+    var draft by remember(state.loginOpen, address) { mutableStateOf<FeedLogin?>(null) }
+    val login = draft ?: FeedLogin(state.savedLoginMethod ?: FeedLogin.Method.Basic)
+    val canSubmit = enabled && !hasUserInfo &&
+        if (state.loginOpen) canLogin && login.complete else address.isNotBlank() || (folderOnly && state.newFolder.isNotBlank())
     // AddSiteSheet.kt: a description with spaces runs a Describe search (DescribeTab.kt) instead of an add-by-URL attempt.
-    val describePrompt = remember(state.query) { AddSiteDescribeDecision.prompt(state.query) }
-    val submit = { if (describePrompt != null) onDescribe(describePrompt) else onSubmit(state.query.trim()) }
+    val describePrompt = remember(state.query) { if (hasUserInfo || editing) null else AddSiteDescribeDecision.prompt(state.query) }
+    val submit = {
+        if (canSubmit) {
+            if (describePrompt != null) onDescribe(describePrompt) else onSubmit(address, login.takeIf { state.loginOpen })
+        }
+    }
     val sheetShape =
         RoundedCornerShape(
             topStart = WindowLightSheetMetrics.topCornerRadius,
@@ -156,7 +181,7 @@ fun AddSiteSheet(
     ) {
         WindowLightSheetHandle(colors)
         WindowLightSheetHeader(
-            title = stringResource(R.string.i18n_add_site),
+            title = stringResource(if (editing) R.string.feed_login else R.string.i18n_add_site),
             colors = colors,
             closeEnabled = enabled,
             onClose = onDismiss,
@@ -170,7 +195,30 @@ fun AddSiteSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = WindowLightSheetMetrics.horizontalPadding)
                 .padding(bottom = 18.dp),
-        ) {
+        ) form@{
+            if (editing) {
+                Text(
+                    text = BidiText.isolateLeftToRight(state.privateOrigin ?: address),
+                    color = colors.textSecondary,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+                if (canLogin) {
+                    FeedLoginFields(login, colors, enabled, { draft = it }, submit)
+                    state.error?.let { ErrorBanner(it, colors, Modifier.padding(top = 8.dp)) }
+                    Button(
+                        onClick = submit,
+                        enabled = canSubmit,
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.primaryAction, contentColor = Color.White),
+                    ) {
+                        Text(stringResource(if (state.privateOrigin == null) R.string.feed_login_save else R.string.feed_login_update))
+                    }
+                } else {
+                    FeedLoginUnavailable(secureServer, colors, onUpgrade)
+                }
+                return@form
+            }
             SiteInput(
                 value = state.query,
                 // AddSiteSheet.kt isolates the URL scheme so "https://" reads left to right inside Arabic and Hebrew.
@@ -191,6 +239,22 @@ fun AddSiteSheet(
                 onChange = onQueryChanged,
                 onGo = submit,
             )
+            if (hasUserInfo) {
+                ErrorBanner(stringResource(R.string.feed_login_in_url), colors, Modifier.padding(top = 8.dp))
+            } else if (FeedLogin.supports(address)) {
+                if (canLogin) {
+                    TextButton(onClick = onToggleLogin, enabled = enabled) {
+                        Icon(Icons.Rounded.Key, null, Modifier.size(18.dp), tint = colors.primaryAction)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.feed_login), color = colors.primaryAction)
+                        Spacer(Modifier.width(6.dp))
+                        Icon(if (state.loginOpen) Icons.Rounded.Cancel else Icons.Rounded.ExpandMore, null, Modifier.size(16.dp), colors.textSecondary)
+                    }
+                    if (state.loginOpen) FeedLoginFields(login, colors, enabled, { draft = it }, submit)
+                } else if (state.loginOpen || state.upgradeRequired) {
+                    FeedLoginUnavailable(secureServer, colors, onUpgrade)
+                }
+            }
             Spacer(Modifier.height(8.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(WindowLightSheetMetrics.gridSpacing),
@@ -443,7 +507,7 @@ fun AddSiteSheet(
                             loader = iconLoader,
                             enabled = enabled,
                             showDivider = index < state.results.lastIndex,
-                            onClick = { onSubmit(result.url) },
+                            onClick = { onSubmit(result.url, null) },
                         )
                     }
                 }
@@ -457,6 +521,114 @@ fun AddSiteSheet(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun FeedLoginUnavailable(
+    secureServer: Boolean,
+    colors: ReaderSheetPalette.Colors,
+    onUpgrade: () -> Unit,
+) {
+    Text(
+        stringResource(if (secureServer) R.string.feed_login_upgrade else R.string.feed_login_insecure),
+        color = colors.textSecondary,
+        modifier = Modifier.padding(top = 8.dp),
+        fontSize = 14.sp,
+    )
+    if (secureServer) {
+        TextButton(onClick = onUpgrade) {
+            Text(stringResource(R.string.main_menu_upgrade_archive), color = colors.primaryAction)
+        }
+    }
+}
+
+private val FeedLogin.Method.label: Int
+    get() = when (this) {
+        FeedLogin.Method.Basic -> R.string.feed_login_basic
+        FeedLogin.Method.Bearer -> R.string.feed_login_bearer
+        FeedLogin.Method.Cookie -> R.string.feed_login_cookie
+        FeedLogin.Method.Header -> R.string.feed_login_header
+    }
+
+@Composable
+private fun FeedLoginFields(
+    login: FeedLogin,
+    colors: ReaderSheetPalette.Colors,
+    enabled: Boolean,
+    onChange: (FeedLogin) -> Unit,
+    submit: () -> Unit,
+) {
+    var choosing by remember { mutableStateOf(false) }
+    val method = login.method
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box {
+            Row(
+                Modifier.fillMaxWidth()
+                    .windowLightCard(
+                        cornerRadius = WindowLightSheetMetrics.controlCornerRadius,
+                        backgroundColor = colors.cardBackground,
+                        borderColor = colors.border,
+                        shadowColor = colors.shadow,
+                    ).clickable(enabled = enabled, role = Role.Button) { choosing = true }
+                    .padding(horizontal = 13.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(method.label), modifier = Modifier.weight(1f), color = colors.textPrimary, fontSize = 15.sp)
+                Icon(Icons.Rounded.ExpandMore, null, Modifier.size(18.dp), colors.textSecondary)
+            }
+            DropdownMenu(
+                expanded = choosing,
+                onDismissRequest = { choosing = false },
+                containerColor = colors.cardBackground,
+            ) {
+                FeedLogin.Method.entries.forEach { choice ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(choice.label), color = colors.textPrimary) },
+                        onClick = {
+                            choosing = false
+                            onChange(if (method == choice) login else FeedLogin(choice))
+                        },
+                    )
+                }
+            }
+        }
+        if (method == FeedLogin.Method.Basic || method == FeedLogin.Method.Header) {
+            SiteInput(
+                value = login.name,
+                placeholder = stringResource(if (method == FeedLogin.Method.Basic) R.string.onboarding_username_or_email else R.string.feed_login_header_name),
+                icon = if (method == FeedLogin.Method.Basic) Icons.Rounded.Mail else Icons.Rounded.Key,
+                enabled = enabled,
+                colors = colors,
+                keyboardType = if (method == FeedLogin.Method.Basic) KeyboardType.Email else KeyboardType.Ascii,
+                onChange = { onChange(FeedLogin(method, it, login.secret)) },
+                onGo = null,
+            )
+        }
+        SiteInput(
+            value = login.secret,
+            placeholder = stringResource(
+                when (method) {
+                    FeedLogin.Method.Basic -> R.string.feed_login_password
+                    FeedLogin.Method.Header -> R.string.feed_login_header_value
+                    else -> method.label
+                },
+            ),
+            icon = Icons.Rounded.Lock,
+            enabled = enabled,
+            colors = colors,
+            keyboardType = KeyboardType.Password,
+            secret = true,
+            onChange = { onChange(FeedLogin(method, login.name, it)) },
+            onGo = submit,
+        )
+        Text(
+            stringResource(R.string.feed_login_private),
+            color = colors.textSecondary,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
     }
 }
 
@@ -888,11 +1060,12 @@ private fun SiteInput(
     minHeight: Dp = WindowLightSheetMetrics.inputHeight,
     cornerRadius: Dp = WindowLightSheetMetrics.cardCornerRadius,
     keyboardType: KeyboardType = KeyboardType.Text,
+    secret: Boolean = false,
     iconTintOverride: Color? = null,
     loading: Boolean = false,
     clearDescription: String = stringResource(R.string.listen_clear),
     onChange: (String) -> Unit,
-    onGo: () -> Unit,
+    onGo: (() -> Unit)?,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val showClear = !loading && value.isNotEmpty() && enabled
@@ -922,14 +1095,16 @@ private fun SiteInput(
                     .semantics { contentDescription = placeholder },
             enabled = enabled,
             singleLine = true,
+            visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             textStyle = TextStyle(color = colors.textPrimary, fontSize = 15.sp, lineHeight = 20.sp),
             cursorBrush = SolidColor(colors.primaryAction),
             keyboardOptions =
                 KeyboardOptions(
                     keyboardType = keyboardType,
-                    imeAction = ImeAction.Go,
+                    autoCorrectEnabled = if (secret || keyboardType == KeyboardType.Email) false else null,
+                    imeAction = if (onGo == null) ImeAction.Next else ImeAction.Go,
                 ),
-            keyboardActions = KeyboardActions(onGo = { onGo() }),
+            keyboardActions = KeyboardActions(onGo = { onGo?.invoke() }),
             decorationBox = { field ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) {

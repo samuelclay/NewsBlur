@@ -10258,6 +10258,9 @@ msgstr ""
 "Subskrybuj dowolną witrynę jako kanał, nawet bez RSS. Przejdź na Premium Archive, aby odblokować kanały "
 "internetowe."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Subskrybuj kanały wymagające logowania"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Subskrybuj newslettery z Substack, Medium, Ghost, Buttondown i innych serwisów."
 

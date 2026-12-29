@@ -10039,6 +10039,9 @@ msgstr ""
 "Abonneer je op elke website als feed, ook zonder RSS. Upgrade naar Premium Archive om webfeeds te "
 "ontgrendelen."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Abonneer je op feeds waarvoor je moet inloggen"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Abonneer je op nieuwsbrieven van Substack, Medium, Ghost, Buttondown en meer."
 

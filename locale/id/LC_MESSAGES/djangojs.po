@@ -10044,6 +10044,9 @@ msgstr ""
 "Berlangganan situs web apa pun sebagai feed, bahkan tanpa RSS. Tingkatkan ke Premium Archive untuk membuka "
 "Feed Web."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Berlangganan feed yang memerlukan login"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Berlangganan buletin dari Substack, Medium, Ghost, Buttondown, dan lainnya."
 

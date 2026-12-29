@@ -1416,6 +1416,9 @@ msgstr "<code>%(path)s</code>의 <code>%(key)s</code>에 추가:"
 msgid "Add to <code>%(path)s</code>:"
 msgstr "<code>%(path)s</code>에 추가:"
 
+msgid "Adding a Standard Ebooks feed with HTTP Basic and an optional password"
+msgstr "HTTP 기본 인증과 선택적 비밀번호를 사용하는 Standard Ebooks 피드 추가"
+
 msgid ""
 "Adding a story to Up Next on an iPhone, Now Playing with the Up Next list on Android, and the web's player "
 "with two stories in Up Next"
@@ -1608,6 +1611,9 @@ msgstr ""
 
 msgid "Already have a NewsBlur account?"
 msgstr "이미 NewsBlur 계정이 있으신가요?"
+
+msgid "Already subscribed? Open <b>Site Settings</b> to add or update your login."
+msgstr "이미 구독 중이신가요? 로그인 정보를 추가하거나 업데이트하려면 <b>사이트 설정</b>을 여세요."
 
 msgid "Also adds, renames, merges, nests and removes folders"
 msgstr "폴더 추가, 이름 변경, 병합, 중첩 및 삭제도 가능합니다"
@@ -2099,6 +2105,9 @@ msgstr "오디오 첨부 링크만"
 
 msgid "Audit your feeds"
 msgstr "피드 점검"
+
+msgid "Authenticated feeds"
+msgstr "인증이 필요한 피드"
 
 msgid "Authentication and OAuth applications"
 msgstr "인증 및 OAuth 애플리케이션"
@@ -9823,6 +9832,13 @@ msgstr ""
 "href=\"%(web_feeds_url)s\">웹 피드</a>를 확인하세요."
 
 msgid ""
+"Paste the HTTPS feed address into <b>Add site</b> and choose <b>Feed login</b>. NewsBlur signs in with HTTP"
+" Basic, a bearer token, a cookie or a custom header every time it checks for new stories."
+msgstr ""
+"HTTPS 피드 주소를 <b>사이트 추가</b>에 붙여넣고 <b>피드 로그인</b>을 선택하세요. NewsBlur은 HTTP Basic, 베어러 토큰, 쿠키 또는 사용자 지정 헤더를 사용해 새"
+" 스토리를 확인할 때마다 로그인합니다."
+
+msgid ""
 "Paste the channel's address, like youtube.com/@name or youtube.com/channel/ and its ID, into Add Site. Each"
 " new video then arrives as a story. YouTube's own feed address works too."
 msgstr ""
@@ -10135,8 +10151,10 @@ msgstr ""
 
 msgid ""
 "Premium Archive has everything in Premium, plus 4,096 sites, every story archived forever, Ask AI, Daily "
-"Briefing, Listen, Web Feeds and 100 credits a month."
-msgstr "프리미엄 아카이브에는 프리미엄의 모든 기능에 더해 4,096개 사이트, 모든 스토리 영구 아카이브, AI에게 질문, 데일리 브리핑, Listen, 웹 피드, 월 100크레딧이 포함됩니다."
+"Briefing, Listen, Web Feeds, authenticated feeds and 100 credits a month."
+msgstr ""
+"프리미엄 아카이브에는 프리미엄의 모든 기능에 더해 사이트 4,096개, 모든 스토리의 영구 아카이브, AI에게 질문, 데일리 브리핑, 듣기, 웹 피드, 인증된 피드, 월 100크레딧이 "
+"포함됩니다."
 
 msgid ""
 "Premium Archive is $99 a year for 4,096 sites, and Inoreader Pro is $90 a year for 2,500 feeds. Premium "
@@ -12483,6 +12501,9 @@ msgstr "구독 또는 전달"
 
 msgid "Subscribe to World, Business, Sports and more in one click."
 msgstr "한 번의 클릭으로 World, Business, Sports 등을 구독하세요."
+
+msgid "Subscribe to feeds that require a login"
+msgstr "로그인이 필요한 피드 구독"
 
 msgid "Subscribe with it, or forward to it"
 msgstr "이 주소로 구독하거나 전달하세요"
@@ -15765,12 +15786,12 @@ msgstr ""
 
 msgid ""
 "Yes. Premium Archive includes every Premium feature plus 4,096 sites, permanent story archiving and back-"
-"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, Describe Feeds, "
-"Reorganize with AI, Story Clustering across all your feeds, full text, folder and global training, the MCP "
-"server and CLI, and 100 credits a month."
+"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, authenticated "
+"feeds, Describe Feeds, Reorganize with AI, Story Clustering across all your feeds, full text, folder and "
+"global training, the MCP server and CLI, and 100 credits a month."
 msgstr ""
-"예. 프리미엄 아카이브에는 프리미엄의 모든 기능에 더해 4,096개 사이트, 스토리 영구 아카이브 및 이전 스토리 가져오기, AI에게 질문(하루 100회), 데일리 브리핑, Listen(월 "
-"1시간), 웹 피드, 피드 설명, AI로 재구성, 모든 피드의 스토리 클러스터링, 전체 텍스트, 폴더 및 전체 학습, MCP 서버와 CLI, 월 100크레딧이 포함됩니다."
+"네. 프리미엄 아카이브에는 프리미엄의 모든 기능에 더해 사이트 4,096개, 스토리 영구 아카이브 및 백필, AI에게 질문(하루 100개 질문), 데일리 브리핑, 듣기(월 1시간), 웹 피드,"
+" 인증된 피드, 피드 설명, AI로 재구성, 모든 피드의 스토리 클러스터링, 전체 텍스트, 폴더 및 전체 학습, MCP 서버와 CLI, 월 100크레딧이 포함됩니다."
 
 msgid ""
 "Yes. Premium Archive includes up to 100 Ask AI questions a day, with Claude Sonnet 5.6, GPT-6 Luna, Gemini "

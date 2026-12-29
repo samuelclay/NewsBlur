@@ -23,6 +23,7 @@ object FeedMenuPopover {
         Action(R.id.menu_intel, R.drawable.ic_feed_train, 2),
         Action(R.id.menu_discover_related_sites, R.drawable.ic_discover, 2),
         Action(R.id.menu_choose_folders, R.drawable.ic_folder, 3),
+        Action(R.id.menu_feed_login, R.drawable.ic_feed_login, 3),
         Action(R.id.menu_rename_feed, R.drawable.ic_file_edit, 3),
         Action(R.id.menu_rename_folder, R.drawable.ic_file_edit, 3),
         Action(R.id.menu_mute_feed, R.drawable.mute_black, 3),

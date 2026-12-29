@@ -224,7 +224,7 @@ class DiscoverSitesViewModel: ObservableObject {
         searchState.query = query
         searchState.errorMessage = nil
 
-        guard !query.isEmpty else {
+        guard !query.isEmpty, !FeedLoginTarget.hasUserInfo(query) else {
             searchState.results = []
             searchState.isSearching = false
             return
@@ -817,6 +817,10 @@ class DiscoverSitesViewModel: ObservableObject {
     func addFeed(url feedUrl: String) {
         let trimmedUrl = feedUrl.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedUrl.isEmpty, !isAdding else { return }
+        guard !FeedLoginTarget.hasUserInfo(trimmedUrl) else {
+            addErrorMessage = NBLocalization.text("Remove the login from the URL and use Feed login instead.")
+            return
+        }
 
         addedSuccess = false
         addErrorMessage = nil

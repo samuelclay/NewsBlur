@@ -1582,6 +1582,9 @@ msgstr "Добавить в <code>%(path)s</code> в разделе <code>%(key)
 msgid "Add to <code>%(path)s</code>:"
 msgstr "Добавить в <code>%(path)s</code>:"
 
+msgid "Adding a Standard Ebooks feed with HTTP Basic and an optional password"
+msgstr "Добавление ленты Standard Ebooks с HTTP Basic и необязательным паролем"
+
 msgid ""
 "Adding a story to Up Next on an iPhone, Now Playing with the Up Next list on Android, and the web's player "
 "with two stories in Up Next"
@@ -1796,6 +1799,9 @@ msgstr ""
 
 msgid "Already have a NewsBlur account?"
 msgstr "Уже есть аккаунт NewsBlur?"
+
+msgid "Already subscribed? Open <b>Site Settings</b> to add or update your login."
+msgstr "Уже подписаны? Откройте <b>настройки сайта</b>, чтобы добавить или обновить данные для входа."
 
 msgid "Also adds, renames, merges, nests and removes folders"
 msgstr "Также добавляет, переименовывает, объединяет, вкладывает и удаляет папки"
@@ -2359,6 +2365,9 @@ msgstr "Только ссылка на аудиовложение"
 
 msgid "Audit your feeds"
 msgstr "Проверьте свои ленты"
+
+msgid "Authenticated feeds"
+msgstr "Ленты с авторизацией"
 
 msgid "Authentication and OAuth applications"
 msgstr "Аутентификация и приложения OAuth"
@@ -10777,6 +10786,14 @@ msgstr ""
 " статей, чтобы вы могли выбрать подходящий. Подробнее: <a href=\"%(web_feeds_url)s\">Веб-ленты</a>."
 
 msgid ""
+"Paste the HTTPS feed address into <b>Add site</b> and choose <b>Feed login</b>. NewsBlur signs in with HTTP"
+" Basic, a bearer token, a cookie or a custom header every time it checks for new stories."
+msgstr ""
+"Вставьте адрес HTTPS-ленты в <b>«Добавить сайт»</b> и выберите <b>«Вход в ленту»</b>. NewsBlur выполняет "
+"вход с помощью HTTP Basic, токена доступа, cookie или пользовательского заголовка при каждой проверке новых"
+" статей."
+
+msgid ""
 "Paste the channel's address, like youtube.com/@name or youtube.com/channel/ and its ID, into Add Site. Each"
 " new video then arrives as a story. YouTube's own feed address works too."
 msgstr ""
@@ -11112,10 +11129,11 @@ msgstr ""
 
 msgid ""
 "Premium Archive has everything in Premium, plus 4,096 sites, every story archived forever, Ask AI, Daily "
-"Briefing, Listen, Web Feeds and 100 credits a month."
+"Briefing, Listen, Web Feeds, authenticated feeds and 100 credits a month."
 msgstr ""
-"В Premium Archive есть всё из Premium, а также 4 096 сайтов, бессрочное архивирование всех статей, функция "
-"«Спросить ИИ», ежедневная сводка, функция «Слушать», веб-ленты и 100 кредитов в месяц."
+"Premium Archive включает всё из Premium, а также 4 096 сайтов, бессрочное архивирование каждой статьи, "
+"функцию «Спросить ИИ», ежедневную сводку, прослушивание, веб-ленты, ленты с авторизацией и 100 кредитов в "
+"месяц."
 
 msgid ""
 "Premium Archive is $99 a year for 4,096 sites, and Inoreader Pro is $90 a year for 2,500 feeds. Premium "
@@ -13665,6 +13683,9 @@ msgstr "Подписаться или переслать"
 
 msgid "Subscribe to World, Business, Sports and more in one click."
 msgstr "Подпишитесь на ленты «Мир», «Бизнес», «Спорт» и другие одним нажатием."
+
+msgid "Subscribe to feeds that require a login"
+msgstr "Подписаться на ленты, для которых требуется вход"
 
 msgid "Subscribe with it, or forward to it"
 msgstr "Подпишитесь на него или перешлите ему"
@@ -17324,15 +17345,15 @@ msgstr ""
 
 msgid ""
 "Yes. Premium Archive includes every Premium feature plus 4,096 sites, permanent story archiving and back-"
-"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, Describe Feeds, "
-"Reorganize with AI, Story Clustering across all your feeds, full text, folder and global training, the MCP "
-"server and CLI, and 100 credits a month."
+"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, authenticated "
+"feeds, Describe Feeds, Reorganize with AI, Story Clustering across all your feeds, full text, folder and "
+"global training, the MCP server and CLI, and 100 credits a month."
 msgstr ""
 "Да. Premium Archive включает все функции Premium, а также 4 096 сайтов, бессрочное архивирование статей и "
-"загрузку предыдущих статей, функцию «Спросить ИИ» (100 вопросов в день), ежедневную сводку, функцию "
-"«Слушать» (1 час в месяц), веб-ленты, описание лент, реорганизацию с помощью ИИ, группировку статей во всех"
-" ваших лентах, полный текст, обучение по папкам и глобальное обучение, сервер MCP и CLI, а также 100 "
-"кредитов в месяц."
+"загрузку архивов за прошлые периоды, функцию «Спросить ИИ» (100 вопросов в день), ежедневную сводку, "
+"прослушивание (1 час в месяц), веб-ленты, ленты с авторизацией, описание лент, реорганизацию с помощью ИИ, "
+"группировку статей во всех ваших лентах, полный текст, обучение по папкам и глобальное обучение, сервер MCP"
+" и интерфейс командной строки, а также 100 кредитов в месяц."
 
 msgid ""
 "Yes. Premium Archive includes up to 100 Ask AI questions a day, with Claude Sonnet 5.6, GPT-6 Luna, Gemini "

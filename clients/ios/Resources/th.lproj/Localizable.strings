@@ -334,6 +334,7 @@
 "Back to review" = "กลับไปตรวจสอบ";
 "Back to story titles" = "กลับไปยังชื่อเรื่อง";
 "Based on your interests" = "อิงตามความสนใจของคุณ";
+"Bearer token" = "โทเค็น Bearer";
 "Below" = "ด้านล่าง";
 "Bento Tile" = "ไทล์เบนโตะ";
 "Bike touring and long-distance cycling trip reports" = "การท่องเที่ยวด้วยจักรยานและบันทึกการเดินทางระยะไกล";
@@ -375,6 +376,7 @@
 "Centered serif" = "ตัวอักษรมีเชิง จัดกึ่งกลาง";
 "Change Story List" = "เปลี่ยนรายการบทความ";
 "Change limit" = "เปลี่ยนขีดจำกัด";
+"Check the feed URL and login details." = "ตรวจสอบ URL ของฟีดและข้อมูลเข้าสู่ระบบ";
 "Checking for dead sites" = "กำลังตรวจสอบเว็บไซต์ที่ไม่ทำงาน";
 "Checking your folder locks and latest proposal..." = "กำลังตรวจสอบการล็อกโฟลเดอร์และข้อเสนอฉบับล่าสุด...";
 "Chip" = "ชิป";
@@ -455,6 +457,7 @@
 "Content Classifier" = "ตัวจำแนกเนื้อหา";
 "Continue" = "ดำเนินการต่อ";
 "Control how much is included and how it is written" = "ควบคุมปริมาณเนื้อหาที่รวมและวิธีเขียน";
+"Cookie" = "คุกกี้";
 "Cooking" = "ทำอาหาร";
 "Copied" = "คัดลอกแล้ว";
 "Copied URL" = "คัดลอก URL แล้ว";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "คำค้นหาแบบกำหนดเอง";
 "Custom [listen delivery]" = "กำหนดเอง";
 "Custom feed title" = "ชื่อฟีดที่กำหนดเอง";
+"Custom header" = "ส่วนหัวที่กำหนดเอง";
 "Custom server" = "เซิร์ฟเวอร์กำหนดเอง";
 "Customize" = "ปรับแต่ง";
 "Customize Header" = "ปรับแต่งส่วนหัว";
@@ -650,6 +654,7 @@
 "Extra small" = "เล็กมาก";
 "Faded" = "จาง";
 "Failed" = "ไม่สำเร็จ";
+"Failed to add site" = "เพิ่มเว็บไซต์ไม่สำเร็จ";
 "Failing to fetch" = "ดึงข้อมูลไม่สำเร็จ";
 "Failing to fetch %@" = "ดึงข้อมูล %@ ไม่สำเร็จ";
 "Faster" = "เร็วขึ้น";
@@ -662,6 +667,7 @@
 "Feed bar" = "แถบฟีด";
 "Feed list" = "รายการฟีด";
 "Feed list order" = "ลำดับรายการฟีด";
+"Feed login" = "เข้าสู่ระบบฟีด";
 "Feed name" = "ชื่อฟีด";
 "Feed source" = "แหล่งฟีด";
 "Feeds" = "ฟีด";
@@ -785,8 +791,11 @@
 "Grid Columns" = "คอลัมน์ตาราง";
 "Grid Height" = "ความสูงของตาราง";
 "Grid styles" = "รูปแบบตาราง";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "เส้นคั่นบาง";
+"Header name" = "ชื่อส่วนหัว";
 "Header pad" = "ระยะห่างส่วนหัว";
+"Header value" = "ค่าส่วนหัว";
 "Headlines" = "พาดหัวข่าว";
 "Health & Medicine" = "สุขภาพและการแพทย์";
 "Height" = "ความสูง";
@@ -1270,6 +1279,7 @@
 "Paper band" = "แถบกระดาษ";
 "Paper texture" = "พื้นผิวกระดาษ";
 "Password" = "รหัสผ่าน";
+"Password (optional)" = "รหัสผ่าน (ไม่บังคับ)";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "เมื่อใช้เครดิตเกินแพ็กเกจ ตัวจำแนกจะยังทำงานต่อ โดยคิดเครดิตละ %@¢";
 "Paste a story title from the page" = "วางชื่อเรื่องจากหน้าเว็บ";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "วาง URL ใดก็ได้ แล้ว NewsBlur จะสร้างฟีดจากหน้าเว็บนั้น แม้ไม่มี RSS";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "นำเครื่องหมายคำพูดออก";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "นำข้อความซ้ำออกจากเนื้อหาบทความโดยไม่ซ่อนบทความ ใช้ * เพื่อจับคู่ข้อความใดก็ได้ภายในย่อหน้า";
 "Remove the folder %@" = "นำโฟลเดอร์ %@ ออก";
+"Remove the login from the URL and use Feed login instead." = "นำข้อมูลเข้าสู่ระบบออกจาก URL แล้วใช้ส่วนเข้าสู่ระบบฟีดแทน";
 "Removed from Up Next" = "นำออกจากคิวถัดไปแล้ว";
 "Rename" = "เปลี่ยนชื่อ";
 "Rename \"%@\"" = "เปลี่ยนชื่อ \"%@\"";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "บันทึกบทความนี้";
 "Save failed" = "บันทึกไม่สำเร็จ";
 "Save limit" = "ขีดจำกัดการบันทึก";
+"Save login" = "บันทึกข้อมูลเข้าสู่ระบบ";
 "Save reply" = "บันทึกคำตอบ";
 "Save search" = "บันทึกการค้นหา";
 "Save stories with searchable tags" = "บันทึกบทความพร้อมแท็กที่ค้นหาได้";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "สมัครรับข้อมูล";
 "Subscribe to Google News Feed" = "สมัครรับฟีด Google News";
 "Subscribe to Web Feed" = "สมัครรับฟีดเว็บ";
+"Subscribe to feeds that require a login" = "สมัครรับฟีดที่ต้องเข้าสู่ระบบ";
 "Subscribe to recommended sites:" = "สมัครรับเว็บไซต์ที่แนะนำ:";
 "Subscribed" = "ติดตามแล้ว";
 "Subscribed to %@ new sites" = "สมัครรับข้อมูลเว็บไซต์ใหม่ %@ แห่งแล้ว";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "การเปลี่ยนแปลงนี้ไม่สอดคล้องกับตัวเลือกอื่นของคุณ";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "การดำเนินการนี้จะลบโฟลเดอร์และยกเลิกการติดตามเว็บไซต์ที่ไม่ได้อยู่ในโฟลเดอร์อื่น";
 "This feature requires iOS 15 or later." = "ฟีเจอร์นี้ต้องใช้ iOS 15 ขึ้นไป";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "ฟีดนี้เป็นส่วนตัว ผู้อ่านคนอื่นค้นหาฟีดนี้หรือสมัครรับข้อมูลไม่ได้";
 "This might take a minute.\nFeel free to continue..." = "อาจใช้เวลาสักครู่\nทำอย่างอื่นต่อได้เลย...";
 "This month" = "เดือนนี้";
 "This proposal can't be changed right now." = "ขณะนี้ยังแก้ไขข้อเสนอนี้ไม่ได้";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "ที่กำลังจะมาถึง";
 "Update" = "อัปเดต";
 "Update card on Stripe" = "อัปเดตบัตรบน Stripe";
+"Update login" = "อัปเดตข้อมูลเข้าสู่ระบบ";
 "Updated %@ days ago" = "อัปเดตเมื่อ %@ วันก่อน";
 "Updated %@ months ago" = "อัปเดตเมื่อ %@ เดือนก่อน";
 "Updated %@ weeks ago" = "อัปเดตเมื่อ %@ สัปดาห์ก่อน";
@@ -2074,6 +2089,7 @@
 "User info" = "ข้อมูลผู้ใช้";
 "Username" = "ชื่อผู้ใช้";
 "Username or Email" = "ชื่อผู้ใช้หรืออีเมล";
+"Username or email" = "ชื่อผู้ใช้หรืออีเมล";
 "Valid" = "ถูกต้อง";
 "Variant" = "รูปแบบย่อย";
 "Variant %@" = "รูปแบบ %@";

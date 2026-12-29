@@ -10060,6 +10060,9 @@ msgstr ""
 "Suscríbete a cualquier sitio web como un feed, incluso sin RSS. Pásate a Premium Archive para desbloquear "
 "los feeds web."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Suscribirse a feeds que requieren inicio de sesión"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Suscríbete a boletines de Substack, Medium, Ghost, Buttondown y más."
 

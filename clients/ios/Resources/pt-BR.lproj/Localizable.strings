@@ -334,6 +334,7 @@
 "Back to review" = "Voltar à revisão";
 "Back to story titles" = "Voltar aos títulos dos artigos";
 "Based on your interests" = "Com base nos seus interesses";
+"Bearer token" = "Token Bearer";
 "Below" = "Abaixo";
 "Bento Tile" = "Bloco Bento";
 "Bike touring and long-distance cycling trip reports" = "Relatos de viagens de bicicleta e ciclismo de longa distância";
@@ -375,6 +376,7 @@
 "Centered serif" = "Serifada centralizada";
 "Change Story List" = "Alterar lista de artigos";
 "Change limit" = "Alterar limite";
+"Check the feed URL and login details." = "Confira a URL do feed e os dados de acesso.";
 "Checking for dead sites" = "Verificando sites inativos";
 "Checking your folder locks and latest proposal..." = "Verificando os bloqueios das suas pastas e a proposta mais recente...";
 "Chip" = "Etiqueta";
@@ -455,6 +457,7 @@
 "Content Classifier" = "Classificador de conteúdo";
 "Continue" = "Continuar";
 "Control how much is included and how it is written" = "Controle quanto será incluído e como será escrito";
+"Cookie" = "Cookie";
 "Cooking" = "Culinária";
 "Copied" = "Copiado";
 "Copied URL" = "URL copiada";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "Consulta de pesquisa personalizada";
 "Custom [listen delivery]" = "Personalizado";
 "Custom feed title" = "Título personalizado do feed";
+"Custom header" = "Cabeçalho personalizado";
 "Custom server" = "Servidor personalizado";
 "Customize" = "Personalizar";
 "Customize Header" = "Personalizar cabeçalho";
@@ -650,6 +654,7 @@
 "Extra small" = "Extra pequeno";
 "Faded" = "Desbotado";
 "Failed" = "Falhou";
+"Failed to add site" = "Falha ao adicionar site";
 "Failing to fetch" = "Falha ao buscar";
 "Failing to fetch %@" = "Falha ao buscar %@";
 "Faster" = "Mais rápido";
@@ -662,6 +667,7 @@
 "Feed bar" = "Barra de feeds";
 "Feed list" = "Lista de feeds";
 "Feed list order" = "Ordem da lista de feeds";
+"Feed login" = "Login no feed";
 "Feed name" = "Nome do feed";
 "Feed source" = "Fonte do feed";
 "Feeds" = "Feeds";
@@ -785,8 +791,11 @@
 "Grid Columns" = "Colunas da grade";
 "Grid Height" = "Altura da grade";
 "Grid styles" = "Estilos de grade";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Linha fina";
+"Header name" = "Nome do cabeçalho";
 "Header pad" = "Espaçamento do cabeçalho";
+"Header value" = "Valor do cabeçalho";
 "Headlines" = "Manchetes";
 "Health & Medicine" = "Saúde e medicina";
 "Height" = "Altura";
@@ -1270,6 +1279,7 @@
 "Paper band" = "Faixa de papel";
 "Paper texture" = "Textura de papel";
 "Password" = "Senha";
+"Password (optional)" = "Senha (opcional)";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "Quando os créditos do seu plano acabarem, os classificadores continuarão funcionando por %@¢ por crédito.";
 "Paste a story title from the page" = "Cole o título de um artigo da página";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "Cole qualquer URL e o NewsBlur criará um feed a partir da página, mesmo sem RSS.";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "Remover citação";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Remova texto repetido do corpo dos artigos sem ocultá-los. Use * para corresponder a qualquer texto dentro de um parágrafo.";
 "Remove the folder %@" = "Remover a pasta %@";
+"Remove the login from the URL and use Feed login instead." = "Remova o login do URL e use Login do feed.";
 "Removed from Up Next" = "Removido de “A seguir”";
 "Rename" = "Renomear";
 "Rename \"%@\"" = "Renomear “%@”";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "Salvar este artigo";
 "Save failed" = "Falha ao salvar";
 "Save limit" = "Limite de salvamento";
+"Save login" = "Salvar login";
 "Save reply" = "Salvar resposta";
 "Save search" = "Salvar pesquisa";
 "Save stories with searchable tags" = "Salve artigos com tags pesquisáveis";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "Assinar";
 "Subscribe to Google News Feed" = "Assinar o feed do Google Notícias";
 "Subscribe to Web Feed" = "Assinar feed da web";
+"Subscribe to feeds that require a login" = "Assinar feeds que exigem login";
 "Subscribe to recommended sites:" = "Assine sites recomendados:";
 "Subscribed" = "Assinado";
 "Subscribed to %@ new sites" = "Assinatura feita para %@ novos sites";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "Essa alteração não combina com as outras escolhas.";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "Isso exclui a pasta e cancela a assinatura dos sites que não estejam em outra pasta.";
 "This feature requires iOS 15 or later." = "Este recurso requer o iOS 15 ou posterior.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Este feed é privado. Outros leitores não podem encontrá-lo na busca nem assiná-lo.";
 "This might take a minute.\nFeel free to continue..." = "Isso pode levar um minuto.\nEnquanto isso, pode continuar...";
 "This month" = "Este mês";
 "This proposal can't be changed right now." = "Esta proposta não pode ser alterada agora.";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "Próximos";
 "Update" = "Atualizar";
 "Update card on Stripe" = "Atualizar cartão na Stripe";
+"Update login" = "Atualizar login";
 "Updated %@ days ago" = "Atualizado há %@ dias";
 "Updated %@ months ago" = "Atualizado há %@ meses";
 "Updated %@ weeks ago" = "Atualizado há %@ semanas";
@@ -2074,6 +2089,7 @@
 "User info" = "Informações do usuário";
 "Username" = "Nome de usuário";
 "Username or Email" = "Nome de usuário ou e-mail";
+"Username or email" = "Nome de usuário ou e-mail";
 "Valid" = "Válido";
 "Variant" = "Variante";
 "Variant %@" = "Variante %@";

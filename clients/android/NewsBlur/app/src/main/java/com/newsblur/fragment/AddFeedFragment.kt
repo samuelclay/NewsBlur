@@ -19,6 +19,7 @@ import com.newsblur.activity.AddFeedExternal
 import com.newsblur.activity.DiscoverSitesActivity
 import com.newsblur.activity.FeedSearchActivity
 import com.newsblur.activity.Main
+import com.newsblur.activity.SubscriptionActivity
 import com.newsblur.addsite.AddSiteSheet
 import com.newsblur.addsite.AddSiteViewModel
 import com.newsblur.database.BlurDatabaseHelper
@@ -26,6 +27,8 @@ import com.newsblur.design.NewsBlurTheme
 import com.newsblur.design.toVariant
 import com.newsblur.di.IconLoader
 import com.newsblur.discover.DiscoveryTab
+import com.newsblur.domain.Feed
+import com.newsblur.domain.FeedLogin
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.SyncServiceState
 import com.newsblur.util.AppConstants
@@ -58,6 +61,11 @@ class AddFeedFragment : BottomSheetDialogFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // AddFeedFragment.kt: let the view model read a launch URL once, never save it with a new login.
+        if (viewModel.state.value.editingFeedId == null) {
+            arguments?.remove("feed_url")
+            arguments?.remove("feed_name")
+        }
         lifecycleScope.launch {
             val folders = withContext(Dispatchers.IO) { dbHelper.folders }
             viewModel.setFolders(folders)
@@ -106,6 +114,9 @@ class AddFeedFragment : BottomSheetDialogFragment() {
                     }
                     AddSiteSheet(
                         state = state,
+                        loginAllowed = prefsRepo.getIsArchive() || prefsRepo.getIsPro(),
+                        onToggleLogin = viewModel::toggleLogin,
+                        onUpgrade = { startActivity(Intent(requireActivity(), SubscriptionActivity::class.java)) },
                         theme = prefsRepo.getResolvedTheme(requireContext()),
                         iconLoader = iconLoader,
                         onQueryChanged = viewModel::queryChanged,
@@ -151,6 +162,18 @@ class AddFeedFragment : BottomSheetDialogFragment() {
         private const val CLEAR_TRY_FEED_ON_SUCCESS = "clear_try_feed_on_success"
 
         @JvmStatic
+        fun editLogin(feed: Feed) = AddFeedFragment().apply {
+            arguments = Bundle().apply {
+                putString("login_feed_id", feed.feedId)
+                if (feed.isAuthenticatedFeed) {
+                    putString("login_origin", feed.feedLink ?: feed.title)
+                } else {
+                    putString("feed_url", feed.address)
+                }
+            }
+        }
+
+        @JvmStatic
         @JvmOverloads
         fun newInstance(
             feedUri: String = "",
@@ -160,8 +183,10 @@ class AddFeedFragment : BottomSheetDialogFragment() {
         ) = AddFeedFragment().apply {
             arguments =
                 Bundle().apply {
-                    putString("feed_url", feedUri)
-                    putString("feed_name", feedName)
+                    if (!FeedLogin.hasUserInfo(feedUri)) {
+                        putString("feed_url", feedUri)
+                        putString("feed_name", feedName)
+                    }
                     putString("parent", parent)
                     putBoolean(CLEAR_TRY_FEED_ON_SUCCESS, clearTryFeedOnSuccess)
                 }

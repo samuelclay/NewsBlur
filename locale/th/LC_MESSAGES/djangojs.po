@@ -9771,6 +9771,9 @@ msgstr "สมัครรับข่าวสารเพื่อเพิ่
 msgid "Subscribe to any website as a feed, even without RSS. Upgrade to Premium Archive to unlock Web Feeds."
 msgstr "สมัครรับเว็บไซต์ใดก็ได้เป็นฟีด แม้ไม่มี RSS อัปเกรดเป็น Premium Archive เพื่อปลดล็อกฟีดเว็บ"
 
+msgid "Subscribe to feeds that require a login"
+msgstr "สมัครรับฟีดที่ต้องเข้าสู่ระบบ"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "สมัครรับจดหมายข่าวจาก Substack, Medium, Ghost, Buttondown และอื่นๆ"
 

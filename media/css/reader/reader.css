@@ -26475,6 +26475,11 @@ h5.NB-classifier-section-header {
     /* indigo-purple */
 }
 
+.NB-premium-tier-features-archive li.NB-feature-feed-login .NB-premium-bullet-image {
+    background-image: url('/media/embed/icons/phosphor-fill/key-fill.svg');
+    filter: invert(64%) sepia(83%) saturate(1548%) hue-rotate(2deg) brightness(99%) contrast(100%);
+}
+
 .NB-premium-tier-features-archive li.NB-3 .NB-premium-bullet-image {
     background-image: url('/media/embed/icons/nouns/stack.svg');
     filter: invert(48%) sepia(79%) saturate(2476%) hue-rotate(86deg) brightness(95%) contrast(100%);

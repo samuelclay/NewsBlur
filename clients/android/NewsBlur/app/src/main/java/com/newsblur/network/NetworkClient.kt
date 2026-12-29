@@ -2,6 +2,7 @@ package com.newsblur.network
 
 import android.content.ContentValues
 import com.newsblur.domain.ValueMultimap
+import okhttp3.FormBody
 import okhttp3.Request
 import okhttp3.RequestBody
 
@@ -19,6 +20,8 @@ interface NetworkClient {
     ): APIResponse
 
     suspend fun getCancellable(urlString: String, valueMap: ValueMultimap): APIResponse
+
+    suspend fun postSensitive(urlString: String, formBody: FormBody): APIResponse
 
     suspend fun post(
         urlString: String,

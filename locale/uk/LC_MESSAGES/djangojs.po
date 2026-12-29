@@ -10246,6 +10246,9 @@ msgstr ""
 "Підпишіться на будь-який сайт як на стрічку, навіть якщо він не має RSS. Перейдіть на Premium Archive, щоб "
 "увімкнути вебстрічки."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Підписатися на стрічки, для яких потрібен вхід"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Підписуйтеся на розсилки від Substack, Medium, Ghost, Buttondown та інших сервісів."
 

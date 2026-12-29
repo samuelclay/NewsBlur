@@ -10256,6 +10256,9 @@ msgstr ""
 "Подпишитесь на любой сайт как на ленту, даже если у него нет RSS. Перейдите на Premium Archive, чтобы "
 "подключить веб-ленты."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Подписаться на ленты, для которых требуется вход"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Подписывайтесь на рассылки в Substack, Medium, Ghost, Buttondown и других сервисах."
 

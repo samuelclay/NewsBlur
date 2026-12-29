@@ -10037,6 +10037,9 @@ msgstr ""
 "Assine qualquer site como feed, mesmo sem RSS. Faça upgrade para o Premium Archive e desbloqueie os feeds "
 "da web."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Assinar feeds que exigem login"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Assine newsletters do Substack, Medium, Ghost, Buttondown e muito mais."
 

@@ -9953,6 +9953,9 @@ msgstr "הירשמו כדי להוסיף את הפיד הזה ל-NewsBlur שלכ
 msgid "Subscribe to any website as a feed, even without RSS. Upgrade to Premium Archive to unlock Web Feeds."
 msgstr "הירשמו לכל אתר בתור פיד, גם ללא RSS. שדרגו ל-Premium Archive כדי לפתוח את פידי האינטרנט."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "הרשמה לפידים שדורשים התחברות"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "הירשמו לניוזלטרים מ-Substack, Medium, Ghost, Buttondown ועוד."
 

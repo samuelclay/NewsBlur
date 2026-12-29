@@ -285,11 +285,27 @@
 
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/itemlist_feed_login_notice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/itemlist_try_feed_banner"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="7dp"
+            android:drawableStart="@drawable/ic_feed_login"
+            android:drawablePadding="8dp"
+            android:drawableTint="?attr/feedListSearchHintColor"
+            android:gravity="center_vertical"
+            android:text="@string/feed_login_private"
+            android:textColor="?attr/feedListSearchTextColor"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/itemlist_story_status_banner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_below="@id/itemlist_try_feed_banner"
+            android:layout_below="@id/itemlist_feed_login_notice"
             android:orientation="vertical"
             android:visibility="gone">
 

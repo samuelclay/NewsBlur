@@ -334,6 +334,7 @@
 "Back to review" = "返回审核";
 "Back to story titles" = "返回文章标题";
 "Based on your interests" = "根据你的兴趣";
+"Bearer token" = "Bearer 令牌";
 "Below" = "下方";
 "Bento Tile" = "便当格";
 "Bike touring and long-distance cycling trip reports" = "自行车旅行与长途骑行游记";
@@ -375,6 +376,7 @@
 "Centered serif" = "居中衬线体";
 "Change Story List" = "更改文章列表";
 "Change limit" = "更改限额";
+"Check the feed URL and login details." = "请检查订阅源网址和登录信息。";
 "Checking for dead sites" = "正在检查失效网站";
 "Checking your folder locks and latest proposal..." = "正在检查文件夹锁定状态和最新方案…";
 "Chip" = "标签";
@@ -455,6 +457,7 @@
 "Content Classifier" = "内容分类器";
 "Continue" = "继续";
 "Control how much is included and how it is written" = "控制包含的内容和写作方式";
+"Cookie" = "Cookie";
 "Cooking" = "烹饪";
 "Copied" = "已复制";
 "Copied URL" = "已复制 URL";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "自定义搜索查询";
 "Custom [listen delivery]" = "自定义";
 "Custom feed title" = "自定义订阅源标题";
+"Custom header" = "自定义请求头";
 "Custom server" = "自定义服务器";
 "Customize" = "自定义";
 "Customize Header" = "自定义标题栏";
@@ -650,6 +654,7 @@
 "Extra small" = "超小";
 "Faded" = "淡化";
 "Failed" = "失败";
+"Failed to add site" = "添加网站失败";
 "Failing to fetch" = "获取失败";
 "Failing to fetch %@" = "无法获取 %@";
 "Faster" = "更快";
@@ -662,6 +667,7 @@
 "Feed bar" = "订阅源栏";
 "Feed list" = "订阅源列表";
 "Feed list order" = "订阅源列表顺序";
+"Feed login" = "登录订阅源";
 "Feed name" = "订阅源名称";
 "Feed source" = "订阅源";
 "Feeds" = "订阅源";
@@ -785,8 +791,11 @@
 "Grid Columns" = "网格列数";
 "Grid Height" = "网格高度";
 "Grid styles" = "网格样式";
+"HTTP Basic" = "HTTP Basic 认证";
 "Hairline rule" = "细线分隔线";
+"Header name" = "请求头名称";
 "Header pad" = "标题栏留白";
+"Header value" = "请求头值";
 "Headlines" = "标题";
 "Health & Medicine" = "健康与医学";
 "Height" = "高度";
@@ -1270,6 +1279,7 @@
 "Paper band" = "纸带";
 "Paper texture" = "纸张纹理";
 "Password" = "密码";
+"Password (optional)" = "密码（可选）";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "超出套餐额度后，分类器仍会继续运行，每个额度按 %@¢ 计费。";
 "Paste a story title from the page" = "粘贴页面上的文章标题";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "粘贴任意 URL，NewsBlur 就会从该页面创建订阅源，即使没有 RSS 也可以。";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "移除引言";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "移除文章正文中的重复文本，但不隐藏文章。使用 * 匹配段落中的任意文本。";
 "Remove the folder %@" = "移除文件夹 %@";
+"Remove the login from the URL and use Feed login instead." = "从 URL 中删除登录信息，改用“订阅源登录”。";
 "Removed from Up Next" = "已从接下来播放中移除";
 "Rename" = "重命名";
 "Rename \"%@\"" = "重命名“%@”";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "保存此文章";
 "Save failed" = "保存失败";
 "Save limit" = "保存限额";
+"Save login" = "保存登录信息";
 "Save reply" = "保存回复";
 "Save search" = "保存搜索";
 "Save stories with searchable tags" = "使用可搜索的标签保存文章";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "订阅";
 "Subscribe to Google News Feed" = "订阅 Google 新闻订阅源";
 "Subscribe to Web Feed" = "订阅网页订阅源";
+"Subscribe to feeds that require a login" = "订阅需要登录的订阅源";
 "Subscribe to recommended sites:" = "订阅推荐网站：";
 "Subscribed" = "已订阅";
 "Subscribed to %@ new sites" = "已订阅 %@ 个新网站";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "此更改与你的其他选择不兼容。";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "这将删除此文件夹，并取消订阅不在其他文件夹中的网站。";
 "This feature requires iOS 15 or later." = "此功能需要 iOS 15 或更高版本。";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "这是私密订阅源。其他读者无法通过搜索找到它，也无法订阅。";
 "This might take a minute.\nFeel free to continue..." = "这可能需要一分钟。\n请随意继续……";
 "This month" = "本月";
 "This proposal can't be changed right now." = "目前无法更改此建议。";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "即将推出";
 "Update" = "更新";
 "Update card on Stripe" = "在 Stripe 上更新银行卡";
+"Update login" = "更新登录信息";
 "Updated %@ days ago" = "更新于 %@ 天前";
 "Updated %@ months ago" = "更新于 %@ 个月前";
 "Updated %@ weeks ago" = "更新于 %@ 周前";
@@ -2074,6 +2089,7 @@
 "User info" = "用户信息";
 "Username" = "用户名";
 "Username or Email" = "用户名或邮箱";
+"Username or email" = "用户名或邮箱";
 "Valid" = "有效";
 "Variant" = "变体";
 "Variant %@" = "变体 %@";

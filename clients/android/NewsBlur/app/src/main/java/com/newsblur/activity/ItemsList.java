@@ -1616,6 +1616,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         storiesDeferred = false;
         fs = nextFs;
         kind = StoryListKind.fromIntent(next, fs);
+        binding.itemlistFeedLoginNotice.setVisibility(View.GONE);
         updateActiveAppearanceScope(null);
         sessionDataKey = next.getStringExtra(EXTRA_SESSION_DATA_KEY);
         SessionDataSourceRegistry.Entry sessionDataEntry = SessionDataSourceRegistry.get(sessionDataKey);

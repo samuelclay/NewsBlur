@@ -54,6 +54,7 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
             <li>{% trans "Ask AI up to 100 questions a day about stories" %}</li>
             <li>{% trans "Daily briefing with your top stories and keywords" %}</li>
             <li>{% trans "Web Feeds from any website, even without RSS" %}</li>
+            <li>{% trans "Subscribe to feeds that require a login" %}</li>
         </ul>
         <a class="NB-manual-cta" href="{% url "pricing-archive" %}">{% trans "See Premium Archive" %}</a>
     </li>
@@ -127,6 +128,7 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                     <td>{% manual_included %}</td>
                     <td>{% manual_included %}</td>
                 </tr>
+                {% include "static/_authenticated_feeds_plan_row.xhtml" %}
             </tbody>
             <tbody>
                 <tr class="NB-manual-plans-group"><th scope="rowgroup">{% trans "Reading" %}</th>{% include "static/_manual_plans_names.xhtml" %}</tr>

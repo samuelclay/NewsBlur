@@ -334,6 +334,7 @@
 "Back to review" = "Kembali ke tinjauan";
 "Back to story titles" = "Kembali ke judul artikel";
 "Based on your interests" = "Berdasarkan minat Anda";
+"Bearer token" = "Token Bearer";
 "Below" = "Di bawah";
 "Bento Tile" = "Ubin Bento";
 "Bike touring and long-distance cycling trip reports" = "Tur sepeda dan laporan perjalanan bersepeda jarak jauh";
@@ -375,6 +376,7 @@
 "Centered serif" = "Serif rata tengah";
 "Change Story List" = "Ubah Daftar Artikel";
 "Change limit" = "Ubah batas";
+"Check the feed URL and login details." = "Periksa URL feed dan informasi login.";
 "Checking for dead sites" = "Memeriksa situs yang tidak aktif";
 "Checking your folder locks and latest proposal..." = "Memeriksa kunci folder dan usulan terbaru Anda...";
 "Chip" = "Lencana";
@@ -455,6 +457,7 @@
 "Content Classifier" = "Pengklasifikasi Konten";
 "Continue" = "Lanjutkan";
 "Control how much is included and how it is written" = "Atur seberapa banyak yang disertakan dan cara penulisannya";
+"Cookie" = "Cookie";
 "Cooking" = "Memasak";
 "Copied" = "Disalin";
 "Copied URL" = "URL disalin";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "Kueri Pencarian Kustom";
 "Custom [listen delivery]" = "Kustom";
 "Custom feed title" = "Judul feed kustom";
+"Custom header" = "Header khusus";
 "Custom server" = "Server khusus";
 "Customize" = "Sesuaikan";
 "Customize Header" = "Sesuaikan Header";
@@ -650,6 +654,7 @@
 "Extra small" = "Ekstra kecil";
 "Faded" = "Pudar";
 "Failed" = "Gagal";
+"Failed to add site" = "Gagal menambahkan situs";
 "Failing to fetch" = "Gagal mengambil data";
 "Failing to fetch %@" = "Gagal mengambil %@";
 "Faster" = "Lebih cepat";
@@ -662,6 +667,7 @@
 "Feed bar" = "Bilah feed";
 "Feed list" = "Daftar feed";
 "Feed list order" = "Urutan daftar feed";
+"Feed login" = "Login ke feed";
 "Feed name" = "Nama feed";
 "Feed source" = "Sumber feed";
 "Feeds" = "Feed";
@@ -785,8 +791,11 @@
 "Grid Columns" = "Kolom kisi";
 "Grid Height" = "Tinggi Kisi";
 "Grid styles" = "Gaya kisi";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Garis tipis";
+"Header name" = "Nama header";
 "Header pad" = "Ruang header";
+"Header value" = "Nilai header";
 "Headlines" = "Judul berita";
 "Health & Medicine" = "Kesehatan & Kedokteran";
 "Height" = "Tinggi";
@@ -1270,6 +1279,7 @@
 "Paper band" = "Pita kertas";
 "Paper texture" = "Tekstur kertas";
 "Password" = "Kata sandi";
+"Password (optional)" = "Kata sandi (opsional)";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "Setelah kredit paket Anda habis, pengklasifikasi tetap berjalan dengan biaya %@¢ per kredit.";
 "Paste a story title from the page" = "Tempel judul artikel dari halaman";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "Tempel URL apa pun dan NewsBlur akan membuat feed dari halaman tersebut, bahkan tanpa RSS.";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "Hapus kutipan";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Hapus teks berulang dari isi artikel tanpa menyembunyikan artikel. Gunakan * untuk mencocokkan teks apa pun dalam paragraf.";
 "Remove the folder %@" = "Hapus folder %@";
+"Remove the login from the URL and use Feed login instead." = "Hapus login dari URL dan gunakan Login Feed.";
 "Removed from Up Next" = "Dihapus dari Berikutnya";
 "Rename" = "Ganti nama";
 "Rename \"%@\"" = "Ganti nama \"%@\"";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "Simpan Artikel Ini";
 "Save failed" = "Gagal menyimpan";
 "Save limit" = "Simpan batas";
+"Save login" = "Simpan login";
 "Save reply" = "Simpan balasan";
 "Save search" = "Simpan pencarian";
 "Save stories with searchable tags" = "Simpan artikel dengan tag yang dapat ditelusuri";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "Berlangganan";
 "Subscribe to Google News Feed" = "Berlangganan Feed Google News";
 "Subscribe to Web Feed" = "Berlangganan Feed Web";
+"Subscribe to feeds that require a login" = "Berlangganan feed yang memerlukan login";
 "Subscribe to recommended sites:" = "Berlangganan ke situs yang direkomendasikan:";
 "Subscribed" = "Berlangganan";
 "Subscribed to %@ new sites" = "Berlangganan ke %@ situs baru";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "Perubahan ini tidak sesuai dengan pilihan Anda yang lain.";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "Ini akan menghapus folder dan berhenti berlangganan dari situs yang tidak ada di folder lain.";
 "This feature requires iOS 15 or later." = "Fitur ini memerlukan iOS 15 atau lebih baru.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Feed ini bersifat pribadi. Pembaca lain tidak dapat menemukannya di hasil pencarian atau berlangganan feed ini.";
 "This might take a minute.\nFeel free to continue..." = "Ini mungkin memerlukan waktu sebentar.\nSilakan lanjutkan...";
 "This month" = "Bulan ini";
 "This proposal can't be changed right now." = "Usulan ini tidak dapat diubah sekarang.";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "Mendatang";
 "Update" = "Perbarui";
 "Update card on Stripe" = "Perbarui kartu di Stripe";
+"Update login" = "Perbarui login";
 "Updated %@ days ago" = "Diperbarui %@ hari lalu";
 "Updated %@ months ago" = "Diperbarui %@ bulan lalu";
 "Updated %@ weeks ago" = "Diperbarui %@ minggu lalu";
@@ -2074,6 +2089,7 @@
 "User info" = "Info pengguna";
 "Username" = "Nama pengguna";
 "Username or Email" = "Nama pengguna atau email";
+"Username or email" = "Nama pengguna atau email";
 "Valid" = "Valid";
 "Variant" = "Varian";
 "Variant %@" = "Varian %@";

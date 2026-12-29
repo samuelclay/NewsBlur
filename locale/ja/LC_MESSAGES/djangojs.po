@@ -9671,6 +9671,9 @@ msgstr "購読して、このフィードをNewsBlurに追加"
 msgid "Subscribe to any website as a feed, even without RSS. Upgrade to Premium Archive to unlock Web Feeds."
 msgstr "RSSがなくても、どのウェブサイトもフィードとして購読できます。プレミアムアーカイブにアップグレードすると、ウェブフィードが利用できます。"
 
+msgid "Subscribe to feeds that require a login"
+msgstr "ログインが必要なフィードを購読"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Substack、Medium、Ghost、Buttondownなどのニュースレターを購読できます。"
 

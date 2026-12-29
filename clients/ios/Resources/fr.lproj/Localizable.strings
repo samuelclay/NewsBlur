@@ -334,6 +334,7 @@
 "Back to review" = "Retour à la vérification";
 "Back to story titles" = "Retour aux titres des articles";
 "Based on your interests" = "Selon vos centres d’intérêt";
+"Bearer token" = "Jeton Bearer";
 "Below" = "En dessous";
 "Bento Tile" = "Tuile Bento";
 "Bike touring and long-distance cycling trip reports" = "Voyages à vélo et récits de longues randonnées cyclistes";
@@ -375,6 +376,7 @@
 "Centered serif" = "Serif centré";
 "Change Story List" = "Modifier la liste des articles";
 "Change limit" = "Modifier la limite";
+"Check the feed URL and login details." = "Vérifiez l’URL du flux et vos identifiants.";
 "Checking for dead sites" = "Recherche de sites inactifs";
 "Checking your folder locks and latest proposal..." = "Vérification des verrous de vos dossiers et de la dernière proposition...";
 "Chip" = "Pastille";
@@ -455,6 +457,7 @@
 "Content Classifier" = "Classificateur de contenu";
 "Continue" = "Continuer";
 "Control how much is included and how it is written" = "Contrôlez la quantité incluse et la façon dont le texte est rédigé";
+"Cookie" = "Cookie";
 "Cooking" = "Cuisine";
 "Copied" = "Copié";
 "Copied URL" = "URL copiée";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "Requête de recherche personnalisée";
 "Custom [listen delivery]" = "Personnalisé";
 "Custom feed title" = "Titre du flux personnalisé";
+"Custom header" = "En-tête personnalisé";
 "Custom server" = "Serveur personnalisé";
 "Customize" = "Personnaliser";
 "Customize Header" = "Personnaliser l’en-tête";
@@ -650,6 +654,7 @@
 "Extra small" = "Très petit";
 "Faded" = "Estompé";
 "Failed" = "Échec";
+"Failed to add site" = "Échec de l’ajout du site";
 "Failing to fetch" = "Échec de la récupération";
 "Failing to fetch %@" = "Échec de la récupération de %@";
 "Faster" = "Plus rapide";
@@ -662,6 +667,7 @@
 "Feed bar" = "Barre des flux";
 "Feed list" = "Liste des flux";
 "Feed list order" = "Ordre des flux";
+"Feed login" = "Connexion au flux";
 "Feed name" = "Nom du flux";
 "Feed source" = "Source du flux";
 "Feeds" = "Flux";
@@ -785,8 +791,11 @@
 "Grid Columns" = "Colonnes de la grille";
 "Grid Height" = "Hauteur de la grille";
 "Grid styles" = "Styles de grille";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Trait fin";
+"Header name" = "Nom de l’en-tête";
 "Header pad" = "Marge de l’en-tête";
+"Header value" = "Valeur de l’en-tête";
 "Headlines" = "Titres";
 "Health & Medicine" = "Santé et médecine";
 "Height" = "Hauteur";
@@ -1270,6 +1279,7 @@
 "Paper band" = "Bande de papier";
 "Paper texture" = "Texture papier";
 "Password" = "Mot de passe";
+"Password (optional)" = "Mot de passe (facultatif)";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "Une fois les crédits de votre offre épuisés, les classificateurs continuent de fonctionner au tarif de %@¢ par crédit.";
 "Paste a story title from the page" = "Collez le titre d’un article de la page";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "Collez n’importe quelle URL et NewsBlur créera un flux à partir de la page, même sans RSS.";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "Retirer la citation";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Supprimez le texte répété du corps des articles sans masquer l’article. Utilisez * pour correspondre à n’importe quel texte dans un paragraphe.";
 "Remove the folder %@" = "Supprimer le dossier %@";
+"Remove the login from the URL and use Feed login instead." = "Supprimez les identifiants de connexion de l’URL et utilisez plutôt Connexion au flux.";
 "Removed from Up Next" = "Retiré de la file d’attente";
 "Rename" = "Renommer";
 "Rename \"%@\"" = "Renommer « %@ »";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "Enregistrer cet article";
 "Save failed" = "Échec de l’enregistrement";
 "Save limit" = "Limite d’enregistrement";
+"Save login" = "Enregistrer les identifiants";
 "Save reply" = "Enregistrer la réponse";
 "Save search" = "Enregistrer la recherche";
 "Save stories with searchable tags" = "Enregistrez des articles avec des tags pour les retrouver facilement";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "S’abonner";
 "Subscribe to Google News Feed" = "S’abonner au flux Google Actualités";
 "Subscribe to Web Feed" = "S’abonner au flux web";
+"Subscribe to feeds that require a login" = "S’abonner aux flux qui nécessitent une connexion";
 "Subscribe to recommended sites:" = "S’abonner aux sites recommandés :";
 "Subscribed" = "Abonné";
 "Subscribed to %@ new sites" = "Abonnement à %@ nouveaux sites";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "Cette modification ne correspond pas à vos autres choix.";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "Cette action supprime le dossier et désabonne des sites qui ne se trouvent dans aucun autre dossier.";
 "This feature requires iOS 15 or later." = "Cette fonctionnalité nécessite iOS 15 ou une version ultérieure.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Ce flux est privé. Les autres lecteurs ne peuvent ni le trouver dans les résultats de recherche ni s’y abonner.";
 "This might take a minute.\nFeel free to continue..." = "Cela peut prendre une minute.\nVous pouvez continuer en attendant…";
 "This month" = "Ce mois-ci";
 "This proposal can't be changed right now." = "Cette proposition ne peut pas être modifiée pour le moment.";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "À venir";
 "Update" = "Mettre à jour";
 "Update card on Stripe" = "Mettre à jour la carte sur Stripe";
+"Update login" = "Modifier les identifiants";
 "Updated %@ days ago" = "Mis à jour il y a %@ jours";
 "Updated %@ months ago" = "Mis à jour il y a %@ mois";
 "Updated %@ weeks ago" = "Mis à jour il y a %@ semaines";
@@ -2074,6 +2089,7 @@
 "User info" = "Informations utilisateur";
 "Username" = "Nom d’utilisateur";
 "Username or Email" = "Nom d’utilisateur ou adresse e-mail";
+"Username or email" = "Nom d’utilisateur ou adresse e-mail";
 "Valid" = "Valide";
 "Variant" = "Variante";
 "Variant %@" = "Variante %@";

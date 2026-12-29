@@ -1,8 +1,12 @@
 package com.newsblur.util
 
 import com.newsblur.domain.Feed
+import com.newsblur.domain.FeedLogin
 
 object FeedExt {
+    @JvmStatic
+    fun Feed.supportsFeedLogin() = isAuthenticatedFeed || FeedLogin.supports(address.orEmpty())
+
     fun Feed.isNotifyEmail(): Boolean = isNotify(NOTIFY_EMAIL)
 
     fun Feed.isNotifyWeb(): Boolean = isNotify(NOTIFY_WEB)

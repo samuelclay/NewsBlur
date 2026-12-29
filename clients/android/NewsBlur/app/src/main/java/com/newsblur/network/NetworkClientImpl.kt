@@ -67,9 +67,25 @@ class NetworkClientImpl(
         addCookieHeader(request)
         request.header("User-Agent", customUserAgent)
         LanguageSettings.addLanguageHeader(request, context)
+        return executeCancellable(client, request.build())
+    }
+
+    override suspend fun postSensitive(urlString: String, formBody: FormBody): APIResponse {
+        if (!NetworkUtils.isOnline(context)) return APIResponse()
+        val request = Request.Builder().url(urlString).post(formBody)
+        addCookieHeader(request)
+        LanguageSettings.addLanguageHeader(request, context)
+        val post = request.build()
+        require(post.isHttps)
+        // NetworkClientImpl.kt: never log the form or replay credentials at a redirect destination.
+        val secureClient = client.newBuilder().followRedirects(false).retryOnConnectionFailure(false).build()
+        return executeCancellable(secureClient, post)
+    }
+
+    private suspend fun executeCancellable(client: OkHttpClient, request: Request): APIResponse {
         return suspendCancellableCoroutine { continuation ->
             // NetworkClientImpl.kt keeps bounded preview refreshes cancellable during headers and body reads.
-            val call = client.newCall(request.build())
+            val call = client.newCall(request)
             val started = System.currentTimeMillis()
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
@@ -202,7 +218,7 @@ class NetworkClientImpl(
             return APIResponse()
         }
 
-        if (AppConstants.VERBOSE_LOG_NET) {
+        if (AppConstants.VERBOSE_LOG_NET && !urlString.endsWith(APIConstants.PATH_ADD_FEED)) {
             Log.d(this.javaClass.name, "API POST $urlString")
             var body = ""
             try {

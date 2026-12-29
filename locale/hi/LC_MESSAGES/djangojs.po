@@ -10012,6 +10012,9 @@ msgstr ""
 "RSS के बिना भी किसी भी वेबसाइट को फ़ीड के रूप में सब्सक्राइब करें। वेब फ़ीड अनलॉक करने के लिए Premium "
 "Archive पर अपग्रेड करें।"
 
+msgid "Subscribe to feeds that require a login"
+msgstr "लॉग इन आवश्यक करने वाली फ़ीड की सदस्यता लें"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Substack, Medium, Ghost, Buttondown और अन्य से न्यूज़लेटर की सदस्यता लें।"
 

@@ -10091,6 +10091,9 @@ msgstr "Abonnieren, um diesen Feed zu deinem NewsBlur hinzuzufügen"
 msgid "Subscribe to any website as a feed, even without RSS. Upgrade to Premium Archive to unlock Web Feeds."
 msgstr "Abonniere jede Website als Feed, auch ohne RSS. Wechsle zu Premium Archive, um Web-Feeds freizuschalten."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Feeds abonnieren, für die eine Anmeldung erforderlich ist"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Abonniere Newsletter von Substack, Medium, Ghost, Buttondown und mehr."
 

@@ -10098,6 +10098,9 @@ msgstr ""
 "Abonnez-vous à n’importe quel site web sous forme de flux, même sans RSS. Passez à Premium Archive pour "
 "accéder aux flux web."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "S’abonner aux flux qui nécessitent une connexion"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Abonnez-vous aux newsletters de Substack, Medium, Ghost, Buttondown et d’autres."
 

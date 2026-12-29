@@ -718,7 +718,7 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
             e.preventDefault();
 
             self.close(function () {
-                NEWSBLUR.reader.open_premium_upgrade_modal();
+                NEWSBLUR.reader.open_premium_upgrade_modal({ highlight_feature: 'feed-login' });
             });
         });
         $.targetIs(e, { tagSelector: '.NB-auto-mark-read-upgrade-notice' }, function ($t, $p) {

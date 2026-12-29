@@ -9862,6 +9862,9 @@ msgstr ""
 "RSS olmasa bile tüm web sitelerine akış olarak abone olun. Web Akışlarının kilidini açmak için Premium "
 "Archive'a geçin."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Giriş gerektiren akışlara abone olun"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Substack, Medium, Ghost, Buttondown ve diğerlerinden bültenlere abone olun."
 
