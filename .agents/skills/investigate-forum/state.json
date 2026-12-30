@@ -609,14 +609,14 @@
     "14024": {
       "title": "Restyle everything: feeds, story titles, and stories",
       "url": "https://forum.newsblur.com/t/restyle-everything-feeds-story-titles-and-stories/14024",
-      "status": "pr-open",
+      "status": "done",
       "tier": 2,
-      "handled_at": "2026-12-30T16:41:53Z",
-      "last_posted_at": "2026-12-30T10:45:10.343Z",
+      "handled_at": "2026-12-30T18:47:54Z",
+      "last_posted_at": "2026-12-30T18:46:58.658Z",
       "pr": "https://github.com/samuelclay/NewsBlur/pull/2461",
       "branch": "forum-14024-single-feed-icons",
       "worktree": ".worktree/forum-14024-single-feed-icons",
-      "note": "Sam approved hiding redundant web site icons automatically in single-feed List and Split while retaining folder preferences. Reproduced locally, new test failed before, all 46 related tests passed after. Verified six styles in an isolated browser with the real template and sample stories. Existing controls for Tinted contrast, Wire byline and image scale verified in public bundle. PR #2461 ready at dc14c998b5. CI passed and both automated reviews completed with no open threads. No deployment. Run make deploy_static after merge.",
+      "note": "Sam approved merge, deploy, verification and reply. Merged #2461 at e8f08dd9c5. All 46 local tests and main CI passed. Deployed with make deploy_static to 14 servers. The regression test failed on the previous public bundle and passed on common.50b663375490.js, identical to the deployment build. Verified production in both groups. Posted and checked the approved reply as samuelclay at https://forum.newsblur.com/t/restyle-everything-feeds-story-titles-and-stories/14024/17.",
       "reply": "@leonick I’ve got a change ready for the web. In List and Split, you’ll see the icon once at the top of a single feed. You’ll still see it next to each story in a folder if you have Site icon turned on.\n\n@njr I’d stick with Tinted and change Read stories from Dim to Muted or Full under Story titles → Customize. Full gives you the most contrast.\n\n@MikeC There’s an Image size setting now under Style → Story → Customize story. Try 50%.\n\n@djliss In Wire, turn on Site name and set Byline to Start. @hooper If Author still doesn’t show up, can you send me a link to an example story?",
       "question": null
     },
