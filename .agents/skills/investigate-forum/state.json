@@ -623,15 +623,15 @@
     "14008": {
       "title": "Option to adjust story title font weight in the iOS/Mac story list",
       "url": "https://forum.newsblur.com/t/option-to-adjust-story-title-font-weight-in-the-ios-mac-story-list/14008",
-      "status": "pr-open",
+      "status": "done",
       "tier": 2,
-      "handled_at": "2026-12-30T16:50:45Z",
-      "last_posted_at": "2026-12-30T06:54:31.226Z",
+      "handled_at": "2026-12-30T18:55:11Z",
+      "last_posted_at": "2026-12-30T18:54:30.651Z",
       "pr": "https://github.com/samuelclay/NewsBlur/pull/2463",
       "branch": "forum-14008-japanese-title-weight",
       "worktree": ".worktree/forum-14008-japanese-title-weight",
-      "note": "Sam approved the system font cascade at the selected weight for glyphs missing from Whitney. Reproduced unchanged Japanese weights on macOS and iOS. The new app-hosted test failed both comparisons before, passed after and preserved the Latin face. All 18 app appearance and layout cache tests passed. PR #2463 ready at 1d0a150117. CI including app-hosted tests and UI smoke tests passed. Both automated reviews completed, no open threads. Verified macOS Core Text separately. Ships with an app update.",
-      "reply": "You called it. Whitney doesn’t have Japanese characters, so the story list was using the same Japanese font weight for Regular, Medium and Bold. That’s why “Pixel Watch” got bolder while the rest of the title stayed thin.\n\nI’ve got a fix ready for iOS and Mac. Whitney stays the same for the letters and numbers, and the Japanese characters now follow the weight you pick. I tested all three weights with part of the Pixel Watch headline. It’ll go out in an app update.",
+      "note": "Merged #2463 at 9a4facfd69. Verified the merged iOS tree matches the tested PR exactly. All 18 focused tests, PR CI and automated reviews passed. Core Text verified on macOS. Sam approved the next regular iOS and Mac app update. No separate release. Posted approved text and labeled Before and After screenshots as samuelclay to mame at https://forum.newsblur.com/t/option-to-adjust-story-title-font-weight-in-the-ios-mac-story-list/14008/6. Verified the public text, thumbnails and both original PNGs.",
+      "reply": "You called it. Whitney doesn’t have Japanese characters, so the story list was using the same Japanese font weight for Regular, Medium and Bold. That’s why “Pixel Watch” got bolder while the rest of the title stayed thin.\n\nI’ve got a fix ready for iOS and Mac. Whitney stays the same for the letters and numbers, and the Japanese characters now follow the weight you pick. I tested all three weights with part of the Pixel Watch headline. It’ll go out in an app update.\n\n**Before**\n\n![before|690x208](upload://5nJayYAE0Yn4kQjCUw0bO56BCu4.png)\n\n\n**After**\n\n![after|690x208](upload://q4EGTVUZGKOq7SvFH10GALFbmYV.png)",
       "question": null
     },
     "14000": {
