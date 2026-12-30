@@ -187,8 +187,7 @@ jobs:
           file: docker/newsblur_base_image.Dockerfile
           platforms: ${{ matrix.platform }}
           cache-from: type=gha,scope=web-${{ matrix.arch }}
-          load: true
-          tags: newsblur/newsblur_python3:pr-local
+          outputs: type=oci,dest=/tmp/base-oci,tar=false
       - id: build
         uses: docker/build-push-action@v6
         with:
@@ -198,6 +197,7 @@ jobs:
           no-cache: ${{ env.NO_CACHE == 'true' }}
           build-args: |
             BASE_IMAGE=${{ needs.check-config.outputs.push == 'true' && format('newsblur/newsblur_python3:{0}', env.TAG) || 'newsblur/newsblur_python3:pr-local' }}
+          build-contexts: ${{ needs.check-config.outputs.push == 'true' && '' || 'newsblur/newsblur_python3:pr-local=oci-layout:///tmp/base-oci' }}
           cache-from: type=gha,scope=deploy-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=deploy-${{ matrix.arch }}
           outputs: ${{ needs.check-config.outputs.push == 'true' && 'type=image,name=newsblur/newsblur_deploy,push-by-digest=true,name-canonical=true,push=true' || 'type=docker' }}
