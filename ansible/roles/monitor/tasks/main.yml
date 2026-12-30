@@ -21,7 +21,7 @@
   become: yes
   docker_container:
     name: monitor
-    image: newsblur/newsblur_monitor:latest
+    image: "newsblur/newsblur_monitor:{{ newsblur_image_tag | default('latest') }}"
     pull: yes
     state: started
     command: bash -c "/venv/bin/python /srv/newsblur/flask_monitor/db_monitor.py"

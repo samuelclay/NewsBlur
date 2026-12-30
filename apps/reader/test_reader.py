@@ -22,7 +22,7 @@ from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
 from utils import json_functions as json
 
 
-class Test_Reader(TransactionTestCase):
+class Test_Reader(TestCase):
     fixtures = [
         "apps/rss_feeds/fixtures/initial_data.json",
         "apps/rss_feeds/fixtures/rss_feeds.json",
@@ -314,9 +314,10 @@ class Test_Reader(TransactionTestCase):
         usersub.save(update_fields=["feed_opens", "needs_unread_recalc"])
 
         url = reverse("load-single-feed", kwargs=dict(feed_id=1))
-        with patch("apps.reader.views.MAnalyticsLoader.add") as mock_loader_add, patch(
-            "apps.reader.views.RStats.add"
-        ) as mock_rstats_add:
+        with (
+            patch("apps.reader.views.MAnalyticsLoader.add") as mock_loader_add,
+            patch("apps.reader.views.RStats.add") as mock_rstats_add,
+        ):
             response = self.client.get(url, {"dashboard": "true"})
             self.assertEqual(response.status_code, 200)
             usersub.refresh_from_db()
@@ -342,7 +343,7 @@ class Test_Reader(TransactionTestCase):
         usf.compact()
         compact_folders = usf.folders
 
-        self.assertNotEquals(dupe_folders, compact_folders)
+        self.assertNotEqual(dupe_folders, compact_folders)
 
     def test_compact_user_subscription_folders2(self):
         user = User.objects.all()[0]
@@ -353,7 +354,7 @@ class Test_Reader(TransactionTestCase):
         usf.compact()
         compact_folders = usf.folders
 
-        self.assertNotEquals(dupe_folders, compact_folders)
+        self.assertNotEqual(dupe_folders, compact_folders)
 
     def test_save_feed_chooser(self):
         """Test save_feed_chooser endpoint handles parameters correctly."""
@@ -708,41 +709,6 @@ class Test_Reader(TransactionTestCase):
             ],
         )
 
-    def test_overlapping_folder_move_waits_for_classifier_update(self):
-        from contextlib import closing
-
-        from django.db import connection
-        from psycopg2.errors import LockNotAvailable
-        from pymongo.errors import OperationFailure
-
-        user = User.objects.get(username="conesus")
-        self.client.force_login(user)
-        folders = UserSubscriptionFolders.objects.get(user=user)
-        folders.folders = json.encode([{"Reading": [1]}, {"Archive": []}])
-        folders.save()
-
-        def fail_classifier_write(*args):
-            # A second move uses the same row lock in views.py. NOWAIT makes the overlap deterministic.
-            with closing(connection.get_new_connection(connection.get_connection_params())) as competing:
-                with competing.cursor() as cursor, self.assertRaises(LockNotAvailable):
-                    cursor.execute(
-                        f"SELECT 1 FROM {folders._meta.db_table} WHERE id = %s FOR UPDATE NOWAIT",
-                        [folders.pk],
-                    )
-            raise OperationFailure("classifier store is unavailable")
-
-        with patch("apps.reader.views._update_classifiers_for_folder_path_change", fail_classifier_write):
-            response = self.client.post(
-                reverse("move-folder-to-folder"),
-                {"folder_name": "Reading", "to_folder": "Archive"},
-            )
-
-        body = json.decode(response.content)
-        self.assertEqual(body["code"], 1)
-        self.assertIn("training", body["message"])
-        folders.refresh_from_db()
-        self.assertEqual(json.decode(folders.folders), [{"Archive": [{"Reading": [1]}]}])
-
     def test_move_folder_updates_classifiers(self):
         """Moving a folder to a new parent should update folder-scoped classifier paths."""
         from apps.analyzer.models import MClassifierTag
@@ -940,11 +906,11 @@ class Test_StoryReadStatus(SimpleTestCase):
             request.user = self.user
             return json.decode(view(request).content)["read_status"]
 
-        with self.settings(
-            REDIS_STORY_HASH_POOL=self.r.connection_pool, DAYS_OF_UNREAD_FREE=14
-        ), patch.object(UserSubscription.objects, "get", return_value=subscription), patch.object(
-            MStory, "objects"
-        ) as stories:
+        with (
+            self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool, DAYS_OF_UNREAD_FREE=14),
+            patch.object(UserSubscription.objects, "get", return_value=subscription),
+            patch.object(MStory, "objects") as stories,
+        ):
             stories.return_value.only.return_value.first.return_value = None
             self.assertEqual(read_status(), 1)
             self.assertEqual(read_status(read_context="single_feed"), 1)
@@ -976,17 +942,13 @@ class Test_StoryReadStatus(SimpleTestCase):
             request.user = self.user
             return json.decode(resolve(url).func(request).content)["read_status"]
 
-        with self.settings(
-            REDIS_STORY_HASH_POOL=self.r.connection_pool, DAYS_OF_UNREAD_FREE=14
-        ), patch.object(
-            UserSubscription.objects, "get", side_effect=UserSubscription.DoesNotExist
-        ), patch.object(
-            MSocialSubscription, "objects"
-        ) as socialsubs, patch.object(
-            MSharedStory, "objects"
-        ) as shares, patch.object(
-            MSocialProfile, "objects"
-        ) as profiles:
+        with (
+            self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool, DAYS_OF_UNREAD_FREE=14),
+            patch.object(UserSubscription.objects, "get", side_effect=UserSubscription.DoesNotExist),
+            patch.object(MSocialSubscription, "objects") as socialsubs,
+            patch.object(MSharedStory, "objects") as shares,
+            patch.object(MSocialProfile, "objects") as profiles,
+        ):
             socialsubs.get.return_value = socialsub
             profile = MSocialProfile(user_id=sharer)
             profiles.return_value.only.return_value.first.return_value = profile
@@ -1057,14 +1019,13 @@ class Test_StoryReadStatus(SimpleTestCase):
         mark_url = reverse("mark-story-hashes-as-read")
         request = RequestFactory().post(mark_url, {"story_hash": hashes})
         request.user = self.user
-        with self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool), patch.object(
-            UserSubscription.objects, "filter", return_value=[writer]
-        ), patch.object(UserSubscription.objects, "get", return_value=reader), patch.object(
-            writer, "save", side_effect=save_subscription
-        ), patch.object(
-            MStory, "objects"
-        ) as stories, patch.object(
-            redis.Redis, "publish", publish_and_observe
+        with (
+            self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool),
+            patch.object(UserSubscription.objects, "filter", return_value=[writer]),
+            patch.object(UserSubscription.objects, "get", return_value=reader),
+            patch.object(writer, "save", side_effect=save_subscription),
+            patch.object(MStory, "objects") as stories,
+            patch.object(redis.Redis, "publish", publish_and_observe),
         ):
             stories.return_value.only.return_value.first.return_value = None
             self.assertEqual(read_status(), 0)
@@ -1096,8 +1057,9 @@ class Test_StoryReadStatus(SimpleTestCase):
         clear_manual_unreads = RUserUnreadStory.mark_read
 
         def write_batch(user_id, story_hashes, username):
-            with patch.object(self.r, "pipeline", return_value=markers), patch.object(
-                markers, "execute", side_effect=overlap_then_commit
+            with (
+                patch.object(self.r, "pipeline", return_value=markers),
+                patch.object(markers, "execute", side_effect=overlap_then_commit),
             ):
                 return write_read_marks(user_id, story_hashes, username, r=self.r, s=self.r)
 
@@ -1109,10 +1071,11 @@ class Test_StoryReadStatus(SimpleTestCase):
         url = reverse("mark-story-hashes-as-read")
         request = RequestFactory().post(url, {"story_hash": hashes})
         request.user = self.user
-        with self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool), patch.object(
-            RUserStory, "mark_story_hashes_read", side_effect=write_batch
-        ), patch.object(RUserUnreadStory, "mark_read", side_effect=clear_archive_marks), patch.object(
-            UserSubscription.objects, "filter", return_value=[MagicMock()]
+        with (
+            self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool),
+            patch.object(RUserStory, "mark_story_hashes_read", side_effect=write_batch),
+            patch.object(RUserUnreadStory, "mark_read", side_effect=clear_archive_marks),
+            patch.object(UserSubscription.objects, "filter", return_value=[MagicMock()]),
         ):
             self.assertEqual(json.decode(resolve(url).func(request).content)["code"], 1)
         self.assertEqual(subscriber.get_message(timeout=1)["data"], "feed:1")
@@ -1168,3 +1131,49 @@ class Test_TrimUserReadStories(TestCase):
 
         mock_redis.delete.assert_called_once_with(aggregate_key)
         mock_redis.rename.assert_not_called()
+
+
+class Test_ReaderFolderMoveLock(TransactionTestCase):
+    """Cross-connection SELECT FOR UPDATE NOWAIT test requires committed transactions (apps/reader/test_reader.py)."""
+
+    fixtures = [
+        "apps/rss_feeds/fixtures/initial_data.json",
+        "apps/rss_feeds/fixtures/rss_feeds.json",
+        "subscriptions.json",
+        "apps/rss_feeds/fixtures/gawker1.json",
+    ]
+
+    def test_overlapping_folder_move_waits_for_classifier_update(self):
+        from contextlib import closing
+
+        from django.db import connection
+        from psycopg2.errors import LockNotAvailable
+        from pymongo.errors import OperationFailure
+
+        user = User.objects.get(username="conesus")
+        self.client.force_login(user)
+        folders = UserSubscriptionFolders.objects.get(user=user)
+        folders.folders = json.encode([{"Reading": [1]}, {"Archive": []}])
+        folders.save()
+
+        def fail_classifier_write(*args, **kwargs):
+            # A second move uses the same row lock in views.py. NOWAIT makes the overlap deterministic.
+            with closing(connection.get_new_connection(connection.get_connection_params())) as competing:
+                with competing.cursor() as cursor, self.assertRaises(LockNotAvailable):
+                    cursor.execute(
+                        f"SELECT 1 FROM {folders._meta.db_table} WHERE id = %s FOR UPDATE NOWAIT",
+                        [folders.pk],
+                    )
+            raise OperationFailure("classifier store is unavailable")
+
+        with patch("apps.reader.views._update_classifiers_for_folder_path_change", fail_classifier_write):
+            response = self.client.post(
+                reverse("move-folder-to-folder"),
+                {"folder_name": "Reading", "to_folder": "Archive"},
+            )
+
+        body = json.decode(response.content)
+        self.assertEqual(body["code"], 1)
+        self.assertIn("training", body["message"])
+        folders.refresh_from_db()
+        self.assertEqual(json.decode(folders.folders), [{"Archive": [{"Reading": [1]}]}])

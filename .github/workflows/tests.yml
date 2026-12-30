@@ -1,6 +1,7 @@
-name: Django Tests
+name: "Django Tests"
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -75,7 +76,8 @@ jobs:
 
       - name: Pull Docker images
         run: |
-          docker pull newsblur/newsblur_python3:latest || true
+          docker pull newsblur/newsblur_python3:py313 || true
+          docker tag newsblur/newsblur_python3:py313 newsblur/newsblur_python3:latest || true
           docker pull newsblur/newsblur_node:latest || true
           # Pre-pull Elasticsearch with retries to avoid TLS timeout issues
           for i in 1 2 3; do
@@ -106,7 +108,7 @@ jobs:
           # Retry docker compose up in case of transient network issues
           # docker-compose.ci.yml gives Elasticsearch a smaller heap on the runner
           for i in 1 2 3; do
-            docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d && break
+            docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d newsblur_web && break
             echo "Retry $i for docker compose up..."
             docker compose -f docker-compose.yml -f docker-compose.ci.yml down -v || true
             sleep 10

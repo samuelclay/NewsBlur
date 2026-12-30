@@ -855,7 +855,7 @@ class Feed(models.Model):
         # avoid hijacking https://openrss.org/www.youtube.com/@user/videos.
         if url and is_youtube_feed_address(url):
             if "youtube.com/user/" in url:
-                username = re.search("youtube.com/user/(\w+)", url).group(1)
+                username = re.search(r"youtube.com/user/(\w+)", url).group(1)
                 url = "http://gdata.youtube.com/feeds/base/users/%s/uploads" % username
                 without_rss = True
             # A channel tab or share parameter must resolve to the same feed as /@handle.
@@ -865,7 +865,7 @@ class Feed(models.Model):
                 url = "http://gdata.youtube.com/feeds/base/users/%s/uploads" % handle.group(1)
                 without_rss = True
             if "youtube.com/channel/" in url:
-                channel_id = re.search("youtube.com/channel/([-_\w]+)", url).group(1)
+                channel_id = re.search(r"youtube.com/channel/([-_\w]+)", url).group(1)
                 url = "https://www.youtube.com/feeds/videos.xml?channel_id=%s" % channel_id
                 without_rss = True
             if "youtube.com/feeds" in url:
@@ -4899,13 +4899,13 @@ class MStory(mongo.Document):
         )
         for video_thumbnail in video_thumbnails:
             video_src = video_thumbnail.get("src")
-            video_id = re.search(".*?youtube.com/embed/([A-Za-z0-9\-_]+)", video_src)
+            video_id = re.search(r".*?youtube.com/embed/([A-Za-z0-9\-_]+)", video_src)
             if not video_id:
-                video_id = re.search(".*?youtube.com/v/([A-Za-z0-9\-_]+)", video_src)
+                video_id = re.search(r".*?youtube.com/v/([A-Za-z0-9\-_]+)", video_src)
             if not video_id:
-                video_id = re.search(".*?ytimg.com/vi/([A-Za-z0-9\-_]+)", video_src)
+                video_id = re.search(r".*?ytimg.com/vi/([A-Za-z0-9\-_]+)", video_src)
             if not video_id:
-                video_id = re.search(".*?youtube.com/watch\?v=([A-Za-z0-9\-_]+)", video_src)
+                video_id = re.search(r".*?youtube.com/watch\?v=([A-Za-z0-9\-_]+)", video_src)
             if not video_id:
                 logging.debug(f" ***> Couldn't find youtube url in {video_thumbnail}: {video_src}")
                 continue

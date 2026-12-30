@@ -1,0 +1,442 @@
+name: Build Docker Images
+
+on:
+  workflow_dispatch:
+    inputs:
+      images:
+        description: "Which image(s) to build"
+        type: choice
+        default: python
+        options:
+          - python
+          - all
+          - web
+          - deploy
+          - monitor
+          - node
+          - mcp
+      tag:
+        description: "Docker Hub tag (use py313 for staging/testing, latest for production cutover)"
+        type: string
+        default: py313
+      push:
+        description: "Push built multi-arch images to Docker Hub"
+        type: boolean
+        default: true
+      no_cache:
+        description: "Build without BuildKit cache"
+        type: boolean
+        default: false
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "docker/newsblur_base_image.Dockerfile"
+      - "docker/newsblur_deploy.Dockerfile"
+      - "docker/monitor/Dockerfile"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "flask_monitor/requirements.txt"
+      - ".dockerignore"
+      - ".github/workflows/docker-images.yml"
+
+concurrency:
+  group: docker-images-${{ github.ref }}-${{ inputs.tag || 'pr' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TAG: ${{ inputs.tag || 'pr' }}
+  PUSH_IMAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.push }}
+  NO_CACHE: ${{ github.event_name == 'workflow_dispatch' && inputs.no_cache }}
+  SELECTED_IMAGES: ${{ inputs.images || 'python' }}
+
+jobs:
+  # Check credentials upfront when pushing so failures happen immediately instead of after building.
+  check-config:
+    runs-on: ubuntu-latest
+    outputs:
+      run_web: ${{ steps.plan.outputs.run_web }}
+      run_deploy: ${{ steps.plan.outputs.run_deploy }}
+      run_monitor: ${{ steps.plan.outputs.run_monitor }}
+      run_node: ${{ steps.plan.outputs.run_node }}
+      run_mcp: ${{ steps.plan.outputs.run_mcp }}
+      push: ${{ steps.plan.outputs.push }}
+    steps:
+      - id: plan
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ "$PUSH_IMAGES" = "true" ]; then
+            if [ -z "$DOCKERHUB_USERNAME" ] || [ -z "$DOCKERHUB_TOKEN" ]; then
+              echo "::error::DOCKERHUB_USERNAME and DOCKERHUB_TOKEN repository secrets are required to push images."
+              exit 1
+            fi
+          fi
+          case "$SELECTED_IMAGES" in
+            all)     echo "run_web=true"; echo "run_deploy=true"; echo "run_monitor=true"; echo "run_node=true"; echo "run_mcp=true" ;;
+            python)  echo "run_web=true"; echo "run_deploy=true"; echo "run_monitor=true"; echo "run_node=false"; echo "run_mcp=false" ;;
+            web)     echo "run_web=true"; echo "run_deploy=false"; echo "run_monitor=false"; echo "run_node=false"; echo "run_mcp=false" ;;
+            deploy)  echo "run_web=false"; echo "run_deploy=true"; echo "run_monitor=false"; echo "run_node=false"; echo "run_mcp=false" ;;
+            monitor) echo "run_web=false"; echo "run_deploy=false"; echo "run_monitor=true"; echo "run_node=false"; echo "run_mcp=false" ;;
+            node)    echo "run_web=false"; echo "run_deploy=false"; echo "run_monitor=false"; echo "run_node=true"; echo "run_mcp=false" ;;
+            mcp)     echo "run_web=false"; echo "run_deploy=false"; echo "run_monitor=false"; echo "run_node=false"; echo "run_mcp=true" ;;
+          esac >> "$GITHUB_OUTPUT"
+          echo "push=${PUSH_IMAGES:-false}" >> "$GITHUB_OUTPUT"
+
+  # Native linux/amd64 + linux/arm64 builds (no QEMU emulation).
+  build-web:
+    needs: check-config
+    if: needs.check-config.outputs.run_web == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - if: needs.check-config.outputs.push == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/newsblur_base_image.Dockerfile
+          platforms: ${{ matrix.platform }}
+          no-cache: ${{ env.NO_CACHE == 'true' }}
+          cache-from: type=gha,scope=web-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=web-${{ matrix.arch }}
+          outputs: ${{ needs.check-config.outputs.push == 'true' && 'type=image,name=newsblur/newsblur_python3,push-by-digest=true,name-canonical=true,push=true' || 'type=docker' }}
+          tags: ${{ needs.check-config.outputs.push == 'true' && '' || format('newsblur/newsblur_python3:{0}-{1}', env.TAG, matrix.arch) }}
+      - if: needs.check-config.outputs.push == 'true'
+        run: |
+          mkdir -p /tmp/digests
+          digest="${{ steps.build.outputs.digest }}"
+          touch "/tmp/digests/${digest#sha256:}"
+      - if: needs.check-config.outputs.push == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: digests-web-${{ matrix.arch }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge-web:
+    needs: [check-config, build-web]
+    if: needs.check-config.outputs.run_web == 'true' && needs.check-config.outputs.push == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/digests
+          pattern: digests-web-*
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - working-directory: /tmp/digests
+        run: |
+          docker buildx imagetools create \
+            -t "newsblur/newsblur_python3:${TAG}" \
+            $(printf 'newsblur/newsblur_python3@sha256:%s ' *)
+          docker buildx imagetools inspect "newsblur/newsblur_python3:${TAG}"
+
+  # Deploy image builds FROM newsblur/newsblur_python3:<TAG> after merge-web publishes it (or from local base on PRs).
+  build-deploy:
+    needs: [check-config, merge-web]
+    if: >-
+      always()
+      && needs.check-config.outputs.run_deploy == 'true'
+      && (needs.merge-web.result == 'success' || needs.merge-web.result == 'skipped')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - if: needs.check-config.outputs.push == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build local base image for PR dry-run
+        if: needs.check-config.outputs.push != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/newsblur_base_image.Dockerfile
+          platforms: ${{ matrix.platform }}
+          cache-from: type=gha,scope=web-${{ matrix.arch }}
+          outputs: type=oci,dest=/tmp/base-oci,tar=false
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/newsblur_deploy.Dockerfile
+          platforms: ${{ matrix.platform }}
+          no-cache: ${{ env.NO_CACHE == 'true' }}
+          build-args: |
+            BASE_IMAGE=${{ needs.check-config.outputs.push == 'true' && format('newsblur/newsblur_python3:{0}', env.TAG) || 'newsblur/newsblur_python3:pr-local' }}
+          build-contexts: ${{ needs.check-config.outputs.push == 'true' && '' || 'newsblur/newsblur_python3:pr-local=oci-layout:///tmp/base-oci' }}
+          cache-from: type=gha,scope=deploy-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=deploy-${{ matrix.arch }}
+          outputs: ${{ needs.check-config.outputs.push == 'true' && 'type=image,name=newsblur/newsblur_deploy,push-by-digest=true,name-canonical=true,push=true' || 'type=docker' }}
+          tags: ${{ needs.check-config.outputs.push == 'true' && '' || format('newsblur/newsblur_deploy:{0}-{1}', env.TAG, matrix.arch) }}
+      - if: needs.check-config.outputs.push == 'true'
+        run: |
+          mkdir -p /tmp/digests
+          digest="${{ steps.build.outputs.digest }}"
+          touch "/tmp/digests/${digest#sha256:}"
+      - if: needs.check-config.outputs.push == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: digests-deploy-${{ matrix.arch }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge-deploy:
+    needs: [check-config, build-deploy]
+    if: needs.check-config.outputs.run_deploy == 'true' && needs.check-config.outputs.push == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/digests
+          pattern: digests-deploy-*
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - working-directory: /tmp/digests
+        run: |
+          docker buildx imagetools create \
+            -t "newsblur/newsblur_deploy:${TAG}" \
+            $(printf 'newsblur/newsblur_deploy@sha256:%s ' *)
+          docker buildx imagetools inspect "newsblur/newsblur_deploy:${TAG}"
+
+  build-monitor:
+    needs: check-config
+    if: needs.check-config.outputs.run_monitor == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - if: needs.check-config.outputs.push == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/monitor/Dockerfile
+          platforms: ${{ matrix.platform }}
+          no-cache: ${{ env.NO_CACHE == 'true' }}
+          cache-from: type=gha,scope=monitor-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=monitor-${{ matrix.arch }}
+          outputs: ${{ needs.check-config.outputs.push == 'true' && 'type=image,name=newsblur/newsblur_monitor,push-by-digest=true,name-canonical=true,push=true' || 'type=docker' }}
+          tags: ${{ needs.check-config.outputs.push == 'true' && '' || format('newsblur/newsblur_monitor:{0}-{1}', env.TAG, matrix.arch) }}
+      - if: needs.check-config.outputs.push == 'true'
+        run: |
+          mkdir -p /tmp/digests
+          digest="${{ steps.build.outputs.digest }}"
+          touch "/tmp/digests/${digest#sha256:}"
+      - if: needs.check-config.outputs.push == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: digests-monitor-${{ matrix.arch }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge-monitor:
+    needs: [check-config, build-monitor]
+    if: needs.check-config.outputs.run_monitor == 'true' && needs.check-config.outputs.push == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/digests
+          pattern: digests-monitor-*
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - working-directory: /tmp/digests
+        run: |
+          docker buildx imagetools create \
+            -t "newsblur/newsblur_monitor:${TAG}" \
+            $(printf 'newsblur/newsblur_monitor@sha256:%s ' *)
+          docker buildx imagetools inspect "newsblur/newsblur_monitor:${TAG}"
+
+  build-node:
+    needs: check-config
+    if: needs.check-config.outputs.run_node == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - if: needs.check-config.outputs.push == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/node/Dockerfile
+          platforms: ${{ matrix.platform }}
+          no-cache: ${{ env.NO_CACHE == 'true' }}
+          cache-from: type=gha,scope=node-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=node-${{ matrix.arch }}
+          outputs: ${{ needs.check-config.outputs.push == 'true' && 'type=image,name=newsblur/newsblur_node,push-by-digest=true,name-canonical=true,push=true' || 'type=docker' }}
+          tags: ${{ needs.check-config.outputs.push == 'true' && '' || format('newsblur/newsblur_node:{0}-{1}', env.TAG, matrix.arch) }}
+      - if: needs.check-config.outputs.push == 'true'
+        run: |
+          mkdir -p /tmp/digests
+          digest="${{ steps.build.outputs.digest }}"
+          touch "/tmp/digests/${digest#sha256:}"
+      - if: needs.check-config.outputs.push == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: digests-node-${{ matrix.arch }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge-node:
+    needs: [check-config, build-node]
+    if: needs.check-config.outputs.run_node == 'true' && needs.check-config.outputs.push == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/digests
+          pattern: digests-node-*
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - working-directory: /tmp/digests
+        run: |
+          docker buildx imagetools create \
+            -t "newsblur/newsblur_node:${TAG}" \
+            $(printf 'newsblur/newsblur_node@sha256:%s ' *)
+          docker buildx imagetools inspect "newsblur/newsblur_node:${TAG}"
+
+  build-mcp:
+    needs: check-config
+    if: needs.check-config.outputs.run_mcp == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - if: needs.check-config.outputs.push == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ./newsblur_mcp
+          file: newsblur_mcp/Dockerfile
+          platforms: ${{ matrix.platform }}
+          no-cache: ${{ env.NO_CACHE == 'true' }}
+          cache-from: type=gha,scope=mcp-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=mcp-${{ matrix.arch }}
+          outputs: ${{ needs.check-config.outputs.push == 'true' && 'type=image,name=newsblur/newsblur_mcp,push-by-digest=true,name-canonical=true,push=true' || 'type=docker' }}
+          tags: ${{ needs.check-config.outputs.push == 'true' && '' || format('newsblur/newsblur_mcp:{0}-{1}', env.TAG, matrix.arch) }}
+      - if: needs.check-config.outputs.push == 'true'
+        run: |
+          mkdir -p /tmp/digests
+          digest="${{ steps.build.outputs.digest }}"
+          touch "/tmp/digests/${digest#sha256:}"
+      - if: needs.check-config.outputs.push == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: digests-mcp-${{ matrix.arch }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge-mcp:
+    needs: [check-config, build-mcp]
+    if: needs.check-config.outputs.run_mcp == 'true' && needs.check-config.outputs.push == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/digests
+          pattern: digests-mcp-*
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - working-directory: /tmp/digests
+        run: |
+          docker buildx imagetools create \
+            -t "newsblur/newsblur_mcp:${TAG}" \
+            $(printf 'newsblur/newsblur_mcp@sha256:%s ' *)
+          docker buildx imagetools inspect "newsblur/newsblur_mcp:${TAG}"

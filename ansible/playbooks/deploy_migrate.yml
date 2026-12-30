@@ -82,7 +82,7 @@
       run_once: true
       become: yes
       docker_image:
-        name: newsblur/newsblur_python3
+        name: "newsblur/newsblur_python3:{{ newsblur_image_tag | default('latest') }}"
         source: pull
         # The host already has an older image; the new code may need the newer one's packages.
         force_source: true
@@ -95,7 +95,7 @@
         docker run --rm {{ migrate_docker_network }}
         -v {{ migrate_checkout }}:/srv/newsblur -w /srv/newsblur
         -e DOCKERBUILD= --user 1000:1001
-        newsblur/newsblur_python3 python manage.py migrate --noinput
+        newsblur/newsblur_python3:{{ newsblur_image_tag | default('latest') }} python manage.py migrate --noinput
       register: migration_result
       tags: [migrate, static]
 

@@ -14,9 +14,20 @@ from sentry_sdk.integrations.django import DjangoIntegration
 
 from apps.archive_assistant.tools import execute_tool
 from apps.notifications.models import MUserClassifierNotification, MUserFeedNotification
-from apps.reader.models import FeedCredential, MCustomFeedIcon, UserSubscription, UserSubscriptionFolders
+from apps.reader.models import (
+    FeedCredential,
+    MCustomFeedIcon,
+    UserSubscription,
+    UserSubscriptionFolders,
+)
 from apps.rss_feeds.fake_redis import FakeRedis
-from apps.rss_feeds.models import Feed, MFetchHistory, MStarredStory, MStory, merge_feeds
+from apps.rss_feeds.models import (
+    Feed,
+    MFetchHistory,
+    MStarredStory,
+    MStory,
+    merge_feeds,
+)
 from apps.search.models import MUserSearch
 from utils import domain_fetch_limiter
 from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FetchFeed
@@ -253,9 +264,11 @@ class Test_FeedAuth(TransactionTestCase):
     def test_private_refresh_shares_the_publishers_public_fetch_budget(self):
         self.add(feed_auth_type="basic", feed_auth_username=self.email)
         feed = self.user.subscriptions.get().feed
-        with patch.object(domain_fetch_limiter, "redis") as budget, patch(
-            "utils.feed_fetcher.Dispatcher.run_jobs", return_value=None
-        ) as dispatch, patch.object(feed, "set_next_scheduled_update") as schedule:
+        with (
+            patch.object(domain_fetch_limiter, "redis") as budget,
+            patch("utils.feed_fetcher.Dispatcher.run_jobs", return_value=None) as dispatch,
+            patch.object(feed, "set_next_scheduled_update") as schedule,
+        ):
             budget.Redis.return_value = FakeRedis()
             domain_fetch_limiter.reserve_fetch_slot("https://standardebooks.org/feeds/atom/new-releases")
             feed.update()
@@ -278,8 +291,9 @@ class Test_FeedAuth(TransactionTestCase):
         feed = self.user.subscriptions.get().feed
         self.publisher_status = 429
         # test_feed_auth.py: keep the two failures in the worktree's isolated test database.
-        with switch_db(MFetchHistory, "default"), patch(
-            "utils.analytics_degradation.analytics_available", return_value=True
+        with (
+            switch_db(MFetchHistory, "default"),
+            patch("utils.analytics_degradation.analytics_available", return_value=True),
         ):
             for _ in range(2):
                 self.assertEqual(FetchFeed(feed.pk, {}).fetch()[0], FEED_ERRHTTP)
@@ -341,9 +355,11 @@ class Test_FeedAuth(TransactionTestCase):
             send_default_pii=True,
             before_send=scrub_feed_credentials,
         )
-        with sentry_sdk.Hub(client), patch(
-            "apps.reader.feed_auth.safe_requests_get", side_effect=RuntimeError("publisher offline")
+        with (
+            sentry_sdk.isolation_scope() as scope,
+            patch("apps.reader.feed_auth.safe_requests_get", side_effect=RuntimeError("publisher offline")),
         ):
+            scope.set_client(client)
             with self.assertRaises(RuntimeError):
                 self.client.post(
                     "/reader/add_url/",
@@ -477,6 +493,7 @@ class Test_FeedAuth(TransactionTestCase):
             story_permalink="https://example.org/members-only",
         )
         story.save()
+        self.addCleanup(lambda fid=feed.pk: MStory.objects(story_feed_id=fid).delete())
         return feed, story
 
     def test_private_story_hash_does_not_authorize_print_or_newsletter_links(self):
@@ -526,14 +543,17 @@ class Test_FeedAuth(TransactionTestCase):
                 "/social/public_comments", {"story_id": story.story_hash, "feed_id": public.pk}
             )
             self.assertEqual(json.loads(response.content).get("code"), -1)
-        with self.subTest(tool="search"), patch(
-            "apps.search.views.SearchStory.more_like_this", return_value=[story.story_hash]
+        with (
+            self.subTest(tool="search"),
+            patch("apps.search.views.SearchStory.more_like_this", return_value=[story.story_hash]),
         ):
             response = self.client.get("/search/more_like_this", {"story_hash": story.story_hash})
             self.assertEqual(json.loads(response.content)["stories"], [])
-        with self.subTest(tool="classifier"), patch(
-            "apps.analyzer.jev.is_configured", return_value=True
-        ), patch("apps.analyzer.views._run_prompt_test", return_value={"code": 0}) as classify:
+        with (
+            self.subTest(tool="classifier"),
+            patch("apps.analyzer.jev.is_configured", return_value=True),
+            patch("apps.analyzer.views._run_prompt_test", return_value={"code": 0}) as classify,
+        ):
             response = self.client.post(
                 "/classifier/test_prompt", {"story_hash": story.story_hash, "prompt": "Books"}
             )
@@ -563,6 +583,7 @@ class Test_FeedAuth(TransactionTestCase):
             story_date=timezone.now(),
             story_permalink="https://books.example.org/book-club",
         ).save()
+        self.addCleanup(lambda fid=feed.pk: MStory.objects(story_feed_id=fid).delete())
         lookup = {"story_hash": story.story_hash}
         content = execute_tool("get_feed_story_content", lookup, self.user.pk)
         self.assertEqual(content.get("content"), "What we are reading")
@@ -601,6 +622,7 @@ class Test_FeedAuth(TransactionTestCase):
                 story_content="Public welcome",
                 story_permalink="https://public.example.org/welcome",
             ).save()
+            self.addCleanup(lambda fid=public.pk: MStory.objects(story_feed_id=fid).delete())
             search.return_value = [story.story_hash, article.story_hash]
             results = execute_tool(
                 "search_feed_stories", {**query, "feed_ids": [public.pk, feed.pk]}, other.pk

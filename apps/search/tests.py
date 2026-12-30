@@ -8,7 +8,7 @@ import datetime
 import time
 from unittest.mock import MagicMock, patch
 
-from django.test import TestCase, TransactionTestCase
+from django.test import TestCase
 
 from apps.search.models import SearchFeed, SearchStory
 
@@ -106,7 +106,7 @@ class Test_StripRegex(TestCase):
         self.assertEqual(result, '"quick brown"  fox  test')
 
 
-class Test_SearchStoryIntegration(TransactionTestCase):
+class Test_SearchStoryIntegration(TestCase):
     """Integration tests for SearchStory that require Elasticsearch.
 
     These tests index real documents and verify phrase search behavior.

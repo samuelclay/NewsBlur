@@ -117,10 +117,13 @@ def fetch(url, credentials):
     if feed_url(url) != url:
         raise FeedAuthenticationRequired
     headers = auth_headers(credentials)
-    # feed_auth.py: keep private URLs out of HTTP breadcrumbs. Explicit auth
-    # prevents requests from loading server .netrc credentials over our headers.
+    # feed_auth.py: keep private URLs out of HTTP breadcrumbs and spans without wiping the global
+    # Sentry client (sentry_sdk.Hub() with no arguments clears get_global_scope().client on SDK 2.x).
+    # Explicit auth prevents requests from loading server .netrc credentials over our headers.
     try:
-        with sentry_sdk.Hub():
+        with sentry_sdk.isolation_scope() as iso, sentry_sdk.new_scope() as cur:
+            iso.span = None
+            cur.span = None
             response = safe_requests_get(
                 url,
                 headers=headers,
@@ -196,7 +199,10 @@ def decrypt_credentials(access, feed):
 
 
 def _move_feed_settings(user_id, old_feed_id, new_feed_id):
-    from apps.notifications.models import MUserClassifierNotification, MUserFeedNotification
+    from apps.notifications.models import (
+        MUserClassifierNotification,
+        MUserFeedNotification,
+    )
     from apps.reader.models import MCustomFeedIcon
 
     MUserFeedNotification.switch_feed(new_feed_id, old_feed_id, user_id=user_id)

@@ -291,7 +291,8 @@ class Test_RtlStylesheetView(SimpleTestCase):
         rtl_html = template.render(Context(language_context(self.rtl_request())))
         self.assertRegex(rtl_html, r'^<link href="/rtl/common/[a-f0-9]{16}\.css" rel="stylesheet"')
         ltr_html = template.render(Context({"ui_flipped_stylesheets": {}}))
-        self.assertIn("/css/reader/reader.css", ltr_html)
+        expected_css = "/css/common.css" if pipeline_settings.PIPELINE_ENABLED else "/css/reader/reader.css"
+        self.assertIn(expected_css, ltr_html)
         self.assertNotIn("/rtl/", ltr_html)
 
     def test_production_reads_the_compiled_bundle(self):

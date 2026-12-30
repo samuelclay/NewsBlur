@@ -128,7 +128,9 @@ class Test_DescribeSearchHistory(DescribeMongoTestCase):
         first = MDescribeSearch.start(user.pk, "ios app reviews", "request-0001")
         first.results = [{"feed_id": 1, "judged": True, "score": 9}]
         first.mark_complete()
-        MDescribeSearch.start(user.pk, "other prompt", "request-0002")
+        other = MDescribeSearch.start(user.pk, "other prompt", "request-0002")
+        # Mongo stores datetimes at millisecond resolution; separate created_date so fast runs don't tie.
+        other.update(set__created_date=other.created_date - datetime.timedelta(seconds=1))
 
         rerun = MDescribeSearch.start(user.pk, "ios app reviews", "request-0003", search_id=str(first.id))
         self.assertEqual(rerun.id, first.id)
@@ -535,11 +537,12 @@ class Test_DescribePipeline(DescribeMongoTestCase):
         def fake_vector_query(vector, max_results=10, feed_ids_to_exclude=None, offset=0):
             return hits_by_query.get(embedded[-1], [])
 
-        with patch.object(self.pipeline, "call_model", side_effect=self.fake_call_model), patch.object(
-            self.pipeline, "embed", side_effect=fake_embed
-        ), patch("apps.describe.pipeline.SearchFeed.vector_query", side_effect=fake_vector_query), patch(
-            "apps.describe.pipeline.preview_site", side_effect=self.fake_preview_site
-        ) as resolve:
+        with (
+            patch.object(self.pipeline, "call_model", side_effect=self.fake_call_model),
+            patch.object(self.pipeline, "embed", side_effect=fake_embed),
+            patch("apps.describe.pipeline.SearchFeed.vector_query", side_effect=fake_vector_query),
+            patch("apps.describe.pipeline.preview_site", side_effect=self.fake_preview_site) as resolve,
+        ):
             self.pipeline.run()
         return embedded, resolve
 
@@ -763,13 +766,14 @@ class Test_DescribePipeline(DescribeMongoTestCase):
         self.assertEqual(second["image_urls"], [])
 
     def test_model_failures_fall_back_without_ending_the_search(self):
-        with patch.object(self.pipeline, "call_model", return_value=None), patch.object(
-            self.pipeline, "embed", return_value=[0.1] * 4
-        ), patch(
-            "apps.describe.pipeline.SearchFeed.vector_query", return_value=[es_hit(self.feeds[0], 0.8)]
-        ), patch(
-            "apps.describe.pipeline.preview_site"
-        ) as resolve:
+        with (
+            patch.object(self.pipeline, "call_model", return_value=None),
+            patch.object(self.pipeline, "embed", return_value=[0.1] * 4),
+            patch(
+                "apps.describe.pipeline.SearchFeed.vector_query", return_value=[es_hit(self.feeds[0], 0.8)]
+            ),
+            patch("apps.describe.pipeline.preview_site") as resolve,
+        ):
             self.pipeline.run()
 
         self.search.reload()
@@ -797,9 +801,11 @@ class Test_DescribePipeline(DescribeMongoTestCase):
                 )
             return "[]"
 
-        with patch.object(self.pipeline, "call_model", side_effect=judge_everything), patch.object(
-            self.pipeline, "embed", return_value=[0.1] * 4
-        ), patch("apps.describe.pipeline.SearchFeed.vector_query", return_value=hits):
+        with (
+            patch.object(self.pipeline, "call_model", side_effect=judge_everything),
+            patch.object(self.pipeline, "embed", return_value=[0.1] * 4),
+            patch("apps.describe.pipeline.SearchFeed.vector_query", return_value=hits),
+        ):
             self.pipeline.run()
 
         self.search.reload()
@@ -838,12 +844,13 @@ class Test_DescribeWebHunt(Test_DescribePipeline):
         return call_model
 
     def run_hunt(self, sites, preview):
-        with patch.object(self.pipeline, "call_model", side_effect=self.hunt_call_model(sites)), patch.object(
-            self.pipeline, "embed", return_value=[0.1] * 4
-        ), patch(
-            "apps.describe.pipeline.SearchFeed.vector_query", return_value=[es_hit(self.feeds[0], 0.8)]
-        ), patch(
-            "apps.describe.pipeline.preview_site", side_effect=preview
+        with (
+            patch.object(self.pipeline, "call_model", side_effect=self.hunt_call_model(sites)),
+            patch.object(self.pipeline, "embed", return_value=[0.1] * 4),
+            patch(
+                "apps.describe.pipeline.SearchFeed.vector_query", return_value=[es_hit(self.feeds[0], 0.8)]
+            ),
+            patch("apps.describe.pipeline.preview_site", side_effect=preview),
         ):
             self.pipeline.run()
         self.search.reload()
@@ -905,12 +912,13 @@ class Test_DescribeWebHunt(Test_DescribePipeline):
         self.assertEqual(len(self.search.results), 2)
 
     def test_a_failed_hunt_keeps_the_feeds_already_found(self):
-        with patch.object(self.pipeline, "call_model", side_effect=self.hunt_call_model([])), patch.object(
-            self.pipeline, "embed", return_value=[0.1] * 4
-        ), patch(
-            "apps.describe.pipeline.SearchFeed.vector_query", return_value=[es_hit(self.feeds[0], 0.8)]
-        ), patch.object(
-            self.pipeline, "hunt_web", side_effect=RuntimeError("hunt fell over")
+        with (
+            patch.object(self.pipeline, "call_model", side_effect=self.hunt_call_model([])),
+            patch.object(self.pipeline, "embed", return_value=[0.1] * 4),
+            patch(
+                "apps.describe.pipeline.SearchFeed.vector_query", return_value=[es_hit(self.feeds[0], 0.8)]
+            ),
+            patch.object(self.pipeline, "hunt_web", side_effect=RuntimeError("hunt fell over")),
         ):
             self.pipeline.run()
         self.search.reload()
@@ -927,9 +935,11 @@ class Test_DescribeOutagesAndDeletion(Test_DescribePipeline):
             self.pipeline.stats["model_errors"] += 1
             return None
 
-        with patch.object(self.pipeline, "call_model", return_value=None), patch.object(
-            self.pipeline, "embed", side_effect=failing_embed
-        ), patch("apps.describe.pipeline.preview_site"):
+        with (
+            patch.object(self.pipeline, "call_model", return_value=None),
+            patch.object(self.pipeline, "embed", side_effect=failing_embed),
+            patch("apps.describe.pipeline.preview_site"),
+        ):
             self.pipeline.run()
 
         self.search.reload()
@@ -961,9 +971,13 @@ class Test_DescribeOutagesAndDeletion(Test_DescribePipeline):
                 return json.encode([{"feed_id": feed_id, "score": 0, "reason": "no"} for feed_id in ids])
             return "[]"
 
-        with patch.object(self.pipeline, "call_model", side_effect=reject_everything), patch.object(
-            self.pipeline, "embed", side_effect=flaky_embed
-        ), patch("apps.describe.pipeline.SearchFeed.vector_query", return_value=[es_hit(self.feeds[0], 0.8)]):
+        with (
+            patch.object(self.pipeline, "call_model", side_effect=reject_everything),
+            patch.object(self.pipeline, "embed", side_effect=flaky_embed),
+            patch(
+                "apps.describe.pipeline.SearchFeed.vector_query", return_value=[es_hit(self.feeds[0], 0.8)]
+            ),
+        ):
             self.pipeline.run()
 
         self.search.reload()
@@ -990,9 +1004,13 @@ class Test_DescribeOutagesAndDeletion(Test_DescribePipeline):
             ids = [int(found) for found in re.findall(r"feed_id=(-?\d+)", user_text)]
             return json.encode([{"feed_id": feed_id, "score": 0, "reason": "no"} for feed_id in ids])
 
-        with patch.object(self.pipeline, "call_model", side_effect=hunt_is_down), patch.object(
-            self.pipeline, "embed", side_effect=embed
-        ), patch("apps.describe.pipeline.SearchFeed.vector_query", return_value=[es_hit(self.feeds[0], 0.8)]):
+        with (
+            patch.object(self.pipeline, "call_model", side_effect=hunt_is_down),
+            patch.object(self.pipeline, "embed", side_effect=embed),
+            patch(
+                "apps.describe.pipeline.SearchFeed.vector_query", return_value=[es_hit(self.feeds[0], 0.8)]
+            ),
+        ):
             self.pipeline.run()
 
         self.search.reload()
@@ -1024,13 +1042,14 @@ class Test_DescribeOutagesAndDeletion(Test_DescribePipeline):
                 return "[]"
             return '{"sub_queries": []}'
 
-        with patch.object(self.pipeline, "call_model", side_effect=delete_then_judge), patch.object(
-            self.pipeline, "embed", return_value=[0.1] * 4
-        ), patch(
-            "apps.describe.pipeline.SearchFeed.vector_query", return_value=[es_hit(self.feeds[0], 0.8)]
-        ), patch.object(
-            self.pipeline, "hunt_web"
-        ) as hunt:
+        with (
+            patch.object(self.pipeline, "call_model", side_effect=delete_then_judge),
+            patch.object(self.pipeline, "embed", return_value=[0.1] * 4),
+            patch(
+                "apps.describe.pipeline.SearchFeed.vector_query", return_value=[es_hit(self.feeds[0], 0.8)]
+            ),
+            patch.object(self.pipeline, "hunt_web") as hunt,
+        ):
             self.pipeline.run()
 
         hunt.assert_not_called()
@@ -1078,8 +1097,9 @@ class Test_DescribeOutagesAndDeletion(Test_DescribePipeline):
 
                 seen["language"] = get_language()
 
-        with patch("apps.describe.tasks.DescribeFeedSearch", FakePipeline), patch(
-            "apps.describe.tasks.redis.Redis"
+        with (
+            patch("apps.describe.tasks.DescribeFeedSearch", FakePipeline),
+            patch("apps.describe.tasks.redis.Redis"),
         ):
             DescribeFeedsSearch(self.user.pk, str(self.search.id), request_id="request-0001")
         self.assertEqual(seen["language"], "es")
@@ -1116,9 +1136,11 @@ class Test_DescribeWebPreview(TestCase):
         response = Response()
         response.status_code = status_code
         self.response = response
-        with patch.object(web_preview, "validate_public_url"), patch.object(
-            web_preview, "find_feed_addresses", return_value=addresses
-        ), patch.object(web_preview, "safe_requests_get", return_value=response) as fetch:
+        with (
+            patch.object(web_preview, "validate_public_url"),
+            patch.object(web_preview, "find_feed_addresses", return_value=addresses),
+            patch.object(web_preview, "safe_requests_get", return_value=response) as fetch,
+        ):
             return web_preview.preview_site(url), fetch
 
     def test_an_unknown_site_is_read_without_creating_a_feed(self):
@@ -1338,9 +1360,11 @@ class Test_DescribeFeedDiscovery(TestCase):
         from apps.describe import web_preview
 
         public_ip = {ipaddress.ip_address("93.184.216.34")}
-        with patch("utils.url_safety._resolve_hostname", return_value=public_ip), patch(
-            "requests.request", side_effect=self.serve
-        ), patch.object(web_preview, "time", SimpleNamespace(monotonic=lambda: self.clock)):
+        with (
+            patch("utils.url_safety._resolve_hostname", return_value=public_ip),
+            patch("requests.request", side_effect=self.serve),
+            patch.object(web_preview, "time", SimpleNamespace(monotonic=lambda: self.clock)),
+        ):
             return web_preview.preview_site(url)
 
     def test_a_page_that_links_its_feed_is_previewed_through_that_feed(self):
@@ -1593,8 +1617,9 @@ class Test_DescribeTricklingSite(TestCase):
         self.server.start()
         url = f"http://127.0.0.1:{self.listener.getsockname()[1]}/feed.xml"
         started = time.monotonic()
-        with patch("utils.url_safety.validate_public_url", side_effect=lambda url: url), patch.object(
-            web_preview, "FEED_READ_SECONDS", 1
+        with (
+            patch("utils.url_safety.validate_public_url", side_effect=lambda url: url),
+            patch.object(web_preview, "FEED_READ_SECONDS", 1),
         ):
             body = web_preview.fetch_feed_body(url, web_preview.DISCOVERY_HEADERS)
         return body, time.monotonic() - started

@@ -107,11 +107,13 @@ class Test_TestRunnerKeepdb(TestCase):
     def test_a_kept_database_is_neither_destroyed_nor_created_again(self):
         runner = testrunner.TestRunner(keepdb=True, verbosity=0, interactive=False)
 
-        # Django's setup is replaced so nothing is created, and connect and disconnect so this suite's own
-        # Mongo connection stays as it is.
-        with patch("utils.testrunner.setup_databases") as django_setup, patch(
-            "utils.testrunner.connect"
-        ), patch("utils.testrunner.disconnect"), redirect_stdout(io.StringIO()):
+        # Django's setup is replaced so nothing is created, and configure_test_mongo_connection
+        # so this suite's own Mongo connection stays as it is.
+        with (
+            patch("utils.testrunner.setup_databases") as django_setup,
+            patch("utils.testrunner.configure_test_mongo_connection", return_value="test_mongo"),
+            redirect_stdout(io.StringIO()),
+        ):
             runner.setup_databases(aliases={"default"})
 
         django_setup.assert_called_once()

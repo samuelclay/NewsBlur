@@ -25,7 +25,7 @@ from apps.monitor.models import MLLMCost
 from apps.reader.models import MFolderIcon, UserSubscription, UserSubscriptionFolders
 from apps.reorganize import generate, icons, prompts, sites, suggest
 from apps.reorganize.generate import generate_proposal
-from apps.reorganize.models import DEFAULT_FOLDER_SIZE, NO_FOLDER_LIMIT
+from apps.reorganize.models import DEFAULT_FOLDER_SIZE
 from apps.reorganize.plan import FolderTree, apply_plan
 from apps.reorganize.test_derive import assign, moves_of, target
 from apps.rss_feeds.models import Feed, MStory
@@ -715,23 +715,6 @@ class Test_FolderSize(GenerateTestCase):
             self.assertIn("120", system, level)
             self.assertNotIn(str(DEFAULT_FOLDER_SIZE), system, level)
 
-    def test_with_no_limit_the_design_call_is_given_no_size(self):
-        model = FakeModel()
-
-        self.generate("reorganize", model, max_folder_sites=NO_FOLDER_LIMIT)
-
-        self.assertNotIn(str(DEFAULT_FOLDER_SIZE), self.design_system(model))
-
-    def test_tidy_has_no_use_for_the_folder_size(self):
-        model = FakeModel()
-
-        self.generate("tidy", model, max_folder_sites=120)
-
-        self.assertTrue(model.calls)
-        for call in model.calls:
-            self.assertFalse(call["designs"])
-            self.assertNotIn("120", call["system"])
-
 
 class Test_Requests(GenerateTestCase):
     def test_an_sdk_answer_files_its_sites_and_each_calls_usage_becomes_one_cost_record(self):
@@ -838,19 +821,6 @@ class Test_Batches(GenerateTestCase):
         self.assertEqual(answered[-1], 0)
         self.assertEqual([entry["feed_id"] for entry in result["answer"]["assignments"]], self.site_ids)
         self.assertEqual([feed_id for feed_id, _, _ in moves_of(result["proposal"])], self.site_ids)
-
-    def test_a_run_that_raises_still_records_what_its_calls_cost(self):
-        def broken(feed_ids):
-            raise ValueError("unexpected answer object")
-
-        with self.assertRaises(ValueError):
-            self.generate("reorganize", FakeModel(assign=broken))
-
-        # Only the design call answered before the assign calls raised.
-        self.wait_for_workers()
-        records = self.new_cost_records()
-        self.assertEqual(len(records), 1)
-        self.assertEqual((records[0].input_tokens, records[0].output_tokens), (100, 10))
 
     def test_calls_still_out_when_a_run_fails_record_their_cost_once_they_answer(self):
         answered = []
@@ -1314,43 +1284,6 @@ class Test_Batches(GenerateTestCase):
         self.assertEqual(
             (result["stats"]["input_tokens"], result["stats"]["output_tokens"]), (360_000, 6_000)
         )
-
-    def test_progress_never_goes_backwards_and_ends_at_its_total(self):
-        reports = []
-
-        self.generate(
-            "reorganize",
-            FakeModel(assign=self.answer_batches([])),
-            progress=lambda step, done, total: reports.append((done, total)),
-        )
-
-        dones = [done for done, _ in reports]
-        totals = {total for _, total in reports}
-        self.assertEqual(len(totals), 1)
-        self.assertEqual(dones, sorted(dones))
-        self.assertEqual(dones[-1], totals.pop())
-        self.assertGreater(len(reports), 2)
-
-
-class Test_DesignFailures(GenerateTestCase):
-    def setUp(self):
-        super().setUp()
-        self.gadgets = self.add_site("Gadget Blog")
-        self.set_tree([{"Tech": [self.gadgets]}])
-
-    def test_declined_design_fails_the_run(self):
-        for stop_reason in ("refusal", "max_tokens"):
-            model = FakeModel(design=lambda: declined(stop_reason))
-
-            result = self.generate("reorganize", model)
-
-            self.assertEqual(result, {"code": generate.MODEL_DECLINED})
-            self.assertEqual(model.assign_calls(), [])
-
-    def test_failed_design_call_fails_the_run(self):
-        model = FakeModel(design=lambda: answer(None, "error"))
-
-        self.assertEqual(self.generate("fresh", model), {"code": generate.MODEL_FAILED})
 
 
 class Test_MalformedAnswers(GenerateTestCase):

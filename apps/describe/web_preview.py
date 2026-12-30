@@ -186,6 +186,12 @@ def read_response(url, deadline, headers=None, max_bytes=MAX_FEED_BYTES, should_
     try:
         if should_read and not should_read(response):
             return response, None
+        # apps/describe/web_preview.py: urllib3 2.x defaults enforce_content_length=True, which
+        # discards the bytes that already arrived and raises IncompleteRead when SocketDeadline
+        # shuts down a trickling Content-Length response before its declared length finishes.
+        raw = getattr(response, "raw", None)
+        if hasattr(raw, "enforce_content_length"):
+            raw.enforce_content_length = False
         body = bytearray()
         with SocketDeadline(response, deadline) as socket_deadline:
             try:

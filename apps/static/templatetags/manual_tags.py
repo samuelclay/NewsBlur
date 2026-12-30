@@ -49,7 +49,8 @@ def manual_structured_data(context):
 @register.simple_tag(takes_context=True)
 def manual_title(context):
     page = _page(context)
-    return page.title if page is not None and page.title else "NewsBlur"
+    # manual_tags.py: force lazy translation proxies to str for Django 4+ NodeList.render.
+    return str(page.title) if page is not None and page.title else "NewsBlur"
 
 
 @register.inclusion_tag("static/_manual_meta.xhtml", takes_context=True)

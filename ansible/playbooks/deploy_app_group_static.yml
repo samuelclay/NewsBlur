@@ -44,7 +44,7 @@
     ansible_python_interpreter: /usr/bin/python3
   amazon.aws.aws_s3:
     bucket: newsblur-backups
-    object: static_py3.tgz
+    object: "static_py3{{ '_' ~ newsblur_image_tag if newsblur_image_tag is defined else '' }}.tgz"
     dest: /srv/newsblur/static.tgz
     mode: get
     overwrite: different
@@ -102,7 +102,7 @@
 - name: Restart newsblur_web container
   docker_container:
     name: newsblur_web
-    image: newsblur/newsblur_python3
+    image: "newsblur/newsblur_python3:{{ newsblur_image_tag | default('latest') }}"
     container_default_behavior: no_defaults
     pull: yes
     env:

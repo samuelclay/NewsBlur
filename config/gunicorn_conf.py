@@ -29,6 +29,9 @@ forwarded_allow_ips = "*"
 limit_request_line = 16000
 limit_request_fields = 1000
 worker_tmp_dir = "/dev/shm"
+# config/gunicorn_conf.py: Gunicorn 25 enables a Unix control socket under $HOME/.gunicorn by
+# default, which fails with EACCES when prod containers run as UID 1000:1001 with HOME=/.
+control_socket_disable = True
 reload = False
 
 # 1.5 workers per GB: measured worker RSS averages ~400MB and grows toward

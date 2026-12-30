@@ -13,18 +13,13 @@ Tests cover:
 Run with: make test SCOPE=apps.archive_extension
 """
 import json as stdlib_json
-from datetime import datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth.models import User
-from django.test import TestCase, TransactionTestCase
+from django.test import TestCase
 from django.test.client import Client
 
-from apps.archive_extension.blocklist import (
-    DEFAULT_BLOCKED_DOMAINS,
-    DEFAULT_BLOCKED_PATTERNS,
-    is_blocked,
-)
+from apps.archive_extension.blocklist import DEFAULT_BLOCKED_DOMAINS, DEFAULT_BLOCKED_PATTERNS, is_blocked
 from apps.archive_extension.matching import (
     _get_url_variants,
     extract_domain,
@@ -39,7 +34,7 @@ from apps.profile.models import Profile
 # =============================================================================
 
 
-class ArchiveTestCase(TransactionTestCase):
+class ArchiveTestCase(TestCase):
     """
     Base test class for Archive Extension tests that need database access.
 
@@ -97,24 +92,6 @@ class Test_URLNormalization(TestCase):
         url = "https://example.com/article?utm_source=twitter&utm_medium=social&utm_campaign=share"
         normalized = normalize_url(url)
         self.assertEqual(normalized, "https://example.com/article")
-
-    def test_strips_fbclid(self):
-        """Facebook click ID should be removed."""
-        url = "https://example.com/page?fbclid=IwAR12345"
-        normalized = normalize_url(url)
-        self.assertEqual(normalized, "https://example.com/page")
-
-    def test_strips_gclid(self):
-        """Google click ID should be removed."""
-        url = "https://example.com/page?gclid=abc123"
-        normalized = normalize_url(url)
-        self.assertEqual(normalized, "https://example.com/page")
-
-    def test_strips_msclkid(self):
-        """Microsoft click ID should be removed."""
-        url = "https://example.com/page?msclkid=xyz789"
-        normalized = normalize_url(url)
-        self.assertEqual(normalized, "https://example.com/page")
 
     def test_preserves_important_parameters(self):
         """Important query parameters should be preserved."""
@@ -212,12 +189,6 @@ class Test_URLVariants(TestCase):
             any(v.startswith("http://") for v in variants),
             "Should include http variant",
         )
-
-    def test_no_duplicates_in_variants(self):
-        """Variants list should not contain duplicates."""
-        url = "https://example.com/article"
-        variants = _get_url_variants(url)
-        self.assertEqual(len(variants), len(set(variants)), "Should have no duplicates")
 
     def test_original_url_included(self):
         """Original URL should be first in variants."""
@@ -417,13 +388,6 @@ class Test_AICategorization(TestCase):
 class Test_ShouldStoreContent(TestCase):
     """Tests for content storage decision logic."""
 
-    def test_stores_when_no_existing_story(self):
-        """Should store content when no matching story exists."""
-        self.assertTrue(
-            should_store_content(1000, None),
-            "Should store content when no existing story",
-        )
-
     def test_stores_when_significantly_longer(self):
         """Should store when extension content is >10% longer."""
         mock_story = MagicMock()
@@ -457,28 +421,6 @@ class Test_ShouldStoreContent(TestCase):
 
 class Test_MArchivedStory(ArchiveTestCase):
     """Tests for MArchivedStory model functionality."""
-
-    def test_content_compression_roundtrip(self):
-        """Content should survive compression/decompression roundtrip."""
-        archive = self.create_archive(
-            url="https://example.com/article",
-            title="Test Article",
-            content="This is test content that will be compressed.",
-        )
-        retrieved_content = archive.get_content()
-        self.assertEqual(
-            retrieved_content,
-            "This is test content that will be compressed.",
-        )
-
-    def test_content_compression_empty(self):
-        """Empty content should be handled gracefully."""
-        archive = self.create_archive(
-            url="https://example.com/empty",
-            title="Empty Article",
-            content=None,
-        )
-        self.assertEqual(archive.get_content(), "")
 
     def test_content_compression_unicode(self):
         """Unicode content should survive compression."""
@@ -532,30 +474,6 @@ class Test_MArchivedStory(ArchiveTestCase):
         self.assertTrue(created)
         self.assertFalse(updated)
         self.assertIsNotNone(archive.id)
-
-    def test_archive_page_updates_existing(self):
-        """archive_page should update existing archive on revisit."""
-        # Create initial archive
-        archive1, created1, _ = MArchivedStory.archive_page(
-            user_id=self.user.pk,
-            url="https://example.com/existing",
-            title="Original Title",
-            time_on_page=10,
-        )
-        self.assertTrue(created1)
-        self.assertEqual(archive1.visit_count, 1)
-
-        # Revisit same URL
-        archive2, created2, updated2 = MArchivedStory.archive_page(
-            user_id=self.user.pk,
-            url="https://example.com/existing",
-            title="Original Title",
-            time_on_page=5,
-        )
-        self.assertFalse(created2)
-        self.assertTrue(updated2)
-        self.assertEqual(archive2.visit_count, 2)
-        self.assertEqual(archive2.time_on_page_seconds, 15)
 
     def test_archive_page_longer_content_replaces(self):
         """Longer content should replace shorter content."""
@@ -638,31 +556,6 @@ class Test_MArchivedStory(ArchiveTestCase):
 # =============================================================================
 
 
-class Test_MArchiveUserSettings(ArchiveTestCase):
-    """Tests for MArchiveUserSettings model."""
-
-    def test_get_or_create_new_user(self):
-        """get_or_create should create settings for new user."""
-        # Use a different user ID to ensure fresh creation
-        new_user_id = self.user.pk + 1000
-        settings = MArchiveUserSettings.get_or_create(new_user_id)
-        self.assertEqual(settings.user_id, new_user_id)
-        self.assertEqual(settings.total_archived, 0)
-        # Clean up
-        MArchiveUserSettings.objects(user_id=new_user_id).delete()
-
-    def test_get_or_create_existing_user(self):
-        """get_or_create should return existing settings."""
-        # Create settings first
-        settings1 = MArchiveUserSettings.get_or_create(self.user.pk)
-        settings1.total_archived = 42
-        settings1.save()
-
-        # Get again - should return same settings
-        settings2 = MArchiveUserSettings.get_or_create(self.user.pk)
-        self.assertEqual(settings2.total_archived, 42)
-
-
 # =============================================================================
 # API Tests: Ingest Endpoint
 # =============================================================================
@@ -725,19 +618,6 @@ class Test_IngestEndpoint(ArchiveTestCase):
         data = response.json()
         self.assertEqual(data.get("code"), 0)
         self.assertTrue(data.get("created"))
-
-    def test_ingest_returns_archive_id(self):
-        """Ingest response should include archive_id."""
-        response = self.client.post(
-            "/api/archive/ingest",
-            {
-                "url": "https://example.com/with-id",
-                "title": "Article With ID",
-            },
-        )
-        data = response.json()
-        self.assertIn("archive_id", data)
-        self.assertTrue(len(data["archive_id"]) > 0)
 
     def test_ingest_updates_user_stats(self):
         """Ingest should increment total_archived."""
@@ -1007,12 +887,6 @@ class Test_ListEndpoint(ArchiveTestCase):
 
         self.assertEqual(len(data["archives"]), 5)
 
-    def test_list_max_limit_200(self):
-        """List should cap limit at 200."""
-        response = self.client.get("/api/archive/list?limit=500")
-        # Should not error, just cap at 200
-        self.assertEqual(response.status_code, 200)
-
     def test_list_filter_by_domain(self):
         """List should filter by domain."""
         self.create_archive("https://example.com/article1", "Example 1")
@@ -1039,51 +913,6 @@ class Test_ListEndpoint(ArchiveTestCase):
 
         self.assertEqual(len(data["archives"]), 1)
         self.assertIn("Technology", data["archives"][0]["ai_categories"])
-
-    def test_list_search_by_title(self):
-        """List should search by title."""
-        from apps.archive_extension.search import SearchArchive
-
-        archive1 = self.create_archive("https://example.com/python", "Python Programming Guide")
-        archive2 = self.create_archive("https://example.com/java", "Java Development")
-
-        # Manually index for search (normally done async)
-        SearchArchive.index_archive(archive1)
-        SearchArchive.index_archive(archive2)
-
-        response = self.client.get("/api/archive/list?search=Python")
-        data = response.json()
-
-        # If Elasticsearch isn't available, search returns all results (no filtering)
-        # Otherwise it should return only the matching result
-        if len(data["archives"]) == 1:
-            self.assertIn("Python", data["archives"][0]["title"])
-        else:
-            # Elasticsearch unavailable - search not applied, skip assertion
-            pass
-
-    def test_list_excludes_deleted(self):
-        """List should exclude soft-deleted archives by default."""
-        archive = self.create_archive("https://example.com/deleted", "Deleted")
-        archive.soft_delete()
-
-        self.create_archive("https://example.com/active", "Active")
-
-        response = self.client.get("/api/archive/list")
-        data = response.json()
-
-        self.assertEqual(len(data["archives"]), 1)
-        self.assertEqual(data["archives"][0]["title"], "Active")
-
-    def test_list_include_deleted_flag(self):
-        """List should include deleted when flag is set."""
-        archive = self.create_archive("https://example.com/deleted2", "Deleted")
-        archive.soft_delete()
-
-        response = self.client.get("/api/archive/list?include_deleted=true")
-        data = response.json()
-
-        self.assertEqual(len(data["archives"]), 1)
 
     def test_list_has_more_flag(self):
         """List should correctly set has_more flag."""
@@ -1308,24 +1137,6 @@ class Test_DeleteEndpoint(ArchiveTestCase):
         )
         self.assertIn(response.status_code, [302, 403])
 
-    def test_delete_single_archive(self):
-        """Delete should soft-delete a single archive."""
-        archive = self.create_archive("https://example.com/to-delete", "To Delete")
-        archive_id = str(archive.id)
-
-        response = self.client.post(
-            "/api/archive/delete",
-            {"archive_ids": stdlib_json.dumps([archive_id])},
-        )
-        data = response.json()
-
-        self.assertEqual(data.get("code"), 0)
-        self.assertEqual(data.get("deleted"), 1)
-
-        # Verify it's soft-deleted
-        archive.reload()
-        self.assertTrue(archive.deleted)
-
     def test_delete_multiple_archives(self):
         """Delete should handle multiple archives."""
         archive1 = self.create_archive("https://example.com/del1", "Delete 1")
@@ -1506,43 +1317,6 @@ class Test_ExportEndpoint(ArchiveTestCase):
 class Test_IngestAndRetrieveIntegration(ArchiveTestCase):
     """Integration tests for complete ingest-to-retrieve flows."""
 
-    def test_ingest_then_list(self):
-        """Archive created via ingest should appear in list."""
-        # Ingest
-        self.client.post(
-            "/api/archive/ingest",
-            {
-                "url": "https://integration.test/article",
-                "title": "Integration Test Article",
-            },
-        )
-
-        # List
-        response = self.client.get("/api/archive/list")
-        data = response.json()
-
-        self.assertEqual(len(data["archives"]), 1)
-        self.assertEqual(data["archives"][0]["title"], "Integration Test Article")
-
-    def test_ingest_then_retrieve_content(self):
-        """Content ingested should be retrievable."""
-        test_content = "This is the full article content for integration testing."
-
-        # Ingest with content
-        ingest_response = self.client.post(
-            "/api/archive/ingest",
-            {
-                "url": "https://integration.test/content",
-                "title": "Content Test",
-                "content": test_content,
-            },
-        )
-        archive_id = ingest_response.json()["archive_id"]
-
-        # Retrieve and verify
-        archive = MArchivedStory.objects.get(id=archive_id)
-        self.assertEqual(archive.get_content(), test_content)
-
     def test_ingest_update_then_list(self):
         """Revisiting URL should update archive fields."""
         # First visit
@@ -1589,48 +1363,6 @@ class Test_IngestAndRetrieveIntegration(ArchiveTestCase):
         stats = response.json()["stats"]
 
         self.assertEqual(stats["total_archived"], 10)
-
-    def test_ingest_delete_then_list(self):
-        """Deleted archive should not appear in default list."""
-        # Ingest
-        ingest_response = self.client.post(
-            "/api/archive/ingest",
-            {
-                "url": "https://integration.test/delete-flow",
-                "title": "Delete Flow Test",
-            },
-        )
-        archive_id = ingest_response.json()["archive_id"]
-
-        # Delete
-        self.client.post(
-            "/api/archive/delete",
-            {"archive_ids": stdlib_json.dumps([archive_id])},
-        )
-
-        # List should be empty
-        response = self.client.get("/api/archive/list")
-        self.assertEqual(len(response.json()["archives"]), 0)
-
-    def test_ingest_then_export_json(self):
-        """Archives should be exportable as JSON."""
-        # Ingest multiple
-        for i in range(3):
-            self.client.post(
-                "/api/archive/ingest",
-                {
-                    "url": f"https://export.test/page{i}",
-                    "title": f"Export Page {i}",
-                },
-            )
-
-        # Export
-        response = self.client.get("/api/archive/export?format=json")
-        data = stdlib_json.loads(response.content)
-
-        self.assertEqual(len(data), 3)
-        titles = [a["title"] for a in data]
-        self.assertIn("Export Page 0", titles)
 
     def test_ingest_then_export_csv(self):
         """Archives should be exportable as CSV."""

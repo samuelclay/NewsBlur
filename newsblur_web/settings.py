@@ -114,6 +114,7 @@ LANGUAGE_CODE = "en-us"
 LANGUAGE_ANALYTICS_COHORT_START = "2026-10-16T23:25:40"
 SITE_ID = 1
 USE_I18N = True
+DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 from utils.languages import LANGUAGES as UI_LANGUAGES
 
 LANGUAGES = [(code.lower(), name) for code, name in UI_LANGUAGES.items()]
@@ -129,6 +130,19 @@ CIPHER_USERNAMES = False
 DEBUG_ASSETS = True
 HOMEPAGE_USERNAME = "popular"
 ALLOWED_HOSTS = ["*"]
+# newsblur_web/settings.py: Django 4.0+ checks the Origin header on @csrf_protect POSTs against
+# request.scheme://Host, which sees http:// behind HAProxy TLS termination.
+CSRF_TRUSTED_ORIGINS = [
+    "https://www.newsblur.com",
+    "https://newsblur.com",
+    "https://*.newsblur.com",
+    "http://www.newsblur.com",
+    "http://newsblur.com",
+    "https://localhost",
+    "http://localhost",
+    "https://127.0.0.1",
+    "http://127.0.0.1",
+]
 AUTO_PREMIUM_NEW_USERS = True
 AUTO_ENABLE_NEW_USERS = True
 ENFORCE_SIGNUP_CAPTCHA = False
@@ -508,7 +522,7 @@ INSTALLED_APPS = (
     "apps.monitor",
     "utils",  # missing models so no migrations
     "vendor",
-    "typogrify",
+    "vendor.typogrify",  # Vendored for Django 4.x compatibility
     "vendor.zebra",
     "anymail",
     "oauth2_provider",
@@ -1132,6 +1146,9 @@ MONGO_ANALYTICS_TIMEOUTS = {
     "serverSelectionTimeoutMS": 2000,
     "connectTimeoutMS": 2000,
     "socketTimeoutMS": 5000,
+    # newsblur_web/settings.py: match MONGO_DB_DEFAULTS so PyMongo 4 does not spawn
+    # topology monitor threads before Gunicorn/Celery prefork workers fork.
+    "connect": False,
 }
 
 if "username" in MONGO_ANALYTICS_DB:
@@ -1286,9 +1303,11 @@ accept_content = ["pickle", "json", "msgpack", "yaml"]
 
 STATIC_URL = "/static/"
 
-# STATICFILES_STORAGE = 'pipeline.storage.PipelineManifestStorage'
-STATICFILES_STORAGE = "utils.pipeline_utils.PipelineStorage"
-# STATICFILES_STORAGE = 'utils.pipeline_utils.GzipPipelineStorage'
+# Django 4.2+ STORAGES format (replaces STATICFILES_STORAGE)
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "utils.pipeline_utils.PipelineStorage"},
+}
 STATICFILES_FINDERS = (
     # 'pipeline.finders.FileSystemFinder',
     # 'django.contrib.staticfiles.finders.FileSystemFinder',

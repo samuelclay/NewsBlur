@@ -1160,7 +1160,6 @@ class FetchFeed:
             "error": twitter_fetcher.error_message,
             "pending_commit": twitter_fetcher.pending_state_commit,
         }
-
     def fetch_facebook(self):
         facebook_fetcher = FacebookFetcher(self.feed, self.options)
         return facebook_fetcher.fetch()

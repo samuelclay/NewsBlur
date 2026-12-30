@@ -32,9 +32,10 @@ class Test_OutOfCredits(SimpleTestCase):
     def setUp(self):
         self.events = []
         client = sentry_sdk.Client(dsn="https://key@sentry.example.com/1", transport=self.events.append)
-        hub = sentry_sdk.Hub(client)
-        hub.__enter__()
-        self.addCleanup(hub.__exit__, None, None, None)
+        iso = sentry_sdk.isolation_scope()
+        scope = iso.__enter__()
+        scope.set_client(client)
+        self.addCleanup(iso.__exit__, None, None, None)
         self.xai = openai_library_error(
             "https://api.x.ai/v1/chat/completions",
             403,

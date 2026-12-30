@@ -1,42 +1,46 @@
-# syntax=docker/dockerfile:1.4
-FROM      python:3.9-slim
-WORKDIR   /srv/newsblur
-ENV       PYTHONPATH=/srv/newsblur
+# syntax=docker/dockerfile:1.7
+# docker/monitor/Dockerfile: Multi-stage Python 3.13 image for NewsBlur Flask DB health monitor.
 
-# System dependencies
-RUN set -ex \
-    && apt-get update \
+FROM ghcr.io/astral-sh/uv:0.9.30 AS uv_bin
+
+# --- Builder stage ---
+FROM python:3.13-slim-bookworm AS builder
+
+WORKDIR /srv/newsblur
+
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update \
     && apt-get install -y --no-install-recommends \
-        # Runtime deps
-        libpq5 \
-        libjpeg62-turbo \
-        libxslt1.1 \
-        # Build deps
-        patch \
-        gfortran \
-        libblas-dev \
-        libffi-dev \
-        libjpeg-dev \
-        libpq-dev \
-        libreadline-dev \
-        liblapack-dev \
-        libxml2-dev \
-        libxslt1-dev \
-        libncurses-dev \
-        zlib1g-dev \
-        curl \
-    && rm -rf /var/lib/apt/lists/*
+        gcc \
+        libc6-dev \
+        libpq-dev
 
-# Install uv
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh
-ENV PATH="/root/.local/bin:${PATH}"
+COPY --from=uv_bin /uv /usr/local/bin/uv
 
-# Create virtual environment
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy
+
 RUN uv venv /venv
-ENV PATH="/venv/bin:$PATH"
-ENV VIRTUAL_ENV="/venv"
-
-# Copy requirements and install with cache mount
-COPY flask_monitor/requirements.txt /srv/newsblur/
+COPY flask_monitor/requirements.txt /srv/newsblur/requirements.txt
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv pip install -r requirements.txt
+    uv pip install --python /venv/bin/python -r requirements.txt
+
+# --- Runtime stage ---
+FROM python:3.13-slim-bookworm AS runtime
+
+WORKDIR /srv/newsblur
+ENV PYTHONPATH=/srv/newsblur \
+    VIRTUAL_ENV=/venv \
+    PATH="/venv/bin:${PATH}"
+
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        libpq5 \
+    && printf 'export PATH="/venv/bin:$PATH"\n' > /etc/profile.d/venv.sh
+
+COPY --from=builder /venv /venv

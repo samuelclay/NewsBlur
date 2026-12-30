@@ -120,7 +120,6 @@ try:
     from apps.rss_feeds.models import DuplicateFeed, Feed, MFeedPage, MStarredStory, MStory
 except:
     pass
-import tweepy
 
 from apps.categories.models import MCategory
 from apps.reader.subscription_batch import BANNED_URLS

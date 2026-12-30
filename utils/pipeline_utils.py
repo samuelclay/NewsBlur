@@ -70,6 +70,12 @@ class LightningCSSCompressor(CompressorBase):
 
 
 class PipelineStorage(PipelineManifestStorage):
+    # utils/pipeline_utils.py: Django 4.1+ bumped manifest_version to "1.1", which Django 3.1's
+    # ManifestFilesMixin.load_manifest() rejects with ValueError. Keep "1.0" so static_py3.tgz
+    # stays readable by both Django 3.1 and Django 4.2 during staging tests, rolling deploys,
+    # and rollbacks.
+    manifest_version = "1.0"
+
     def url(self, *args, **kwargs):
         if settings.DEBUG_ASSETS:
             # print(f"Pre-Pipeline storage: {args} {kwargs}")

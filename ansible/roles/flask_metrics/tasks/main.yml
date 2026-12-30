@@ -31,7 +31,7 @@
   become: yes
   docker_container:
     name: flask_metrics
-    image: newsblur/newsblur_monitor:latest
+    image: "newsblur/newsblur_monitor:{{ newsblur_image_tag | default('latest') }}"
     pull: yes
     state: started
     recreate: yes

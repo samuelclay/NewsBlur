@@ -37,9 +37,11 @@ class Test_KasaroMonitor(TestCase):
         self.assertEqual(self.client.get("/monitor/kasaro-usage").status_code, 403)
 
     def test_scrape_does_not_republish_private_metrics_on_each_gunicorn_worker(self):
-        with tempfile.TemporaryDirectory() as directory, patch.dict(
-            os.environ, PROMETHEUS_MULTIPROC_DIR=directory
-        ), patch.object(values, "ValueClass", values.MultiProcessValue()):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.dict(os.environ, PROMETHEUS_MULTIPROC_DIR=directory),
+            patch.object(values, "ValueClass", values.MultiProcessValue()),
+        ):
             response = self.client.get(
                 "/monitor/kasaro-usage", HTTP_AUTHORIZATION="OAuthMetrics test-monitor"
             )
@@ -364,8 +366,14 @@ class Test_XApiMonitor(TestCase):
 
         ten_days_left = datetime.datetime(2026, 11, 21)
         fake_redis = FakeRedis()
-        with self.settings(X_API_MONTHLY_BUDGET_CENTS=5000, X_API_BACKGROUND_SHARE=0.90), patch(
-            "utils.x_api.utcnow", return_value=ten_days_left
+        with (
+            self.settings(
+                AI_CREDITS_USAGE_BILLING=False,
+                STRIPE_PRICE_TEXT_CLASSIFICATION="",
+                X_API_MONTHLY_BUDGET_CENTS=5000,
+                X_API_BACKGROUND_SHARE=0.90,
+            ),
+            patch("utils.x_api.utcnow", return_value=ten_days_left),
         ):
             budget = XApiBudget(r=fake_redis)
             fake_redis.hset(
@@ -456,14 +464,18 @@ class Test_XApiMonitor(TestCase):
         midday = datetime.datetime(2026, 12, 8, 12, 0, 0)
         yesterday = midday - datetime.timedelta(days=1)
         fake_redis = FakeRedis()
-        with self.settings(
-            DEBUG=False,
-            X_API_BEARER_TOKEN="tok",
-            X_API_MONTHLY_BUDGET_CENTS=5000,
-            X_API_BACKGROUND_SHARE=0.90,
-            X_API_REQUESTS_PER_MINUTE=60,
-        ), patch("utils.x_api.utcnow", return_value=midday), patch(
-            "utils.twitter_fetcher.utcnow", return_value=midday
+        with (
+            self.settings(
+                DEBUG=False,
+                AI_CREDITS_USAGE_BILLING=False,
+                STRIPE_PRICE_TEXT_CLASSIFICATION="",
+                X_API_BEARER_TOKEN="tok",
+                X_API_MONTHLY_BUDGET_CENTS=5000,
+                X_API_BACKGROUND_SHARE=0.90,
+                X_API_REQUESTS_PER_MINUTE=60,
+            ),
+            patch("utils.x_api.utcnow", return_value=midday),
+            patch("utils.twitter_fetcher.utcnow", return_value=midday),
         ):
             budget = XApiBudget(r=fake_redis, now=midday)
             # Yesterday had 4 upstream 429s -> at noon UTC, half (2) blends into rolling 24h.
@@ -487,8 +499,9 @@ class Test_XApiMonitor(TestCase):
                 client.get_user_by_username("u5")
 
             # Local RPM cap and HTTP 402 cooldown.
-            with self.settings(X_API_REQUESTS_PER_MINUTE=1), patch.object(
-                budget, "reserve_minute_slot", return_value=False
+            with (
+                self.settings(X_API_REQUESTS_PER_MINUTE=1),
+                patch.object(budget, "reserve_minute_slot", return_value=False),
             ):
                 client.get_user_by_username("u_rpm")
             with patch("utils.x_api.requests.get", return_value=_resp(402, {"detail": "CreditsDepleted"})):
@@ -617,8 +630,9 @@ class Test_XApiMonitor(TestCase):
         # - u_free: 140 posts * $0.01 = $1.40 (140 credits) hits $1.00 limit (overage capped at $1.00).
         # - u_pro: 10 posts * $0.01 = $0.10 (10 credits), inside 1,000 included Pro allowance ($0 overage).
         # - u_churned: 1 post + 1 photo post = $0.03 (3 credits, 100% overage), then turns billing OFF.
-        with patch("apps.profile.tasks.EmailAICreditsPaused.delay"), patch(
-            "apps.profile.tasks.ChargeAICreditOverage.delay"
+        with (
+            patch("apps.profile.tasks.EmailAICreditsPaused.delay"),
+            patch("apps.profile.tasks.ChargeAICreditOverage.delay"),
         ):
             ai_credits.spend_x(u_free.pk, live_shared.pk, posts=140, charge_id="chg_free")
             ai_credits.spend_x(u_pro.pk, live_shared.pk, posts=10, charge_id="chg_pro")

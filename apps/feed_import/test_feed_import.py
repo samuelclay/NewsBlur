@@ -7,18 +7,18 @@ from celery.exceptions import Retry
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import TestCase, TransactionTestCase
+from django.test import TestCase
 from django.test.client import Client
 from django.urls import reverse
 
 from apps.feed_import.models import OPMLImporter, UploadedOPML
 from apps.feed_import.tasks import ProcessOPML
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
-from apps.rss_feeds.models import DuplicateFeed, Feed, merge_feeds
+from apps.rss_feeds.models import Feed, merge_feeds
 from utils import json_functions as json_functions
 
 
-class Test_Import(TransactionTestCase):
+class Test_Import(TestCase):
     def setUp(self):
         self.client = Client()
         # Create test user instead of using fixtures to avoid conflicts
@@ -154,25 +154,40 @@ class Test_Import(TransactionTestCase):
             user_id, uploaded_opml_id
         )
         # Reset Feed ID sequence to ensure predictable feed IDs starting at 1
-        # This is necessary because TransactionTestCase doesn't reset sequences between tests
+        # Postgres sequences do not roll back between TestCase savepoints
         from django.db import connection
 
         from apps.rss_feeds.models import Feed
 
         # Only reset sequence if the table exists (to avoid errors on first test)
         with connection.cursor() as cursor:
-            cursor.execute(
-                """
+            cursor.execute("""
                 SELECT EXISTS (
                     SELECT FROM information_schema.tables
                     WHERE table_schema = 'public'
                     AND table_name = 'feeds'
                 )
-            """
-            )
+            """)
             table_exists = cursor.fetchone()[0]
 
             if table_exists:
+                # Save the sequence high-water mark so rewinding to 1 for this OPML assertion
+                # does not cause later tests to recycle Feed PKs that already have MStory rows
+                # in MongoDB. (apps/feed_import/test_feed_import.py)
+                cursor.execute("SELECT last_value, is_called FROM feeds_id_seq")
+                prev_last_value, prev_is_called = cursor.fetchone()
+
+                def restore_feed_sequence(prev_val=prev_last_value, prev_called=prev_is_called):
+                    with connection.cursor() as restore_cursor:
+                        restore_cursor.execute("SELECT last_value, is_called FROM feeds_id_seq")
+                        cur_val, cur_called = restore_cursor.fetchone()
+                        if prev_called and prev_val >= cur_val:
+                            restore_cursor.execute(
+                                "SELECT setval(pg_get_serial_sequence('feeds', 'id'), %s, true)",
+                                [prev_val],
+                            )
+
+                self.addCleanup(restore_feed_sequence)
                 # Reset the Feed ID sequence to 1 so OPML import creates feeds with predictable IDs
                 cursor.execute("SELECT setval(pg_get_serial_sequence('feeds', 'id'), 1, false)")
 
@@ -244,7 +259,7 @@ class Test_Import(TransactionTestCase):
         # Verify user now has feeds
         subs = UserSubscription.objects.filter(user=user)
 
-        self.assertEquals(subs.count(), 0)
+        self.assertEqual(subs.count(), 0)
 
     def test_opml_import_supports_xmlurl_attribute(self):
         opml_xml = """
@@ -297,8 +312,7 @@ class Test_Import(TransactionTestCase):
         UserSubscription.objects.create(feed=newsletter_feed, user=self.user)
         feeds_before = Feed.objects.count()
 
-        opml_xml = (
-            """
+        opml_xml = """
             <opml version="1.0">
                 <body>
                     <outline text="Newsletters">
@@ -313,9 +327,7 @@ class Test_Import(TransactionTestCase):
                     </outline>
                 </body>
             </opml>
-        """
-            % newsletter_address
-        )
+        """ % newsletter_address
 
         folders = OPMLImporter(opml_xml, self.user).process()
 
@@ -389,7 +401,7 @@ class Test_Import(TransactionTestCase):
         self.assertEqual(folders, [{"bsky": [feeds[0].pk]}])
 
 
-class Test_Duplicate_Feeds(TransactionTestCase):
+class Test_Duplicate_Feeds(TestCase):
     def test_duplicate_feeds(self):
         # Create test users with unique IDs to avoid conflicts
         from django.contrib.auth.models import User
