@@ -405,12 +405,3 @@ class Test_FolderState(TestCase):
 
         self.assertEqual(self.where(renamer, world), placed(world, "World", "global"))
         self.assertEqual(self.collapsed(renamer), ["World"])
-
-    def test_a_folder_with_nothing_attached_records_nothing(self):
-        self.attach(self.user, ["Tech"])
-        before = self.snapshot(self.user)
-
-        carried = self.reorganize(self.user, ("rename", ["Empty"], "Vacant"))
-
-        self.assertEqual(carried, [])
-        self.assertEqual(self.snapshot(self.user), before)

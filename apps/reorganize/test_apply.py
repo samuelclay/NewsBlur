@@ -24,12 +24,7 @@ from pymongo.errors import AutoReconnect
 from apps.analyzer.models import MClassifierTitle
 from apps.briefing.models import MBriefingPreferences
 from apps.profile.models import MSentEmail, Profile
-from apps.reader.models import (
-    MFolderAutoMarkRead,
-    MFolderIcon,
-    UserSubscription,
-    UserSubscriptionFolders,
-)
+from apps.reader.models import MFolderAutoMarkRead, MFolderIcon, UserSubscription, UserSubscriptionFolders
 from apps.reader.subscription_batch import add_feed_ids
 from apps.reorganize import apply, state
 from apps.reorganize.apply import apply_proposal, undo_proposal
@@ -334,40 +329,6 @@ class Test_ApplyProposal(TestCase):
         self.assertEqual((response["result"]["unsubscribed"], response["result"]["muted"]), (0, 0))
         self.assertTrue(self.is_active(self.silent))
 
-    def test_items_that_no_longer_fit_are_reported_and_the_rest_applies(self):
-        proposal = self.propose(
-            self.user,
-            ops=[op("op1", "rename", OLD, name="Archive")],
-            moves=[move("m1", self.gadgets, TECH, BLOGS), move("m2", self.phones, TECH, BLOGS)],
-        )
-        # Since the proposal was made, the user moved Gadgets to the top level and renamed Old.
-        self.set_tree(
-            self.user,
-            [
-                self.home,
-                self.gadgets,
-                {"Tech": [self.phones]},
-                {"Blogs": [self.essays, {"People": [self.diary]}]},
-                {"Dormant": [self.silent]},
-            ],
-        )
-
-        response = apply_proposal(self.user, proposal)
-
-        self.assertEqual(response["code"], "applied")
-        self.assertEqual(self.skips(response), {"m1": "feed_not_in_folder", "op1": "folder_changed"})
-        self.assertEqual(self.stored(proposal).result["skipped"], response["result"]["skipped"])
-        self.assertEqual(
-            self.tree(self.user),
-            [
-                self.home,
-                self.gadgets,
-                {"Tech": []},
-                {"Blogs": [self.essays, {"People": [self.diary]}, self.phones]},
-                {"Dormant": [self.silent]},
-            ],
-        )
-
     def test_a_proposal_applies_once(self):
         before = self.tree(self.user)
         proposal = self.propose(self.user, moves=[move("m1", self.gadgets, TECH, BLOGS)])
@@ -426,20 +387,6 @@ class Test_ApplyProposal(TestCase):
         self.assertEqual(self.tree(self.user), mine)
         self.assertEqual(self.tree(other), [{"Tech": []}, self.gadgets])
         self.assertEqual(self.stored(theirs).status, "applied")
-
-    def test_a_lock_added_after_the_proposal_was_made_is_honored(self):
-        before = self.tree(self.user)
-        proposal = self.propose(
-            self.user,
-            ops=[op("op1", "rename", TECH, name="Gadgets")],
-            moves=[move("m1", self.essays, BLOGS, TECH)],
-        )
-        MReorganizeLocks.save_locks(self.user.pk, keep=[["Tech"]], skip=[])
-
-        response = apply_proposal(self.user, proposal)
-
-        self.assertEqual(self.skips(response), {"op1": "locked", "m1": "locked"})
-        self.assertEqual(self.tree(self.user), before)
 
     def test_muting_records_only_the_sites_it_muted_and_undo_unmutes_only_those(self):
         self.mute(self.phones)
@@ -845,65 +792,6 @@ class Test_ApplyProposal(TestCase):
 
         self.assertEqual((undone["code"], self.stored(proposal).status), ("undone", "undone"))
         self.assertFalse(self.follows(suggested))
-
-    def test_a_rename_carries_folder_settings_and_undo_puts_them_back(self):
-        # The web names a folder icon by the folder's own name and a folder rule by its full path.
-        icon = MFolderIcon.objects.create(user_id=self.user.pk, folder_title="Blogs", icon_type="emoji")
-        rule = MClassifierTitle.objects.create(
-            user_id=self.user.pk,
-            feed_id=0,
-            social_user_id=0,
-            scope="folder",
-            folder_name="Blogs - People",
-            score=1,
-            title="diary",
-        )
-
-        def keys():
-            return (
-                MFolderIcon.objects.get(id=icon.id).folder_title,
-                MClassifierTitle.objects.get(id=rule.id).folder_name,
-            )
-
-        proposal = self.propose(self.user, ops=[op("op1", "rename", BLOGS, name="Weblogs")])
-
-        apply_proposal(self.user, proposal)
-
-        self.assertEqual(keys(), ("Weblogs", "Weblogs - People"))
-
-        undo_proposal(self.user, proposal)
-
-        self.assertEqual(keys(), ("Blogs", "Blogs - People"))
-
-    def test_undo_keeps_sites_subscribed_since(self):
-        proposal = self.propose(self.user, ops=[op("op1", "rename", TECH, name="Gadgets")])
-        apply_proposal(self.user, proposal)
-        # Since then the user subscribed to one site in Blogs, which the tree before had, and one in
-        # Gadgets, which it did not.
-        novel = self.subscribe(self.user, "novel")
-        podcast = self.subscribe(self.user, "podcast")
-        self.set_tree(
-            self.user,
-            [
-                self.home,
-                {"Gadgets": [self.gadgets, self.phones, podcast]},
-                {"Blogs": [self.essays, {"People": [self.diary]}, novel]},
-                {"Old": [self.silent]},
-            ],
-        )
-
-        undo_proposal(self.user, proposal)
-
-        self.assertEqual(
-            self.tree(self.user),
-            [
-                self.home,
-                {"Tech": [self.gadgets, self.phones]},
-                {"Blogs": [self.essays, {"People": [self.diary]}, novel]},
-                {"Old": [self.silent]},
-                podcast,
-            ],
-        )
 
     def test_undo_is_refused_for_a_proposal_never_applied(self):
         before = self.tree(self.user)

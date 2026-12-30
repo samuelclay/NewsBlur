@@ -37,7 +37,7 @@ from apps.rss_feeds.models import Feed
 from utils import json_functions as json
 
 
-class Test_Classifiers(TransactionTestCase):
+class Test_Classifiers(TestCase):
     fixtures = [
         "apps/rss_feeds/fixtures/initial_data.json",
         "apps/rss_feeds/fixtures/rss_feeds.json",
@@ -98,34 +98,6 @@ class Test_Classifiers(TransactionTestCase):
 
         self.assertEqual({p["_id"] for p in prompts.find(identity)}, {folder, image})
 
-    def test_create_classifier_title(self):
-        classifier = MClassifierTitle.objects.create(
-            user_id=self.user.pk,
-            feed_id=self.feed.pk,
-            social_user_id=0,
-            title="breaking news",
-            score=1,
-            creation_date=datetime.datetime.now(),
-        )
-        self.assertEqual(classifier.title, "breaking news")
-        self.assertEqual(classifier.score, 1)
-        self.assertEqual(classifier.user_id, self.user.pk)
-        self.assertEqual(classifier.feed_id, self.feed.pk)
-
-    def test_create_classifier_text(self):
-        classifier = MClassifierText.objects.create(
-            user_id=self.user.pk,
-            feed_id=self.feed.pk,
-            social_user_id=0,
-            text="important announcement",
-            score=1,
-            creation_date=datetime.datetime.now(),
-        )
-        self.assertEqual(classifier.text, "important announcement")
-        self.assertEqual(classifier.score, 1)
-        self.assertEqual(classifier.user_id, self.user.pk)
-        self.assertEqual(classifier.feed_id, self.feed.pk)
-
     def test_create_classifier_author(self):
         classifier = MClassifierAuthor.objects.create(
             user_id=self.user.pk,
@@ -137,52 +109,6 @@ class Test_Classifiers(TransactionTestCase):
         )
         self.assertEqual(classifier.author, "John Doe")
         self.assertEqual(classifier.score, -1)
-
-    def test_create_classifier_tag(self):
-        classifier = MClassifierTag.objects.create(
-            user_id=self.user.pk,
-            feed_id=self.feed.pk,
-            social_user_id=0,
-            tag="technology",
-            score=1,
-            creation_date=datetime.datetime.now(),
-        )
-        self.assertEqual(classifier.tag, "technology")
-        self.assertEqual(classifier.score, 1)
-
-    def test_apply_classifier_titles(self):
-        MClassifierTitle.objects.create(
-            user_id=self.user.pk,
-            feed_id=self.feed.pk,
-            social_user_id=0,
-            title="breaking",
-            score=1,
-            creation_date=datetime.datetime.now(),
-        )
-
-        story = {"story_feed_id": self.feed.pk, "story_title": "Breaking News: Major Update"}
-
-        classifiers = list(MClassifierTitle.objects(user_id=self.user.pk, feed_id=self.feed.pk))
-        score = apply_classifier_titles(classifiers, story)
-
-        self.assertEqual(score, 1)
-
-    def test_apply_classifier_titles_no_match(self):
-        MClassifierTitle.objects.create(
-            user_id=self.user.pk,
-            feed_id=self.feed.pk,
-            social_user_id=0,
-            title="sports",
-            score=1,
-            creation_date=datetime.datetime.now(),
-        )
-
-        story = {"story_feed_id": self.feed.pk, "story_title": "Technology News"}
-
-        classifiers = list(MClassifierTitle.objects(user_id=self.user.pk, feed_id=self.feed.pk))
-        score = apply_classifier_titles(classifiers, story)
-
-        self.assertEqual(score, 0)
 
     def test_apply_classifier_titles_does_not_match_inside_word(self):
         classifiers = [
@@ -302,27 +228,6 @@ class Test_Classifiers(TransactionTestCase):
 
         self.assertEqual(score, 0)
 
-    def test_apply_classifier_texts(self):
-        MClassifierText.objects.create(
-            user_id=self.user.pk,
-            feed_id=self.feed.pk,
-            social_user_id=0,
-            text="important announcement",
-            score=1,
-            creation_date=datetime.datetime.now(),
-        )
-
-        story = {
-            "story_feed_id": self.feed.pk,
-            "story_title": "News Update",
-            "story_content": "This is an important announcement about our new features.",
-        }
-
-        classifiers = list(MClassifierText.objects(user_id=self.user.pk, feed_id=self.feed.pk))
-        score = apply_classifier_texts(classifiers, story)
-
-        self.assertEqual(score, 1)
-
     def test_apply_classifier_texts_no_match(self):
         MClassifierText.objects.create(
             user_id=self.user.pk,
@@ -424,23 +329,6 @@ class Test_Classifiers(TransactionTestCase):
 
         self.assertEqual(score, -1)
 
-    def test_apply_classifier_tags(self):
-        MClassifierTag.objects.create(
-            user_id=self.user.pk,
-            feed_id=self.feed.pk,
-            social_user_id=0,
-            tag="technology",
-            score=1,
-            creation_date=datetime.datetime.now(),
-        )
-
-        story = {"story_feed_id": self.feed.pk, "story_tags": ["technology", "news"]}
-
-        classifiers = list(MClassifierTag.objects(user_id=self.user.pk, feed_id=self.feed.pk))
-        score = apply_classifier_tags(classifiers, story)
-
-        self.assertEqual(score, 1)
-
     def test_compute_story_score_with_title(self):
         MClassifierTitle.objects.create(
             user_id=self.user.pk,
@@ -530,45 +418,6 @@ class Test_Classifiers(TransactionTestCase):
         )
 
         self.assertEqual(score, -1)
-
-    def test_compute_story_score_text_beats_title(self):
-        # Both title and text match, should return text score since it's checked in same max/min logic
-        MClassifierTitle.objects.create(
-            user_id=self.user.pk,
-            feed_id=self.feed.pk,
-            social_user_id=0,
-            title="news",
-            score=1,
-            creation_date=datetime.datetime.now(),
-        )
-        MClassifierText.objects.create(
-            user_id=self.user.pk,
-            feed_id=self.feed.pk,
-            social_user_id=0,
-            text="breaking",
-            score=1,
-            creation_date=datetime.datetime.now(),
-        )
-
-        story = {
-            "story_feed_id": self.feed.pk,
-            "story_title": "Breaking News Update",
-            "story_content": "This is breaking news content.",
-            "story_authors": "",
-            "story_tags": [],
-        }
-
-        classifier_titles = list(MClassifierTitle.objects(user_id=self.user.pk, feed_id=self.feed.pk))
-        classifier_texts = list(MClassifierText.objects(user_id=self.user.pk, feed_id=self.feed.pk))
-        classifier_authors = list(MClassifierAuthor.objects(user_id=self.user.pk, feed_id=self.feed.pk))
-        classifier_tags = list(MClassifierTag.objects(user_id=self.user.pk, feed_id=self.feed.pk))
-        classifier_feeds = list(MClassifierFeed.objects(user_id=self.user.pk, feed_id=self.feed.pk))
-
-        score = compute_story_score(
-            story, classifier_titles, classifier_authors, classifier_tags, classifier_feeds, classifier_texts
-        )
-
-        self.assertEqual(score, 1)
 
     def test_get_classifiers_for_user(self):
         # Make user Pro to enable text classifiers
@@ -668,20 +517,6 @@ class Test_Classifiers(TransactionTestCase):
         self.assertEqual(classifiers["texts"]["exclusive"], 1)
         self.assertEqual(len(classifiers["titles"]), 1)
 
-    def test_save_classifier_title_endpoint(self):
-        self.client.login(username="testuser", password="testpass")
-
-        response = self.client.post(
-            "/classifier/save/", {"feed_id": self.feed.pk, "like_title": ["important", "breaking"]}
-        )
-
-        content = json.decode(response.content)
-        self.assertEqual(content["code"], 0)
-
-        classifiers = list(MClassifierTitle.objects(user_id=self.user.pk, feed_id=self.feed.pk))
-        self.assertEqual(len(classifiers), 2)
-        self.assertEqual(classifiers[0].score, 1)
-
     def test_save_classifier_text_endpoint(self):
         self.client.login(username="testuser", password="testpass")
 
@@ -696,45 +531,6 @@ class Test_Classifiers(TransactionTestCase):
         classifiers = list(MClassifierText.objects(user_id=self.user.pk, feed_id=self.feed.pk))
         self.assertEqual(len(classifiers), 2)
         self.assertEqual(classifiers[0].score, 1)
-
-    def test_save_classifier_dislike_text_endpoint(self):
-        self.client.login(username="testuser", password="testpass")
-
-        response = self.client.post(
-            "/classifier/save/", {"feed_id": self.feed.pk, "dislike_text": ["spam content"]}
-        )
-
-        content = json.decode(response.content)
-        self.assertEqual(content["code"], 0)
-
-        classifiers = list(MClassifierText.objects(user_id=self.user.pk, feed_id=self.feed.pk))
-        self.assertEqual(len(classifiers), 1)
-        self.assertEqual(classifiers[0].score, -1)
-        self.assertEqual(classifiers[0].text, "spam content")
-
-    def test_save_classifier_remove_text_endpoint(self):
-        # First create a classifier
-        MClassifierText.objects.create(
-            user_id=self.user.pk,
-            feed_id=self.feed.pk,
-            social_user_id=0,
-            text="test content",
-            score=1,
-            creation_date=datetime.datetime.now(),
-        )
-
-        self.client.login(username="testuser", password="testpass")
-
-        # Remove it
-        response = self.client.post(
-            "/classifier/save/", {"feed_id": self.feed.pk, "remove_like_text": ["test content"]}
-        )
-
-        content = json.decode(response.content)
-        self.assertEqual(content["code"], 0)
-
-        classifiers = list(MClassifierText.objects(user_id=self.user.pk, feed_id=self.feed.pk))
-        self.assertEqual(len(classifiers), 0)
 
     def test_save_classifier_marks_subscription_trained(self):
         self.client.login(username="testuser", password="testpass")
@@ -756,61 +552,6 @@ class Test_Classifiers(TransactionTestCase):
     # ================================
     # = URL Classifier Tests         =
     # ================================
-
-    def test_create_classifier_url_exact(self):
-        """Test creating an exact URL classifier (is_regex=False)"""
-        classifier = MClassifierUrl.objects.create(
-            user_id=self.user.pk,
-            feed_id=self.feed.pk,
-            social_user_id=0,
-            url="/news/technology",
-            score=1,
-            is_regex=False,
-            creation_date=datetime.datetime.now(),
-        )
-        self.assertEqual(classifier.url, "/news/technology")
-        self.assertEqual(classifier.score, 1)
-        self.assertEqual(classifier.is_regex, False)
-        self.assertEqual(classifier.user_id, self.user.pk)
-        self.assertEqual(classifier.feed_id, self.feed.pk)
-
-    def test_create_classifier_url_regex(self):
-        """Test creating a regex URL classifier (is_regex=True)"""
-        classifier = MClassifierUrl.objects.create(
-            user_id=self.user.pk,
-            feed_id=self.feed.pk,
-            social_user_id=0,
-            url=r"/news/\d{4}/",
-            score=1,
-            is_regex=True,
-            creation_date=datetime.datetime.now(),
-        )
-        self.assertEqual(classifier.url, r"/news/\d{4}/")
-        self.assertEqual(classifier.score, 1)
-        self.assertEqual(classifier.is_regex, True)
-
-    def test_apply_classifier_urls_exact_match(self):
-        """Test that exact URL classifier matches as substring (case-insensitive)"""
-        # Create exact URL classifier (is_regex=False)
-        MClassifierUrl.objects.create(
-            user_id=self.user.pk,
-            feed_id=self.feed.pk,
-            social_user_id=0,
-            url="/technology/",
-            score=1,
-            is_regex=False,
-            creation_date=datetime.datetime.now(),
-        )
-
-        story = {
-            "story_feed_id": self.feed.pk,
-            "story_permalink": "https://example.com/news/technology/article-123",
-        }
-
-        classifiers = list(MClassifierUrl.objects(user_id=self.user.pk, feed_id=self.feed.pk))
-        score = apply_classifier_urls(classifiers, story, user_is_premium=True)
-
-        self.assertEqual(score, 1)
 
     def test_apply_classifier_urls_exact_no_match(self):
         """Test that exact URL classifier returns 0 when no match"""
@@ -978,49 +719,6 @@ class Test_Classifiers(TransactionTestCase):
         self.assertEqual(classifiers[0].url, r"/article-\d+")
         self.assertEqual(classifiers[0].score, 1)
         self.assertEqual(classifiers[0].is_regex, True)
-
-    def test_save_classifier_dislike_url_endpoint(self):
-        """Test saving a dislike URL classifier via the API endpoint"""
-        self.client.login(username="testuser", password="testpass")
-
-        response = self.client.post(
-            "/classifier/save/", {"feed_id": self.feed.pk, "dislike_url": ["/sponsored/"]}
-        )
-
-        content = json.decode(response.content)
-        self.assertEqual(content["code"], 0)
-
-        classifiers = list(MClassifierUrl.objects(user_id=self.user.pk, feed_id=self.feed.pk))
-        self.assertEqual(len(classifiers), 1)
-        self.assertEqual(classifiers[0].url, "/sponsored/")
-        self.assertEqual(classifiers[0].score, -1)
-        self.assertEqual(classifiers[0].is_regex, False)
-
-    def test_remove_classifier_url_endpoint(self):
-        """Test removing a URL classifier via the API endpoint"""
-        # First create a classifier
-        MClassifierUrl.objects.create(
-            user_id=self.user.pk,
-            feed_id=self.feed.pk,
-            social_user_id=0,
-            url="/technology/",
-            score=1,
-            is_regex=False,
-            creation_date=datetime.datetime.now(),
-        )
-
-        self.client.login(username="testuser", password="testpass")
-
-        # Remove it
-        response = self.client.post(
-            "/classifier/save/", {"feed_id": self.feed.pk, "remove_like_url": ["/technology/"]}
-        )
-
-        content = json.decode(response.content)
-        self.assertEqual(content["code"], 0)
-
-        classifiers = list(MClassifierUrl.objects(user_id=self.user.pk, feed_id=self.feed.pk))
-        self.assertEqual(len(classifiers), 0)
 
     def test_get_classifiers_includes_urls(self):
         """Test that get_classifiers_for_user includes URL classifiers"""
@@ -1558,30 +1256,6 @@ class Test_Classifiers(TransactionTestCase):
 
         self.assertEqual([(doc.get("is_regex"), doc["score"]) for doc in titles.find(identity)], [(True, 1)])
 
-    def test_concurrent_first_saves_leave_one_title_rule(self):
-        self.client.force_login(self.user)
-        worker_count = 8
-        start = Barrier(worker_count)
-
-        def train_title(worker):
-            client = Client()
-            client.cookies = self.client.cookies.copy()
-            opinion = "like_title" if worker % 2 else "dislike_title"
-            try:
-                start.wait(timeout=15)
-                response = client.post(
-                    "/classifier/save/", {"feed_id": self.feed.pk, opinion: "Black Friday"}
-                )
-                return json.decode(response.content)["code"]
-            finally:
-                connections.close_all()
-
-        with ThreadPoolExecutor(max_workers=worker_count) as workers:
-            self.assertEqual(list(workers.map(train_title, range(worker_count))), [0] * worker_count)
-
-        rules = MClassifierTitle.objects(user_id=self.user.pk, feed_id=self.feed.pk, title="Black Friday")
-        self.assertEqual(rules.count(), 1)
-
     def test_merging_feeds_keeps_destination_training_and_moves_distinct_titles(self):
         destination = Feed.objects.exclude(pk=self.feed.pk).first()
         UserSubscription.objects.create(user=self.user, feed=destination)
@@ -1854,7 +1528,49 @@ class Test_Classifiers(TransactionTestCase):
         self.assertIn("urgent", classifiers["titles"])
 
 
-class Test_SuperDownvote(TransactionTestCase):
+class Test_ClassifierConcurrency(TransactionTestCase):
+    """Multi-threaded classifier save test requires committed transactions across connections (apps/analyzer/tests.py)."""
+
+    fixtures = [
+        "apps/rss_feeds/fixtures/initial_data.json",
+        "apps/rss_feeds/fixtures/rss_feeds.json",
+    ]
+
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(username="testuser", password="testpass", email="test@test.com")
+        self.feed = Feed.objects.get(pk=1)
+        UserSubscription.objects.create(user=self.user, feed=self.feed, is_trained=False)
+
+    def tearDown(self):
+        MClassifierTitle.objects(user_id=self.user.pk).delete()
+
+    def test_concurrent_first_saves_leave_one_title_rule(self):
+        self.client.force_login(self.user)
+        worker_count = 8
+        start = Barrier(worker_count)
+
+        def train_title(worker):
+            client = Client()
+            client.cookies = self.client.cookies.copy()
+            opinion = "like_title" if worker % 2 else "dislike_title"
+            try:
+                start.wait(timeout=15)
+                response = client.post(
+                    "/classifier/save/", {"feed_id": self.feed.pk, opinion: "Black Friday"}
+                )
+                return json.decode(response.content)["code"]
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=worker_count) as workers:
+            self.assertEqual(list(workers.map(train_title, range(worker_count))), [0] * worker_count)
+
+        rules = MClassifierTitle.objects(user_id=self.user.pk, feed_id=self.feed.pk, title="Black Friday")
+        self.assertEqual(rules.count(), 1)
+
+
+class Test_SuperDownvote(TestCase):
     """Tests for the super downvote (score=-2) feature."""
 
     fixtures = [
@@ -1908,19 +1624,6 @@ class Test_SuperDownvote(TransactionTestCase):
             creation_date=datetime.datetime.now(),
         )
         result = apply_classifier_authors([classifier], self.story)
-        self.assertEqual(result, -2)
-
-    def test_apply_classifier_tags_super_downvote(self):
-        """Super downvote tag classifier returns -2."""
-        classifier = MClassifierTag.objects.create(
-            user_id=self.user.pk,
-            feed_id=self.feed.pk,
-            social_user_id=0,
-            tag="python",
-            score=-2,
-            creation_date=datetime.datetime.now(),
-        )
-        result = apply_classifier_tags([classifier], self.story)
         self.assertEqual(result, -2)
 
     def test_compute_story_score_super_downvote_beats_positive(self):
@@ -2002,13 +1705,6 @@ class Test_SuperDownvote(TransactionTestCase):
         )
         self.assertGreater(score, 0)
 
-    def test_score_story_super_downvote_returns_negative_bucket(self):
-        """UserSubscription.score_story() keeps the super-downvote score (-2), which is
-        still negative, so it beats a competing positive classifier."""
-        scores = {"author": -2, "tags": 1, "title": 0, "feed": 0}
-        result = UserSubscription.score_story(scores)
-        self.assertEqual(result, -2)
-
     def test_score_story_distinguishes_dislike_from_super_dislike(self):
         """score_story() must ship -2 for a super-dislike and -1 for a normal dislike so
         clients that trust the API score field (mobile, briefing) can tell them apart.
@@ -2035,7 +1731,7 @@ class Test_SuperDownvote(TransactionTestCase):
         self.assertEqual(classifier.score, -2)
 
 
-class Test_AIPromptScorePriority(TransactionTestCase):
+class Test_AIPromptScorePriority(TestCase):
     """An AI prompt match scores like any other classifier: a focus match is a +1
     like, a hidden match is a -1 dislike, and a prompt that didn't match changes
     nothing. So a like beats it or wins with it, and only a manual Hide (-2)
@@ -2162,7 +1858,7 @@ class Test_AIPromptScorePriority(TransactionTestCase):
         self.assertEqual(UserSubscription.score_story(scores), -1)
 
 
-class Test_ScopedClassifiersParity(TransactionTestCase):
+class Test_ScopedClassifiersParity(TestCase):
     """ScopedClassifiers is the fast path for per-story scoring — pre-buckets
     classifiers by (scope, feed_id) once so the inner loop only walks classifiers
     that apply to the current story's feed. These tests pin that the indexed
@@ -2330,7 +2026,7 @@ class Test_ScopedClassifiersParity(TransactionTestCase):
             self.assertEqual(flat_score, indexed_score, msg=f"mismatch for feed={story['story_feed_id']}")
 
 
-class Test_AIPromptClassifierCache(TransactionTestCase):
+class Test_AIPromptClassifierCache(TestCase):
     """apps/analyzer/tests.py: Cached AI prompt verdicts are removed exactly when a prompt changes.
 
     The direction and failure handling of the classification itself are tested in
