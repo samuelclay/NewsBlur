@@ -20,7 +20,7 @@ from unittest.mock import patch
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.test import TransactionTestCase
+from django.test import TestCase
 from django.utils import timezone as django_tz
 
 from apps.analyzer.models import MClassifierAuthor
@@ -28,7 +28,7 @@ from apps.reader.models import RUserStory, UserSubscription
 from apps.rss_feeds.models import Feed, MStory
 
 
-class Test_UnreadRecalcRace(TransactionTestCase):
+class Test_UnreadRecalcRace(TestCase):
     fixtures = [
         "apps/rss_feeds/fixtures/initial_data.json",
         "apps/rss_feeds/fixtures/rss_feeds.json",
@@ -137,7 +137,7 @@ class Test_UnreadRecalcRace(TransactionTestCase):
         self.assertFalse(fresh.needs_unread_recalc)
 
 
-class Test_AuthorRegexUnreadCounts(TransactionTestCase):
+class Test_AuthorRegexUnreadCounts(TestCase):
     """apps/reader/test_unread_counts.py: calculate_feed_scores (apps/reader/models.py) left
     author regex classifiers out of the unread counts, so a Pro user's liked author regex
     showed a story as focus in the story list while the feed's focus count missed it."""

@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, patch
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.test import TransactionTestCase, override_settings
+from django.test import TestCase, override_settings
 from django.test.client import Client
 from PIL import Image
 
@@ -98,7 +98,7 @@ def image_response(data):
 IMAGE_PART = {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,AAAA"}}
 
 
-class Test_JevPromptClassification(TransactionTestCase):
+class Test_JevPromptClassification(TestCase):
     """MClassifierPrompt.classify_stories (apps/analyzer/models.py) through Jev."""
 
     fixtures = [
@@ -296,7 +296,7 @@ class Test_JevPromptClassification(TransactionTestCase):
         self.assertIn(self.user.pk, MClassifierPrompt.feed_has_prompt_subscribers(self.feed.pk))
 
 
-class Test_JevImages(TransactionTestCase):
+class Test_JevImages(TestCase):
     """apps/analyzer/jev.py fetch_image: Jev rejects a whole request over one image outside
     256 to 1,568 pixels per side or under 78,400 pixels, so every image is fitted first."""
 
@@ -347,7 +347,7 @@ class Test_JevImages(TransactionTestCase):
         self.assertIsNone(self.fetch(b"<html>not an image</html>"))
 
 
-class Test_JevDescribeFilter(TransactionTestCase):
+class Test_JevDescribeFilter(TestCase):
     """apps/analyzer/jev.py describe_filter rewrites typed filters into neutral topics."""
 
     def response(self, description):
@@ -377,7 +377,7 @@ class Test_JevDescribeFilter(TransactionTestCase):
             self.assertEqual(create.call_count, 2, "The failure isn't cached, the description is")
 
 
-class Test_TestPromptView(TransactionTestCase):
+class Test_TestPromptView(TestCase):
     """apps/analyzer/views.py test_prompt_classifier, "Test on this story" in the trainer."""
 
     fixtures = [

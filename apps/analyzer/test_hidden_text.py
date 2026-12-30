@@ -12,7 +12,7 @@ from unittest.mock import patch
 import regex
 from bs4 import BeautifulSoup
 from django.contrib.auth.models import User
-from django.test import SimpleTestCase, TransactionTestCase
+from django.test import SimpleTestCase, TestCase
 from django.test.client import Client
 from django.urls import reverse
 from django.utils import timezone
@@ -320,7 +320,7 @@ class Test_HiddenTextRemoval(SimpleTestCase):
         self.assertEqual(html, "<p>Body</p>")
 
 
-class Test_HiddenTextStories(TransactionTestCase):
+class Test_HiddenTextStories(TestCase):
     fixtures = [
         "apps/rss_feeds/fixtures/initial_data.json",
         "apps/rss_feeds/fixtures/rss_feeds.json",

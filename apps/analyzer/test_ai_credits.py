@@ -10,7 +10,7 @@ import stripe
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import mail
-from django.test import TransactionTestCase, override_settings
+from django.test import TestCase, override_settings
 
 from apps.analyzer import ai_credits
 from apps.analyzer.models import MClassifierPrompt
@@ -191,7 +191,7 @@ class FakeStripeInvoices:
         self.charged.append(self.items[invoice_id])
 
 
-class Test_AICredits(TransactionTestCase):
+class Test_AICredits(TestCase):
     fixtures = [
         "apps/rss_feeds/fixtures/initial_data.json",
         "apps/rss_feeds/fixtures/rss_feeds.json",
