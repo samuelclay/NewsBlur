@@ -41,8 +41,7 @@ class Test_Feed(TestCase):
     """
     Tests for feed loading and story processing.
 
-    Note: These tests use TransactionTestCase for proper test isolation, but some
-    test contamination still occurs with unread counts. The tests use range assertions
+    Note: Some test contamination can still occur with shared Redis unread counts. The tests use range assertions
     (e.g., assertIn(count, [19, 20])) to handle edge cases where previous tests may
     have left state in the database. Each test explicitly calls calculate_feed_scores()
     to force recalculation of unread counts.
@@ -1633,7 +1632,7 @@ class Test_HttpsUpgradeOnDeadHttp(TestCase):
 
 class Test_HttpsUpgradeMergesIntoTwin(TestCase):
     """Feed.save handles the address-hash collision by merging into the existing feed,
-    which needs a real transaction (the failed UPDATE aborts a TestCase's wrapper)."""
+    which runs inside Feed.save's own atomic block (apps/rss_feeds/models.py), so a plain TestCase works."""
 
     HTTP_ADDRESS = Test_HttpsUpgradeOnDeadHttp.HTTP_ADDRESS
     HTTPS_ADDRESS = Test_HttpsUpgradeOnDeadHttp.HTTPS_ADDRESS

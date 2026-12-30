@@ -20,7 +20,6 @@ from apps.analyzer.models import (
     ScopedClassifiers,
     apply_classifier_author_regex,
     apply_classifier_authors,
-    apply_classifier_feeds,
     apply_classifier_tags,
     apply_classifier_texts,
     apply_classifier_titles,

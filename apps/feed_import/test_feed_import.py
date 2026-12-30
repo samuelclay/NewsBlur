@@ -14,7 +14,7 @@ from django.urls import reverse
 from apps.feed_import.models import OPMLImporter, UploadedOPML
 from apps.feed_import.tasks import ProcessOPML
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
-from apps.rss_feeds.models import DuplicateFeed, Feed, merge_feeds
+from apps.rss_feeds.models import Feed, merge_feeds
 from utils import json_functions as json_functions
 
 
@@ -154,7 +154,7 @@ class Test_Import(TestCase):
             user_id, uploaded_opml_id
         )
         # Reset Feed ID sequence to ensure predictable feed IDs starting at 1
-        # This is necessary because TransactionTestCase doesn't reset sequences between tests
+        # Postgres sequences do not roll back between TestCase savepoints
         from django.db import connection
 
         from apps.rss_feeds.models import Feed
