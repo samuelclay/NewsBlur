@@ -84,6 +84,15 @@
 
   article_charset = function(content_type, body) {
     var attrs, charset, header, html_start, k, len2, match, parameter, ref2, ref3, ref4, ref5, ref6, ref7, ref8, tag;
+    if (body[0] === 0xef && body[1] === 0xbb && body[2] === 0xbf) {
+      return 'utf-8';
+    }
+    if (body[0] === 0xff && body[1] === 0xfe) {
+      return 'utf-16le';
+    }
+    if (body[0] === 0xfe && body[1] === 0xff) {
+      return 'utf-16be';
+    }
     parameter = /;\s*charset\s*=\s*["']?([\w.-]+)/i;
     header = (ref2 = parameter.exec(content_type)) != null ? ref2[1] : void 0;
     if (header || !/^(text\/html|application\/xhtml\+xml)\b/i.test(content_type)) {
@@ -99,15 +108,18 @@
       for (match of ref4) {
         attrs[match[1].toLowerCase()] = (ref5 = (ref6 = match[2]) != null ? ref6 : match[3]) != null ? ref5 : match[4];
       }
-      if (attrs.charset) {
-        return attrs.charset;
-      }
-      if (((ref7 = attrs['http-equiv']) != null ? ref7.toLowerCase() : void 0) === 'content-type') {
+      charset = attrs.charset;
+      if (!charset && ((ref7 = attrs['http-equiv']) != null ? ref7.toLowerCase() : void 0) === 'content-type') {
         charset = (ref8 = parameter.exec(attrs.content)) != null ? ref8[1] : void 0;
-        if (charset) {
-          return charset;
-        }
       }
+      if (!charset) {
+        continue;
+      }
+      if (/^utf-16(?:le|be)?$/i.test(charset.trim())) {
+        // original_text.coffee: an ASCII meta tag cannot be part of a UTF-16 byte stream.
+        return 'utf-8';
+      }
+      return charset;
     }
     return void 0;
   };

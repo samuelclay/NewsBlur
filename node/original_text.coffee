@@ -49,6 +49,10 @@ request_page = (url, signal) ->
         transport.get(url, options, resolve).once 'error', reject
 
 article_charset = (content_type, body) ->
+    return 'utf-8' if body[0] == 0xef and body[1] == 0xbb and body[2] == 0xbf
+    return 'utf-16le' if body[0] == 0xff and body[1] == 0xfe
+    return 'utf-16be' if body[0] == 0xfe and body[1] == 0xff
+
     parameter = /;\s*charset\s*=\s*["']?([\w.-]+)/i
     header = parameter.exec(content_type)?[1]
     return header if header or !/^(text\/html|application\/xhtml\+xml)\b/i.test(content_type)
@@ -59,10 +63,13 @@ article_charset = (content_type, body) ->
         attrs = Object.create(null)
         for match from tag.matchAll(/\s+([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)
             attrs[match[1].toLowerCase()] = match[2] ? match[3] ? match[4]
-        return attrs.charset if attrs.charset
-        if attrs['http-equiv']?.toLowerCase() == 'content-type'
+        charset = attrs.charset
+        if !charset and attrs['http-equiv']?.toLowerCase() == 'content-type'
             charset = parameter.exec(attrs.content)?[1]
-            return charset if charset
+        continue unless charset
+        # original_text.coffee: an ASCII meta tag cannot be part of a UTF-16 byte stream.
+        return 'utf-8' if /^utf-16(?:le|be)?$/i.test(charset.trim())
+        return charset
     undefined
 
 parse_article = (input) ->

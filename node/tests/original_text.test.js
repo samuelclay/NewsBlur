@@ -128,6 +128,19 @@ test('use the HTML charset when no encoding was sent in HTTP headers', async () 
     assert.equal(parsed[0].options.html, html);
 });
 
+test('preserve UTF-8 with a conflicting meta after a BOM or an ASCII declaration of UTF-16', async () => {
+    const bom = Buffer.from([0xef, 0xbb, 0xbf]);
+    const first = '<meta charset="iso-8859-1"><article>Café</article>';
+    const second = '<meta charset="utf-16"><article>Résumé</article>';
+    const { read, parsed } = text_service({
+        addresses: { 'news.example': ['93.184.216.34'] },
+        pages: [{ body: Buffer.concat([bom, Buffer.from(first)]) }, { body: second }],
+    });
+    await read({ url: 'https://news.example/first' });
+    await read({ url: 'https://news.example/second' });
+    assert.deepEqual(parsed.map(page => page.options.html), [first, second]);
+});
+
 test('empty responses cannot make Mercury fall back to its own downloader', async () => {
     const { read, parsed, requests } = text_service({
         addresses: { 'news.example': ['93.184.216.34'] },
