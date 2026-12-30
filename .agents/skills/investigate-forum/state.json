@@ -616,7 +616,7 @@
       "pr": "https://github.com/samuelclay/NewsBlur/pull/2461",
       "branch": "forum-14024-single-feed-icons",
       "worktree": ".worktree/forum-14024-single-feed-icons",
-      "note": "Sam approved hiding redundant web site icons automatically in single-feed List and Split while retaining folder preferences. Reproduced locally, new test failed before, all 46 related tests passed after. Verified six styles in an isolated browser with the real template and sample stories. Existing controls for Tinted contrast, Wire byline and image scale verified in public bundle. PR awaiting checks, no deployment.",
+      "note": "Sam approved hiding redundant web site icons automatically in single-feed List and Split while retaining folder preferences. Reproduced locally, new test failed before, all 46 related tests passed after. Verified six styles in an isolated browser with the real template and sample stories. Existing controls for Tinted contrast, Wire byline and image scale verified in public bundle. PR #2461 ready at dc14c998b5. CI passed and both automated reviews completed with no open threads. No deployment. Run make deploy_static after merge.",
       "reply": "@leonick I’ve got a change ready for the web. In List and Split, you’ll see the icon once at the top of a single feed. You’ll still see it next to each story in a folder if you have Site icon turned on.\n\n@njr I’d stick with Tinted and change Read stories from Dim to Muted or Full under Story titles → Customize. Full gives you the most contrast.\n\n@MikeC There’s an Image size setting now under Style → Story → Customize story. Try 50%.\n\n@djliss In Wire, turn on Site name and set Byline to Start. @hooper If Author still doesn’t show up, can you send me a link to an example story?",
       "question": null
     },
@@ -630,7 +630,7 @@
       "pr": "https://github.com/samuelclay/NewsBlur/pull/2463",
       "branch": "forum-14008-japanese-title-weight",
       "worktree": ".worktree/forum-14008-japanese-title-weight",
-      "note": "Sam approved the system font cascade at the selected weight for glyphs missing from Whitney. Reproduced unchanged Japanese weights on macOS and iOS. The new app-hosted test failed both comparisons before, passed after and preserved the Latin face. All 18 app appearance and layout cache tests passed. PR awaiting GitHub runners. Ships with an app update.",
+      "note": "Sam approved the system font cascade at the selected weight for glyphs missing from Whitney. Reproduced unchanged Japanese weights on macOS and iOS. The new app-hosted test failed both comparisons before, passed after and preserved the Latin face. All 18 app appearance and layout cache tests passed. PR #2463 ready at 1d0a150117. CI including app-hosted tests and UI smoke tests passed. Both automated reviews completed, no open threads. Verified macOS Core Text separately. Ships with an app update.",
       "reply": "You called it. Whitney doesn’t have Japanese characters, so the story list was using the same Japanese font weight for Regular, Medium and Bold. That’s why “Pixel Watch” got bolder while the rest of the title stayed thin.\n\nI’ve got a fix ready for iOS and Mac. Whitney stays the same for the letters and numbers, and the Japanese characters now follow the weight you pick. I tested all three weights with part of the Pixel Watch headline. It’ll go out in an app update.",
       "question": null
     },
