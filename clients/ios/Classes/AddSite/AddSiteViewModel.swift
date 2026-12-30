@@ -399,16 +399,6 @@ class AddSiteViewModel: ObservableObject {
         if savingLogin { task.delegate = FeedLoginRequestDelegate.shared }
         task.resume()
     }
-}
-
-// AddSiteViewModel.swift: a 307/308 must never forward a login body to a different endpoint.
-private final class FeedLoginRequestDelegate: NSObject, URLSessionTaskDelegate {
-    static let shared = FeedLoginRequestDelegate()
-
-    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
-        completionHandler(nil)
-    }
 
     /// A site added to a team folder, or to a new folder made inside it first when one is named. A folder made is
     /// picked at once and the new folder field let go, so trying again after the site is refused only adds the site.
@@ -469,5 +459,15 @@ private final class FeedLoginRequestDelegate: NSObject, URLSessionTaskDelegate {
                 }
             }
         }.resume()
+    }
+}
+
+// AddSiteViewModel.swift: a 307/308 must never forward a login body to a different endpoint.
+private final class FeedLoginRequestDelegate: NSObject, URLSessionTaskDelegate {
+    static let shared = FeedLoginRequestDelegate()
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
     }
 }

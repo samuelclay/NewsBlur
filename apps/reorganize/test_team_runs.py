@@ -531,8 +531,9 @@ class Test_TeamRunCost(TeamRunMixin, TestCase):
         # seen (rollout.record_prompt_seen: the preferences read and saved) and reads the stored folders and the
         # subscriptions (views.py ReviewInputs) for its setup and the proposal's review; the apply and the undo read
         # those two for their setup and applied screen (review.setup, review.applied); and a start reads them for the
-        # site count of its progress steps (review.progress_steps).
-        main_reads = {"status": 4, "apply": 2, "undo": 2, "propose": 2}
+        # site count of its progress steps (review.progress_steps). main's private feed credentials (2c06be1026,
+        # FeedCredential ON DELETE CASCADE on UserSubscription) adds 1 cascade delete query in undo for both plans.
+        main_reads = {"status": 4, "apply": 2, "undo": 3, "propose": 2}
         self.assertEqual(
             counts,
             {
