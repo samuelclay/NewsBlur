@@ -3,6 +3,7 @@
 import base64
 import datetime
 import pickle
+from urllib.parse import urlsplit
 from xml.etree.ElementTree import Comment, Element, SubElement, tostring
 
 import mongoengine as mongo
@@ -21,6 +22,7 @@ from utils import json_functions as json
 from utils import log as logging
 from utils import urlnorm
 from utils.feed_functions import add_object_to_folder
+from utils.url_safety import HTTP_SCHEMES
 
 
 class OAuthToken(models.Model):
@@ -287,6 +289,21 @@ class OPMLImporter(Importer):
             return by_title[title]
         return None
 
+    @staticmethod
+    def page_link(html_url):
+        # apps/rss_feeds/page_importer.py checks DNS and redirects when the page is fetched.
+        raw = (html_url or "").strip()
+        if not raw or "\\" in raw:
+            return None
+        try:
+            link = urlnorm.normalize(raw)
+            parsed = urlsplit(link)
+            if parsed.scheme not in HTTP_SCHEMES or not parsed.hostname or parsed.username is not None:
+                return None
+        except ValueError:
+            return None
+        return link
+
     def process_feed(self, xml_url, html_url, feed_title, user_feed_title, folders, in_folder):
         raw_url = (xml_url or "").strip()
         if raw_url.startswith(self.INTERNAL_ADDRESS_PREFIXES):
@@ -302,7 +319,7 @@ class OPMLImporter(Importer):
             return folders
 
         feed_address = urlnorm.normalize(xml_url)
-        feed_link = urlnorm.normalize(html_url)
+        feed_link = self.page_link(html_url)
         if not feed_address:
             return folders
         if len(feed_address) > Feed._meta.get_field("feed_address").max_length:

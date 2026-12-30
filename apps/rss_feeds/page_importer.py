@@ -1,14 +1,11 @@
 import datetime
 import http.client
 import re
-import time
 import traceback
-import urllib.error
 import urllib.parse
 import zlib
 from socket import error as SocketError
 
-import feedparser
 import requests
 from django.conf import settings
 from django.contrib.sites.models import Site
@@ -105,95 +102,45 @@ class PageImporter(object):
             self.save_no_page(reason="No feed link")
             return
 
-        if feed_link.startswith("www"):
-            self.feed.feed_link = "http://" + feed_link
+        if feed_link.lower().startswith("www."):
+            feed_link = self.feed.feed_link = "http://" + feed_link
+        if not feed_link.lower().startswith(("http://", "https://")):
+            self.save_no_page(reason="Broken page")
+            return
+        if is_page_disabled(feed_link):
+            self.save_no_page(reason="Banned")
+            return
+
         try:
-            if any(feed_link.startswith(s) for s in BROKEN_PAGES):
-                self.save_no_page(reason="Broken page")
-                return
-            elif is_page_disabled(feed_link):
-                self.save_no_page(reason="Banned")
-                return
-            elif feed_link.startswith("http"):
-                if urllib_fallback:
-                    response = safe_requests_get(feed_link, headers=self.headers, timeout=10)
-                    time.sleep(0.01)  # Grrr, GIL.
-                    data = self._decode_response(response)
-                else:
-                    try:
-                        response = safe_requests_get(feed_link, headers=self.headers, timeout=10)
-                        if getattr(response, "connection", None):
-                            response.connection.close()
-                    except requests.exceptions.TooManyRedirects:
-                        response = safe_requests_get(feed_link, timeout=10)
-                    except (
-                        UnsafeUrlError,
-                        AttributeError,
-                        SocketError,
-                        OpenSSLError,
-                        PyAsn1Error,
-                        TypeError,
-                        requests.adapters.ReadTimeout,
-                    ) as e:
-                        logging.debug(
-                            "   ***> [%-30s] Page fetch failed using requests: %s"
-                            % (self.feed.log_title[:30], e)
-                        )
-                        self.save_no_page(reason="Page fetch failed")
-                        return
-                    encoding = response.encoding
-                    content = response.content
-
-                    # When servers don't specify charset in Content-Type header, requests
-                    # defaults to ISO-8859-1 per RFC 2616, but most modern sites use UTF-8.
-                    # Check if the HTML declares UTF-8 charset and use that instead.
-                    if encoding and encoding.lower() in ("iso-8859-1", "latin-1", "latin1"):
-                        content_start = content[:1024].lower()
-                        if (
-                            content.startswith(b"\xef\xbb\xbf")  # UTF-8 BOM
-                            or b'charset="utf-8"' in content_start
-                            or b"charset='utf-8'" in content_start
-                            or b"charset=utf-8" in content_start
-                        ):
-                            encoding = "utf-8"
-
-                    try:
-                        data = content.decode(encoding or "utf-8")
-                    except (UnicodeDecodeError, LookupError):
-                        data = content.decode("utf-8", errors="replace")
-            else:
-                try:
-                    data = open(feed_link, "r").read()
-                except IOError:
-                    self.feed.feed_link = "http://" + feed_link
-                    return self.fetch_page(urllib_fallback=True)
-            if data:
-                html = self.rewrite_page(data)
-                if html:
-                    self.save_page(html)
-                else:
-                    self.save_no_page(reason="No HTML found")
-                    return
-            else:
+            try:
+                response = safe_requests_get(feed_link, headers=self.headers, timeout=10)
+            except requests.exceptions.TooManyRedirects:
+                response = safe_requests_get(feed_link, timeout=10)
+            if getattr(response, "connection", None):
+                response.connection.close()
+            data = self._decode_response(response)
+            if not data:
                 self.save_no_page(reason="No data found")
                 return
+            html = self.rewrite_page(data)
+            if not html:
+                self.save_no_page(reason="No HTML found")
+                return
+            self.save_page(html)
         except (
+            UnsafeUrlError,
+            AttributeError,
+            SocketError,
+            OpenSSLError,
+            PyAsn1Error,
+            TypeError,
             ValueError,
-            urllib.error.URLError,
             http.client.BadStatusLine,
             http.client.InvalidURL,
-            requests.exceptions.ConnectionError,
-            UnsafeUrlError,
         ) as e:
             logging.debug("   ***> [%-30s] Page fetch failed: %s" % (self.feed.log_title[:30], e))
-            self.feed.save_page_history(401, "Bad URL", e)
-            try:
-                validate_public_url(self.feed.feed_address)
-                fp = feedparser.parse(self.feed.feed_address)
-            except (UnsafeUrlError, urllib.error.HTTPError, urllib.error.URLError) as e:
-                return html
-            feed_link = fp.feed.get("link", "")
-            self.feed.save()
+            self.save_no_page(reason="Page fetch failed")
+            return
         except http.client.IncompleteRead as e:
             logging.debug("   ***> [%-30s] Page fetch failed: %s" % (self.feed.log_title[:30], e))
             self.feed.save_page_history(500, "IncompleteRead", e)
@@ -201,8 +148,10 @@ class PageImporter(object):
             logging.debug(
                 "   ***> [%-30s] Page fetch failed using requests: %s" % (self.feed.log_title[:30], e)
             )
-            # mail_feed_error_to_admin(self.feed, e, local_vars=locals())
-            return self.fetch_page(urllib_fallback=True, requests_exception=e)
+            if not urllib_fallback:
+                return self.fetch_page(urllib_fallback=True, requests_exception=e)
+            self.save_no_page(reason="Page fetch failed")
+            return
         except Exception as e:
             logging.debug("[%d] ! -------------------------" % (self.feed.id,))
             tb = traceback.format_exc()

@@ -1117,6 +1117,9 @@ try:
 except ModuleNotFoundError:
     pass
 
+if os.environ.get("MERCURY_PARSER_API_KEY"):
+    MERCURY_PARSER_API_KEY = os.environ["MERCURY_PARSER_API_KEY"]
+
 started_task_or_app = False
 try:
     from newsblur_web.task_env import *
