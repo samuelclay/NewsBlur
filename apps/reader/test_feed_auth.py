@@ -439,6 +439,7 @@ class Test_FeedAuth(TransactionTestCase):
             story_permalink="https://example.org/members-only",
         )
         story.save()
+        self.addCleanup(lambda fid=feed.pk: MStory.objects(story_feed_id=fid).delete())
         return feed, story
 
     def test_private_story_hash_does_not_authorize_print_or_newsletter_links(self):
@@ -528,6 +529,7 @@ class Test_FeedAuth(TransactionTestCase):
             story_date=timezone.now(),
             story_permalink="https://books.example.org/book-club",
         ).save()
+        self.addCleanup(lambda fid=feed.pk: MStory.objects(story_feed_id=fid).delete())
         lookup = {"story_hash": story.story_hash}
         content = execute_tool("get_feed_story_content", lookup, self.user.pk)
         self.assertEqual(content.get("content"), "What we are reading")
@@ -566,6 +568,7 @@ class Test_FeedAuth(TransactionTestCase):
                 story_content="Public welcome",
                 story_permalink="https://public.example.org/welcome",
             ).save()
+            self.addCleanup(lambda fid=public.pk: MStory.objects(story_feed_id=fid).delete())
             search.return_value = [story.story_hash, article.story_hash]
             results = execute_tool(
                 "search_feed_stories", {**query, "feed_ids": [public.pk, feed.pk]}, other.pk
