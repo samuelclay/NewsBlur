@@ -455,8 +455,8 @@ deps:
 	else \
 		CONTAINER_NAME="newsblur_web_$$WORKSPACE_NAME"; \
 	fi; \
-	docker exec -t $$CONTAINER_NAME sh -lc "cd /srv/newsblur && UV_PROJECT_ENVIRONMENT=/venv uv sync --locked"; \
-	docker exec -t $$CONTAINER_NAME sh -lc "cd /srv/newsblur && UV_PROJECT_ENVIRONMENT=/venv uv export --locked --no-hashes -o config/requirements.txt"
+	docker exec -t $$CONTAINER_NAME sh -c "cd /srv/newsblur && UV_PROJECT_ENVIRONMENT=/venv uv sync --locked"; \
+	docker exec -t $$CONTAINER_NAME sh -c "cd /srv/newsblur && UV_PROJECT_ENVIRONMENT=/venv uv export --locked --no-hashes --no-emit-project -o config/requirements.txt"
 
 jekyll_build:
 	cd blog && JEKYLL_ENV=production bundle exec jekyll build
@@ -592,8 +592,15 @@ pull:
 	docker pull newsblur/newsblur_mcp
 
 local_build_web:
-	# docker buildx build --load . --file=docker/newsblur_base_image.Dockerfile --tag=newsblur/newsblur_python3
 	docker build $(if $(filter 1 true yes,$(NO_CACHE)),--no-cache,) . --file=docker/newsblur_base_image.Dockerfile --tag=newsblur/newsblur_python3
+local_build_web_py313:
+	docker build $(if $(filter 1 true yes,$(NO_CACHE)),--no-cache,) . --file=docker/newsblur_base_image.Dockerfile --tag=newsblur/newsblur_python3:py313
+local_build_deploy_py313:
+	docker tag newsblur/newsblur_python3:py313 newsblur-python3-local:py313 && \
+	docker build $(if $(filter 1 true yes,$(NO_CACHE)),--no-cache,) . --file=docker/newsblur_deploy.Dockerfile --build-arg BASE_IMAGE=newsblur-python3-local:py313 --tag=newsblur/newsblur_deploy:py313; \
+	STATUS=$$?; docker rmi newsblur-python3-local:py313 >/dev/null 2>&1 || true; exit $$STATUS
+local_build_monitor_py313:
+	docker build $(if $(filter 1 true yes,$(NO_CACHE)),--no-cache,) . --file=docker/monitor/Dockerfile --tag=newsblur/newsblur_monitor:py313
 
 # Ensure buildx builder exists for multi-platform builds
 # The default 'docker' driver doesn't support multi-platform; we need 'docker-container'
@@ -631,10 +638,13 @@ push_node: buildx_setup
 	docker buildx build . $(BUILDX_NO_CACHE_FLAG) --push --platform linux/amd64,linux/arm64 --file=docker/node/Dockerfile --tag=newsblur/newsblur_node
 push_monitor: buildx_setup
 	docker buildx build . $(BUILDX_NO_CACHE_FLAG) --push --platform linux/amd64,linux/arm64 --file=docker/monitor/Dockerfile --tag=newsblur/newsblur_monitor
+push_monitor_py313: buildx_setup
+	docker buildx build . $(BUILDX_NO_CACHE_FLAG) --push --platform linux/amd64,linux/arm64 --file=docker/monitor/Dockerfile --tag=newsblur/newsblur_monitor:py313
 push_deploy: buildx_setup
 	docker buildx build . $(BUILDX_NO_CACHE_FLAG) --push --platform linux/amd64,linux/arm64 --file=docker/newsblur_deploy.Dockerfile --tag=newsblur/newsblur_deploy
 push_deploy_py313: buildx_setup
 	docker buildx build . $(BUILDX_NO_CACHE_FLAG) --push --platform linux/amd64,linux/arm64 --file=docker/newsblur_deploy.Dockerfile --build-arg BASE_IMAGE=newsblur/newsblur_python3:py313 --tag=newsblur/newsblur_deploy:py313
+push_py313: push_web_py313 push_deploy_py313 push_monitor_py313
 push_mcp: buildx_setup
 	docker buildx build ./newsblur_mcp $(BUILDX_NO_CACHE_FLAG) --push --platform linux/amd64,linux/arm64 --file=newsblur_mcp/Dockerfile --tag=newsblur/newsblur_mcp
 push_cli:

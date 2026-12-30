@@ -2,7 +2,7 @@ services:
   newsblur_web:
     hostname: nb.com
     container_name: newsblur_web
-    image: newsblur/newsblur_${NEWSBLUR_BASE:-python3}:latest
+    image: newsblur/newsblur_${NEWSBLUR_BASE:-python3}:${NEWSBLUR_IMAGE_TAG:-py313}
     build:
       context: .
       dockerfile: docker/newsblur_base_image.Dockerfile
@@ -176,7 +176,7 @@ services:
 
   task_celery:
     container_name: newsblur_celery
-    image: newsblur/newsblur_python3
+    image: newsblur/newsblur_python3:${NEWSBLUR_IMAGE_TAG:-py313}
     user: "${CURRENT_UID:-1000}:${CURRENT_GID:-1000}"
     command: "celery -A newsblur_web worker -B --loglevel=INFO"
     restart: unless-stopped

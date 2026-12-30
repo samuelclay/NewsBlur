@@ -1,3 +1,22 @@
+# Keep Docker build contexts small (avoid sending gigabytes of media, clients, blog, volumes, or worktrees).
 .git
+.worktree/
+.claude/
+.agents/
+.vscode/
 venv/
-.vscode
+.venv
+__pycache__/
+*.pyc
+*.pyo
+archive/
+blog/
+clients/
+docker/volumes/
+docs/
+locale/
+logs/
+media/
+node/node_modules/
+node/originals/
+static/

@@ -6,7 +6,7 @@ services:
   newsblur_web:
     container_name: newsblur_web_{{ workspace_name }}
     hostname: nb-{{ workspace_name }}.com
-    image: newsblur/newsblur_python3:latest
+    image: newsblur/newsblur_python3:${NEWSBLUR_IMAGE_TAG:-py313}
     environment:
       - DOCKERBUILD=True
       - RUNWITHMAKEBUILD=${RUNWITHMAKEBUILD:-True}
@@ -118,7 +118,7 @@ services:
 
   task_celery:
     container_name: newsblur_celery_{{ workspace_name }}
-    image: newsblur/newsblur_python3
+    image: newsblur/newsblur_python3:${NEWSBLUR_IMAGE_TAG:-py313}
     user: "${CURRENT_UID:-1000}:${CURRENT_GID:-1000}"
     command: "celery -A newsblur_web worker -B -s /srv/newsblur/logs/celerybeat-schedule-{{ workspace_name }}.db -Q {{ workspace_name }}_work_queue,{{ workspace_name }}_new_feeds,{{ workspace_name }}_push_feeds,{{ workspace_name }}_cron_queue,{{ workspace_name }}_beat_feeds_task,{{ workspace_name }}_search_indexer,{{ workspace_name }}_discover_indexer,{{ workspace_name }}_ask_ai --loglevel=INFO"
     restart: "no"

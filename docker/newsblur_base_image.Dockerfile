@@ -1,48 +1,53 @@
-# syntax=docker/dockerfile:1.4
-FROM      python:3.13-slim
-WORKDIR   /srv/newsblur
-ENV       PYTHONPATH=/srv/newsblur
+# syntax=docker/dockerfile:1.7
+# docker/newsblur_base_image.Dockerfile: Multi-stage Python 3.13 image for NewsBlur web and Celery workers.
 
-# System dependencies
-RUN set -ex \
-    && apt-get update \
+FROM ghcr.io/astral-sh/uv:0.9.30 AS uv_bin
+
+# --- Builder stage: install dependencies into /venv ---
+FROM python:3.13-slim-bookworm AS builder
+
+WORKDIR /srv/newsblur
+
+# Only gcc + libpq-dev are needed at build time (psycopg2 compiles against libpq;
+# all other native dependencies including tiktoken, numpy, scipy, lxml, cryptography,
+# gevent, and lightningcss install from prebuilt cp313 manylinux wheels).
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update \
     && apt-get install -y --no-install-recommends \
-        # Runtime deps
-        libpq5 \
-        libjpeg62-turbo \
-        libxslt1.1 \
-        # Build deps (for pip packages with C extensions)
-        patch \
-        gfortran \
-        libblas-dev \
-        libffi-dev \
-        libjpeg-dev \
-        libpq-dev \
-        libev-dev \
-        libreadline-dev \
-        liblapack-dev \
-        libxml2-dev \
-        libxslt1-dev \
-        libncurses-dev \
-        zlib1g-dev \
-        wget curl ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+        gcc \
+        libc6-dev \
+        libpq-dev
 
-# Install Rust (required for tiktoken)
-RUN curl https://sh.rustup.rs -sSf | sh -s -- -y
-ENV PATH="/root/.cargo/bin:${PATH}"
+COPY --from=uv_bin /uv /uvx /usr/local/bin/
 
-# Install uv
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh
-ENV PATH="/root/.local/bin:${PATH}"
+ENV UV_PROJECT_ENVIRONMENT=/venv \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy
 
-# Create virtual environment
-RUN uv venv /venv
-ENV PATH="/venv/bin:$PATH"
-ENV VIRTUAL_ENV="/venv"
-ENV UV_PROJECT_ENVIRONMENT="/venv"
-
-# Copy lock metadata and install with cache mount (big win for rebuilds)
 COPY pyproject.toml uv.lock /srv/newsblur/
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-install-project
+
+# --- Runtime stage: minimal libraries + compiled /venv ---
+FROM python:3.13-slim-bookworm AS runtime
+
+WORKDIR /srv/newsblur
+ENV PYTHONPATH=/srv/newsblur \
+    VIRTUAL_ENV=/venv \
+    UV_PROJECT_ENVIRONMENT=/venv \
+    PATH="/venv/bin:${PATH}"
+
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        libjpeg62-turbo \
+        libpq5 \
+        libxslt1.1 \
+    && printf 'export PATH="/venv/bin:$PATH"\n' > /etc/profile.d/venv.sh
+
+COPY --from=uv_bin /uv /usr/local/bin/uv
+COPY --from=builder /venv /venv

@@ -12,14 +12,14 @@
   become: yes
   docker_container:
     name: task-staging
-    image: newsblur/newsblur_python3
+    image: "newsblur/newsblur_python3:{{ newsblur_image_tag | default('latest') }}"
     container_default_behavior: no_defaults
     pull: yes
     env:
       DOCKERBUILD: ""
     state: started
     restart: yes
-    command: celery worker -A newsblur_web --loglevel=INFO --concurrency=2 -Q staging_reorganize,staging_describe
+    command: celery -A newsblur_web worker --loglevel=INFO --concurrency=2 -Q staging_reorganize,staging_describe
     hostname: "{{ inventory_hostname }}"
     log_driver: json-file
     log_options:
