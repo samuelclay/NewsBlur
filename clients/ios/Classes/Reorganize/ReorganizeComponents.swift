@@ -181,6 +181,75 @@ struct ReorganizeLockedWithParent: View {
     }
 }
 
+/// In a lock's place, a row's reason it takes no lock: the team's folder on a teammate's own Set up, or a team
+/// folder no run covers (ReorganizeTeam.swift).
+struct ReorganizeLockNote: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "lock.fill").font(.system(size: 10))
+            Text(text)
+                .font(.system(size: 12))
+                .lineLimit(2)
+                .multilineTextAlignment(.trailing)
+        }
+        .foregroundColor(ReorganizeColors.textQuiet)
+    }
+}
+
+/// "My folders" and "Team folders" above every screen, for an owner or manager of an active team (make_scope_switch),
+/// with the team's name under Team folders. The option not pressed holds while an apply, undo, start or revision is
+/// answering.
+struct ReorganizeScopeSwitch: View {
+    @ObservedObject var viewModel: ReorganizeViewModel
+    let teamName: String
+
+    var body: some View {
+        HStack(spacing: 2) {
+            option(.personal, ReorganizeTeamWords.myFolders(), detail: nil)
+            option(.team, ReorganizeTeamWords.teamFolders(), detail: teamName.isEmpty ? nil : teamName)
+        }
+        .padding(2)
+        .background(RoundedRectangle(cornerRadius: 8).fill(ReorganizeColors.control))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(ReorganizeTeamWords.switchLabel())
+    }
+
+    private func option(_ scope: ReorganizeScope, _ label: String, detail: String?) -> some View {
+        let pressed = viewModel.scope == scope
+        let held = viewModel.scopeLocked && !pressed
+        return Button {
+            viewModel.switchScope(scope)
+        } label: {
+            VStack(spacing: 0) {
+                Text(label)
+                    .font(.system(size: 13, weight: pressed ? .semibold : .regular))
+                    .foregroundColor(held ? ReorganizeColors.textQuiet : (pressed ? ReorganizeColors.textStrong : ReorganizeColors.textMuted))
+                if let detail {
+                    Text(detail)
+                        .font(.system(size: 11))
+                        .foregroundColor(ReorganizeColors.textQuiet)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+            .padding(.horizontal, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(pressed ? ReorganizeColors.controlSelected : Color.clear)
+                    .shadow(color: pressed ? Color.black.opacity(0.12) : .clear, radius: 1, y: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(held)
+        .accessibilityAddTraits(pressed ? .isSelected : [])
+    }
+}
+
 /// A full-width button in the dialog's green, grey or red.
 struct ReorganizeButton: View {
     enum Kind {

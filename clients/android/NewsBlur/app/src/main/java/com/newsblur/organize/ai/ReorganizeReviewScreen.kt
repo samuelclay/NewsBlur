@@ -195,7 +195,8 @@ fun ReorganizeReviewScreen(
     var showOverview by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val items = remember(review, view, state.filter, collapsed) { buildReviewItems(review, view, state.filter, collapsed) }
-    val ctx = ReviewContext(review, state.overlay, state.filter, palette, focusRow, busy = false)
+    val team = if (state.teamProposal) state.teamName else null
+    val ctx = ReviewContext(review, state.overlay, state.filter, palette, focusRow, busy = false, team = team)
     val openLink = openLinkAction()
 
     // ReorganizeReviewScreen.kt: a new view or filter starts the list at its top, unless it opened to go somewhere.
@@ -250,6 +251,11 @@ fun ReorganizeReviewScreen(
 
     val list: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier) {
+            // ReorganizeReviewScreen.kt: who made the team's proposal and when, and who revised it, above the review on
+            // every width, since a phone keeps the sidebar in its Overview sheet (made_by_sentence).
+            state.proposal?.let { ReorganizeTeamText.madeBy(it) }?.let {
+                NoteText(it.text(), palette, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp))
+            }
             val views =
                 listOf(
                     "folders" to stringResource(R.string.organize_ai_view_folders),
@@ -267,7 +273,7 @@ fun ReorganizeReviewScreen(
                 FilterChip(state.filter, palette, onOpen = { showOverview = true }, onClear = { viewModel.setFilter("all") })
             }
             val reviewError = state.reviewError ?: if (state.errorCode == "locks_failed") "locks_failed" else null
-            reviewError?.let { ErrorText(ReorganizeText.errorMessage(it).text(), palette, Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) }
+            reviewError?.let { ErrorText(state.errorText(it).text(), palette, Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) }
             LazyColumn(
                 Modifier.weight(1f).fillMaxWidth(),
                 state = listState,
@@ -541,7 +547,8 @@ fun ReviewSidebar(
     val tally = review.tally
     val overlay = state.overlay
     if (includeTally) {
-        SideTitle(stringResource(R.string.organize_ai_your_decisions), palette)
+        val decisions = if (state.teamProposal) R.string.organize_ai_team_decisions else R.string.organize_ai_your_decisions
+        SideTitle(stringResource(decisions), palette)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TallyCell(tally.approved, stringResource(R.string.organize_ai_tally_approved), palette.green, palette, Modifier.weight(1f))
             TallyCell(tally.rejected, stringResource(R.string.organize_ai_tally_rejected), palette.red, palette, Modifier.weight(1f))
@@ -647,8 +654,15 @@ fun ReviewSidebar(
                     palette,
                 )
             }
-            ReorganizeText.suggestRoom(suggest.room, suggest.adding)?.let { lines ->
-                NoteText(lines.joinedText(), palette)
+            // ReorganizeReviewScreen.kt: on the team's proposal the room is the team's sites left plus what this apply
+            // frees, and the line says what may happen, never what will (team_room).
+            if (state.teamProposal) {
+                val room = ReorganizeTeamText.room(suggest, state.limits)
+                ReorganizeTeamText.roomSentence(room, suggest.adding, state.teamName)?.let { NoteText(it.text(), palette) }
+            } else {
+                ReorganizeText.suggestRoom(suggest.room, suggest.adding)?.let { lines ->
+                    NoteText(lines.joinedText(), palette)
+                }
             }
         }
     }
@@ -722,10 +736,12 @@ fun ReviewSidebar(
             onClick = viewModel::revise,
         )
         state.reviseError?.let { error ->
-            ErrorText(ReorganizeText.reviseError(error.code, error.limit, ReorganizeText.formatDate(error.nextDate, withTime = true)).text(), palette)
+            ErrorText(state.reviseErrorText(error, ReorganizeText.formatDate(error.nextDate, withTime = true)).text(), palette)
         }
-        state.proposal?.revisionRequest?.takeIf { it.isNotBlank() }?.let {
-            NoteText(stringResource(R.string.organize_ai_revised_as, it), palette)
+        // ReorganizeReviewScreen.kt: on the team's proposal a teammate may have asked for it.
+        val proposal = state.proposal
+        proposal?.revisionRequest?.takeIf { it.isNotBlank() }?.let {
+            NoteText(ReorganizeTeamText.revisedAs(proposal, it, state.userId).text(), palette)
         }
     }
 

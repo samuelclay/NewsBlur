@@ -46,6 +46,8 @@ class NewStoriesPill(
     private val onStoriesAdded: (List<String>, Placement) -> Unit,
     // Past the cap on a newest-first list: the list now holds only these, its newest stories.
     private val onReplacedWithNewest: (List<String>) -> Unit,
+    // A list in relevance order: these joined their groups at their places (RealtimeUpdates.kt placeNewStoriesForTap).
+    private val onStoriesPlaced: (List<String>) -> Unit = {},
     // ItemSetFragment.java shows an "N new stories" row at the list's edge while this hides; 0 removes it.
     private val onInlineRowChanged: (Int, Placement) -> Unit,
     // ItemSetFragment.java captures the on-screen top inline row right before tap() clears RealtimeUpdates.
@@ -323,17 +325,27 @@ class NewStoriesPill(
         scope.launch {
             var handoffStarted = false
             try {
-                when (val result = withContext(ioDispatcher) { realtimeUpdates.takeNewStoriesForTap(fs) }) {
-                    RealtimeUpdates.TapResult.None -> Unit
-                    is RealtimeUpdates.TapResult.Insert -> {
-                        if (withContext(ioDispatcher) { realtimeUpdates.addToOpenList(result.storyHashes, session) }) {
-                            onStoriesAdded(result.storyHashes, result.placement)
-                            handoffStarted = shouldDeferInlineRow && result.placement == Placement.TOP
-                        }
+                if (realtimeUpdates.placesByRank(fs)) {
+                    // NewStoriesPill.kt: in relevance order each story joins its group at its place; past the cap the
+                    // list opens afresh instead, which sorts every waiting story in.
+                    val placed = withContext(ioDispatcher) { realtimeUpdates.placeNewStoriesForTap(fs, session) }
+                    when {
+                        placed == null -> (fragment.activity as? com.newsblur.activity.ItemsList)?.restartReadingSession()
+                        placed.isNotEmpty() -> onStoriesPlaced(placed)
                     }
-                    is RealtimeUpdates.TapResult.Replace -> {
-                        if (withContext(ioDispatcher) { realtimeUpdates.showOnly(fs, result.storyHashes, session) }) {
-                            onReplacedWithNewest(result.storyHashes)
+                } else {
+                    when (val result = withContext(ioDispatcher) { realtimeUpdates.takeNewStoriesForTap(fs) }) {
+                        RealtimeUpdates.TapResult.None -> Unit
+                        is RealtimeUpdates.TapResult.Insert -> {
+                            if (withContext(ioDispatcher) { realtimeUpdates.addToOpenList(result.storyHashes, session) }) {
+                                onStoriesAdded(result.storyHashes, result.placement)
+                                handoffStarted = shouldDeferInlineRow && result.placement == Placement.TOP
+                            }
+                        }
+                        is RealtimeUpdates.TapResult.Replace -> {
+                            if (withContext(ioDispatcher) { realtimeUpdates.showOnly(fs, result.storyHashes, session) }) {
+                                onReplacedWithNewest(result.storyHashes)
+                            }
                         }
                     }
                 }

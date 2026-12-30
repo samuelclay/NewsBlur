@@ -4,7 +4,7 @@
     "description": "A personalized RSS news reader.",
     "display": "standalone",
     "id": ".",
-    "start_url": ".",
+    "start_url": "/",
     "scope": "/",
     "background_color": "#F6F8F0",
     "theme_color": "#F6F8F0",
@@ -29,6 +29,11 @@
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
+        },
+        {
+            "src": "/media/img/mobile/apple-touch-icon-precomposed.png",
+            "sizes": "1024x1024",
+            "type": "image/png"
         }
     ]
 }

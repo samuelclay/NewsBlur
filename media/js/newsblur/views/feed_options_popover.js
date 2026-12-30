@@ -26,6 +26,7 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         "click .NB-fp-stats-strip": "open_site_statistics",
         "keydown .NB-fp-stats-strip": "handle_stats_keydown",
         "click .NB-filter-popover-notifications-icon": "open_notifications",
+        "click .NB-feedbar-options-team-notifications": "open_team_notifications",
         "click .NB-filter-popover-auto-mark-read-icon": "open_auto_mark_read",
         "click .NB-filter-popover-dashboard-add-module-left": "add_dashboard_module_left",
         "click .NB-filter-popover-dashboard-add-module-right": "add_dashboard_module_right",
@@ -44,7 +45,9 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         "click .NB-auto-mark-read-upgrade-notice": "open_premium_modal",
         "click .NB-date-filter-upgrade-notice": "open_premium_modal",
         "click .NB-clustering-upgrade-notice": "open_premium_modal",
-        "click .NB-clustering-option": "change_clustering_setting"
+        "click .NB-clustering-option": "change_clustering_setting",
+        "click .NB-relevance-learned-link": "open_relevance_learned",
+        "click .NB-relevance-upgrade": "open_relevance_upgrade"
     },
 
     // feed_options_popover.js: monochrome 16px SVG glyphs for the Compact Inspector popover.
@@ -140,6 +143,10 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
     },
 
     initialize: function (options) {
+        // feed_options_popover.js: kept as given, so the popover can open again as it was after the upgrade dialog
+        // its offer of Relevance opened closes (open_relevance_upgrade).
+        this.create_options = _.clone(options);
+        this.relevance_upsell = !!(options && options.relevance_upsell);
         this.options = _.extend({}, this.options, options);
         this.options.offset.left = -1 * $(this.options.anchor).width() - 31;
 
@@ -190,6 +197,8 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
             }
         }
         var is_feed = feed && feed.is_feed && feed.is_feed();
+        // feed_options_popover.js: an account on no team has no team sites (assetmodel.js is_team_site).
+        var is_team_site = is_feed && NEWSBLUR.assets.team_folders && NEWSBLUR.assets.is_team_site(feed.id);
         var is_timeless = NEWSBLUR.reader.is_timeless_feed(this.options.feed_id);
         var auto_mark_scope = this.get_auto_mark_read_scope();
         var is_archive = !!(NEWSBLUR.Globals && NEWSBLUR.Globals.is_archive);
@@ -288,9 +297,11 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
                     ]),
                     $.make('ul', { className: 'segmented-control NB-menu-manage-view-setting-order' }, [
                         $.make('li', { className: 'NB-view-setting-option NB-view-setting-order-newest NB-active', role: "button" }, gettext('Newest')),
-                        $.make('li', { className: 'NB-view-setting-option NB-view-setting-order-oldest', role: "button" }, gettext('Oldest'))
+                        $.make('li', { className: 'NB-view-setting-option NB-view-setting-order-oldest', role: "button" }, gettext('Oldest')),
+                        (this.offers_relevance() && this.make_relevance_segment())
                     ])
                 ])),
+                (this.options.show_order && this.offers_relevance() && $.make('div', { className: 'NB-relevance-order-line' })),
                 (this.options.show_infrequent && $.make('div', { className: 'NB-fp-row NB-fp-row-infrequent' }, [
                     $.make('div', { className: 'NB-fp-row-label' }, [
                         this.make_icon('frequency'),
@@ -371,7 +382,7 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
                     ])
                 ])
             ]),
-            (is_feed && $.make('div', { className: 'NB-fp-section NB-fp-section-site' }, [
+            (is_feed && $.make('div', { className: 'NB-fp-section NB-fp-section-site' }, _.compact([
                 $.make('div', { className: 'NB-fp-section-head' }, [
                     $.make('div', { className: 'NB-fp-section-label' }, gettext('Site')),
                     $.make('div', { className: 'NB-fp-section-actions' }, [
@@ -392,16 +403,27 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
                     ])
                 ]),
                 this.make_site_stats_strip(feed),
+                // feed_options_popover.js: on a team site the team's rules sit above the person's own, as in the
+                // site's menu (reader.js open_team_notifications).
+                is_team_site && $.make('button', { type: 'button', className: 'NB-team-link NB-feedbar-options-team-notifications' }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
+                    gettext('Notifications for the team')
+                ]),
+                // feed_options_popover.js: where team rules reach the person, each rule's line with its chips or its
+                // lock comes above their own controls, and what reaches them under them
+                // (views/team_notify_yours_view.js).
                 $.make('div', { className: 'NB-fp-row NB-fp-row-alerts' }, [
                     $.make('div', { className: 'NB-fp-row-label' }, [
                         this.make_icon('bell'),
                         $.make('span', gettext('Alerts'))
                     ]),
                     $.make('div', { className: 'NB-feedbar-options-notifications' }, [
-                        new NEWSBLUR.Views.FeedNotificationView({ model: feed, popover: true }).render().$el
+                        NEWSBLUR.Views.FeedNotificationView.is_own_row && NEWSBLUR.Views.FeedNotificationView.is_own_row(feed) ?
+                            new NEWSBLUR.Views.TeamNotifyYoursView({ model: feed, popover: true, leave: _.bind(this.leave_for_team, this) }).render().$el :
+                            new NEWSBLUR.Views.FeedNotificationView({ model: feed, popover: true }).render().$el
                     ])
                 ])
-            ])),
+            ]))),
             (auto_mark_scope && $.make('div', { className: 'NB-fp-section NB-popover-section-auto-mark-read' }, [
                 $.make('div', {
                     className: 'NB-fp-disclosure NB-fp-disclosure-auto-mark-read' +
@@ -687,6 +709,11 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         var mark_scroll = NEWSBLUR.reader.is_mark_read_on_scroll_titles(this.options.feed_id);
         var infrequent = parseInt(NEWSBLUR.assets.preference('infrequent_stories_per_month'), 10);
 
+        // feed_options_popover.js: the order the list shows, which is Newest first for a list asking for Relevance that
+        // is served by date (common/relevance_order.js shown_order). Its saved setting is left alone.
+        if (NEWSBLUR.relevance_order) {
+            order = NEWSBLUR.relevance_order.shown_order(order, NEWSBLUR.Globals, this.served_order());
+        }
         var $oldest = this.$('.NB-view-setting-order-oldest');
         var $newest = this.$('.NB-view-setting-order-newest');
         var $unread = this.$('.NB-view-setting-readfilter-unread');
@@ -699,7 +726,9 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         var $mark_read = this.$('.NB-view-setting-markscroll-read');
 
         $oldest.toggleClass('NB-active', order == 'oldest');
-        $newest.toggleClass('NB-active', order != 'oldest');
+        $newest.toggleClass('NB-active', order != 'oldest' && order != 'relevance');
+        this.$('.NB-view-setting-order-relevance').toggleClass('NB-active', order == 'relevance');
+        this.draw_relevance_line(order);
         $unread.toggleClass('NB-active', read_filter == 'unread');
         $count5.toggleClass('NB-active', dashboard_count == 5);
         $count10.toggleClass('NB-active', dashboard_count == 10);
@@ -732,6 +761,109 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
 
         // Update auto-mark-read UI
         this.update_auto_mark_read_ui();
+    },
+
+    // ==================
+    // = Relevance order =
+    // ==================
+
+    // feed_options_popover.js: whether this list offers Relevance beside Newest and Oldest
+    // (common/relevance_order.js offers_relevance): one of the person's own sites or folders, All Site Stories or
+    // Infrequent Site Stories, here or in a dashboard module.
+    offers_relevance: function () {
+        if (!NEWSBLUR.relevance_order) return false;
+        var feed_id = this.options.feed_id || NEWSBLUR.reader.active_feed;
+        return NEWSBLUR.relevance_order.offers_relevance(feed_id, NEWSBLUR.reader.flags, !!this.options.on_dashboard);
+    },
+
+    // feed_options_popover.js: the third segment. Without the plan it carries Premium Archive's small mark, in the
+    // purple of the popover's other Premium Archive badges.
+    make_relevance_segment: function () {
+        var has_plan = NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals);
+        return $.make('li', { className: 'NB-view-setting-option NB-view-setting-order-relevance', role: "button" }, [
+            $.make('span', { className: 'NB-view-setting-order-relevance-label' }, gettext('Relevance')),
+            (!has_plan && $.make('span', { className: 'NB-relevance-plan-mark', title: gettext('Premium Archive') }, gettext('Archive')))
+        ]);
+    },
+
+    // feed_options_popover.js: the order this list's last answer was served in, kept on its stories
+    // (common/assetmodel.js take_relevance_answer): the open list's, or a dashboard module's own. Null before it
+    // answers, and for a list that isn't the one open.
+    served_order: function () {
+        if (this.options.on_dashboard) {
+            var dashboard_stories = this.options.on_dashboard.options && this.options.on_dashboard.options.dashboard_stories;
+            return (dashboard_stories && dashboard_stories.served_order) || null;
+        }
+        if (String(this.options.feed_id) != String(NEWSBLUR.reader.active_feed)) return null;
+        return NEWSBLUR.assets.stories.served_order || null;
+    },
+
+    // feed_options_popover.js: whether this list is a team folder or a team site, whose order is the team's and which
+    // relevance ranks by the team's taste.
+    relevance_on_team: function () {
+        var feed_id = String(this.options.feed_id || NEWSBLUR.reader.active_feed || '').replace(/^feed:/, '');
+        if (!NEWSBLUR.assets.team_folders) return false;
+        if (/^\d+$/.test(feed_id)) return !!NEWSBLUR.assets.is_team_site(feed_id);
+        if (feed_id.indexOf('river:') !== 0) return false;
+        var folder = NEWSBLUR.assets.get_folder(feed_id.replace('river:', ''));
+        return !!(folder && folder.team_folder && folder.team_folder());
+    },
+
+    // feed_options_popover.js: the line under the order control. With Relevance shown it says how the list is
+    // ordered and links to what relevance has learned; on a team folder it adds that the order is the team's and
+    // collapsed groups stay the person's own. Without the plan, after Relevance is chosen, it says what Relevance
+    // is and offers Premium Archive. Any other order has no line.
+    draw_relevance_line: function (shown) {
+        var $line = this.$('.NB-relevance-order-line');
+        if (!$line.length) return;
+        $line.empty();
+        var asking = shown != 'relevance' && this.relevance_upsell;
+        this.$('.NB-view-setting-order-relevance').toggleClass('NB-relevance-asking', !!asking);
+        if (shown == 'relevance') {
+            $line.append($.make('div', { className: 'NB-relevance-order-note' }, [
+                $.make('span', gettext('Most relevant first, and newest first inside each group.')),
+                ' ',
+                $.make('button', { type: 'button', className: 'NB-relevance-link NB-relevance-learned-link' }, gettext('What relevance has learned'))
+            ]));
+            if (this.relevance_on_team()) {
+                $line.append($.make('div', { className: 'NB-relevance-order-note NB-relevance-order-team' }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
+                    $.make('span', gettext('The order of a team folder is set for the whole team. Collapsed groups stay yours.'))
+                ]));
+            }
+        } else if (asking) {
+            $line.append($.make('div', { className: 'NB-relevance-upsell' }, [
+                $.make('div', { className: 'NB-relevance-upsell-text' }, gettext('Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train.')),
+                $.make('div', { className: 'NB-relevance-upsell-actions' }, [
+                    $.make('button', { type: 'button', className: 'NB-relevance-button NB-relevance-button-plan NB-relevance-upgrade' }, gettext('Get Premium Archive'))
+                ])
+            ]));
+        }
+    },
+
+    open_relevance_learned: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var scope = this.relevance_on_team() ? 'team' : 'personal';
+        this.close(function () {
+            NEWSBLUR.reader.open_relevance_modal({ scope: scope });
+        });
+    },
+
+    // feed_options_popover.js: the upgrade dialog with Relevance's row highlighted under Premium Archive. Closing it
+    // (Esc, its close button, or a click outside) brings this popover back with the offer still showing.
+    open_relevance_upgrade: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var reopen = _.extend({}, this.create_options, { relevance_upsell: true });
+        this.close(function () {
+            NEWSBLUR.reader.open_premium_upgrade_modal({
+                highlight_feature: 'relevance',
+                on_closed: function () {
+                    if ($(reopen.anchor).closest('body').length) NEWSBLUR.FeedOptionsPopover.create(reopen);
+                }
+            });
+        });
     },
 
     // feed_options_popover.js: Resolve whether Auto mark read applies to a feed, a real named
@@ -914,9 +1046,21 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         var options = {};
 
         if ($target.hasClass("NB-view-setting-order-newest")) {
+            this.relevance_upsell = false;
             options = { order: 'newest' };
         } else if ($target.hasClass("NB-view-setting-order-oldest")) {
+            this.relevance_upsell = false;
             options = { order: 'oldest' };
+        } else if ($target.hasClass("NB-view-setting-order-relevance")) {
+            // feed_options_popover.js: without the plan the order stays as it is and nothing is sent; the control
+            // says what Relevance is and offers Premium Archive (common/relevance_order.js choose).
+            var choice = NEWSBLUR.relevance_order.choose('relevance', NEWSBLUR.Globals);
+            if (choice.upsell) {
+                this.relevance_upsell = true;
+                this.show_correct_feed_view_options_in_menu();
+                return;
+            }
+            options = { order: choice.save };
         } else if ($target.hasClass("NB-view-setting-dashboardcount-5")) {
             options = { dashboard_count: 5 };
         } else if ($target.hasClass("NB-view-setting-dashboardcount-10")) {
@@ -1158,6 +1302,19 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         this.close(function () {
             NEWSBLUR.reader.open_notifications_modal(target_feed_id);
         });
+    },
+
+    open_team_notifications: function () {
+        var feed_id = this.options.feed_id || NEWSBLUR.reader.active_feed;
+        this.close(function () {
+            NEWSBLUR.reader.open_team_notifications('feed', feed_id, NEWSBLUR.reader.team_menu_place('feed', feed_id, null));
+        });
+    },
+
+    // feed_options_popover.js: a rule's link out of the popover (views/team_notify_yours_view.js open_rule) closes it
+    // first.
+    leave_for_team: function (open) {
+        this.close(open);
     },
 
     open_auto_mark_read: function (e) {

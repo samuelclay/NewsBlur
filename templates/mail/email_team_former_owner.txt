@@ -1,0 +1,10 @@
+{% load i18n utils_tags %}{% autoescape off %}{% blocktrans with username=user.username %}Hi {{ username }},{% endblocktrans %}
+
+{% blocktrans with username=new_owner.username team=team_name %}{{ username }} owns {{ team }} now. You stay on the team as a manager and keep Premium Pro.{% endblocktrans %}
+{% if provider == "stripe" %}
+{% trans "The subscription you paid for the team with won't renew." %}{% if refund and credit %} {% blocktrans with amount=refund|floatformat:"-2" credit_amount=credit|floatformat:"-2" %}You've been refunded ${{ amount }} to your card and ${{ credit_amount }} as credit on your account, the unused part of the month you paid for.{% endblocktrans %}{% elif refund %} {% blocktrans with amount=refund|floatformat:"-2" %}You've been refunded ${{ amount }}, the unused part of the month you paid for.{% endblocktrans %}{% elif credit %} {% blocktrans with amount=credit|floatformat:"-2" %}You've been given ${{ amount }} back as credit on your account, the unused part of the month you paid for.{% endblocktrans %}{% endif %}
+{% if teammate %}
+{% blocktrans with username=new_owner.username %}You paid ${{ base }} a month for the team, plus ${{ teammate }} for each other teammate who read a story that month. For this month, the teammates who read a story before {{ username }} took over are charged to you for their share of the month up to then, on a charge of its own.{% endblocktrans %}
+{% endif %}{% endif %}
+Sam
+{% endautoescape %}

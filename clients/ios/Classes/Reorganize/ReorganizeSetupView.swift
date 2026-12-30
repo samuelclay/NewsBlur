@@ -52,8 +52,8 @@ struct ReorganizeSetupOptions: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            if let code = viewModel.setupErrorCode {
-                ReorganizeErrorBox(text: ReorganizeWords.errorMessage(code))
+            if let text = viewModel.setupErrorText {
+                ReorganizeErrorBox(text: text)
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -139,9 +139,14 @@ struct ReorganizeSetupOptions: View {
 
             notes
 
+            // The team's ready proposal is set aside only once the reader says so (make_set_aside_question).
+            if viewModel.isTeamRun, let offer = viewModel.setAsideOffer {
+                ReorganizeSetAsideQuestion(viewModel: viewModel, offer: offer)
+            }
+
             ReorganizeButton(
                 title: viewModel.proposing ? NBLocalization.text("Proposing...") : NBLocalization.text("Propose changes"),
-                disabled: viewModel.proposeRefusal != nil,
+                disabled: viewModel.proposeRefusal != nil || viewModel.setAsideOffer != nil,
                 busy: viewModel.proposing
             ) {
                 viewModel.propose()
@@ -162,7 +167,7 @@ struct ReorganizeSetupOptions: View {
                     Text(ReorganizeWords.levelTitle(level))
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundColor(ReorganizeColors.textStrong)
-                    Text(ReorganizeWords.levelDescription(level))
+                    Text(viewModel.isTeamRun ? ReorganizeTeamWords.levelDescription(level) : ReorganizeWords.levelDescription(level))
                         .font(.system(size: 13))
                         .foregroundColor(ReorganizeColors.textMuted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -193,7 +198,9 @@ struct ReorganizeSetupOptions: View {
             .tint(ReorganizeColors.greenSolid)
             .accessibilityLabel(NBLocalization.text("Folder size", context: "the slider for how many sites a folder can hold before the AI splits it"))
             .accessibilityValue(ReorganizeWords.folderSizeWords(size))
-            if let context = ReorganizeWords.folderSizeContext(sites: size, folders: viewModel.setup?.folders ?? [], locks: viewModel.locks) {
+            // A team folder no run covers is left alone, as a locked one is.
+            let open = (viewModel.setup?.folders ?? []).filter { viewModel.leftOutReason($0.path) == nil }
+            if let context = ReorganizeWords.folderSizeContext(sites: size, folders: open, locks: viewModel.locks, team: viewModel.isTeamRun) {
                 ReorganizeNote(text: context)
             }
         }
@@ -206,15 +213,17 @@ struct ReorganizeSetupOptions: View {
                 ReorganizeNote(text: refusal)
                     .foregroundColor(ReorganizeColors.amber)
             } else {
-                ReorganizeNote(text: ReorganizeWords.sendsSentence(viewModel.sitesSent))
+                ReorganizeNote(text: reorganizeSendsSentence(viewModel))
             }
             if let limits = viewModel.limits, !limits.canApply, refusal == nil {
                 ReorganizeNote(text: ReorganizeWords.monthlyLimitSentence(limits.limit))
             }
-            if viewModel.proposal?.status == "ready" {
+            // On the team's run a new start asks before the ready proposal is set aside, and an applied one keeps
+            // its undo in the team's Activity.
+            if !viewModel.isTeamRun && viewModel.proposal?.status == "ready" {
                 ReorganizeNote(text: NBLocalization.text("Proposing again replaces the proposal you are reviewing."))
             }
-            if viewModel.proposal?.status == "applied" && viewModel.proposal?.canUndo == true {
+            if !viewModel.isTeamRun && viewModel.proposal?.status == "applied" && viewModel.proposal?.canUndo == true {
                 ReorganizeNote(text: NBLocalization.text("Once you propose again, your last reorganization can no longer be undone."))
             }
         }
@@ -228,9 +237,22 @@ struct ReorganizeLockList: View {
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
+            // For someone on a team, the team's folder comes first, as their feed list pins it: locked, with why,
+            // and no toggle, since their own run never sees it (setup.team_folder, ReorganizeTeam.swift).
+            if let teamFolder = viewModel.setup?.teamFolder {
+                lockedRow(name: teamFolder.name, teamBand: true, sites: teamFolder.sites, depth: 0,
+                          note: ReorganizeTeamWords.teamFolderBand(), hint: nil)
+                Divider().background(ReorganizeColors.line)
+            }
             let folders = viewModel.setup?.folders ?? []
             ForEach(folders) { folder in
-                row(folder)
+                // On the team's run a folder no run covers shows why in its lock's place.
+                if let reason = viewModel.leftOutReason(folder.path) {
+                    lockedRow(name: folder.name, teamBand: false, sites: folder.sites, depth: folder.depth,
+                              note: ReorganizeTeamWords.leftOutNote(reason), hint: ReorganizeTeamWords.leftOutTitle(reason))
+                } else {
+                    row(folder)
+                }
                 Divider().background(ReorganizeColors.line)
             }
         }
@@ -239,17 +261,23 @@ struct ReorganizeLockList: View {
         .id(viewModel.readerFoldersVersion)
     }
 
-    private func row(_ folder: ReorganizeSetupFolder) -> some View {
-        let withParent = viewModel.isLockedWithParent(folder.path)
-        let own = viewModel.isOwnLock(folder.path)
-        return HStack(spacing: 8) {
-            if let image = ReorganizeIcons.setupFolderIcon(folder.name) {
+    private func icon(_ name: String) -> some View {
+        Group {
+            if let image = ReorganizeIcons.setupFolderIcon(name) {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
                     .frame(width: 16, height: 16)
                     .accessibilityHidden(true)
             }
+        }
+    }
+
+    private func row(_ folder: ReorganizeSetupFolder) -> some View {
+        let withParent = viewModel.isLockedWithParent(folder.path)
+        let own = viewModel.isOwnLock(folder.path)
+        return HStack(spacing: 8) {
+            icon(folder.name)
             Text(folder.name)
                 .font(.system(size: 14, weight: own || withParent ? .regular : .medium))
                 .foregroundColor(own || withParent ? ReorganizeColors.textMuted : ReorganizeColors.text)
@@ -271,6 +299,61 @@ struct ReorganizeLockList: View {
         .padding(.trailing, 12)
         .background((own || withParent) ? ReorganizeColors.lockFill.opacity(0.45) : Color.clear)
     }
+
+    /// A row the AI leaves alone that takes no lock, in the locked look, with why in its lock's place.
+    /// `teamBand` draws the team's top level folder with its feed list icon (ReorganizeIcons.teamFolderIcon).
+    private func lockedRow(name: String, teamBand: Bool, sites: Int, depth: Int, note: String, hint: String?) -> some View {
+        HStack(spacing: 8) {
+            if teamBand && ReorganizeIcons.teamFolderIcon(name) == nil {
+                ReorganizeTeamGlyph()
+            } else {
+                icon(name)
+            }
+            Text(name)
+                .font(.system(size: 14))
+                .foregroundColor(ReorganizeColors.textMuted)
+                .lineLimit(1)
+            Spacer(minLength: 6)
+            Text(NBLocalization.formattedCount(sites))
+                .font(.system(size: 13).monospacedDigit())
+                .foregroundColor(ReorganizeColors.textQuiet)
+            ReorganizeLockNote(text: note)
+        }
+        .padding(.vertical, 8)
+        .padding(.leading, 12 + CGFloat(depth) * 18)
+        .padding(.trailing, 12)
+        .background(ReorganizeColors.lockFill.opacity(0.45))
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(hint ?? "")
+    }
+}
+
+/// Set up's line about what a proposal sends: on the team's run any owner or manager may approve it.
+@MainActor func reorganizeSendsSentence(_ viewModel: ReorganizeViewModel) -> String {
+    viewModel.isTeamRun ? ReorganizeTeamWords.sendsSentence(viewModel.sitesSent) : ReorganizeWords.sendsSentence(viewModel.sitesSent)
+}
+
+/// "Start a new proposal?" naming the team's ready proposal and who made it, with Review it and Start a new
+/// proposal (make_set_aside_question). Only the second sends its id as set_aside.
+struct ReorganizeSetAsideQuestion: View {
+    @ObservedObject var viewModel: ReorganizeViewModel
+    let offer: ReorganizeSummary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(ReorganizeTeamWords.setAsideQuestion(offer, userId: viewModel.userId))
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(ReorganizeColors.text)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                ReorganizeButton(title: ReorganizeTeamWords.reviewIt(), kind: .grey) { viewModel.reviewWaiting() }
+                ReorganizeButton(title: ReorganizeTeamWords.startNew()) { viewModel.confirmSetAside() }
+            }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 10).fill(ReorganizeColors.wash))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(ReorganizeColors.border.opacity(0.7), lineWidth: 1))
+    }
 }
 
 /// The phone's own screen for the folder locks, pushed from the "Locked folders" row.
@@ -282,14 +365,14 @@ struct ReorganizeLocksScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 if viewModel.errorCode == "locks_failed" {
-                    ReorganizeErrorBox(text: ReorganizeWords.errorMessage("locks_failed"))
+                    ReorganizeErrorBox(text: viewModel.errorText("locks_failed"))
                 }
                 ReorganizeSectionTitle(text: NBLocalization.text("Lock the folders the AI should leave alone"))
                 ReorganizeLockList(viewModel: viewModel)
                     .background(RoundedRectangle(cornerRadius: 10).fill(ReorganizeColors.surface))
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                 // How many sites go to the AI changes as folders are locked.
-                ReorganizeNote(text: ReorganizeWords.sendsSentence(viewModel.sitesSent))
+                ReorganizeNote(text: reorganizeSendsSentence(viewModel))
             }
             .padding(16)
         }

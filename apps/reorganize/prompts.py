@@ -173,19 +173,26 @@ LEVEL_GUIDANCE = {
 FOLDER_SIZE = {
     "reorganize": (
         "A folder that would hold more than about {limit} sites is too big to read and must be split: give "
-        "it subfolders by subject, and keep in the folder itself only the sites that fit none of them. The "
-        "Newsletters folder stays where it is, and it gets subfolders like any other folder that size."
+        "it subfolders by subject, and keep in the folder itself only the sites that fit none of them."
     ),
     "fresh": "Most should hold between about 5 and {limit} sites.",
 }
 
 NO_FOLDER_SIZE = {
-    "reorganize": (
-        "A folder's size alone is never a reason to split it, however many sites it holds. The Newsletters "
-        "folder stays where it is."
-    ),
+    "reorganize": "A folder's size alone is never a reason to split it, however many sites it holds.",
     "fresh": "Most should hold at least about 5 sites, and a folder's size alone is never a reason to split it.",
 }
+
+# prompts.py: a person's top-level Newsletters folder is where newsletters arrive by email, so it stays where it is
+# (pin_newsletters() in apps/reorganize/generate.py), and the "reorganize" guidance and the revise answer say so. A
+# team's folders hold no email newsletters (personal_site_reason in apps/team/sites.py), so a team's prompts carry
+# none of these sentences.
+NEWSLETTERS_SPLIT = (
+    " The Newsletters folder stays where it is, and it gets subfolders like any other folder that size."
+)
+NEWSLETTERS_STAY = " The Newsletters folder stays where it is."
+NEWSLETTERS_REVISE = """ The top-level Newsletters folder is where newsletters arrive by email: it stays at the top \
+level under that name, though it can get subfolders."""
 
 DESIGN_SYSTEM = """You are designing the folders for a NewsBlur reader's sites. {about}
 
@@ -396,8 +403,7 @@ name never contains " - ".
 itself, renamed or moved as you describe, and any others are merged into it.
 - "reason": a few words on why, written in {language}.
 A folder you leave out of "targets" is removed, so each site the proposal puts in it needs another \
-folder. The top-level Newsletters folder is where newsletters arrive by email: it stays at the top \
-level under that name, though it can get subfolders.
+folder.{newsletters}
 
 Then "assignments", one for each site whose folder should differ from the one the proposal puts it \
 in: "feed_id", "folder", the id of a target, and "reason", a few words on why, written in {language}.
@@ -426,24 +432,29 @@ few words on why, written in {language}.
 )
 
 
-def level_guidance(level, max_folder_sites):
+def level_guidance(level, max_folder_sites, team=False):
     """The guidance for `level`, splitting folders that would hold more than `max_folder_sites` sites,
-    or by subject alone when it is 0, no limit."""
+    or by subject alone when it is 0, no limit. For a person's own folders the "reorganize" guidance
+    also keeps the Newsletters folder where it is, and for a `team`'s it does not."""
     level = level if level in LEVEL_GUIDANCE else "reorganize"
     if max_folder_sites:
         size = FOLDER_SIZE[level].format(limit=max_folder_sites)
+        newsletters = NEWSLETTERS_SPLIT
     else:
         size = NO_FOLDER_SIZE[level]
+        newsletters = NEWSLETTERS_STAY
+    if level == "reorganize" and not team:
+        size += newsletters
     return LEVEL_GUIDANCE[level].format(size=size)
 
 
-def design_system(level, instructions, language, max_folder_sites):
+def design_system(level, instructions, language, max_folder_sites, team=False):
     """The design call's system prompt, for folders of up to about `max_folder_sites` sites, or any
-    size when it is 0."""
+    size when it is 0, of a person's own folders or a `team`'s (level_guidance)."""
     text = DESIGN_SYSTEM.format(
         about=ABOUT_NEWSBLUR,
         instructions=_instructions(instructions),
-        level=level_guidance(level, max_folder_sites),
+        level=level_guidance(level, max_folder_sites, team),
         site_text=SITE_TEXT_IS_DATA,
         language=language_name(language),
     )
@@ -520,11 +531,12 @@ def icon_content(folders):
     return "<folders>\n%s\n</folders>" % "\n".join(_json(folder) for folder in folders)
 
 
-def revise_system(tidy, request, instructions, language, max_folder_sites):
+def revise_system(tidy, request, instructions, language, max_folder_sites, team=False):
     """The revise call's system prompt, for the reader's `request`, with the `instructions` they gave
     for the proposal kept as context that still holds. Unless the proposal is tidy, whose folders
     stay as they are, or `max_folder_sites` is 0, no limit, the folder size goes with it, though only
-    for the folders the change creates or fills."""
+    for the folders the change creates or fills. The answer keeps a person's Newsletters folder at
+    the top level, and says nothing of one for a `team`'s folders (NEWSLETTERS_REVISE)."""
     answer = REVISE_TIDY_ANSWER if tidy else REVISE_ANSWER
     text = REVISE_SYSTEM.format(
         about=ABOUT_NEWSBLUR,
@@ -533,7 +545,9 @@ def revise_system(tidy, request, instructions, language, max_folder_sites):
         size=REVISE_FOLDER_SIZE.format(limit=max_folder_sites) if max_folder_sites and not tidy else "",
         layout=REVISE_TIDY_LAYOUT if tidy else REVISE_LAYOUT,
         site_text=SITE_TEXT_IS_DATA,
-        answer=answer.format(language=language_name(language)),
+        answer=answer.format(
+            language=language_name(language), newsletters="" if team else NEWSLETTERS_REVISE
+        ),
     )
     return [{"type": "text", "text": text}]
 

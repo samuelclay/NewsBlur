@@ -490,6 +490,27 @@ a.NB-ai-credits-figure:hover .NB-ai-credits-chevron {
     white-space: nowrap;
 }
 
+/* A team owner's list of each teammate's share of the team's X feeds (reader_ai_credits.js make_x_teammates),
+   under the site list, drawn like it. */
+.NB-ai-credits-x-teammates {
+    margin: 6px 0 2px;
+    padding: 6px 0 0 12px;
+    border-top: 1px dashed var(--ai-credits-track);
+    font-size: 11px;
+}
+
+.NB-ai-credits-x-teammates-heading {
+    color: var(--ai-credits-ink);
+    font-weight: 600;
+    padding: 3px 0;
+}
+
+.NB-ai-credits-x-teammates .NB-ai-credits-x-feeds {
+    margin: 0;
+    padding: 0;
+    border-top: 0;
+}
+
 .NB-ai-credits-breakdown-row .NB-ai-credits-breakdown-value,
 .NB-ai-credits-x-feed-row .NB-ai-credits-breakdown-value {
     min-width: 28px;

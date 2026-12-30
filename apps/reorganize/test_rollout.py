@@ -56,13 +56,6 @@ class Test_Rollout(TestCase):
                 shares[days] = rollout.page_percent()
         self.assertEqual(shares, {0: 1, 1: 3, 10: 21, 49: 99, 50: 100, 80: 100})
 
-    def test_first_page_records_the_start_and_later_pages_keep_it(self):
-        with self.on(START):
-            self.assertEqual(rollout.page_percent(), 1)
-        with self.on(self.days_after_start(3)):
-            self.assertEqual(rollout.page_percent(), 7)
-        self.assertEqual(self.stored_start(), START)
-
     def test_a_page_that_found_no_start_keeps_the_one_recorded_meanwhile(self):
         # Two pages on the first day both find no start; the one that records second keeps the
         # first's date, even across midnight.

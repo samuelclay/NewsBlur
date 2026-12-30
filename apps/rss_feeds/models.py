@@ -317,6 +317,10 @@ class Feed(models.Model):
         return self.feed_address.startswith("webfeed:")
 
     @property
+    def is_page_watcher(self):
+        return bool(self.feed_address) and self.feed_address.startswith("pagewatch://")
+
+    @property
     def is_authenticated_feed(self):
         return self.feed_address.startswith(feed_auth.PREFIX)
 
@@ -795,6 +799,8 @@ class Feed(models.Model):
         day_ago = datetime.datetime.now() - datetime.timedelta(days=1)
         feeds = Feed.objects.filter(pk__in=feed_ids)
         for feed in feeds:
+            if feed.is_page_watcher:
+                continue
             if feed.active_subscribers <= 0:
                 feed.count_subscribers()
             if not feed.active or feed.next_scheduled_update < day_ago:
@@ -2068,6 +2074,16 @@ class Feed(models.Model):
         # at Pro speed added up to ~175,000 fetches/day against a single domain.
         # Forced fetches (user-initiated refresh) still count against the budget but
         # are never deferred. See utils/domain_fetch_limiter.py.
+        if self.is_page_watcher:
+            if not self.fetched_once:
+                self.fetched_once = True
+                self.save(update_fields=["fetched_once"])
+            r.zrem("scheduled_updates", original_feed_id)
+            r.zrem("tasked_feeds", original_feed_id)
+            r.zrem("error_feeds", original_feed_id)
+            r.srem("queued_feeds", original_feed_id)
+            return self
+
         if not self.is_newsletter:
             from utils import domain_fetch_limiter
 
@@ -2410,10 +2426,13 @@ class Feed(models.Model):
         # (i.e., a user has used the Discover feature, triggering index_stories_for_discover).
         if discover_story_ids and not self.is_authenticated_feed:
             if self.discover_indexed and self.archive_subscribers and self.archive_subscribers > 0:
+                from apps.relevance.tasks import ScoreFetchedStories
+
                 IndexDiscoverStories.apply_async(
                     kwargs=dict(story_ids=discover_story_ids),
                     queue="discover_indexer",
                     time_limit=settings.MAX_SECONDS_ARCHIVE_FETCH_SINGLE_FEED,
+                    link=ScoreFetchedStories.si(feed_id=self.pk, story_hashes=discover_story_ids),
                 )
             elif not self.discover_indexed:
                 logging.debug(f" ---> ~FBSkipping discover queue for {self}: not discover-indexed")
@@ -3982,6 +4001,11 @@ class Feed(models.Model):
 
     def set_next_scheduled_update(self, verbose=False, skip_scheduling=False, delay_fetch_sec=None):
         r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        if self.is_page_watcher:
+            r.zrem("scheduled_updates", self.pk)
+            r.zrem("tasked_feeds", self.pk)
+            r.srem("queued_feeds", self.pk)
+            return
         if delay_fetch_sec is None:
             # A fetch deferred for the feed's lock must stay deferred through every
             # scheduling call that follows it in the same run (see defer_next_fetch).
@@ -4128,6 +4152,9 @@ class Feed(models.Model):
 
     def schedule_feed_fetch_immediately(self, verbose=True):
         r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        if self.is_page_watcher:
+            r.zrem("scheduled_updates", self.pk)
+            return self
         if not self.num_subscribers:
             logging.debug(
                 "   ---> [%-30s] Not scheduling feed fetch immediately, no subs." % (self.log_title[:30])
@@ -5286,6 +5313,21 @@ class MStarredStory(mongo.DynamicDocument):
     user_tags = mongo.ListField(mongo.StringField(max_length=128))
     highlights = mongo.ListField(mongo.StringField(max_length=16384))
     image_urls = mongo.ListField(mongo.StringField(max_length=1024))
+    # models.py: a story saved for a team (apps/team/saves.py) is kept on the team owner's account, user_id, with
+    # the team it was saved for and the teammate who saved it. A save without team_id is its account's own.
+    team_id = mongo.IntField()
+    saved_by = mongo.IntField()
+    # models.py: on a team's save, {key of a highlight's text: the user id of the teammate who made it}
+    # (apps/team/saves.py highlight_makers). No default, so a save that names no maker, every save of a person's own
+    # among them, stores none.
+    highlighted_by = mongo.DictField(mongo.IntField(), default=None)
+    # models.py: on a team's save, who last edited user_notes and when (apps/team/saves.py). No default, so a save
+    # with no note or a person's own save stores neither.
+    notes_by = mongo.IntField()
+    notes_date = mongo.DateTimeField()
+    # models.py: True when this team save came from a teammate's private site explicitly added to the team board (Q10),
+    # visible on the team board to every active teammate without exposing any other story of that private site.
+    team_board_private = mongo.BooleanField()
 
     meta = {
         "collection": "starred_stories",
@@ -5332,9 +5374,12 @@ class MStarredStory(mongo.DynamicDocument):
         order="newest",
         date_filter_start=None,
         date_filter_end=None,
+        whose=None,
     ):
+        # models.py: whose, when given, is a Q naming the saves searched in place of user_id's own, a teammate's own
+        # and their team's (apps/team/saves.py SavedStories.whose).
         stories_db = cls.objects(
-            Q(user_id=user_id)
+            (Q(user_id=user_id) if whose is None else whose)
             & (
                 Q(story_title__icontains=query)
                 | Q(story_author_name__icontains=query)
@@ -5772,6 +5817,16 @@ class MStarredStoryCounts(mongo.Document):
             return
         if story_count and story_count.count <= 0:
             story_count.delete()
+
+    @classmethod
+    def adjust_highlights_count(cls, user_id, highlights_before, highlights):
+        """Keep the count of an account's saves that have highlights, the Highlights count, as one save's
+        highlights go from highlights_before ([] for a new save) to highlights: one more when a save with none
+        gains any, however many at once, one fewer when its last ones go, and no change while it keeps some, as
+        when one highlight is replaced by another. A person's own saves (apps/reader/views.py) and a team's
+        (apps/team/saves.py) are both counted this way."""
+        if bool(highlights) != bool(highlights_before):
+            cls.adjust_count(user_id, highlights=True, amount=1 if highlights else -1)
 
     @classmethod
     def switch_feed(cls, original_feed_id, duplicate_feed_id):
@@ -6812,6 +6867,9 @@ def merge_feeds_locked(original_feed_id, duplicate_feed_id, force=False, preserv
     from apps.notifications.models import MUserFeedNotification
     from apps.reader.models import MCustomFeedIcon, UserSubscription
     from apps.social.models import MSharedStory
+    from apps.team.models import TeamFeed
+    from apps.team.story_comments import MTeamComment
+    from apps.team.story_state import MTeamStory
 
     if original_feed_id == duplicate_feed_id:
         logging.info(" ***> Merging the same feed. Ignoring...")
@@ -6906,6 +6964,17 @@ def merge_feeds_locked(original_feed_id, duplicate_feed_id, force=False, preserv
 
     # Switch custom feed icons to the new feed
     MCustomFeedIcon.switch_feed(original_feed.pk, duplicate_feed.pk)
+
+    # Switch the sites in team folders to the new feed, before deleting the duplicate would take them along
+    TeamFeed.switch_feed(original_feed.pk, duplicate_feed.pk)
+
+    # Switch each team's state of the duplicate's stories, claims, statuses, must reads and reactions, to the same
+    # stories on the new feed (apps/team/story_state.py)
+    MTeamStory.switch_feed(original_feed.pk, duplicate_feed.pk)
+
+    # Switch each team's comments on the duplicate's stories to the same stories on the new feed, once their state
+    # moved, so each story's comment count is counted on the new feed (apps/team/story_comments.py)
+    MTeamComment.switch_feed(original_feed.pk, duplicate_feed.pk)
 
     # Switch adopted Timeless Reads stories, ES entries, and votes to the new feed
     from apps.timeless.models import MTimelessStory

@@ -134,6 +134,61 @@ class FeedsViewController: FeedsObjCViewController {
         return path as? String
     }
     
+    // MARK: - Team folders (TeamFeedList.swift)
+
+    /// The feed list's folders by name, as plain feed id strings, before or after subfolder feeds are added.
+    private func feedIdLists(_ dictionary: [AnyHashable: Any]?) -> [String: [String]] {
+        var lists: [String: [String]] = [:]
+        guard let dictionary else { return lists }
+        for (key, value) in dictionary {
+            guard let name = key as? String, let ids = value as? [Any] else { continue }
+            lists[name] = ids.map { "\($0)" }
+        }
+        return lists
+    }
+
+    /// The team folders that hold a site, deepest first, by native name.
+    @objc(teamFolderNamesHoldingFeed:) func teamFolderNames(holding feedId: String) -> [String] {
+        TeamFeedList.shared.teamFolderNames(holding: feedId, folderFeeds: feedIdLists(appDelegate.dictFolders),
+                                            subfolderFeeds: feedIdLists(appDelegate.dictSubfolders))
+    }
+
+    /// The sites a folder holds itself, not through one of its folders.
+    @objc(ownFeedIdsForFolder:) func ownFeedIds(forFolder folderName: String) -> [String] {
+        let all = feedIdLists(appDelegate.dictFolders)[folderName] ?? []
+        let inside = Set(feedIdLists(appDelegate.dictSubfolders)[folderName] ?? [])
+        return all.filter { !inside.contains($0) }
+    }
+
+    /// What VoiceOver adds to a site row about the team: the team badge on a private copy of a team site, and who
+    /// muted a team site for the team. nil on no team.
+    @objc(teamAccessibilityHintForFeed:inFolder:privateCopy:mutedText:)
+    func teamAccessibilityHint(forFeed feedId: String, inFolder folderName: String, privateCopy: Bool, mutedText: String?) -> String? {
+        var parts: [String] = []
+        if let mutedText { parts.append(mutedText) }
+        if privateCopy {
+            let titles = teamFolderNames(holding: feedId).compactMap { TeamFeedList.shared.entry(forNativeFolder: $0)?.title }
+            if let description = TeamFeedList.shared.privateCopyDescription(feedId: feedId, folderTitles: titles) {
+                parts.append(description)
+            }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
+    /// What VoiceOver adds to a team folder's header: on the top level folder how many teammates, then who is assigned
+    /// and a folder's read mode when it isn't shared. nil for a folder of one's own.
+    @objc(teamAccessibilityDetailForFolder:) func teamAccessibilityDetail(forFolder folderName: String) -> String? {
+        let team = TeamFeedList.shared
+        guard let entry = team.entry(forNativeFolder: folderName) else { return nil }
+        var parts: [String] = []
+        if entry.isRoot, let count = team.memberCountText() { parts.append(count) }
+        if let assigned = team.assignedText(forNativeFolder: folderName) { parts.append(assigned) }
+        if let mark = team.modeMark(forNativeFolder: folderName, ownFeedIds: ownFeedIds(forFolder: folderName)) {
+            parts.append(mark.detail)
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
     @objc func selectWidgetSource(_ source: String) -> Bool {
         guard let folders = appDelegate.dictFoldersArray as? [String] else { return false }
         let folder: String

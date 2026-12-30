@@ -100,18 +100,51 @@
             android:layout_marginStart="12dp"
             app:shapeAppearanceOverlay="@style/smallRoundImageShapeAppearance"/>
 
-        <TextView
-            android:id="@+id/row_feedname"
-            android:textDirection="firstStrong"
-            android:textAlignment="viewStart"
+        <!-- row_feed.xml: the team badge on the favicon of a private copy of a team site (FolderListAdapter.java). -->
+        <ImageView
+            android:id="@+id/row_feed_team_badge"
+            android:layout_width="9dp"
+            android:layout_height="9dp"
+            android:layout_gravity="center_vertical|start"
+            android:layout_marginStart="25dp"
+            android:layout_marginTop="8dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/team_badge_dot"
+            android:visibility="gone" />
+
+        <LinearLayout
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical|start"
             android:layout_marginStart="43dp"
             android:layout_marginEnd="5dp"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:textSize="14sp" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/row_feedname"
+                android:textDirection="firstStrong"
+                android:textAlignment="viewStart"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textSize="14sp" />
+
+            <!-- row_feed.xml: "Muted for the team by devon" under a team site a teammate muted. -->
+            <TextView
+                android:id="@+id/row_feed_team_note"
+                android:textDirection="firstStrong"
+                android:textAlignment="viewStart"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="?attr/teamAccentTextColor"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
+        </LinearLayout>
 
     </FrameLayout>
 

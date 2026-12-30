@@ -1174,7 +1174,7 @@ def _rebuild_ordered(section_summaries, section_order=None):
     return '<div class="NB-briefing-summary">%s</div>' % "".join(parts)
 
 
-def inject_widely_covered_clusters(summary_html, scored_stories, user_id):
+def inject_widely_covered_clusters(summary_html, scored_stories, user_id, user=None):
     """Post-process widely_covered section to inject cluster member story lists.
 
     For each story link in the widely_covered section:
@@ -1185,6 +1185,9 @@ def inject_widely_covered_clusters(summary_html, scored_stories, user_id):
 
     Must be called BEFORE embed_briefing_icons() so favicons get embedded for
     cluster member stories.
+
+    summary.py: with user, the User of user_id as the briefing task has it, the user's sites include the team sites
+    they see, held on the team owner's account (apps/team/accounts.py site_accounts).
 
     Returns:
         (modified_html, extra_story_dicts) where extra_story_dicts contains
@@ -1219,9 +1222,14 @@ def inject_widely_covered_clusters(summary_html, scored_stories, user_id):
         return summary_html, []
 
     # Get user's subscribed feeds
-    user_feed_ids = set(
-        UserSubscription.objects.filter(user_id=user_id, active=True).values_list("feed_id", flat=True)
-    )
+    if user is not None:
+        from apps.team.accounts import site_accounts
+
+        user_feed_ids = set(site_accounts(user).subscribed_feed_ids(active=True))
+    else:
+        user_feed_ids = set(
+            UserSubscription.objects.filter(user_id=user_id, active=True).values_list("feed_id", flat=True)
+        )
 
     # summary.py: Collect all cluster members across all widely_covered stories
     processed_clusters = set()

@@ -32,7 +32,7 @@ If genuinely blocked (a review check is stuck, CI is broken by something outside
 |---|---|
 | Repo | `samuelclay/NewsBlur`, default branch `main` |
 | PR template | none; use the body the caller supplies, else the generic default at the bottom |
-| CI on pull requests | `tests.yml` (Django Tests, job `test`), `ios-actions.yml` (iOS Tests, only when the PR touches `clients/ios/` or that workflow), `android-actions.yml` (Android Tests) |
+| CI on pull requests | `tests.yml` (Django Tests: `node-tests`, `test (core)`, and `test (team)` shards), `ios-actions.yml` (iOS Tests, only when the PR touches `clients/ios/` or that workflow), `android-actions.yml` (Android Tests) |
 | Review bots on pull requests | `claude-pr-review.yml` (Claude PR Review, on the Claude Max subscription via `CLAUDE_CODE_OAUTH_TOKEN`; runs on open, reopen, ready_for_review, and synchronize, posting one top-level summary per PR and inline threads after) and the ChatGPT Codex GitHub App (`chatgpt-codex-connector[bot]`, on the ChatGPT subscription via `chatgpt.com/codex/settings/code-review` automatic reviews or `@codex review`; reads `## Review guidelines` in `AGENTS.md`) |
 | Commit subjects | Plain imperative sentence, no conventional prefix (`Fix`, `Add`, `Never ration ...`). Match `git log --oneline -10`. |
 | Commit trailers | The attribution lines from the current session's system reminder (`Co-Authored-By`, `Claude-Session`) |
@@ -60,7 +60,7 @@ Open every screenshot with the Read tool before attaching it and confirm it show
 
 ### 1. Pre-flight: run what CI runs
 
-Django Tests runs `python manage.py test apps` (see `tests.yml`); locally run the modules the diff touches, from the worktree's own web container:
+Django Tests runs Node web tests in `node-tests` and splits the full Django `apps` suite across `test (core)` (non-team apps and top-level `apps/test*.py`) and `test (team)` (`apps.team`) (see `tests.yml`); locally run the modules the diff touches, from the worktree's own web container:
 
 ```bash
 docker exec -t newsblur_web_<worktree> python manage.py test apps.<app>.<module>.<TestClass> --noinput --keepdb -v 1

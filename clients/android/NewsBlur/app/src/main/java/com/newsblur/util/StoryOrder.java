@@ -6,7 +6,9 @@ package com.newsblur.util;
  */
 public enum StoryOrder {
     OLDEST("oldest"),
-    NEWEST("newest");
+    NEWEST("newest"),
+    // StoryOrder.java: the five relevance groups, for accounts with Premium Archive and up (relevance/RelevanceRules.kt).
+    RELEVANCE("relevance");
     
     private String parameterValue;
 

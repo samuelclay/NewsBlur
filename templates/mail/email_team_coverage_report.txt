@@ -1,0 +1,21 @@
+{% load i18n %}{% blocktrans %}Weekly coverage report for {{ team_name }}{% endblocktrans %}
+{{ period_start }} - {{ period_end }}
+
+{% blocktrans with arrived=totals.in read=totals.read pct=totals.read_pct %}Stories arrived: {{ arrived }} | Read: {{ read }} ({{ pct }}%){% endblocktrans %}{% if totals.median_text %}
+{% blocktrans with median=totals.median_text %}Median time to first read: {{ median }}{% endblocktrans %}{% endif %}{% if totals.escalations %}
+{% blocktrans with count=totals.escalations %}Escalations: {{ count }}{% endblocktrans %}{% endif %}{% if totals.handoffs %}
+{% blocktrans with count=totals.handoffs %}Handoff notes: {{ count }}{% endblocktrans %}{% endif %}
+{% if attention %}
+{% trans "Needs attention:" %}
+{% for item in attention %}- {{ item.title }}:{% if item.unassigned %} {% trans "unassigned" %}{% endif %}{% if item.stale %} {% trans "unread" %}{% endif %}{% if item.slow %} {% blocktrans with median=item.median_text %}slow ({{ median }}){% endblocktrans %}{% endif %}
+{% endfor %}{% endif %}{% if folders %}
+{% trans "Folders:" %}
+{% for folder in folders %}- {{ folder.title }}: {{ folder.in }} {% trans "in" %}{% if folder.read != None %}, {{ folder.read }} {% trans "read" %}{% endif %}{% if folder.median_text %}, {% blocktrans with median=folder.median_text %}median {{ median }}{% endblocktrans %}{% endif %}
+{% endfor %}{% endif %}{% if readers %}
+{% trans "Teammates:" %}
+{% for reader in readers %}- {{ reader.username }}: {{ reader.read }} {% trans "read" %}{% if reader.first %} ({{ reader.first }} {% trans "first" %}){% endif %}
+{% endfor %}{% endif %}
+{% trans "Open Coverage in NewsBlur:" %} {{ coverage_url }}
+
+{% trans "Turn off the weekly coverage report:" %} {{ turn_off_url }}
+{% trans "Manage email settings:" %} https://newsblur.com/profile/unsubscribe/{{ user.pk }}/{{ profile.secret_token }}

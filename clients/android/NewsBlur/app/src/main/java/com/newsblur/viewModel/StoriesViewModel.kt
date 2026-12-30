@@ -10,6 +10,9 @@ import androidx.lifecycle.viewModelScope
 import com.newsblur.BuildConfig
 import com.newsblur.database.BlurDatabaseHelper
 import com.newsblur.domain.Story
+import com.newsblur.preference.PrefsRepo
+import com.newsblur.team.TeamState
+import com.newsblur.team.TeamStateStore
 import com.newsblur.util.CursorFilters
 import com.newsblur.util.FeedSet
 import com.newsblur.util.Log
@@ -25,6 +28,7 @@ class StoriesViewModel
     @Inject
     constructor(
         private val dbHelper: BlurDatabaseHelper,
+        private val prefsRepo: PrefsRepo,
     ) : ViewModel() {
         private val _activeStories = MutableLiveData<StoryBatch>()
         val activeStories: LiveData<StoryBatch> = _activeStories
@@ -74,6 +78,8 @@ class StoriesViewModel
             val context = currentCoroutineContext()
             // StoryViewAdapter.kt measures the list's dates without the stories NewStoriesPill.kt pinned to its edge.
             val pinnedStoryHashes = dbHelper.getPinnedSessionStoryHashes()
+            // StoriesViewModel.kt: the person's team, for the banner and the rows' "Read by" pills (TeamStateStore.kt).
+            val team = TeamStateStore.current(dbHelper, prefsRepo)
             return dbHelper.getStoryListCursor(request.feedSet, request.cursorFilters, request.cancellationSignal).use { cursor ->
                 val stories = mutableListOf<Story>()
                 var indexOfLastUnread = -1
@@ -90,7 +96,7 @@ class StoriesViewModel
                 }
                 context.ensureActive()
                 traceLoad("end", request)
-                StoryBatch(request.feedSet, stories, indexOfLastUnread, request.loadId, pinnedStoryHashes)
+                StoryBatch(request.feedSet, stories, indexOfLastUnread, request.loadId, pinnedStoryHashes, team)
             }
         }
 
@@ -121,5 +127,6 @@ class StoriesViewModel
             val indexOfLastUnread: Int,
             val loadId: Long,
             val pinnedStoryHashes: Set<String> = emptySet(),
+            val team: TeamState? = null,
         )
     }

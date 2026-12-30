@@ -1,0 +1,139 @@
+{% load i18n %}<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<style>
+  body { margin: 0; padding: 24px 16px; background: #f4f4f2; color: #222222; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 600px; margin: 0 auto; }
+  .brand { display: flex; align-items: center; margin-bottom: 14px; font-size: 14px; font-weight: 700; color: #2d5a27; letter-spacing: 0.01em; }
+  .brand-mark { display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 5px; background: #2d5a27; color: #ffffff; font-size: 13px; font-weight: 700; margin-right: 8px; }
+  .card { background: #ffffff; border: 1px solid #e2e2de; border-radius: 10px; padding: 24px; }
+  .eyebrow { font-size: 12px; font-weight: 600; color: #7a7a72; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px 0; color: #191918; }
+  .period { font-size: 13px; color: #666660; margin: 0 0 18px 0; }
+  .stats { width: 100%; border-collapse: collapse; margin: 0 0 20px 0; }
+  .stats td { background: #fafaf8; border: 1px solid #ecece6; border-radius: 6px; padding: 12px; text-align: left; }
+  .stat-num { font-size: 20px; font-weight: 700; color: #191918; }
+  .stat-label { font-size: 12px; color: #666660; margin-top: 2px; }
+  h2 { font-size: 14px; font-weight: 600; color: #191918; margin: 20px 0 10px 0; }
+  .table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .table th { text-align: left; font-weight: 600; color: #666660; padding: 6px 8px; border-bottom: 1px solid #e2e2de; }
+  .table td { padding: 8px; border-bottom: 1px solid #f0f0ec; color: #222222; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #fef3c7; color: #92400e; margin-left: 4px; }
+  .cta-wrap { margin-top: 22px; }
+  .btn { display: inline-block; background: #2d5a27; color: #ffffff !important; text-decoration: none; font-size: 14px; font-weight: 600; padding: 10px 18px; border-radius: 6px; }
+  .footer { margin-top: 16px; font-size: 12px; color: #7a7a72; text-align: center; line-height: 1.6; }
+  .footer a { color: #555550; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #161616; color: #e5e5e0; }
+    .brand { color: #8fd186; }
+    .brand-mark { background: #4a8c42; color: #ffffff; }
+    .card { background: #222220; border-color: #363632; }
+    .eyebrow, .period, .stat-label, .table th, .footer { color: #a0a098; }
+    h1, h2, .stat-num { color: #f4f4f0; }
+    .stats td { background: #2a2a27; border-color: #3c3c36; }
+    .table th { border-bottom-color: #3c3c36; }
+    .table td { border-bottom-color: #2f2f2b; color: #e5e5e0; }
+    .badge { background: #451a03; color: #fcd34d; }
+    .btn { background: #4a8c42; }
+    .footer a { color: #c4c4bc; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand"><span class="brand-mark">N</span> NewsBlur</div>
+    <div class="card">
+      <div class="eyebrow">{{ team_name }}</div>
+      <h1>{% trans "Weekly coverage report" %}</h1>
+      <p class="period">{{ period_start }} &ndash; {{ period_end }}</p>
+
+      <table class="stats" cellspacing="8">
+        <tr>
+          <td>
+            <div class="stat-num">{{ totals.in }}</div>
+            <div class="stat-label">{% trans "Stories arrived" %}</div>
+          </td>
+          <td>
+            <div class="stat-num">{{ totals.read }} ({{ totals.read_pct }}%)</div>
+            <div class="stat-label">{% trans "Stories read" %}</div>
+          </td>
+          <td>
+            <div class="stat-num">{{ totals.median_text|default:"—" }}</div>
+            <div class="stat-label">{% trans "Median first read" %}</div>
+          </td>
+        </tr>
+      </table>
+
+      {% if attention %}
+      <h2>{% trans "Needs attention" %}</h2>
+      <table class="table">
+        {% for item in attention %}
+        <tr>
+          <td>
+            {{ item.title }}
+            {% if item.unassigned %}<span class="badge">{% trans "Unassigned" %}</span>{% endif %}
+            {% if item.stale %}<span class="badge">{% trans "Unread" %}</span>{% endif %}
+            {% if item.slow %}<span class="badge">{% trans "Slow" %} ({{ item.median_text }})</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% endif %}
+
+      {% if folders %}
+      <h2>{% trans "Folders" %}</h2>
+      <table class="table">
+        <tr>
+          <th>{% trans "Folder" %}</th>
+          <th class="num">{% trans "Arrived" %}</th>
+          <th class="num">{% trans "Read" %}</th>
+          <th class="num">{% trans "First read" %}</th>
+        </tr>
+        {% for folder in folders %}
+        <tr>
+          <td>{{ folder.title }}</td>
+          <td class="num">{{ folder.in }}</td>
+          <td class="num">{% if folder.read != None %}{{ folder.read }}{% else %}&mdash;{% endif %}</td>
+          <td class="num">{{ folder.median_text|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% endif %}
+
+      {% if readers %}
+      <h2>{% trans "Teammates" %}</h2>
+      <table class="table">
+        <tr>
+          <th>{% trans "Teammate" %}</th>
+          <th class="num">{% trans "Read" %}</th>
+          <th class="num">{% trans "First to read" %}</th>
+        </tr>
+        {% for reader in readers %}
+        <tr>
+          <td>{{ reader.username }}</td>
+          <td class="num">{{ reader.read }}</td>
+          <td class="num">{{ reader.first }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% endif %}
+
+      <div class="cta-wrap">
+        <a class="btn" href="{{ coverage_url }}">{% trans "Open Coverage in NewsBlur" %}</a>
+      </div>
+    </div>
+    <div class="footer">
+      <div>{% blocktrans %}Sent every Friday afternoon for {{ team_name }} on NewsBlur.{% endblocktrans %}</div>
+      <div>
+        <a href="{{ turn_off_url }}">{% trans "Turn off the weekly coverage report" %}</a>
+        &middot;
+        <a href="https://newsblur.com/profile/unsubscribe/{{ user.pk }}/{{ profile.secret_token }}">{% trans "Unsubscribe from NewsBlur emails" %}</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

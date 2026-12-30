@@ -22,12 +22,14 @@ class AppMenuHelper: NSObject {
     }
     
     /// Prepare the menus if needed.
-    @objc func prepareIfNeeded() {
+    @MainActor @objc func prepareIfNeeded() {
+        TeamMacMenuBar.installObserversIfNeeded()
         if !prepared {
             UIMenuSystem.main.setNeedsRebuild()
             
             prepared = true
         }
+        TeamMacMenuBar.syncStatusBar()
     }
     
     // MARK: - Build Menus
@@ -103,6 +105,8 @@ class AppMenuHelper: NSObject {
                 UICommand(title: NBLocalization.text("Premium"),
                           image: UIImage(systemName: "crown"),
                           action: #selector(BaseViewController.showPremium(_:))),
+                // AppMenuHelper.swift: Team on a team, or "Have an invite link?" on none (TeamDialogView.swift).
+                TeamDialogPresenter.menuBarElement(),
             ]),
             
             UIMenu(title: "", options: .displayInline, children: [
@@ -120,8 +124,10 @@ class AppMenuHelper: NSObject {
         guard builder.system == .main else { return }
 
         // Remove existing custom menus to prevent duplicates on rebuild
+        TeamMacMenuBar.installObserversIfNeeded()
         builder.remove(menu: Self.siteMenuIdentifier)
         builder.remove(menu: Self.storyMenuIdentifier)
+        builder.remove(menu: TeamMacMenuBar.menuIdentifier)
         #if targetEnvironment(macCatalyst)
         // AppMenuHelper.swift replaces the system Settings.bundle pane with account-localized preferences.
         let preferences = UIMenu(title: "", identifier: .preferences, options: .displayInline, children: [
@@ -526,6 +532,18 @@ class AppMenuHelper: NSObject {
         } else {
             builder.insertSibling(story, beforeMenu: .help)
         }
+
+        // ===== TEAM (custom) =====
+        // AppMenuHelper.swift lists the viewer's team folders and Mac status bar toggle (TeamMacMenuBar.swift).
+        if TeamFeedList.shared.isOnTeam {
+            let team = TeamMacMenuBar.teamMenu()
+            if #available(iOS 16.0, *) {
+                builder.insertSibling(team, beforeMenu: .window)
+            } else {
+                builder.insertSibling(team, beforeMenu: .help)
+            }
+        }
+        TeamMacMenuBar.syncStatusBar()
         
         // ===== HELP =====
         builder.insertChild(

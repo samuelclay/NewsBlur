@@ -1,5 +1,5 @@
-// reader_preferences_art.js: the small drawings on the option cards in Preferences
-// (reader_preferences.js make_cards). Each one is a 120 by 76 sketch of the part of the reader a
+// reader_preferences_art.js: the small drawings on the option cards in Preferences and the team
+// dialog (common/settings_dialog.js make_cards). Each one is a 120 by 76 sketch of the part of the reader a
 // choice changes, drawn from a handful of shapes. Shapes take their colors from the --nb-art-*
 // variables in css/reader/reader.css, so the drawings follow the reader's theme.
 //
@@ -92,6 +92,71 @@ NEWSBLUR.PreferencesArt = (function () {
         return out.join('');
     };
 
+    // A head and shoulders, the head centered on x, y.
+    var person = function (x, y, c) {
+        return C(x, y, 6, c) + P('M' + (x - 10) + ' ' + (y + 19) + 'a10 9 0 0 1 20 0z', c);
+    };
+    // A teammate in a list of them: a small head and a name, with a button at the end.
+    var teammate = function (y, button) {
+        return C(52, y, 5, 'ak') + B(62, y - 2, 26, 'al') + R(94, y - 6, 18, 12, button ? 'aa' : 'al', 6) +
+            (button ? P('M103 ' + (y - 3) + 'v6M100 ' + y + 'h6', 'astroke') : '');
+    };
+    // A small head and shoulders centered on x, the head at y, scaled by s.
+    var head = function (x, y, c, s) {
+        s = s || 1;
+        return C(x, y, 4.2 * s, c) + P('M' + (x - 7 * s) + ' ' + (y + 12 * s) + 'a' + (7 * s) + ' ' + (6.4 * s) + ' 0 0 1 ' + (14 * s) + ' 0z', c);
+    };
+    // Five teammates in a row, those in chosen standing on a bar that says they get the folder.
+    var team_row = function (chosen) {
+        return page() + _.map([16, 38, 60, 82, 104], function (x, i) {
+            var gets = !chosen || _.contains(chosen, i);
+            return head(x, 25, gets ? 'aa' : 'al', 1.15) + (gets && chosen ? R(x - 9, 52, 18, 4, 'aa', 2) : '');
+        }).join('') + (chosen ? '' : R(8, 52, 104, 4, 'aa', 2));
+    };
+    // A team folder's read modes, as media/prototypes/team-core/prototype-art.js drew them. A face in a row of faces,
+    // cut out of the page so overlapping faces stay apart; a read mark; one story row in a narrow column, strong when
+    // unread; and a teammate's own column, their head over their own unread stories.
+    var read_face = function (x, y, c) { return C(x, y, 5, 'ap') + C(x, y, 4, c); };
+    var read_tick = function (x, y) { return C(x, y, 3.6, 'ag') + P('M' + (x - 1.7) + ' ' + y + 'l1.2 1.3l2.3-2.6', 'astroke'); };
+    var read_story = function (x, y, w, unread) {
+        return C(x + 3, y + 2, 2, unread ? 'aa' : 'al') + B(x + 8, y, w - 8, unread ? 'ab' : 'al');
+    };
+    var read_column = function (x, w, c, pattern) {
+        return R(x, 4, w, 68, 'as', 4) + head(x + w / 2, 13, c) + _.map(pattern, function (unread, i) {
+            return read_story(x + 5, 30 + i * 11, w - 10, unread);
+        }).join('');
+    };
+    // A team folder above five teammates, those who edit it in the accent color with a line up to it.
+    var folder_editors = function (editors) {
+        return page() + P('M42 6h14l4 5h18v19h-36z', 'ak') + _.map([16, 38, 60, 82, 104], function (x, i) {
+            var edits = !editors || _.contains(editors, i);
+            return (edits ? P('M' + x + ' 42L60 31', 'aline') : '') + head(x, 50, edits ? 'aa' : 'al', 1.05);
+        }).join('');
+    };
+    // A team notification rule's drawings, as media/prototypes/team-notifications/prototype-art.js drew them. A bell
+    // centered on x, its top at y: a dome flaring to a lip, and the clapper under it.
+    var bell = function (x, y, c, s) {
+        s = s || 1;
+        var p = function (dx, dy) { return (x + dx * s) + ' ' + (y + dy * s); };
+        return P('M' + p(-5, 9) + 'C' + p(-5, 3) + ' ' + p(-4.4, 0) + ' ' + p(0, 0) + 'C' + p(4.4, 0) + ' ' + p(5, 3) + ' ' + p(5, 9) +
+            'L' + p(6.6, 11) + 'L' + p(-6.6, 11) + 'Z', c) + C(x, y + 12.6 * s, 1.7 * s, c);
+    };
+    // A small lock: a body and a shackle.
+    var lock = function (x, y, c) {
+        return R(x - 5, y, 10, 8, c, 2) + '<path d="M' + (x - 3) + ' ' + y + 'v-2.4a3 3 0 0 1 6 0v2.4" class="astrokeonly"/>';
+    };
+    // One story row: a dot (Focus green, or plain), a title, and the bell it rings at the end of the row.
+    var notify_story = function (y, dot, title_w, rings) {
+        return C(12, y + 2, 2.4, dot) + B(19, y, title_w, rings ? 'ab' : 'al') + B(19, y + 7, title_w * 0.7, 'al', 3) +
+            (rings ? bell(106, y - 3.5, 'aa', 0.68) : C(106, y + 2.6, 1.6, 'al'));
+    };
+    // Three teammates, each over their own switch: on where on is true, and locked on for everyone when locked.
+    var rule_switches = function (on, locked) {
+        return page() + _.map([24, 60, 96], function (x, i) {
+            return head(x, 14, 'ak') + R(x - 11, 42, 22, 12, on[i] ? 'ag' : 'al', 6) + C(on[i] ? x + 5 : x - 5, 48, 4.4, 'aw');
+        }).join('') + (locked ? C(104, 62, 9, 'ap') + lock(104, 60, 'ab') : '');
+    };
+
     var art = {
 
         // ----- General -----
@@ -130,6 +195,15 @@ NEWSBLUR.PreferencesArt = (function () {
         'layout-magazine': function () { return reader(_.map(_.range(3), function (i) { var y = 5 + i * 23; return R(40, y, 76, 20, 'as', 3) + R(92, y + 3, 20, 14, 'al', 2) + B(44, y + 4, 38, 'ab') + B(44, y + 11, 44, 'al', 3); }).join('')); },
         'sort-newest': function () { return page() + rows(8, 6, 80, 4, { preview: false, h: 14 }) + arrow(104, 12, 104, 64) + C(104, 12, 3, 'aa'); },
         'sort-oldest': function () { return page() + rows(8, 6, 80, 4, { preview: false, h: 14 }) + arrow(104, 64, 104, 12) + C(104, 64, 3, 'aa'); },
+        // reader_preferences_art.js: Relevance (common/relevance_order.js): groups of stories under headers whose four
+        // bars fill by how relevant the group is.
+        'sort-relevance': function () {
+            var group = function (y, level) {
+                var bars = _.map(_.range(4), function (i) { return R(10 + i * 4, y + 9 - (i + 1) * 2, 3, (i + 1) * 2, i < level ? 'aa' : 'al', 1); }).join('');
+                return R(4, y, 112, 12, 'as', 2) + bars + B(30, y + 4, 40, 'ab') + row(8, y + 14, 104, { preview: false, h: 10 });
+            };
+            return page() + group(3, 4) + group(28, 2) + group(53, 0);
+        },
         'filter-all': function () { return page() + row(8, 6, 104, { dot: 'aa', preview: false, h: 14 }) + row(8, 23, 104, { dot: 'al', read: true, preview: false, h: 14 }) + row(8, 40, 104, { dot: 'aa', preview: false, h: 14 }) + row(8, 57, 104, { dot: 'al', read: true, preview: false, h: 14 }); },
         'filter-unread': function () { return page() + row(8, 6, 104, { dot: 'aa', preview: false, h: 14 }) + row(8, 23, 104, { dot: 'aa', preview: false, h: 14 }); },
         'preview-on': function () { return page() + rows(8, 6, 104, 4); },
@@ -198,9 +272,115 @@ NEWSBLUR.PreferencesArt = (function () {
         'keys-scroll': function () { return page() + B(12, 9, 50, 'ab', 5) + text(12, 21, 82, 7) + R(106, 6, 4, 64, 'al', 2) + R(106, 22, 4, 22, 'ak', 2) + arrow(98, 30, 98, 58); },
         'space-bottom': function () { return page() + text(10, 6, 100, 5) + R(0, 44, 120, 2, 'aa', 0) + B(10, 54, 60, 'ab', 5) + text(10, 65, 100, 1); },
         'space-half': function () { return page() + text(10, 6, 100, 3) + R(0, 30, 120, 2, 'aa', 0) + B(10, 40, 60, 'ab', 5) + text(10, 51, 100, 3); },
-        'space-scroll': function () { return page() + B(12, 9, 50, 'ab', 5) + text(12, 21, 82, 7) + R(106, 6, 4, 64, 'al', 2) + R(106, 30, 4, 26, 'ak', 2) + arrow(98, 14, 98, 60); }
+        'space-scroll': function () { return page() + B(12, 9, 50, 'ab', 5) + text(12, 21, 82, 7) + R(106, 6, 4, 64, 'al', 2) + R(106, 30, 4, 26, 'ak', 2) + arrow(98, 14, 98, 60); },
+
+        // ----- Team (reader_team.js) -----
+
+        // A manager looks after the teammates, adding and removing them. A member reads.
+        'role-manager': function () { return page() + R(0, 0, 38, 76, 'as', 0) + person(19, 27, 'aa') + teammate(17, true) + teammate(38) + teammate(59); },
+        'role-member': function () { return page() + R(0, 0, 38, 76, 'as', 0) + person(19, 27, 'ak') + rows(42, 6, 76, 3, { h: 19, gap: 4, read: [1] }); },
+
+        // Who gets a team folder: the whole team, or the teammates picked for it.
+        'team-gets-everyone': function () { return team_row(null); },
+        'team-gets-chosen': function () { return team_row([0, 2]); },
+
+        // How a team folder is read. Shared: three teammates over one list, read once for all of them. Read receipts:
+        // one list, each story with the faces of the teammates who read it. Personal: three teammates, each with their
+        // own unread stories.
+        'team-read-shared': function () {
+            return page() + head(34, 10, 'aa') + head(60, 10, 'ag') + head(86, 10, 'ao') + R(12, 29, 96, 42, 'as', 4) +
+                read_tick(22, 38) + B(30, 36, 62, 'al') + read_tick(22, 50) + B(30, 48, 48, 'al') + C(22, 62, 2.2, 'aa') + B(30, 60, 56, 'ab');
+        },
+        'team-read-receipts': function () {
+            return page() + _.map([['aa', 'ag', 'ao'], ['ag'], ['aa', 'ag', 'ao', 'ar'], []], function (faces, i) {
+                var y = 7 + i * 17;
+                return B(10, y + 1, 52, 'ab') + B(10, y + 8, 38, 'al', 3) + _.map(faces, function (c, j) {
+                    return read_face(106 - j * 8, y + 5, c);
+                }).join('');
+            }).join('');
+        },
+        'team-read-personal': function () {
+            return page() + read_column(5, 34, 'aa', [1, 0, 1]) + read_column(43, 34, 'ag', [0, 0, 1]) + read_column(81, 34, 'ao', [1, 1, 0]);
+        },
+
+        // Who edits the team's folders: everyone on the team, or the owner and managers.
+        'team-folders-everyone': function () { return folder_editors(null); },
+        'team-folders-managers': function () { return folder_editors([0, 1]); },
+
+        // A team notification rule (reader_team.js make_folder_notify_group). Off: the stories still come in, and
+        // nothing rings. Every new story: each one rings. Only Focus stories: the green ones ring, the rest come in
+        // quietly. Same as the folder it's in: the outer folder's rule, carried down.
+        'notify-off': function () {
+            return page() + notify_story(10, 'al', 56) + notify_story(28, 'al', 64) + notify_story(46, 'al', 50) +
+                C(96, 50, 14, 'ap') + bell(96, 39, 'ak', 1.2) + P('M85 38l22 24', 'astrokewide');
+        },
+        'notify-every': function () {
+            return page() + notify_story(8, 'ak', 56, true) + notify_story(24, 'ak', 66, true) + notify_story(40, 'ak', 48, true) + notify_story(56, 'ak', 60, true);
+        },
+        'notify-focus': function () {
+            return page() + notify_story(8, 'ag', 56, true) + notify_story(24, 'al', 66) + notify_story(40, 'ag', 48, true) + notify_story(56, 'al', 60);
+        },
+        'notify-same': function () {
+            return page() + R(8, 7, 26, 4, 'ak', 1) + R(8, 9, 40, 16, 'as', 3) + bell(28, 11, 'aa', 0.75) +
+                P('M18 27v14h10', 'aline') + R(30, 34, 82, 34, 'as', 4) + B(38, 42, 40, 'ab') + B(38, 52, 52, 'al', 3) + bell(100, 38, 'aa', 0.75);
+        },
+
+        // Who gets a rule's notifications: the assigned teammates, each with the check Coverage gives an assignment.
+        // The heads sit where team_row puts them, so the three cards line up.
+        'who-assigned': function () {
+            return page() + _.map([16, 38, 60, 82, 104], function (x, i) {
+                var on = i == 1 || i == 3;
+                return head(x, 25, on ? 'aa' : 'al', 1.15) +
+                    (on ? C(x + 8, 22, 4.6, 'ap') + C(x + 8, 22, 3.8, 'ag') + P('M' + (x + 6.2) + ' 22l1.3 1.4l2.4-2.7', 'astroke') : '');
+            }).join('');
+        },
+
+        // Whether teammates can turn a rule off: each with their own switch, or every switch locked on.
+        'rule-optional': function () { return rule_switches([true, false, true], false); },
+        'rule-required': function () { return rule_switches([true, true, true], true); },
+
+        // The kind of single sign-on provider a team connects (reader_team.js make_sso_provider_group). SAML 2.0: the
+        // provider's signed document, its seal checked, handed on to the reader. OpenID Connect: a client ID card and
+        // the key of its secret, over the same hand on.
+        'sso-saml': function () {
+            return page() + R(8, 8, 46, 60, 'as', 4) + head(31, 18, 'ak', 0.9) + B(16, 36, 30, 'al', 3) + B(16, 43, 26, 'al', 3) +
+                B(16, 50, 30, 'al', 3) + C(46, 60, 7, 'ap') + check(46, 60, 'aa') + arrow(62, 38, 78, 38) +
+                R(84, 18, 28, 40, 'as', 4) + head(98, 30, 'aa', 0.9);
+        },
+        'sso-oidc': function () {
+            return page() + R(8, 12, 46, 30, 'as', 4) + head(21, 20, 'ak', 0.75) + B(30, 20, 18, 'ab', 3) + B(30, 28, 14, 'al', 3) +
+                C(18, 56, 6, 'ao') + C(18, 56, 2.2, 'ap') + R(23, 54.5, 24, 3, 'ao', 1.5) + R(39, 57, 3, 5, 'ao', 1) + R(44, 57, 3, 4, 'ao', 1) +
+                arrow(62, 38, 78, 38) + R(84, 18, 28, 40, 'as', 4) + head(98, 30, 'aa', 0.9);
+        },
+
+        // Who joins the team at their first sign in through its provider (reader_team.js make_sso_joining_group). On:
+        // anyone who signs in, walking into the team. Off: only the invited, their invitation walking in.
+        'sso-join-on': function () { return page() + head(20, 25, 'aa', 1.3) + arrow(38, 38, 56, 38) + sso_team(); },
+        'sso-join-off': function () {
+            return page() + R(6, 27, 30, 22, 'aa', 3) + P('M9 30l12 9l12-9', 'astroke') + arrow(40, 38, 56, 38) + sso_team();
+        },
+
+        // Whether teammates must sign in through the provider (reader_team.js make_sso_require_group). Off: a sign in
+        // page with a password, the provider's button and another way in. On: only the provider's button is left.
+        'sso-require-off': function () { return sso_sign_in(false); },
+        'sso-require-on': function () { return sso_sign_in(true); }
 
     };
+
+    // The team a joiner walks into: four teammates, the newest in the accent color.
+    function sso_team() {
+        return R(62, 8, 50, 60, 'as', 4) + head(76, 20, 'ak', 0.85) + head(98, 20, 'ak', 0.85) + head(76, 44, 'ak', 0.85) +
+            head(98, 44, 'aa', 0.85);
+    }
+
+    // A sign in page: a password field, the provider's button, and the button for another way in, those two others
+    // faded and struck out when only the provider is left.
+    function sso_sign_in(required) {
+        var other = required ? ' aghost' : '';
+        return page() + R(22, 6, 76, 64, 'as', 4) + R(32, 14, 56, 11, 'ap', 3) + B(37, 18, 26, 'ak' + other, 3) +
+            R(32, 31, 56, 12, 'aa', 6) + B(44, 35, 32, 'aw', 4) + R(32, 48, 56, 12, 'al', 6) + B(44, 52, 32, 'ak' + other, 4) +
+            (required ? P('M30 25l60-11M30 60l60-12', 'astrokewide') : '');
+    }
 
     return {
         // reader_preferences_art.js: the drawing for one card, as an inline SVG string.

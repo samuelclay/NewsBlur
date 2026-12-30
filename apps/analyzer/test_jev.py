@@ -4,6 +4,7 @@ import base64
 import datetime
 import io
 import socket
+import time
 import uuid
 from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
@@ -11,7 +12,7 @@ from unittest.mock import MagicMock, patch
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.test import TransactionTestCase, override_settings
+from django.test import TestCase, override_settings
 from django.test.client import Client
 from PIL import Image
 
@@ -61,6 +62,22 @@ class FakeJev:
         return [q["instructions"] for request in self.requests for q in request["questions"].values()]
 
 
+class NoWaitTime:
+    """The time module as apps/analyzer/jev.py sees it in a test, where its retries don't wait.
+
+    test_jev.py: only jev.py's own name for the module is replaced. Patching time.sleep itself
+    would stop it for every thread in the process, and pymongo's monitor threads wait for their
+    next check by calling time.sleep until a deadline, so they would spin, taking the interpreter
+    from the test's requests and recording every call, for as long as the patch lasted.
+    """
+
+    def sleep(self, seconds):
+        pass
+
+    def __getattr__(self, name):
+        return getattr(time, name)
+
+
 @contextmanager
 def fake_jev(describe=None, **kwargs):
     """Route Jev requests to a FakeJev.
@@ -73,7 +90,9 @@ def fake_jev(describe=None, **kwargs):
     # test_jev.py: Cost records go to the shared analytics Mongo, not the test database.
     with override_settings(OPENROUTER_API_KEY="test-openrouter-key"), patch(
         "apps.analyzer.jev.requests.post", side_effect=api.post
-    ), patch("apps.analyzer.jev.time.sleep"), patch("apps.analyzer.jev.LLMCostTracker.record_usage"), patch(
+    ), patch("apps.analyzer.jev.time", NoWaitTime()), patch(
+        "apps.analyzer.jev.LLMCostTracker.record_usage"
+    ), patch(
         "apps.analyzer.jev.describe_filter",
         side_effect=lambda text, *args, **kwargs: descriptions.get(text, text),
     ):
@@ -98,7 +117,7 @@ def image_response(data):
 IMAGE_PART = {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,AAAA"}}
 
 
-class Test_JevPromptClassification(TransactionTestCase):
+class Test_JevPromptClassification(TestCase):
     """MClassifierPrompt.classify_stories (apps/analyzer/models.py) through Jev."""
 
     fixtures = [
@@ -296,7 +315,7 @@ class Test_JevPromptClassification(TransactionTestCase):
         self.assertIn(self.user.pk, MClassifierPrompt.feed_has_prompt_subscribers(self.feed.pk))
 
 
-class Test_JevImages(TransactionTestCase):
+class Test_JevImages(TestCase):
     """apps/analyzer/jev.py fetch_image: Jev rejects a whole request over one image outside
     256 to 1,568 pixels per side or under 78,400 pixels, so every image is fitted first."""
 
@@ -347,7 +366,7 @@ class Test_JevImages(TransactionTestCase):
         self.assertIsNone(self.fetch(b"<html>not an image</html>"))
 
 
-class Test_JevDescribeFilter(TransactionTestCase):
+class Test_JevDescribeFilter(TestCase):
     """apps/analyzer/jev.py describe_filter rewrites typed filters into neutral topics."""
 
     def response(self, description):
@@ -377,7 +396,7 @@ class Test_JevDescribeFilter(TransactionTestCase):
             self.assertEqual(create.call_count, 2, "The failure isn't cached, the description is")
 
 
-class Test_TestPromptView(TransactionTestCase):
+class Test_TestPromptView(TestCase):
     """apps/analyzer/views.py test_prompt_classifier, "Test on this story" in the trainer."""
 
     fixtures = [

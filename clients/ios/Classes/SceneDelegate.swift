@@ -88,6 +88,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 #if targetEnvironment(macCatalyst)
         appDelegate.splitViewController.installMacReaderChrome()
         MacReaderChrome.updateTheme()
+        TeamMacMenuBar.installObserversIfNeeded()
+        TeamMacMenuBar.syncStatusBar(force: true)
 #endif
         connectionOptions.urlContexts.forEach { appDelegate.open($0.url) }
         handleNotificationResponse(connectionOptions.notificationResponse)

@@ -18,6 +18,11 @@ public class LoginResponse {
     // login API, however, it returns an *object* containing an array of string values.
 	public ResponseErrors errors;
 
+    // LoginResponse.java: the right password of an account a team's single sign-on closed also carries a one time key
+    // for "Email me my sites" (onboarding/SingleSignOn.kt closedAtLogin); absent for every other answer.
+    @com.google.gson.annotations.SerializedName("closed_sites_key")
+    public String closedSitesKey;
+
     public boolean isError() {
         if (isProtocolError) return true;
         if ((errors != null) && (errors.message != null) && (errors.message.length > 0) && (errors.message[0] != null)) {

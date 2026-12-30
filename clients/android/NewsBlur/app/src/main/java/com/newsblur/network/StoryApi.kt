@@ -18,6 +18,8 @@ interface StoryApi {
         order: StoryOrder,
         filter: ReadFilter,
         infrequentCutoff: Int,
+        // StoryApi.kt: what a page of a list in relevance order adds (relevance/RelevanceList.kt pageParams).
+        relevance: List<Pair<String, String>> = emptyList(),
     ): StoriesResponse?
 
     // StoryApi.kt fetches page-1 stories for RealtimeUpdates.kt reconnect catch-up without
@@ -65,9 +67,12 @@ interface StoryApi {
 
     suspend fun getStarredStoryHashes(): StarredStoryHashesResponse
 
+    // StoryApi.kt: relevance, for new stories of a list in relevance order, names the list's snapshot so the server
+    // places each in its group (relevance/RelevanceRules.kt arrivalParams); empty for every other fetch.
     suspend fun getStoriesByHash(
         storyHashes: List<String>,
         cancellable: Boolean = false,
+        relevance: List<Pair<String, String>> = emptyList(),
     ): StoriesResponse?
 
     suspend fun markStoryAsRead(

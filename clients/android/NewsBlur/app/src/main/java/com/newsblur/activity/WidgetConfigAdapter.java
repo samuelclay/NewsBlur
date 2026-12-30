@@ -15,8 +15,15 @@ import java.util.ArrayList;
 
 public class WidgetConfigAdapter extends FeedChooserAdapter {
 
+    private final Runnable onManualSelectionChanged;
+
     WidgetConfigAdapter(FeedUtils feedUtils, ImageLoader iconLoader, PrefsRepo prefsRepo) {
+        this(feedUtils, iconLoader, prefsRepo, null);
+    }
+
+    WidgetConfigAdapter(FeedUtils feedUtils, ImageLoader iconLoader, PrefsRepo prefsRepo, Runnable onManualSelectionChanged) {
         super(feedUtils, iconLoader, prefsRepo);
+        this.onManualSelectionChanged = onManualSelectionChanged;
     }
 
     @Override
@@ -68,6 +75,11 @@ public class WidgetConfigAdapter extends FeedChooserAdapter {
     }
 
     private void setWidgetFeedIds() {
+        // WidgetConfigAdapter.java: manually toggling folders or feeds switches the widget back to custom feeds.
+        prefsRepo.clearWidgetTeamSelection();
         prefsRepo.setWidgetFeedIds(feedIds);
+        if (onManualSelectionChanged != null) {
+            onManualSelectionChanged.run();
+        }
     }
 }

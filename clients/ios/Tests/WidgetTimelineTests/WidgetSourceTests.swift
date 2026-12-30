@@ -178,4 +178,124 @@ final class Test_WidgetSource: XCTestCase {
         defaults.set(data, forKey: WidgetSourceCatalog.key)
         XCTAssertTrue(WidgetSourceCatalog.load(defaults: defaults).feeds.isEmpty)
     }
+
+    func test_teamFoldersRoundTripSeparateFromPersonalFoldersAndResolveNestedFeeds() throws {
+        let suite = "WidgetSourceTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let host = "https://newsblur.com"
+        defaults.set("maya", forKey: "share:username")
+        defaults.set(host, forKey: "share:host")
+
+        let serverPayload: [String: Any] = [
+            "feeds": [
+                "10": ["feed_title": "City Desk"],
+                "11": ["feed_title": "Zoning Board"],
+                "12": ["feed_title": "School Board"],
+                "20": ["feed_title": "Personal Blog"],
+                "21": ["feed_title": "Harbor Lookalike"],
+            ],
+            "flat_folders": [
+                " ": [20],
+                "Tech": [20],
+                "Harbor Dispatch Extra": [21],
+                "Harbor Dispatch": [],
+                "Harbor Dispatch - Schools": [12],
+                "Harbor Dispatch - City Hall": [10],
+                "Harbor Dispatch - City Hall - Planning": [11],
+            ],
+            "team_folders": [
+                "Harbor Dispatch": [
+                    "id": 1,
+                    "path": ["Harbor Dispatch"],
+                    "read_mode": "shared",
+                    "root": true,
+                    "team_name": "Harbor Dispatch",
+                    "members": [["user_id": 23, "username": "maya", "photo_url": NSNull()]],
+                ],
+                "Harbor Dispatch - City Hall": [
+                    "id": 2,
+                    "path": ["Harbor Dispatch", "City Hall"],
+                    "read_mode": "shared",
+                ],
+                "Harbor Dispatch - City Hall - Planning": [
+                    "id": 3,
+                    "path": ["Harbor Dispatch", "City Hall", "Planning"],
+                    "read_mode": "receipts",
+                ],
+                "Harbor Dispatch - Schools": [
+                    "id": 4,
+                    "path": ["Harbor Dispatch", "Schools"],
+                    "read_mode": "personal",
+                ],
+            ],
+        ]
+
+        WidgetSourceCatalog.store(dictionary: serverPayload, username: "maya", host: host, defaults: defaults)
+        let loaded = WidgetSourceCatalog.load(defaults: defaults)
+
+        // WidgetSourceTests.swift verifies root comes first, then nested folders in tree order, with zero overlap in personal folders.
+        XCTAssertEqual(loaded.teamFolderNames, [
+            "Harbor Dispatch",
+            "Harbor Dispatch - City Hall",
+            "Harbor Dispatch - City Hall - Planning",
+            "Harbor Dispatch - Schools",
+        ])
+        XCTAssertEqual(loaded.personalFolderNames, [
+            "Harbor Dispatch Extra",
+            "Tech",
+        ])
+        XCTAssertTrue(Set(loaded.teamFolderNames).isDisjoint(with: loaded.personalFolderNames))
+
+        XCTAssertTrue(loaded.isTeamFolder(source: "folder:Harbor Dispatch"))
+        XCTAssertTrue(loaded.isTeamFolder(source: "folder:Harbor Dispatch - City Hall"))
+        XCTAssertTrue(loaded.isTeamFolder(source: "folder:Harbor Dispatch - City Hall - Planning"))
+        XCTAssertFalse(loaded.isTeamFolder(source: "folder:Tech"))
+        XCTAssertFalse(loaded.isTeamFolder(source: "folder:Harbor Dispatch Extra"))
+        XCTAssertFalse(loaded.isTeamFolder(source: "feed:10"))
+        XCTAssertFalse(loaded.isTeamFolder(source: "all"))
+
+        XCTAssertEqual(loaded.teamFolderTitle(for: "folder:Harbor Dispatch"), "Harbor Dispatch")
+        XCTAssertEqual(loaded.teamFolderTitle(for: "folder:Harbor Dispatch - City Hall"), "City Hall")
+        XCTAssertEqual(loaded.teamFolderTitle(for: "folder:Harbor Dispatch - City Hall - Planning"), "Planning")
+        XCTAssertNil(loaded.teamFolderTitle(for: "folder:Tech"))
+
+        XCTAssertEqual(loaded.teamFolderBadge(for: "folder:Harbor Dispatch"), "Team")
+        XCTAssertEqual(loaded.teamFolderBadge(for: "folder:Harbor Dispatch - City Hall"), "Harbor Dispatch")
+        XCTAssertEqual(loaded.teamFolderBadge(for: "folder:Harbor Dispatch - City Hall - Planning"), "Harbor Dispatch · Read receipts")
+        XCTAssertEqual(loaded.teamFolderBadge(for: "folder:Harbor Dispatch - Schools"), "Harbor Dispatch · Personal")
+        XCTAssertNil(loaded.teamFolderBadge(for: "folder:Tech"))
+
+        // WidgetSourceTests.swift checks root and nested team folder feed resolution without pulling in prefix lookalikes.
+        XCTAssertEqual(loaded.feedIDs(for: "folder:Harbor Dispatch"), ["10", "11", "12"])
+        XCTAssertEqual(loaded.feedIDs(for: "folder:Harbor Dispatch - City Hall"), ["10", "11"])
+        XCTAssertEqual(loaded.feedIDs(for: "folder:Harbor Dispatch - City Hall - Planning"), ["11"])
+        XCTAssertEqual(loaded.feedIDs(for: "folder:Harbor Dispatch - Schools"), ["12"])
+        XCTAssertEqual(loaded.feedIDs(for: "folder:Harbor Dispatch Extra"), ["21"])
+    }
+
+    func test_teamFoldersArrayFormatAndEmptyRootStillResolveDescendants() {
+        let catalog = WidgetSourceCatalog(dictionary: [
+            "feeds": ["1": ["feed_title": "Desk A"], "2": ["feed_title": "Desk B"]],
+            "flat_folders": [
+                "Harbor Dispatch - Breaking": [1],
+                "Harbor Dispatch - Breaking - Alerts": [2],
+            ],
+            "team_folders": [
+                ["id": 10, "flat_name": "Harbor Dispatch", "title": "Harbor Dispatch", "team_name": "Harbor Dispatch", "read_mode": "shared", "root": true],
+                ["id": 11, "flat_name": "Harbor Dispatch - Breaking", "title": "Breaking", "team_name": "Harbor Dispatch", "read_mode": "receipts"],
+                ["id": 12, "flat_name": "Harbor Dispatch - Breaking - Alerts", "title": "Alerts", "read_mode": "personal"],
+            ],
+        ])
+
+        XCTAssertTrue(catalog.isTeamFolder(source: "folder:Harbor Dispatch"))
+        XCTAssertEqual(catalog.feedIDs(for: "folder:Harbor Dispatch"), ["1", "2"])
+        XCTAssertEqual(catalog.feedIDs(for: "folder:Harbor Dispatch - Breaking"), ["1", "2"])
+        XCTAssertEqual(catalog.teamFolderTitle(for: "folder:Harbor Dispatch - Breaking - Alerts"), "Alerts")
+        XCTAssertEqual(catalog.teamFolderBadge(for: "folder:Harbor Dispatch - Breaking - Alerts"), "Harbor Dispatch · Personal")
+        XCTAssertEqual(catalog.teamFolderNames, [
+            "Harbor Dispatch - Breaking",
+            "Harbor Dispatch - Breaking - Alerts",
+        ])
+    }
 }

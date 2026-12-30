@@ -28,10 +28,14 @@ public class APIResponse {
     private String responseBody;
     public long connectTime;
     public long readTime;
+    // APIResponse.java: the HTTP status the server answered with, or 0 when none came, so a caller can tell an older
+    // server's 404 from no answer (team/TeamNotifyYoursSource.kt).
+    public int statusCode;
 
     // APIResponse.java also accepts responses from NetworkClientImpl.kt's cancellable request path.
     public APIResponse(Response response, long connectTime) throws IOException {
         this.connectTime = connectTime;
+        this.statusCode = response.code();
         this.isError = response.code() != HttpURLConnection.HTTP_OK;
         if (this.isError) return;
         this.cookie = response.header("Set-Cookie");
@@ -49,6 +53,7 @@ public class APIResponse {
         try (Response response = httpClient.newCall(request).execute()) {
             connectTime = System.currentTimeMillis() - startTime;
             int responseCode = response.code();
+            this.statusCode = responseCode;
 
             if (responseCode != HttpURLConnection.HTTP_OK) {
                 com.newsblur.util.Log.e(this.getClass().getName(), "API returned error code " + response.code() + " calling " + request.url() + " - expected " + HttpURLConnection.HTTP_OK);

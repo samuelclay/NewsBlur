@@ -270,7 +270,7 @@ class Test_ClaudeToolLoop(TestCase):
 
         self.assertEqual(response_text, "Nothing found.")
         self.assertEqual([call["tool"] for call in tool_calls], ["search_archives"])
-        mock_execute.assert_called_once_with("search_archives", {"query": "python"}, 1)
+        mock_execute.assert_called_once_with("search_archives", {"query": "python"}, 1, user=None)
 
         second_request_messages = client.messages.stream.call_args_list[1].kwargs["messages"]
         assistant_turn, tool_result_turn = second_request_messages[-2:]

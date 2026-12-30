@@ -34,6 +34,12 @@ _.extend(NEWSBLUR.ReaderMarkRead.prototype, {
         var saved_read_days = this.model.preference('mark_read_days');
         var saved_unread_days = this.model.preference('mark_unread_days');
         var shortcut_key = this.is_mac ? '⌘↵' : 'Ctrl+↵';
+        // reader_mark_read.js: marking everything read marks the team's sites read for the teammates who read them,
+        // so the dialog says so above its button, whatever the reader's own question is set to
+        // (common/team_read_status.js everything_note).
+        var site_readers = this.model.team_folders ? this.model.team_site_readers : {};
+        this.team_reach = NEWSBLUR.team_read_status.mark_reach(_.keys(site_readers), site_readers, NEWSBLUR.Globals.user_id);
+        this.team_note = NEWSBLUR.team_read_status.everything_note(site_readers, NEWSBLUR.Globals.user_id);
 
         this.$modal = $.make('div', { className: 'NB-modal-markread NB-modal' }, [
             $.make('h2', { className: 'NB-modal-title' }, [
@@ -44,7 +50,7 @@ _.extend(NEWSBLUR.ReaderMarkRead.prototype, {
             $.make('div', { className: 'NB-fieldset NB-markread-section-read' }, [
                 $.make('h5', gettext('Mark Stories as Read')),
                 $.make('div', { className: 'NB-fieldset-fields' }, [
-                    $.make('form', { className: 'NB-markread-form' }, [
+                    $.make('form', { className: 'NB-markread-form' }, _.compact([
                         $.make('div', { className: 'NB-markread-slider-container' }, [
                             $.make('input', {
                                 type: 'range',
@@ -55,13 +61,17 @@ _.extend(NEWSBLUR.ReaderMarkRead.prototype, {
                             }),
                             $.make('div', { className: 'NB-markread-slider-value' })
                         ]),
+                        this.team_note && $.make('div', { className: 'NB-team-markread-note' }, [
+                            $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
+                            $.make('span').text(this.team_note)
+                        ]),
                         $.make('div', { className: 'NB-modal-submit' }, [
                             $.make('div', { className: 'NB-markread-submit-wrapper' }, [
                                 $.make('input', { type: 'submit', className: 'NB-modal-submit-button NB-modal-submit-green NB-markread-submit', value: gettext('Mark as read') }),
                                 $.make('span', { className: 'NB-markread-shortcut-hint' }, shortcut_key)
                             ])
                         ])
-                    ]).bind('submit', function (e) {
+                    ])).bind('submit', function (e) {
                         e.preventDefault();
                         self.save_mark_read();
                         return false;
@@ -139,13 +149,16 @@ _.extend(NEWSBLUR.ReaderMarkRead.prototype, {
         this.flags.saving = true;
         $save.attr('value', gettext('Marking as read...')).addClass('NB-disabled').attr('disabled', true);
         if (NEWSBLUR.Globals.is_authenticated) {
-            this.model.save_mark_read(days, _.bind(function () {
+            this.model.save_mark_read(days, _.bind(function (data) {
                 $.modal.close();
                 NEWSBLUR.reader.force_feeds_refresh(function () {
                     NEWSBLUR.reader.finish_count_unreads_after_import();
                 }, true);
                 NEWSBLUR.reader.start_count_unreads_after_import();
                 this.flags.saving = false;
+                if (this.team_note) {
+                    NEWSBLUR.reader.show_team_mark_notice(data, { kind: 'read', scope: 'everything' });
+                }
             }, this));
         } else {
             this.flags.saving = false;
@@ -232,6 +245,11 @@ _.extend(NEWSBLUR.ReaderMarkRead.prototype, {
                 return;
             }
             $.modal.close();
+            // reader_mark_read.js: marking everything unread by days runs as a task for team sites too, so its undo is
+            // in the team's Activity tab (common/team_read_status.js mark_notice).
+            if (this.team_note) {
+                NEWSBLUR.reader.show_team_mark_notice(data, { kind: 'unread_days', scope: 'everything', reach: this.team_reach });
+            }
             if (data.async) {
                 // Celery task dispatched. Show progress bar and wait for pubsub reload.
                 NEWSBLUR.reader.flags['pause_feed_refreshing'] = true;

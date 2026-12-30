@@ -196,15 +196,21 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     }
     
     [output appendFormat:@", %@", [NSString stringWithFormat:[NBLocalization text:@"at %@"], storyDate]];
+    if (self.teamReadDetail.length) {
+        [output appendFormat:@", %@", self.teamReadDetail];
+    }
     [output appendFormat:@". %@", self.storyContent ?: [NBLocalization text:@"no content"]];
     
     return output;
 }
 
 - (NSString *)accessibilityValue {
-    return [NSString stringWithFormat:@"%@, %@",
+    NSString *value = [NSString stringWithFormat:@"%@, %@",
             self.isRead ? [NBLocalization text:@"Read"] : [NBLocalization text:@"Unread"],
             self.isSaved ? [NBLocalization text:@"Saved"] : [NBLocalization text:@"Unsaved"]];
+    if (self.relevanceVote > 0) return [NSString stringWithFormat:@"%@, %@", value, [NBLocalization text:@"More like this"]];
+    if (self.relevanceVote < 0) return [NSString stringWithFormat:@"%@, %@", value, [NBLocalization text:@"Less like this"]];
+    return value;
 }
 
 - (void)setupGestures {
@@ -1109,7 +1115,8 @@ typedef NS_ENUM(NSInteger, NBBylineParts) {
     if ([imageMode isEqualToString:@"below"] && cell.expectsImage) {
         bandSize = [StoryRowLayout bandSizeForWidth:rect.size.width];
     }
-    CGFloat textHeight = r.size.height - kickerHeight - (bandSize.height > 0 ? bandSize.height + StoryRowLayout.bandGap : 0);
+    BOOL hasTeamSummary = cell.teamStorySummary.length > 0;
+    CGFloat textHeight = r.size.height - kickerHeight - (bandSize.height > 0 ? bandSize.height + StoryRowLayout.bandGap : 0) - (hasTeamSummary ? 16.0f : 0);
     [self updateRegularLayoutCacheWithBounds:CGRectMake(0, 0, r.size.width, textHeight)
                                  contentRect:rect
                               fontDescriptor:fontDescriptor
@@ -1166,6 +1173,15 @@ typedef NS_ENUM(NSInteger, NBBylineParts) {
     if (cell.isShared) {
         UIImage *savedIcon = NBPreparedCellIcon(@"menu_icn_share", CGSizeMake(16, 16), self.traitCollection);
         [savedIcon drawInRect:[self nb_directionalRect:CGRectMake(storyTitleX, storyTitleY - 1, 16, 16) within:r] blendMode:0 alpha:1];
+        storyTitleX += 22;
+    }
+    // FeedDetailTableCell.m marks a story the reader said More like this or Less like this about, beside the saved
+    // and shared marks (RelevancePress.swift).
+    if (cell.relevanceVote != 0) {
+        UIImage *pressIcon = [[UIImage systemImageNamed:cell.relevanceVote > 0 ? @"arrow.up.circle.fill" : @"arrow.down.circle.fill"]
+                              imageWithTintColor:UIColorFromLightSepiaMediumDarkRGB(0x6F7A86, 0x8B7B6B, 0xB5BCC4, 0xA4ABB3)
+                              renderingMode:UIImageRenderingModeAlwaysOriginal];
+        [pressIcon drawInRect:[self nb_directionalRect:CGRectMake(storyTitleX, storyTitleY - 1, 16, 16) within:r] blendMode:0 alpha:1];
         storyTitleX += 22;
     }
     CGRect storyTitleFrame = CGRectMake(storyTitleX, storyTitleY,
@@ -1267,14 +1283,14 @@ typedef NS_ENUM(NSInteger, NBBylineParts) {
                      metaColor:metaColor siteColor:siteNameColor chipColor:siteColor chipInk:siteInk
                          parts:NBBylinePartsSiteOnly];
 
-            CGFloat bottomY = r.size.height - 18 - comfortMargin;
+            CGFloat bottomY = r.size.height - (hasTeamSummary ? 34 : 18) - comfortMargin;
             CGFloat bottomX = leftMargin;
             CGFloat bottomWidth = dateRect.size.width - 12;
             [self drawBylineAt:CGPointMake(bottomX, bottomY) width:bottomWidth within:r
                      metaColor:metaColor siteColor:siteNameColor chipColor:siteColor chipInk:siteInk
                          parts:NBBylinePartsAuthorAndTimeOnly];
         } else {
-            CGFloat metaY = r.size.height - 18 - comfortMargin;
+            CGFloat metaY = r.size.height - (hasTeamSummary ? 34 : 18) - comfortMargin;
             CGFloat metaX = leftMargin;
             CGFloat metaWidth = dateRect.size.width - 12;
             if (metaAbove) {
@@ -1291,6 +1307,16 @@ typedef NS_ENUM(NSInteger, NBBylineParts) {
                      metaColor:metaColor siteColor:siteNameColor chipColor:siteColor chipInk:siteInk
                          parts:NBBylinePartsAll];
         }
+    }
+    if (hasTeamSummary) {
+        // FeedDetailTableCell.m draws the quiet one-line team story state right under the date line (TeamStoryActions.swift).
+        CGFloat teamSummaryY = r.size.height - 18 - comfortMargin;
+        CGContextSaveGState(context);
+        if (cell.isRead || cell.teamStoryIgnored) CGContextSetAlpha(context, 0.72);
+        [cell.teamStorySummary drawWithRect:[self nb_directionalRect:CGRectMake(leftMargin, teamSummaryY, dateRect.size.width - 12, 15.0) within:r]
+                                    options:NSStringDrawingTruncatesLastVisibleLine | NSStringDrawingUsesLineFragmentOrigin
+                                    context:nil];
+        CGContextRestoreGState(context);
     }
     paragraphStyle.alignment = NSTextAlignmentLeft;
     
@@ -1820,7 +1846,35 @@ typedef NS_ENUM(NSInteger, NBBylineParts) {
             [line appendAttributedString:timeText];
         }
     }
-    if (!line.length || remaining <= 0) return;
+    NSAttributedString *teamPill = nil;
+    CGFloat teamPillWidth = 0;
+    if (cell.teamReadText.length && remaining > 12) {
+        // FeedDetailTableCell.m puts who on the team read the story on the byline so the line stays one line
+        // and a long author is the part that gives way (TeamReading.swift).
+        teamPill = [TeamStoryList pillAttributedText:cell.teamReadText
+                                          isReceipts:cell.teamReadIsReceipts
+                                                font:regularFont];
+        teamPillWidth = MIN(ceil(teamPill.size.width) + 12, remaining);
+    }
+    void (^drawTeamPill)(CGFloat, CGFloat) = ^(CGFloat pillX, CGFloat pillWidth) {
+        if (!teamPill || pillWidth <= 12) return;
+        CGFloat pillHeight = MAX(15.0, lineHeight);
+        CGRect pillRect = [self nb_directionalRect:CGRectMake(pillX, lineY - 1.5, pillWidth, pillHeight) within:r];
+        CGContextRef context = UIGraphicsGetCurrentContext();
+        CGContextSaveGState(context);
+        if (cell.isRead) CGContextSetAlpha(context, 0.75);
+        [[TeamStoryList pillBackgroundColor] setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:pillRect cornerRadius:pillHeight / 2.0] fill];
+        [teamPill drawWithRect:[self nb_directionalRect:CGRectMake(pillX + 6, lineY - 0.5, pillWidth - 12, pillHeight) within:r]
+                       options:NSStringDrawingTruncatesLastVisibleLine | NSStringDrawingUsesLineFragmentOrigin
+                       context:nil];
+        CGContextRestoreGState(context);
+    };
+
+    if (!line.length || remaining <= 0) {
+        drawTeamPill(x, teamPillWidth);
+        return;
+    }
     void (^draw)(NSAttributedString *, CGFloat, CGFloat) = ^(NSAttributedString *text, CGFloat start, CGFloat span) {
         if (!text.length || span <= 0) return;
         CGRect rect = CGRectMake(start, lineY - (isInbox ? 1 : 0), span, lineHeight + (isInbox ? 3 : 0));
@@ -1828,6 +1882,23 @@ typedef NS_ENUM(NSInteger, NBBylineParts) {
                    options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine
                   context:nil];
     };
+    CGFloat lineWidth = ceil(line.size.width);
+    if (teamPill && teamPillWidth > 12) {
+        if (lineWidth + 6 + teamPillWidth <= remaining) {
+            draw(line, x, lineWidth);
+            drawTeamPill(x + lineWidth + 6, teamPillWidth);
+            return;
+        }
+        CGFloat pillReserve = teamPillWidth + 6;
+        if (remaining > pillReserve) {
+            remaining -= pillReserve;
+            namesWidth -= pillReserve;
+            drawTeamPill(x + remaining + 6, teamPillWidth);
+        } else {
+            drawTeamPill(x, teamPillWidth);
+            return;
+        }
+    }
     if (line.size.width <= remaining || (!authorText && !siteText)) {
         draw(line, x, remaining);
         return;

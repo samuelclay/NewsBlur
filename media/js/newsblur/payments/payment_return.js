@@ -37,6 +37,9 @@
         LIGHT_DURATION: 500,
         // How long the finished page stays up before the reader opens.
         READY_PAUSE: 900,
+        // TEAM_PLANS in apps/team/stripe_billing.py: a team plan's page waits for the team and then opens the
+        // team dialog, which asks the new owner to name it (media/js/newsblur/reader/reader_team.js).
+        TEAM_PLANS: ['team', 'team_enterprise'],
 
         check_status: function () {
             if (this.test) {
@@ -128,12 +131,19 @@
         },
 
         show_slow: function () {
+            this.$el.find('.NB-payment-return-continue').attr('href', this.reader_url());
             this.$el.addClass('NB-slow');
         },
 
         open_reader: function () {
             if (this.test) return;
-            window.location.href = '/';
+            window.location.href = this.reader_url();
+        },
+
+        // A team buyer goes on to the team dialog even when the team hasn't shown up yet, never to the reader as
+        // if a plan of their own had started.
+        reader_url: function () {
+            return _.contains(this.TEAM_PLANS, this.plan) ? '/?next=team' : '/';
         },
 
         // What check_status would get from the server, made up from the sites on the page: a quarter

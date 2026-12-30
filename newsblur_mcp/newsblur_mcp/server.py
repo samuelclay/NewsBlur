@@ -248,6 +248,7 @@ import newsblur_mcp.tools.social  # noqa: F401, E402
 
 # Import tools to register them with the mcp instance
 import newsblur_mcp.tools.stories  # noqa: F401, E402
+import newsblur_mcp.tools.team  # noqa: F401, E402
 
 
 def main():

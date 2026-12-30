@@ -40,6 +40,11 @@
 @property (assign, nonatomic) BOOL isTimelessTheme;
 @property (assign, nonatomic) BOOL isInactive;
 @property (nonatomic) NSString *searchQuery;
+// FeedTableCell.h: a row in the team's tree sits on the team's band (TeamFeedList.swift), a private copy of a team
+// site carries the team badge on its favicon, and a site a teammate muted says who on a second line.
+@property (assign, nonatomic) BOOL inTeamBand;
+@property (assign, nonatomic) BOOL isTeamPrivateCopy;
+@property (nonatomic, copy) NSString *teamMutedText;
 @property (nonatomic) NSString *negativeCountStr;
 @property (nonatomic, copy) NSString *timelessCountStr;
 @property (nonatomic) UnreadCountView *unreadCount;

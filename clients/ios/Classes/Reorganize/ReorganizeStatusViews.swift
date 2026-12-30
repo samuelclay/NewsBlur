@@ -12,10 +12,13 @@ import SwiftUI
 /// AI works, the confirm screen before applying, and the applied screen with its undo.
 
 struct ReorganizeLoadingView: View {
+    /// On Team folders, the team's locks and proposal are what it checks.
+    var team = false
+
     var body: some View {
         VStack(spacing: 14) {
             ProgressView()
-            Text(NBLocalization.text("Checking your folder locks and latest proposal..."))
+            Text(team ? ReorganizeTeamWords.loading() : NBLocalization.text("Checking your folder locks and latest proposal..."))
                 .font(.system(size: 14))
                 .foregroundColor(ReorganizeColors.textMuted)
                 .multilineTextAlignment(.center)
@@ -50,11 +53,19 @@ struct ReorganizeProgressScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(ReorganizeWords.progressTitle(revising: viewModel.proposal?.revises != nil))
+                let team = viewModel.proposal?.isTeam == true
+                let revising = viewModel.proposal?.revises != nil
+                Text(team ? ReorganizeTeamWords.progressTitle(revising: revising) : ReorganizeWords.progressTitle(revising: revising))
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundColor(ReorganizeColors.textStrong)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .multilineTextAlignment(.center)
+                // Who started the team's run, or asked for its revision and what they asked for (progress_starter).
+                if let proposal = viewModel.proposal, let starter = ReorganizeTeamWords.progressStarter(proposal, userId: viewModel.userId) {
+                    ReorganizeNote(text: starter)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .multilineTextAlignment(.center)
+                }
 
                 let progress = viewModel.progress
                 let fraction = progress.map { $0.total > 0 ? min(1, Double($0.done) / Double($0.total)) : 0 } ?? 0
@@ -75,7 +86,7 @@ struct ReorganizeProgressScreen: View {
                                 }
                             }
                             .frame(width: 20, height: 20)
-                            Text(ReorganizeWords.progressStep(step))
+                            Text(viewModel.proposal?.isTeam == true ? ReorganizeTeamWords.progressStep(step) : ReorganizeWords.progressStep(step))
                                 .font(.system(size: 15, weight: step.state == "current" ? .semibold : .regular))
                                 .foregroundColor(step.state == "pending" ? ReorganizeColors.textQuiet : ReorganizeColors.text)
                         }
@@ -146,6 +157,7 @@ struct ReorganizeConfirmScreen: View {
     var body: some View {
         let tally = viewModel.review?.tally ?? ReorganizeTally(ReorganizeFields(nil))
         let suggest = viewModel.review?.suggest
+        let team = viewModel.proposal?.isTeam == true
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(ReorganizeWords.confirmTitle(tally["approved"]))
@@ -154,14 +166,31 @@ struct ReorganizeConfirmScreen: View {
                 if tally["open"] > 0 {
                     ReorganizeNote(text: ReorganizeWords.confirmOpen(tally["open"]))
                 }
-                ReorganizeNote(text: ReorganizeWords.confirmUndoWindow())
-                ReorganizePanel {
-                    ReorganizeSummaryList(lines: ReorganizeWords.confirmLines(tally), nothing: NBLocalization.text("Nothing changes."))
+                // On the team's run the changes are everyone's, and their undo is the team's (confirm_team_lines).
+                if team {
+                    let lines = ReorganizeTeamWords.confirmLines(team: viewModel.teamName, superseded: viewModel.teamStatus?.supersededUndo,
+                                                                 userId: viewModel.userId)
+                    ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                        if index == 0 {
+                            ReorganizeNote(text: line)
+                        } else {
+                            Text(line)
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundColor(ReorganizeColors.red)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                } else {
+                    ReorganizeNote(text: ReorganizeWords.confirmUndoWindow())
                 }
-                if let room = ReorganizeWords.suggestRoomSentence(room: suggest?.room, adding: tally["added"]) {
+                ReorganizePanel {
+                    ReorganizeSummaryList(lines: ReorganizeWords.confirmLines(tally, team: team), nothing: NBLocalization.text("Nothing changes."))
+                }
+                if let room = reorganizeRoomSentence(viewModel, suggest: suggest, adding: tally["added"]) {
                     ReorganizeNote(text: room)
                 }
-                if tally["unsubscribed"] > 0 {
+                // A team's undo follows unsubscribed sites again, so only a reader's own run warns.
+                if !team && tally["unsubscribed"] > 0 {
                     Text(ReorganizeWords.unsubscribeWarning(tally["unsubscribed"]))
                         .font(.system(size: 14, weight: .medium))
                         .foregroundColor(ReorganizeColors.red)
@@ -193,7 +222,15 @@ struct ReorganizeConfirmScreen: View {
     }
 }
 
-/// What the apply did, from the server's counts, and the way back (make_applied_screen).
+/// The review's and the confirm screen's line when the room can't take every site set to be added: on the team's
+/// proposal the team's room, with what the apply frees (ReorganizeTeamWords.room).
+@MainActor func reorganizeRoomSentence(_ viewModel: ReorganizeViewModel, suggest: ReorganizeSuggest?, adding: Int) -> String? {
+    guard viewModel.proposal?.isTeam == true else { return ReorganizeWords.suggestRoomSentence(room: suggest?.room, adding: adding) }
+    return ReorganizeTeamWords.roomSentence(room: ReorganizeTeamWords.room(suggest, limits: viewModel.limits), adding: adding, team: viewModel.teamName)
+}
+
+/// What the apply did, from the server's counts, and the way back (make_applied_screen). The team's applied
+/// proposal says who applied it, and one still applying says only that (make_team_applied_screen).
 struct ReorganizeAppliedScreen: View {
     @ObservedObject var viewModel: ReorganizeViewModel
     let onDone: () -> Void
@@ -202,17 +239,25 @@ struct ReorganizeAppliedScreen: View {
         let proposal = viewModel.proposal
         let finished = proposal?.status == "applied"
         let date = ReorganizeWords.date(proposal?.appliedDate, withTime: true)
+        let team = proposal?.isTeam == true
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 10) {
-                    Image(systemName: finished ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    Image(systemName: finished ? "checkmark.circle.fill" : (team ? "clock" : "exclamationmark.triangle.fill"))
                         .font(.system(size: 24))
                         .foregroundColor(finished ? ReorganizeColors.green : ReorganizeColors.amber)
-                    Text(finished ? NBLocalization.text("Folders updated") : NBLocalization.text("This reorganization didn't finish"))
+                    Text(team ? ReorganizeTeamWords.appliedTitle(finished: finished)
+                         : (finished ? NBLocalization.text("Folders updated") : NBLocalization.text("This reorganization didn't finish")))
                         .font(.system(size: 22, weight: .semibold))
                         .foregroundColor(ReorganizeColors.textStrong)
                 }
-                if finished {
+                if team {
+                    if !finished {
+                        ReorganizeNote(text: ReorganizeTeamWords.applying())
+                    } else if let proposal, let applied = ReorganizeTeamWords.appliedBy(proposal, userId: viewModel.userId) {
+                        ReorganizeNote(text: applied)
+                    }
+                } else if finished {
                     if let date {
                         ReorganizeNote(text: String(format: NBLocalization.text("Applied on %@."), date))
                     }
@@ -225,7 +270,8 @@ struct ReorganizeAppliedScreen: View {
                 }
                 if finished {
                     ReorganizePanel {
-                        ReorganizeSummaryList(lines: ReorganizeWords.appliedLines(proposal?.applied), nothing: NBLocalization.text("Nothing changed."))
+                        ReorganizeSummaryList(lines: ReorganizeWords.appliedLines(proposal?.applied, team: team ? viewModel.teamName : nil),
+                                              nothing: NBLocalization.text("Nothing changed."))
                     }
                     skipped
                 }
@@ -253,10 +299,11 @@ struct ReorganizeAppliedScreen: View {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(items) { item in
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(ReorganizeWords.skippedTitle(item))
+                                let team = viewModel.proposal?.isTeam == true
+                                Text(ReorganizeWords.skippedTitle(item, team: team))
                                     .font(.system(size: 14, weight: .medium))
                                     .foregroundColor(ReorganizeColors.text)
-                                Text(ReorganizeWords.skipReason(item.reason))
+                                Text(team ? ReorganizeTeamWords.skipReason(item.reason, team: viewModel.teamName) : ReorganizeWords.skipReason(item.reason))
                                     .font(.system(size: 13))
                                     .foregroundColor(ReorganizeColors.textMuted)
                             }
@@ -275,17 +322,31 @@ struct ReorganizeAppliedScreen: View {
         let proposal = viewModel.proposal
         if viewModel.askingUndo, let proposal, proposal.canUndo {
             VStack(alignment: .leading, spacing: 12) {
-                Text(NBLocalization.text("Undo this reorganization?"))
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundColor(ReorganizeColors.textStrong)
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(ReorganizeWords.undoLines(proposal), id: \.self) { line in
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text("•").foregroundColor(ReorganizeColors.textMuted)
-                            Text(line)
-                                .font(.system(size: 14))
-                                .foregroundColor(ReorganizeColors.text)
-                                .fixedSize(horizontal: false, vertical: true)
+                if proposal.isTeam {
+                    // The team's undo puts back what the run changed for everyone, in the words the team dialog's
+                    // Activity uses too (TeamActivityLog.swift TeamReorganize.undoQuestion).
+                    let question = TeamReorganize.undoQuestion(viewModel.teamName)
+                    Text(question.title)
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(ReorganizeColors.textStrong)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(question.message)
+                        .font(.system(size: 14))
+                        .foregroundColor(ReorganizeColors.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text(NBLocalization.text("Undo this reorganization?"))
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(ReorganizeColors.textStrong)
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(ReorganizeWords.undoLines(proposal), id: \.self) { line in
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text("•").foregroundColor(ReorganizeColors.textMuted)
+                                Text(line)
+                                    .font(.system(size: 14))
+                                    .foregroundColor(ReorganizeColors.text)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     }
                 }
@@ -315,7 +376,14 @@ struct ReorganizeAppliedScreen: View {
                     }
                 }
                 ReorganizeButton(title: NBLocalization.text("Done"), action: onDone)
-                if proposal?.canUndo == true {
+                if proposal?.isTeam == true {
+                    // The team's apply still under way has no undo yet, and nothing to say about one.
+                    if proposal?.canUndo == true {
+                        if let until = ReorganizeTeamWords.undoUntil(proposal?.undoUntil) { ReorganizeNote(text: until) }
+                    } else if proposal?.status == "applied" {
+                        ReorganizeNote(text: NBLocalization.text("This reorganization can no longer be undone."))
+                    }
+                } else if proposal?.canUndo == true {
                     if let until = ReorganizeWords.date(proposal?.undoUntil, withTime: true) {
                         ReorganizeNote(text: String(format: NBLocalization.text("You can undo this until %@."), until))
                     }
@@ -323,6 +391,60 @@ struct ReorganizeAppliedScreen: View {
                     ReorganizeNote(text: NBLocalization.text("This reorganization can no longer be undone."))
                 }
             }
+        }
+    }
+}
+
+/// The team's undone proposal: who undid it and when, what the undo put back, how much of that went back over a
+/// teammate's later change, what it left and why, and the folders that came back under a numbered title, in the words
+/// the team dialog's Activity uses (TeamReorganize.undoLines). Once the team's record has run out the summary carries
+/// none of it, and the screen says only that it was undone (make_undone_screen).
+struct ReorganizeUndoneScreen: View {
+    @ObservedObject var viewModel: ReorganizeViewModel
+    let onDone: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 10) {
+                    Image(systemName: "arrow.uturn.backward.circle.fill")
+                        .font(.system(size: 24))
+                        .foregroundColor(ReorganizeColors.green)
+                    Text(ReorganizeTeamWords.undoneTitle())
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundColor(ReorganizeColors.textStrong)
+                }
+                ReorganizeNote(text: ReorganizeTeamWords.undoneText())
+                if let proposal = viewModel.proposal, let by = ReorganizeTeamWords.undoneBy(proposal, userId: viewModel.userId) {
+                    ReorganizeNote(text: by)
+                }
+                if let outcome = viewModel.undoOutcome {
+                    let lines = TeamReorganize.undoLines(outcome)
+                    ReorganizePanel {
+                        if lines.isEmpty {
+                            ReorganizeNote(text: ReorganizeTeamWords.nothingPutBack())
+                        } else {
+                            VStack(alignment: .leading, spacing: 8) {
+                                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                                    Text(line.text)
+                                        .font(.system(size: 15))
+                                        .foregroundColor(ReorganizeColors.text)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
+                    }
+                }
+                VStack(spacing: 10) {
+                    ReorganizeButton(title: NBLocalization.text("Reorganize again"), kind: .grey) {
+                        viewModel.reorganizeAgain()
+                    }
+                    ReorganizeButton(title: NBLocalization.text("Done"), action: onDone)
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
         }
     }
 }

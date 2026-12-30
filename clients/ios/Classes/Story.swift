@@ -53,6 +53,22 @@ import SwiftUI
         return author.isEmpty ? dateString : "\(dateString) · \(author)"
     }
 
+    /// Who on the team has read a team story, by its site's mode (TeamReading.swift), or nil for any other story.
+    var teamReadPill: TeamReadPill? {
+        isClusterStory ? nil : TeamStoryList.pill(for: dictionary)
+    }
+
+    /// The date, who on the team read it, and the author, as the cards draw them: the pill right after the date, in
+    /// the team's blue, so a long author is what gives way.
+    var dateAndAuthorText: Text {
+        guard let pill = teamReadPill else { return Text(dateAndAuthor) }
+        let blue = Color(TeamFeedListLook.accentText)
+        let glyph = Text(Image(systemName: TeamStoryList.pillSymbolName(isReceipts: pill.isReceipts))).foregroundColor(blue)
+        let pillText = Text(verbatim: pill.text).foregroundColor(blue).bold()
+        let authorText = Text(verbatim: author.isEmpty ? "" : " · \(author)")
+        return Text("\(Text(verbatim: dateString)) · \(glyph) \(pillText)\(authorText)")
+    }
+
     // Story.swift: helpers for Grid and Magazine card chrome (FeedDetailGridCardStyles.swift, FeedDetailMagazineView.swift).
     nonisolated private static let clockFormatterLock = NSLock()
     nonisolated private static let clockFormatter: DateFormatter = {

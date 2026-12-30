@@ -1,5 +1,8 @@
 package com.newsblur.realtime
 
+import com.newsblur.relevance.RelevanceList
+import com.newsblur.relevance.RelevancePress
+
 /**
  * One Socket.IO event from node/unread_counts.coffee, which emits (event, channel, message).
  * RealtimeMessage.kt mirrors the web's handle_realtime_update in media/js/newsblur/reader/reader.js.
@@ -25,8 +28,75 @@ sealed interface RealtimeMessage {
 
     data object InteractionNew : RealtimeMessage
 
+    /**
+     * user:update team:read:<user id>:<Unix time>:<story hash>[,<story hash>...] (apps/team/reads.py reader_message):
+     * a teammate, or this person on another device, read these team stories. It comes beside the read's story:read where
+     * the read changes this person's read state (a shared site) and alone where it doesn't (read receipts). team:unread
+     * comes the same way and changes nothing here: a story keeps who has read it.
+     */
+    data class TeamReader(
+        val userId: Long,
+        val timeSeconds: Long,
+        val storyHashes: List<String>,
+        val unread: Boolean,
+    ) : RealtimeMessage
+
+    /** user:update team:story:<story_hash>:<json> (Step 17 Reading together). */
+    data class TeamStory(
+        val storyHash: String,
+        val payloadJson: String,
+    ) : RealtimeMessage
+
+    /** user:update team:comment:<story_hash>:<json> (Step 17 Reading together). */
+    data class TeamComment(
+        val storyHash: String,
+        val commentJson: String,
+    ) : RealtimeMessage
+
+    /** user:update team:notice:<json> (Step 17 Reading together). */
+    data class TeamNotice(
+        val payloadJson: String,
+    ) : RealtimeMessage
+
+    /** user:update team:notices_seen (Step 17 Reading together). */
+    data object TeamNoticesSeen : RealtimeMessage
+
+    /** user:update team:presence:<user_id>:<place>:<unix_time> (Step 17 Reading together). */
+    data class TeamPresence(
+        val userId: Long,
+        val place: String,
+        val atSeconds: Long,
+    ) : RealtimeMessage
+
+    /** user:update team:away:<unix_time|none> (Step 17 Reading together). */
+    data class TeamAway(
+        val sinceSeconds: Long?,
+    ) : RealtimeMessage
+
+    /** user:update team:handoff:<folder_id>:<json|deleted> (Step 18 Coverage and schedules). */
+    data class TeamHandoff(
+        val folderId: Long,
+        val payloadJson: String?,
+    ) : RealtimeMessage
+
     /** user:update reload:feeds or reload:<feed_id>: subscriptions or folders changed elsewhere. */
     data object ReloadFeeds : RealtimeMessage
+
+    /**
+     * user:update relevance:vote:<story hash>:<value>:<user id>:<username> (apps/relevance/moves.py announce_press): a
+     * teammate's More like this, Less like this or clear on a team story (relevance/RelevancePress.kt voteMessage).
+     */
+    data class RelevanceVote(
+        val vote: RelevancePress.Vote,
+    ) : RealtimeMessage
+
+    /**
+     * user:update relevance:ranked:<snapshot> (apps/relevance/tasks.py RankRelevanceList): the background ranked the
+     * stories a list's snapshot left unranked (relevance/RelevanceList.kt heardRanked).
+     */
+    data class RelevanceRanked(
+        val snapshot: String,
+    ) : RealtimeMessage
 
     /** feed:update on a feed channel: utils/feed_fetcher.py fetched new stories for it. */
     data class FeedFetched(
@@ -72,10 +142,79 @@ sealed interface RealtimeMessage {
                 message.startsWith("feed:") -> ids(message.removePrefix("feed:"))?.let { CountsChanged(it, skipOpenList = true) }
                 message.startsWith(SOCIAL_PREFIX) -> CountsChanged(listOf(message), skipOpenList = true)
                 message.startsWith("refresh:") -> ids(message.removePrefix("refresh:"))?.let { CountsChanged(it, skipOpenList = false) }
+                message.startsWith("team:read:") || message.startsWith("team:unread:") -> teamReader(message)
+                message.startsWith("team:story:") -> teamStory(message)
+                message.startsWith("team:comment:") -> teamComment(message)
+                message.startsWith("team:notice:") ->
+                    message.removePrefix("team:notice:").takeIf { it.startsWith("{") }?.let(::TeamNotice)
+                message == "team:notices_seen" || message.startsWith("team:notices_seen:") -> TeamNoticesSeen
+                message.startsWith("team:presence:") -> teamPresence(message)
+                message.startsWith("team:away:") -> teamAway(message)
+                message.startsWith("team:handoff:") -> teamHandoff(message)
                 message == "interaction:new" -> InteractionNew
                 message.startsWith("reload:") -> ReloadFeeds
+                message.startsWith("relevance:vote:") -> RelevancePress.voteMessage(message)?.let(::RelevanceVote)
+                message.startsWith("relevance:ranked:") -> RelevanceList.rankedSnapshot(message)?.let(::RelevanceRanked)
                 else -> null
             }
+
+        // RealtimeMessage.kt: a story hash holds a colon, so the hashes are everything after the time.
+        private val TEAM_READER = Regex("^team:(read|unread):(\\d+):(\\d+):(.+)$")
+
+        private fun teamReader(message: String): RealtimeMessage? {
+            val match = TEAM_READER.matchEntire(message) ?: return null
+            val (kind, userId, time, hashes) = match.destructured
+            val storyHashes = hashes.split(',').map(String::trim).filter(String::isNotEmpty)
+            if (storyHashes.isEmpty()) return null
+            return TeamReader(
+                userId = userId.toLongOrNull() ?: return null,
+                timeSeconds = time.toLongOrNull() ?: return null,
+                storyHashes = storyHashes,
+                unread = kind == "unread",
+            )
+        }
+
+        private fun teamStory(message: String): RealtimeMessage? {
+            val rest = message.removePrefix("team:story:")
+            val idx = rest.indexOf(":{")
+            if (idx <= 0) return null
+            return TeamStory(rest.substring(0, idx), rest.substring(idx + 1))
+        }
+
+        private fun teamComment(message: String): RealtimeMessage? {
+            val rest = message.removePrefix("team:comment:")
+            val idx = rest.indexOf(":{")
+            if (idx <= 0) return null
+            return TeamComment(rest.substring(0, idx), rest.substring(idx + 1))
+        }
+
+        private fun teamPresence(message: String): RealtimeMessage? {
+            val rest = message.removePrefix("team:presence:")
+            val first = rest.indexOf(':')
+            val last = rest.lastIndexOf(':')
+            if (first <= 0 || last <= first) return null
+            val uid = rest.substring(0, first).toLongOrNull() ?: return null
+            val place = rest.substring(first + 1, last)
+            val at = rest.substring(last + 1).toLongOrNull() ?: return null
+            if (place.isBlank()) return null
+            return TeamPresence(uid, place, at)
+        }
+
+        private fun teamAway(message: String): RealtimeMessage? {
+            val rest = message.removePrefix("team:away:")
+            if (rest == "none") return TeamAway(null)
+            return rest.toLongOrNull()?.let(::TeamAway)
+        }
+
+        private fun teamHandoff(message: String): RealtimeMessage? {
+            val rest = message.removePrefix("team:handoff:")
+            val colon = rest.indexOf(':')
+            if (colon <= 0) return null
+            val folderId = rest.substring(0, colon).toLongOrNull() ?: return null
+            val payload = rest.substring(colon + 1)
+            val json = if (payload == "deleted" || payload == "null" || payload.isBlank()) null else payload
+            return TeamHandoff(folderId, json)
+        }
 
         private fun parseFeedUpdate(channel: String): RealtimeMessage? =
             when {

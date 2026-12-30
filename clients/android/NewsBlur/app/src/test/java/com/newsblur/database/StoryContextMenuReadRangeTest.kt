@@ -121,7 +121,7 @@ class StoryContextMenuReadRangeTest {
 
                 UIUtils.inflateStoryContextMenu(menu, inflater, feedSet, Story(), order)
 
-                val resource = if (order == StoryOrder.NEWEST) R.menu.context_story_newest else R.menu.context_story_oldest
+                val resource = if (order == StoryOrder.OLDEST) R.menu.context_story_oldest else R.menu.context_story_newest
                 verify { inflater.inflate(resource, menu) }
                 verify(exactly = 0) { menu.removeItem(R.id.menu_mark_older_stories_as_read) }
                 verify(exactly = 0) { menu.removeItem(R.id.menu_mark_newer_stories_as_read) }

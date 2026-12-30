@@ -3,11 +3,13 @@ import uuid
 
 import redis
 from django.conf import settings
+from django.db import transaction
 from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods
 
 from apps.rss_feeds.models import Feed
 from apps.statistics.rtrending_webfeeds import RTrendingWebFeed
+from apps.team.sites import TeamSites
 from utils import feedfinder_forman
 from utils import json_functions as json
 from utils import log as logging
@@ -181,18 +183,74 @@ def subscribe(request):
     config.needs_reanalysis = False
     config.save()
 
+    # apps/webfeed/views.py: Step 21 Shared Web Feeds — when team_id is supplied, attach the Web Feed directly
+    # into the chosen team folder instead of the caller's private folders.
+    raw_team_id = request.POST.get("team_id")
+    if raw_team_id:
+        from apps.team.models import Team, TeamFolder, TeamMember
+        from apps.team.sites import add_team_site
+
+        try:
+            team_id_int = int(raw_team_id)
+        except (TypeError, ValueError):
+            return {"code": -1, "message": gettext("Team not found.")}
+        membership = (
+            TeamMember.objects.select_related("team")
+            .filter(user=request.user, team_id=team_id_int, status=TeamMember.STATUS_ACTIVE)
+            .first()
+        )
+        if not membership or membership.team.status != Team.STATUS_ACTIVE:
+            return {"code": -1, "message": gettext("Team not found.")}
+        raw_folder_id = request.POST.get("team_folder_id")
+        team_folder = None
+        if raw_folder_id:
+            try:
+                team_folder = TeamFolder.objects.filter(team_id=team_id_int, pk=int(raw_folder_id)).first()
+            except (TypeError, ValueError):
+                team_folder = None
+            if not team_folder:
+                return {"code": -1, "message": gettext("Team folder not found.")}
+        reason = add_team_site(membership, team_folder, feed)
+        if reason:
+            return {
+                "code": -1,
+                "reason": reason,
+                "message": gettext("Couldn't add this Web Feed to the team."),
+            }
+        if profile.is_archive:
+            from apps.webfeed.tasks import FetchWebFeed
+
+            FetchWebFeed.apply_async(
+                kwargs=dict(feed_id=feed.pk, user_id=membership.team.owner_id or request.user.pk),
+                queue="discover_indexer",
+            )
+        return {
+            "code": 1,
+            "message": gettext("Added Web Feed to team"),
+            "feed_id": feed.pk,
+            "feed": feed.canonical(),
+            "team_id": team_id_int,
+            "team_folder_id": team_folder.pk if team_folder else None,
+        }
+
     # Create user subscription
     from apps.reader.models import UserSubscription
 
     try:
         us = UserSubscription.objects.get(user=request.user, feed=feed)
     except UserSubscription.DoesNotExist:
-        us = UserSubscription.objects.create(
-            user=request.user,
-            feed=feed,
-            active=True,
-            user_title=feed.feed_title,
-        )
+        with transaction.atomic():
+            # views.py: a teammate's new site counts against their team's shared site limit (apps/team/sites.py).
+            team_sites = TeamSites.lock_for(request.user)
+            if team_sites and not team_sites.fitting([feed.pk]):
+                return {"code": -1, "message": team_sites.refusal_message()}
+            us = UserSubscription.objects.create(
+                user=request.user,
+                feed=feed,
+                active=True,
+                user_title=feed.feed_title,
+            )
+        from apps.reader.folders import own_folder_leaf
         from apps.reader.models import UserSubscriptionFolders
         from utils import json_functions as json_util
         from utils.feed_functions import add_object_to_folder
@@ -201,6 +259,9 @@ def subscribe(request):
             user=request.user, defaults={"folders": "[]"}
         )
         user_sub_folders = json_util.decode(usf.folders) if usf.folders else []
+        # views.py: a folder named by its title is one of the person's own, never their team's
+        # (apps/reader/folders.py).
+        folder = own_folder_leaf(request.user, user_sub_folders, folder)
         user_sub_folders = add_object_to_folder(feed.pk, folder, user_sub_folders)
         usf.folders = json_util.encode(user_sub_folders)
         usf.save()

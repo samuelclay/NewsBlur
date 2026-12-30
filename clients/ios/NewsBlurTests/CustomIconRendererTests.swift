@@ -123,6 +123,54 @@ final class Test_CustomIconRenderer: XCTestCase {
         }
     }
 
+    /// Rule: a preset saved with no color of its own (none, or the web's default "#000000") is drawn in the theme's
+    /// text color, in every place that draws custom icons, so it reads on the dark themes' backgrounds; a preset with a
+    /// color keeps it. A filled square's middle shows the color drawn.
+    func test_a_preset_with_no_color_of_its_own_is_drawn_in_the_themes_text_color() throws {
+        let manager = try XCTUnwrap(ThemeManager.shared)
+        let defaults = UserDefaults.standard
+        let keys = ["theme_style", "theme_light", "theme_dark"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        let originalTheme = manager.theme
+        defer {
+            manager.theme = originalTheme
+            for (key, value) in zip(keys, saved) {
+                if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+        }
+        let square: [AnyHashable: Any] = ["icon_type": "preset", "icon_data": "stop", "icon_set": "heroicons-solid"]
+        for (theme, text) in [(ThemeStyleLight, 0x4C4D4A), (ThemeStyleDark, 0xE8E8E8), (ThemeStyleLight, 0x4C4D4A)] {
+            manager.theme = theme
+            for color in [nil, "", "#000000"] as [String?] {
+                var data = square
+                if let color { data["icon_color"] = color }
+                let image = try XCTUnwrap(CustomIconRenderer.renderIcon(data, size: icon_size))
+                assert_color(try middle_color(image), text, "\(theme), color \(color ?? "none")")
+                let chooser = try XCTUnwrap(TeamFolderLook.customIcon(data as NSDictionary, size: 40))
+                assert_color(try middle_color(chooser), text, "the team folder settings draw it the same, \(theme)")
+            }
+            let red = try XCTUnwrap(CustomIconRenderer.renderIcon(square.merging(["icon_color": "#e53935"]) { $1 }, size: icon_size))
+            assert_color(try middle_color(red), 0xE53935, "A preset with a color keeps it, \(theme)")
+        }
+    }
+
+    private func middle_color(_ image: UIImage) throws -> Int {
+        let cgImage = try XCTUnwrap(image.cgImage)
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try XCTUnwrap(CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.interpolationQuality = .none
+        context.draw(cgImage, in: CGRect(x: -(cgImage.width / 2), y: -(cgImage.height / 2), width: cgImage.width, height: cgImage.height))
+        XCTAssertEqual(pixel[3], 255, "The middle of the square is drawn")
+        return Int(pixel[0]) << 16 | Int(pixel[1]) << 8 | Int(pixel[2])
+    }
+
+    private func assert_color(_ actual: Int, _ expected: Int, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        let close = [16, 8, 0].allSatisfy { shift in abs((actual >> shift & 0xFF) - (expected >> shift & 0xFF)) <= 3 }
+        XCTAssertTrue(close, "\(message): \(String(format: "%06X", actual)) is not \(String(format: "%06X", expected))", file: file, line: line)
+    }
+
     private func preset_data(color: String) -> [AnyHashable: Any] {
         ["icon_type": "preset", "icon_data": "folder", "icon_set": "lucide", "icon_color": color]
     }

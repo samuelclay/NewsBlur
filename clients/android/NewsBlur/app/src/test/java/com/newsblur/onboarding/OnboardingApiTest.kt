@@ -89,6 +89,29 @@ class OnboardingApiTest {
         }
     }
 
+    @Test fun singleSignOnReadsARefusalsKeysWhateverItsStatus() = runTest {
+        // OnboardingApiTest.kt: /api/sso/complete refuses a closed account with HTTP 403 and keys beside its sentence
+        // (SingleSignOn.kt), posted as form fields from the app's own client with no Origin or Referer.
+        var sent: Request? = null
+        val body = """{"code": -1, "reason": "account_closed", "message": "Made up sentence.", "closed_sites_key": "made-up-key"}"""
+        val refused =
+            api(403, body, "application/json", onRequest = { sent = it })
+                .answer("/api/sso/complete", mapOf("handoff" to "made-up-handoff", "verifier" to "made-up-verifier"))
+        assertEquals("account_closed", refused?.json?.get("reason")?.asString)
+        assertEquals("made-up-key", refused?.json?.get("closed_sites_key")?.asString)
+        val request = sent!!
+        assertEquals("POST", request.method)
+        assertEquals("/api/sso/complete", request.url.encodedPath)
+        assertEquals(null, request.header("Origin"))
+        assertEquals(null, request.header("Referer"))
+        val form = request.body as okhttp3.FormBody
+        assertEquals(
+            mapOf("handoff" to "made-up-handoff", "verifier" to "made-up-verifier"),
+            (0 until form.size).associate { form.name(it) to form.value(it) },
+        )
+        assertEquals(null, api(500, "<html><body>Server error</body></html>", "text/html").answer("/api/sso/start", emptyMap()))
+    }
+
     @Test fun otherUnreadableErrorsDoNotClaimSocialSignInIsUnavailable() = runTest {
         for ((path, status) in listOf("/api/social/start" to 500, "/api/login" to 404)) {
             try {

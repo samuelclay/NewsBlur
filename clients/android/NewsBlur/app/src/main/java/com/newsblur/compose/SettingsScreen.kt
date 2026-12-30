@@ -44,6 +44,7 @@ import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.ShortText
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -52,6 +53,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.FormatColorFill
@@ -134,6 +136,10 @@ import com.newsblur.preference.ListenDelivery
 import com.newsblur.preference.ListenPrefKeys
 import com.newsblur.preference.ListenSettings
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.team.TeamPersonalEmailActions
+import com.newsblur.team.TeamPersonalEmailColors
+import com.newsblur.team.TeamPersonalEmailSettingsBody
+import com.newsblur.team.TeamPersonalEmailSource
 import com.newsblur.util.AppIconAppearanceMode
 import com.newsblur.util.AppIconFlavor
 import com.newsblur.util.AppIconManager
@@ -151,6 +157,7 @@ import com.newsblur.util.ReadFilter
 import com.newsblur.util.StoryButton
 import com.newsblur.util.StoryClusterDisplayDecision
 import com.newsblur.util.StoryContentPreviewStyle
+import com.newsblur.relevance.RelevanceRules
 import com.newsblur.util.StoryOrder
 import com.newsblur.util.ThemeAppearance
 import com.newsblur.util.ThemeMode
@@ -181,6 +188,8 @@ data class SettingsUiState(
     val enableRowTimelessReads: Boolean = true,
     val isStaff: Boolean = false,
     val defaultStoryOrder: String = StoryOrder.NEWEST.name,
+    // SettingsScreen.kt: whether the account has relevance, which adds Relevance to the default order.
+    val hasRelevance: Boolean = false,
     val defaultReadFilter: String = ReadFilter.ALL.name,
     val markAllReadConfirmation: String = MarkAllReadConfirmation.FOLDER_ONLY.name,
     val confirmMarkRangeRead: Boolean = false,
@@ -260,6 +269,7 @@ fun buildSettingsUiState(
         enableRowTimelessReads = prefsRepo.isEnableRowTimelessReads(),
         isStaff = prefsRepo.getIsStaff(),
         defaultStoryOrder = prefsRepo.getDefaultStoryOrder().name,
+        hasRelevance = RelevanceRules.hasPlan(prefsRepo),
         defaultReadFilter =
             sharedPreferences.getString(
                 PrefConstants.DEFAULT_READ_FILTER,
@@ -322,6 +332,8 @@ fun SettingsScreen(
     onAppIconUpgrade: () -> Unit,
     onDeleteOfflineStories: () -> Unit,
     onListenVoices: () -> Unit = {},
+    personalEmail: TeamPersonalEmailSource.View? = null,
+    personalEmailActions: TeamPersonalEmailActions = TeamPersonalEmailActions(),
     onOpenStoryTitlesStyle: () -> Unit = {},
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -353,7 +365,11 @@ fun SettingsScreen(
         listOf(
             ChoiceOption(StoryOrder.NEWEST.name, stringResource(R.string.newest), stringResource(R.string.newest)),
             ChoiceOption(StoryOrder.OLDEST.name, stringResource(R.string.oldest), stringResource(R.string.oldest)),
-        )
+        ) +
+            listOfNotNull(
+                ChoiceOption(StoryOrder.RELEVANCE.name, stringResource(R.string.relevance_order), stringResource(R.string.relevance_order))
+                    .takeIf { StoryOrder.RELEVANCE in RelevanceRules.defaultOrders(state.hasRelevance) },
+            )
     val readFilterOptions =
         listOf(
             ChoiceOption(ReadFilter.ALL.name, stringResource(R.string.all_stories), stringResource(R.string.all_stories)),
@@ -1351,6 +1367,44 @@ fun SettingsScreen(
                 palette = palette,
                 onCheckedChange = { onBooleanChanged(PrefConstants.ENABLE_NOTIFICATIONS, it) },
             )
+        }
+
+        // SettingsScreen.kt: the account's own settings, as iOS's Preferences has them under Account: the personal email
+        // a team that requires single sign-on asks for (team/TeamPersonalEmailSettings.kt), shown only while the read
+        // says it is asked for or held, so an account on no team, or not asked, sees no section at all.
+        personalEmail?.let { view ->
+            SettingsSection(
+                title = stringResource(R.string.settings_cat_account),
+                icon = Icons.Rounded.AccountCircle,
+                iconColor = NewsblurIndigo,
+                palette = palette,
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PreferenceIcon(icon = Icons.Rounded.Email, color = NewsblurIndigo)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = stringResource(R.string.team_personal_email),
+                            color = palette.textPrimary,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                    TeamPersonalEmailSettingsBody(
+                        view = view,
+                        colors =
+                            TeamPersonalEmailColors(
+                                text = palette.textPrimary,
+                                secondary = palette.textSecondary,
+                                border = palette.border,
+                                field = palette.secondaryBackground,
+                                accent = palette.newsblurGreen,
+                                destructive = palette.destructive,
+                            ),
+                        actions = personalEmailActions,
+                        modifier = Modifier.padding(start = 40.dp, top = 8.dp),
+                    )
+                }
+            }
         }
     }
 

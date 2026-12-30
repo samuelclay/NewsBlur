@@ -1,5 +1,6 @@
 package com.newsblur.fragment
 
+import com.google.gson.JsonObject
 import com.newsblur.network.ClassifierApi
 import com.newsblur.network.PromptTestRequest
 import com.newsblur.network.domain.AiClassifierUsageResponse
@@ -30,6 +31,8 @@ class Test_AiPromptTester {
         }
 
         override suspend fun getAiClassifierUsage(feedId: String?): AiClassifierUsageResponse = AiClassifierUsageResponse()
+
+        override suspend fun getTeamTraining(feedId: String): JsonObject? = null
     }
 
     private val api = DelayedClassifierApi()

@@ -11,18 +11,13 @@ from django.test.client import Client
 from django.urls import resolve, reverse
 
 from apps.profile.models import Profile
-from apps.reader.models import (
-    RUserStory,
-    RUserUnreadStory,
-    UserSubscription,
-    UserSubscriptionFolders,
-)
+from apps.reader.models import RUserStory, RUserUnreadStory, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
 from utils import json_functions as json
 
 
-class Test_Reader(TransactionTestCase):
+class Test_Reader(TestCase):
     fixtures = [
         "apps/rss_feeds/fixtures/initial_data.json",
         "apps/rss_feeds/fixtures/rss_feeds.json",
@@ -404,6 +399,34 @@ class Test_Reader(TransactionTestCase):
                 self.assertTrue(subs.filter(feed_id=1, active=True).exists())
                 self.assertEqual(response.json()["code"], -1)
 
+    def test_feed_chooser_stale_ids_preserve_teammate_personal_sites_when_team_site_active(self):
+        """A teammate with an active team site and only unknown chooser IDs keeps their personal sites active."""
+        from apps.team.grants import activate_team
+        from apps.team.models import Team, TeamFeed, TeamFolder, TeamMember
+
+        owner = User.objects.create_user(username="chooser_team_owner", password="test")
+        Profile.objects.filter(user=owner).update(is_premium=True, is_pro=True)
+        member = User.objects.get(username="conesus")
+        team = Team.objects.create(name="Chooser Desk", slug="chooser-desk", owner=owner, plan=Team.PLAN_TEAM)
+        activate_team(team)
+        TeamMember.objects.get_or_create(
+            team=team,
+            user=member,
+            defaults={"role": TeamMember.ROLE_MEMBER, "status": TeamMember.STATUS_ACTIVE},
+        )
+        folder = TeamFolder.objects.create(team=team, title="Desk")
+        team_feed = Feed.objects.get(pk=2)
+        TeamFeed.objects.create(team=team, team_folder=folder, feed=team_feed)
+        UserSubscription.objects.get_or_create(user=owner, feed=team_feed, defaults={"active": True})
+        subs = UserSubscription.objects.filter(user=member)
+        subs.filter(feed_id__in=[1, 2]).update(active=True)
+
+        self.client.force_login(member)
+        response = self.client.post(reverse("save-feed-chooser"), {"approved_feeds": ["999999"]})
+        self.assertEqual(response.json()["code"], -1)
+        self.assertTrue(subs.filter(feed_id=1, active=True).exists())
+        self.assertTrue(subs.filter(feed_id=2, active=True).exists())
+
     def test_save_feed_chooser_approve_all(self):
         """Test save_feed_chooser with approve_all parameter."""
         self.client.login(username="conesus", password="test")
@@ -707,41 +730,6 @@ class Test_Reader(TransactionTestCase):
                 {"Work": [{"Queue": []}, {"Done": []}]},
             ],
         )
-
-    def test_overlapping_folder_move_waits_for_classifier_update(self):
-        from contextlib import closing
-
-        from django.db import connection
-        from psycopg2.errors import LockNotAvailable
-        from pymongo.errors import OperationFailure
-
-        user = User.objects.get(username="conesus")
-        self.client.force_login(user)
-        folders = UserSubscriptionFolders.objects.get(user=user)
-        folders.folders = json.encode([{"Reading": [1]}, {"Archive": []}])
-        folders.save()
-
-        def fail_classifier_write(*args):
-            # A second move uses the same row lock in views.py. NOWAIT makes the overlap deterministic.
-            with closing(connection.get_new_connection(connection.get_connection_params())) as competing:
-                with competing.cursor() as cursor, self.assertRaises(LockNotAvailable):
-                    cursor.execute(
-                        f"SELECT 1 FROM {folders._meta.db_table} WHERE id = %s FOR UPDATE NOWAIT",
-                        [folders.pk],
-                    )
-            raise OperationFailure("classifier store is unavailable")
-
-        with patch("apps.reader.views._update_classifiers_for_folder_path_change", fail_classifier_write):
-            response = self.client.post(
-                reverse("move-folder-to-folder"),
-                {"folder_name": "Reading", "to_folder": "Archive"},
-            )
-
-        body = json.decode(response.content)
-        self.assertEqual(body["code"], 1)
-        self.assertIn("training", body["message"])
-        folders.refresh_from_db()
-        self.assertEqual(json.decode(folders.folders), [{"Archive": [{"Reading": [1]}]}])
 
     def test_move_folder_updates_classifiers(self):
         """Moving a folder to a new parent should update folder-scoped classifier paths."""
@@ -1168,3 +1156,49 @@ class Test_TrimUserReadStories(TestCase):
 
         mock_redis.delete.assert_called_once_with(aggregate_key)
         mock_redis.rename.assert_not_called()
+
+
+class Test_ReaderFolderMoveLock(TransactionTestCase):
+    """Cross-connection SELECT FOR UPDATE NOWAIT test requires committed transactions (apps/reader/test_reader.py)."""
+
+    fixtures = [
+        "apps/rss_feeds/fixtures/initial_data.json",
+        "apps/rss_feeds/fixtures/rss_feeds.json",
+        "subscriptions.json",
+        "apps/rss_feeds/fixtures/gawker1.json",
+    ]
+
+    def test_overlapping_folder_move_waits_for_classifier_update(self):
+        from contextlib import closing
+
+        from django.db import connection
+        from psycopg2.errors import LockNotAvailable
+        from pymongo.errors import OperationFailure
+
+        user = User.objects.get(username="conesus")
+        self.client.force_login(user)
+        folders = UserSubscriptionFolders.objects.get(user=user)
+        folders.folders = json.encode([{"Reading": [1]}, {"Archive": []}])
+        folders.save()
+
+        def fail_classifier_write(*args, **kwargs):
+            # A second move uses the same row lock in views.py. NOWAIT makes the overlap deterministic.
+            with closing(connection.get_new_connection(connection.get_connection_params())) as competing:
+                with competing.cursor() as cursor, self.assertRaises(LockNotAvailable):
+                    cursor.execute(
+                        f"SELECT 1 FROM {folders._meta.db_table} WHERE id = %s FOR UPDATE NOWAIT",
+                        [folders.pk],
+                    )
+            raise OperationFailure("classifier store is unavailable")
+
+        with patch("apps.reader.views.move_folder_path", fail_classifier_write):
+            response = self.client.post(
+                reverse("move-folder-to-folder"),
+                {"folder_name": "Reading", "to_folder": "Archive"},
+            )
+
+        body = json.decode(response.content)
+        self.assertEqual(body["code"], 1)
+        self.assertIn("training", body["message"])
+        folders.refresh_from_db()
+        self.assertEqual(json.decode(folders.folders), [{"Archive": [{"Reading": [1]}]}])

@@ -245,6 +245,9 @@ public class BlurDatabaseHelper {
         synchronized (RW_MUTEX) {
             readingSessionVersion.incrementAndGet();
             resetCustomIcons();
+            com.newsblur.team.TeamStateStore.clear();
+            com.newsblur.team.TeamMarkNotices.clear();
+            com.newsblur.relevance.RelevanceLists.clear();
             dbWrapper.dropAndRecreateTables();
         }
         com.newsblur.viewModel.AllFoldersViewModel.forgetLastPublished();
@@ -498,6 +501,138 @@ public class BlurDatabaseHelper {
         }
     }
 
+    /**
+     * The feed list's team keys as TeamState.kt keeps them, or null to forget them (TeamStateStore.kt), in the
+     * sync_metadata table, so the team's folders read offline.
+     */
+    public void setTeamStateJson(@Nullable String json) {
+        synchronized (RW_MUTEX) {
+            if (json == null) {
+                dbRW.delete(DatabaseConstants.SYNC_METADATA_TABLE, DatabaseConstants.SYNC_METADATA_KEY + " = ?",
+                        new String[]{DatabaseConstants.SYNC_METADATA_KEY_TEAM_STATE});
+                return;
+            }
+            ContentValues values = new ContentValues();
+            values.put(DatabaseConstants.SYNC_METADATA_KEY, DatabaseConstants.SYNC_METADATA_KEY_TEAM_STATE);
+            values.put(DatabaseConstants.SYNC_METADATA_VALUE, json);
+            dbRW.insertWithOnConflict(DatabaseConstants.SYNC_METADATA_TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE);
+        }
+    }
+
+    @Nullable
+    public String getTeamStateJson() {
+        try (Cursor c = dbRO.query(DatabaseConstants.SYNC_METADATA_TABLE, new String[]{DatabaseConstants.SYNC_METADATA_VALUE},
+                DatabaseConstants.SYNC_METADATA_KEY + " = ?", new String[]{DatabaseConstants.SYNC_METADATA_KEY_TEAM_STATE},
+                null, null, null, "1")) {
+            return c.moveToFirst() ? c.getString(0) : null;
+        }
+    }
+
+    /**
+     * A teammate, or this person on another device, read these team stories at this Unix time (the realtime team:read
+     * message, RealtimeUpdates.kt). Each stored copy that is a team story lists them as a reader, keeping an earlier
+     * read of theirs (TeamReadStatus.kt withReader). Stories that aren't stored, or aren't team stories, are left alone.
+     * Returns whether any story changed.
+     */
+    public boolean addStoryTeamReader(@NonNull Collection<String> storyHashes, long userId, long time) {
+        if (storyHashes.isEmpty()) return false;
+        boolean changed = false;
+        synchronized (RW_MUTEX) {
+            dbRW.beginTransaction();
+            try {
+                for (String storyHash : storyHashes) {
+                    String json;
+                    try (Cursor c = dbRW.query(DatabaseConstants.STORY_TABLE, new String[]{DatabaseConstants.STORY_TEAM_READS},
+                            DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}, null, null, null, "1")) {
+                        if (!c.moveToFirst()) continue;
+                        json = c.getString(0);
+                    }
+                    long[][] withReader = com.newsblur.team.TeamReads.withReader(Story.teamReadsFromJson(json), userId, time);
+                    if (withReader == null) continue;
+                    ContentValues values = new ContentValues();
+                    values.put(DatabaseConstants.STORY_TEAM_READS, Story.teamReadsToJson(withReader));
+                    dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash});
+                    changed = true;
+                }
+                dbRW.setTransactionSuccessful();
+            } finally {
+                dbRW.endTransaction();
+            }
+        }
+        return changed;
+    }
+
+    /**
+     * Merges an incoming team_story JSON (and optional single comment JSON) onto a cached story,
+     * preserving stored comment_thread and comment_thread_more when the incoming payload omits
+     * comment_thread. Returns the stored JSON if the story row existed and was updated, or null.
+     */
+    @Nullable
+    public String mergeStoryTeamStory(
+            @NonNull String storyHash,
+            @Nullable String incomingTeamStoryJson,
+            @Nullable String commentJson) {
+        synchronized (RW_MUTEX) {
+            String existing;
+            try (Cursor c = dbRW.query(DatabaseConstants.STORY_TABLE, new String[]{DatabaseConstants.STORY_TEAM_STORY},
+                    DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}, null, null, null, "1")) {
+                if (!c.moveToFirst()) return null;
+                existing = c.getString(0);
+            }
+            String merged = com.newsblur.team.TeamStoryRules.INSTANCE.mergeTeamStoryJson(
+                    existing, incomingTeamStoryJson, commentJson);
+            ContentValues values = new ContentValues();
+            values.put(DatabaseConstants.STORY_TEAM_STORY, merged);
+            return dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}) > 0
+                    ? merged
+                    : null;
+        }
+    }
+
+    /** Updates the stored team_story JSON on a cached story, preserving comment_thread when omitted. */
+    public boolean updateStoryTeamStory(@NonNull String storyHash, @Nullable String teamStoryJson) {
+        if (teamStoryJson == null) {
+            synchronized (RW_MUTEX) {
+                ContentValues values = new ContentValues();
+                values.put(DatabaseConstants.STORY_TEAM_STORY, (String) null);
+                return dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}) > 0;
+            }
+        }
+        return mergeStoryTeamStory(storyHash, teamStoryJson, null) != null;
+    }
+
+    /** Updates cached user_notes, team_notes_by, and starred state after editing a saved story's note. */
+    public boolean updateStoryUserNotes(
+            @NonNull String storyHash,
+            @Nullable String userNotes,
+            @Nullable String teamNotesBy,
+            @Nullable Boolean starred) {
+        synchronized (RW_MUTEX) {
+            ContentValues values = new ContentValues();
+            values.put(DatabaseConstants.STORY_USER_NOTES, userNotes);
+            if (teamNotesBy != null) values.put(DatabaseConstants.STORY_TEAM_NOTES_BY, teamNotesBy);
+            if (starred != null) values.put(DatabaseConstants.STORY_STARRED, starred);
+            return dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}) > 0;
+        }
+    }
+
+    /** Merges a single team comment JSON into a cached story's team_story column. */
+    public boolean mergeStoryTeamComment(@NonNull String storyHash, @NonNull String commentJson) {
+        synchronized (RW_MUTEX) {
+            String existing;
+            try (Cursor c = dbRW.query(DatabaseConstants.STORY_TABLE, new String[]{DatabaseConstants.STORY_TEAM_STORY},
+                    DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}, null, null, null, "1")) {
+                if (!c.moveToFirst()) return false;
+                existing = c.getString(0);
+            }
+            String merged = com.newsblur.team.TeamStoryRules.INSTANCE.mergeCommentIntoJson(existing, commentJson);
+            if (merged == null) return false;
+            ContentValues values = new ContentValues();
+            values.put(DatabaseConstants.STORY_TEAM_STORY, merged);
+            return dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}) > 0;
+        }
+    }
+
     /** UnreadsSubService.kt needs story ages to interpret capped unread-hash responses safely. */
     @NonNull
     public Map<String, Long> getUnreadStoryTimestamps() {
@@ -567,6 +702,7 @@ public class BlurDatabaseHelper {
     }
 
     public void insertStories(@NonNull StoriesResponse apiResponse, @NonNull StateFilter stateFilter, boolean forImmediateReading) {
+        com.newsblur.team.TeamStateStore.addFormerReaders(apiResponse.teamFormerReaders);
         synchronized (RW_MUTEX) {
             // do not attempt to use beginTransactionNonExclusive() to reduce lock time for this very heavy set
             // of calls. most versions of Android incorrectly implement the underlying SQLite calls and will
@@ -610,6 +746,10 @@ public class BlurDatabaseHelper {
                         if (forImmediateReading && story.isStoryVisibleInState(stateFilter)) {
                             ContentValues sessionHashValues = new ContentValues();
                             sessionHashValues.put(DatabaseConstants.READING_SESSION_STORY_HASH, story.storyHash);
+                            // BlurDatabaseHelper.java: a page served in relevance order places each story by its rank.
+                            if (story.relevanceRank != null) {
+                                sessionHashValues.put(DatabaseConstants.READING_SESSION_RELEVANCE_RANK, story.relevanceRank);
+                            }
                             dbRW.insert(DatabaseConstants.READING_SESSION_TABLE, null, sessionHashValues);
                         }
                         impliedFeedId = story.feedId;
@@ -1637,7 +1777,7 @@ public class BlurDatabaseHelper {
         Cursor result = getActiveStoriesCursorNoPrep(fs, cursorFilters.getStoryOrder(), cancellationSignal);
         // if the result is blank, try to prime the session table with existing stories, in case we
         // are offline, but if a session is started, just use what was there so offsets don't change.
-        if (!result.moveToFirst()) {
+        if (!result.moveToFirst() && cursorFilters.getStoryOrder() != StoryOrder.RELEVANCE) {
             result.close();
             if (AppConstants.VERBOSE_LOG) Log.d(getClass().getName(), "priming reading session");
             prepareReadingSession(fs, cursorFilters.getStateFilter(), cursorFilters.getReadFilter());
@@ -1674,12 +1814,56 @@ public class BlurDatabaseHelper {
                 // brings the same story from listing it twice.
                 q.append(DatabaseConstants.STORY_HASH).append(" IN (");
                 for (int i = 0; i < pinned.length; i++) q.append(i == 0 ? "?" : ", ?");
-                q.append(order == StoryOrder.NEWEST ? ") DESC, " : ") ASC, ");
+                q.append(order == StoryOrder.OLDEST ? ") ASC, " : ") DESC, ");
             }
             q.append(DatabaseConstants.getStorySortOrder(order));
             return rawQuery(q.toString(), pinned.length > 0 ? pinned : null, cancellationSignal);
         }
         return rawQuery(q.toString(), null, cancellationSignal);
+    }
+
+    /**
+     * The stories a More like this or Less like this moved in the open list in relevance order
+     * (relevance/RelevancePresser.kt): each loaded one takes its new rank (ranks), one fetched because its new place is
+     * above where the list has paged joins the session there (adding), and one whose new place is past where the list
+     * has paged leaves the session until a page brings it. All of it is one step under RW_MUTEX, which signing out and
+     * every session change take too, and only while the session is still the one the press was made in (session,
+     * getReadingSessionVersion) and the press is still the one whose moves count (current): otherwise it returns false
+     * and writes nothing, not even the fetched stories (storeFetched), which run first once both hold. placed, the list's
+     * own record of the moves, runs last in the same step.
+     */
+    public boolean placeRelevanceMoves(long session, @NonNull java.util.function.BooleanSupplier current,
+                                       @NonNull Runnable storeFetched, @NonNull Map<String, Long> ranks,
+                                       @NonNull Map<String, Long> adding, @NonNull Collection<String> leaving,
+                                       @NonNull Runnable placed) {
+        synchronized (RW_MUTEX) {
+            if (readingSessionVersion.get() != session || !current.getAsBoolean()) return false;
+            storeFetched.run();
+            dbRW.beginTransaction();
+            try {
+                for (Map.Entry<String, Long> entry : ranks.entrySet()) {
+                    ContentValues values = new ContentValues();
+                    values.put(DatabaseConstants.READING_SESSION_RELEVANCE_RANK, entry.getValue());
+                    dbRW.update(DatabaseConstants.READING_SESSION_TABLE, values,
+                            DatabaseConstants.READING_SESSION_STORY_HASH + " = ?", new String[]{entry.getKey()});
+                }
+                for (Map.Entry<String, Long> entry : adding.entrySet()) {
+                    ContentValues values = new ContentValues();
+                    values.put(DatabaseConstants.READING_SESSION_STORY_HASH, entry.getKey());
+                    values.put(DatabaseConstants.READING_SESSION_RELEVANCE_RANK, entry.getValue());
+                    dbRW.insert(DatabaseConstants.READING_SESSION_TABLE, null, values);
+                }
+                for (String storyHash : leaving) {
+                    dbRW.delete(DatabaseConstants.READING_SESSION_TABLE,
+                            DatabaseConstants.READING_SESSION_STORY_HASH + " = ?", new String[]{storyHash});
+                }
+                dbRW.setTransactionSuccessful();
+            } finally {
+                dbRW.endTransaction();
+            }
+            placed.run();
+            return true;
+        }
     }
 
     /** RealtimeUpdates.kt checks the open list before offering a new story in its pill. */
@@ -2352,6 +2536,48 @@ public class BlurDatabaseHelper {
     @NonNull
     public FeedSet feedSetFromFolderName(@NonNull String folderName) {
         return FeedSet.folder(folderName, getFeedIdsRecursive(folderName));
+    }
+
+    /**
+     * Returns active feed IDs belonging to [folderName] and its descendant folders, or null if the
+     * folder does not exist in SQLite. Queries only the folder's feed IDs against the feeds table
+     * instead of loading every active feed in the database.
+     */
+    @Nullable
+    public Set<String> getActiveFeedIdsForFolder(@NonNull String folderName) {
+        Folder folder = getFolder(folderName);
+        if (folder == null) return null;
+        Set<String> allIds = new HashSet<>(folder.feedIds);
+        for (String child : folder.children) allIds.addAll(getFeedIdsRecursive(folder.childPath(child)));
+        if (allIds.isEmpty()) return new LinkedHashSet<>();
+        return filterActiveFeedIds(allIds);
+    }
+
+    @NonNull
+    private Set<String> filterActiveFeedIds(@NonNull Collection<String> feedIds) {
+        LinkedHashSet<String> active = new LinkedHashSet<>();
+        if (feedIds.isEmpty()) return active;
+        List<String> list = new ArrayList<>(feedIds);
+        for (int i = 0; i < list.size(); i += 500) {
+            List<String> batch = list.subList(i, Math.min(i + 500, list.size()));
+            StringBuilder placeholders = new StringBuilder();
+            String[] args = new String[batch.size()];
+            for (int j = 0; j < batch.size(); j++) {
+                if (j > 0) placeholders.append(',');
+                placeholders.append('?');
+                args[j] = batch.get(j);
+            }
+            String sql = "SELECT " + DatabaseConstants.FEED_ID +
+                    " FROM " + DatabaseConstants.FEED_TABLE +
+                    " WHERE " + DatabaseConstants.FEED_ACTIVE + " = 1" +
+                    " AND " + DatabaseConstants.FEED_ID + " IN (" + placeholders + ")";
+            try (Cursor c = dbRO.rawQuery(sql, args)) {
+                while (c.moveToNext()) {
+                    active.add(c.getString(0));
+                }
+            }
+        }
+        return active;
     }
 
     @NonNull

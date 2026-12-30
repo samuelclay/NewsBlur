@@ -22,7 +22,7 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.test import TransactionTestCase, override_settings
+from django.test import TestCase, override_settings
 from django.utils import timezone as django_tz
 
 from apps.analyzer.models import MClassifierTitle
@@ -31,7 +31,7 @@ from apps.rss_feeds.models import Feed, MStory
 
 
 @override_settings(DAYS_OF_UNREAD=30)
-class Test_BoundedScorePrefetch(TransactionTestCase):
+class Test_BoundedScorePrefetch(TestCase):
     fixtures = [
         "apps/rss_feeds/fixtures/initial_data.json",
         "apps/rss_feeds/fixtures/rss_feeds.json",

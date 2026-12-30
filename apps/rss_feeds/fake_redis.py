@@ -114,6 +114,9 @@ class FakeRedis:
             return False
         return str(member) in val
 
+    def smembers(self, key):
+        return set(self.data.get(key) or ())
+
     def pipeline(self, transaction=True):
         return FakePipeline(self)
 

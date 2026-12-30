@@ -31,6 +31,30 @@
         android:layout_marginTop="5dp"
         android:singleLine="true" />
 
+    <!-- view_story_tile.xml: who on the team read the story, "Read by devon" or "3 of 5 read" (StoryViewAdapter.kt). Gone on
+         every story that isn't a team story read by someone. -->
+    <TextView
+        android:id="@+id/story_item_team_read"
+        android:layout_toEndOf="@id/story_item_date"
+        android:layout_alignBottom="@id/story_item_date"
+        android:layout_marginStart="4dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="4dp"
+        android:background="@drawable/team_pill_background"
+        android:drawablePadding="3dp"
+        android:drawableTint="?attr/teamAccentColor"
+        android:gravity="center_vertical"
+        android:paddingStart="5dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="1dp"
+        android:paddingBottom="1dp"
+        android:singleLine="true"
+        android:textColor="?attr/teamAccentTextColor"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/story_item_feedicon"
         android:layout_width="15dp"

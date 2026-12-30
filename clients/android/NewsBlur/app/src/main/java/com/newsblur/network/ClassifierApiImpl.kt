@@ -1,7 +1,9 @@
 package com.newsblur.network
 
 import com.google.gson.Gson
+import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
+import com.google.gson.JsonParser
 import com.newsblur.domain.ValueMultimap
 import com.newsblur.network.domain.AiClassifierUsageResponse
 import com.newsblur.network.domain.PromptTestResponse
@@ -35,6 +37,16 @@ class ClassifierApiImpl(
         val values = ValueMultimap().apply { put(APIConstants.PARAMETER_FEEDID, feedId ?: "0") }
         val response = networkClient.get(APIConstants.buildUrl(APIConstants.PATH_AI_CLASSIFIER_USAGE), values)
         return parse(response, AiClassifierUsageResponse())
+    }
+
+    override suspend fun getTeamTraining(feedId: String): JsonObject? {
+        val response = networkClient.get(APIConstants.buildUrl(APIConstants.PATH_CLASSIFIER + "/" + feedId))
+        if (response.isError || response.responseBody.isNullOrBlank()) return null
+        return try {
+            JsonParser.parseString(response.responseBody) as? JsonObject
+        } catch (_: JsonParseException) {
+            null
+        }
     }
 
     // ClassifierApiImpl.kt: a failed or unreadable response becomes the fallback, whose code -1

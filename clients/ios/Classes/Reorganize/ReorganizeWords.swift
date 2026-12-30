@@ -129,18 +129,22 @@ enum ReorganizeWords {
     /// The line under the folder size slider (folder_size_context): which open folders are over the
     /// size now, or the largest one when there is no limit. Locked folders are left out, since the AI
     /// won't touch them.
-    static func folderSizeContext(sites: Int, folders: [ReorganizeSetupFolder], locks: ReorganizeLocks, shown: Int = 3) -> String? {
+    /// On the team's run (`team`) the folders are the team's.
+    static func folderSizeContext(sites: Int, folders: [ReorganizeSetupFolder], locks: ReorganizeLocks, shown: Int = 3,
+                                  team: Bool = false) -> String? {
         let open = folders
             .filter { ReorganizeForm.lock(for: $0.path, in: locks) == nil }
             .sorted { $0.sites > $1.sites }
         guard let largest = open.first else { return nil }
         if sites == 0 {
             guard largest.sites > 0 else { return nil }
-            return String(format: NBLocalization.text("Your largest folder is %@."), folderSizeItem(largest))
+            return String(format: team ? NBLocalization.text("The team's largest folder is %@.") : NBLocalization.text("Your largest folder is %@."),
+                          folderSizeItem(largest))
         }
         let over = open.filter { $0.sites > sites }
         if over.isEmpty {
-            return String(format: NBLocalization.text("None of your folders is over %@ now."), count(sites))
+            return String(format: team ? NBLocalization.text("None of the team's folders is over %@ now.") : NBLocalization.text("None of your folders is over %@ now."),
+                          count(sites))
         }
         let head = NBLocalization.plural("%2$@ folders are over %3$@ now:", count: over.count,
                                          arguments: [count(over.count), count(sites)])
@@ -560,9 +564,21 @@ enum ReorganizeWords {
         NBLocalization.plural("Your current folders are saved first, so this can be undone for %@ days.", groupedCount: undoDays)
     }
 
-    /// What applying does, one line for each kind of change with anything in it.
-    static func confirmLines(_ tally: ReorganizeTally) -> [ReorganizeSummaryLine] {
-        [
+    /// What applying does, one line for each kind of change with anything in it. On the team's run (`team`) the
+    /// team follows sites for everyone on it (ReorganizeTeam.swift).
+    static func confirmLines(_ tally: ReorganizeTally, team: Bool = false) -> [ReorganizeSummaryLine] {
+        if team {
+            return confirmLines(tally).map { line in
+                var line = line
+                if line.kind == .unsubscribe {
+                    line.text = NBLocalization.plural("The team stops following %@ dead sites", groupedCount: line.count)
+                } else if line.kind == .add {
+                    line.text = NBLocalization.plural("The team starts following %@ new sites", groupedCount: line.count)
+                }
+                return line
+            }
+        }
+        return [
             ReorganizeSummaryLine(kind: .move, count: tally["moved"], text: NBLocalization.plural("%@ sites move to another folder", groupedCount: tally["moved"])),
             ReorganizeSummaryLine(kind: .copy, count: tally["copied"], text: NBLocalization.plural("%@ sites are added to a second folder", groupedCount: tally["copied"])),
             ReorganizeSummaryLine(kind: .folder, count: tally["created"], text: NBLocalization.plural("%@ folders are added", groupedCount: tally["created"])),
@@ -584,11 +600,33 @@ enum ReorganizeWords {
 
     // MARK: Applied
 
-    static func appliedLines(_ applied: ReorganizeApplied?) -> [ReorganizeSummaryLine] {
+    /// What the apply did. `team`, the team's name on the team's run, makes the adds and the suggested sites left out
+    /// the team's (result_lines and skipped_add_lines in reader_organizer_ai.js).
+    static func appliedLines(_ applied: ReorganizeApplied?, team: String? = nil) -> [ReorganizeSummaryLine] {
         let lines = applied?.lines ?? [:]
         let adds = applied?.skippedAdds ?? [:]
         func value(_ key: String) -> Int { lines[key] ?? 0 }
         func skipped(_ key: String) -> Int { adds[key] ?? 0 }
+        if let team {
+            return [
+                ReorganizeSummaryLine(kind: .move, count: value("moved"), text: NBLocalization.plural("%@ sites moved to another folder", groupedCount: value("moved"))),
+                ReorganizeSummaryLine(kind: .copy, count: value("copied"), text: NBLocalization.plural("%@ sites added to a second folder", groupedCount: value("copied"))),
+                ReorganizeSummaryLine(kind: .folder, count: value("folders_created"), text: NBLocalization.plural("%@ folders added", groupedCount: value("folders_created"))),
+                ReorganizeSummaryLine(kind: .folder, count: value("folders_changed"), text: NBLocalization.plural("%@ folders renamed or moved", groupedCount: value("folders_changed"))),
+                ReorganizeSummaryLine(kind: .folder, count: value("folders_merged"), text: NBLocalization.plural("%@ folders merged into others", groupedCount: value("folders_merged"))),
+                ReorganizeSummaryLine(kind: .folder, count: value("folders_removed"), text: NBLocalization.plural("%@ empty folders removed", groupedCount: value("folders_removed"))),
+                ReorganizeSummaryLine(kind: .mute, count: value("muted"), text: NBLocalization.plural("%@ dead sites muted", groupedCount: value("muted"))),
+                ReorganizeSummaryLine(kind: .unsubscribe, count: value("unsubscribed"), text: NBLocalization.plural("Unsubscribed from %@ dead sites", groupedCount: value("unsubscribed"))),
+                ReorganizeSummaryLine(kind: .add, count: value("added"), text: NBLocalization.plural("The team started following %@ new sites", groupedCount: value("added"))),
+                ReorganizeSummaryLine(kind: .folder, count: value("icons"), text: NBLocalization.plural("%@ folders got a new icon", groupedCount: value("icons"))),
+                ReorganizeSummaryLine(kind: .skipped, count: skipped("site_limit"), text: NBLocalization.plural("%2$@ suggested sites weren't added because %3$@ has no room for more sites.",
+                                                                                                                count: skipped("site_limit"), arguments: [count(skipped("site_limit")), team])),
+                ReorganizeSummaryLine(kind: .skipped, count: skipped("already_subscribed"), text: NBLocalization.plural("%@ suggested sites weren't added because they're already in the team's folders.", groupedCount: skipped("already_subscribed"))),
+                ReorganizeSummaryLine(kind: .skipped, count: skipped("unavailable"), text: NBLocalization.plural("%@ suggested sites weren't added because they can no longer be subscribed to.", groupedCount: skipped("unavailable"))),
+                ReorganizeSummaryLine(kind: .skipped, count: skipped("locked"), text: NBLocalization.plural("%@ suggested sites weren't added because their folders are locked.", groupedCount: skipped("locked"))),
+                ReorganizeSummaryLine(kind: .skipped, count: skipped("folder_changed"), text: NBLocalization.plural("%@ suggested sites weren't added because their folders are gone.", groupedCount: skipped("folder_changed"))),
+            ].filter { $0.count > 0 }
+        }
         return [
             ReorganizeSummaryLine(kind: .move, count: value("moved"), text: NBLocalization.plural("%@ sites moved to another folder", groupedCount: value("moved"))),
             ReorganizeSummaryLine(kind: .copy, count: value("copied"), text: NBLocalization.plural("%@ sites added to a second folder", groupedCount: value("copied"))),
@@ -612,8 +650,9 @@ enum ReorganizeWords {
         NBLocalization.plural("%@ changes couldn't be made.", groupedCount: count)
     }
 
-    /// A skipped change in words (skipped_title), from the names the server gives.
-    static func skippedTitle(_ item: ReorganizeSkippedItem) -> String {
+    /// A skipped change in words (skipped_title), from the names the server gives. On the team's proposal (`team`)
+    /// a site no longer followed is one the team no longer follows.
+    static func skippedTitle(_ item: ReorganizeSkippedItem, team: Bool = false) -> String {
         // A null folder name is the top level and "" a folder the proposal doesn't know
         // (proposal_folder_name in apps/reorganize/review.py).
         func folder(_ key: String) -> String {
@@ -622,7 +661,7 @@ enum ReorganizeWords {
         }
         func site(_ key: String) -> String {
             if let name = item.names[key] ?? nil { return name }
-            return NBLocalization.text("a site you no longer follow")
+            return team ? NBLocalization.text("a site the team no longer follows") : NBLocalization.text("a site you no longer follow")
         }
         switch item.what {
         case "move": return String(format: NBLocalization.text("Move %1$@ to %2$@"), site("site"), folder("folder"))

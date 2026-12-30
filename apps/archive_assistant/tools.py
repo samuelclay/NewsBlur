@@ -214,7 +214,7 @@ ARCHIVE_TOOLS = [
 ]
 
 
-def execute_tool(tool_name, tool_input, user_id):
+def execute_tool(tool_name, tool_input, user_id, user=None):
     """
     Execute a tool call and return the result.
 
@@ -222,6 +222,8 @@ def execute_tool(tool_name, tool_input, user_id):
         tool_name: Name of the tool to execute
         tool_input: Dictionary of tool input parameters
         user_id: User ID to scope the query
+        user: The User of user_id with its profile, as apps/archive_assistant/tasks.py has it, for the tools that
+            search the person's sites, the team sites they see among them (apps/team/accounts.py site_accounts)
 
     Returns:
         dict: Tool result with content
@@ -243,9 +245,9 @@ def execute_tool(tool_name, tool_input, user_id):
     elif tool_name == "get_starred_summary":
         return _get_starred_summary(user_id)
     elif tool_name == "search_feed_stories":
-        return _search_feed_stories(user_id, **tool_input)
+        return _search_feed_stories(user_id, user=user, **tool_input)
     elif tool_name == "get_feed_story_content":
-        return _get_feed_story_content(user_id, tool_input.get("story_hash"))
+        return _get_feed_story_content(user_id, tool_input.get("story_hash"), user=user)
     elif tool_name == "search_shared_stories":
         return _search_shared_stories(user_id, **tool_input)
     else:
@@ -676,19 +678,24 @@ def _readable_subscriptions(user_id):
     )
 
 
-def _search_feed_stories(user_id, query, feed_ids=None, limit=10):
-    """Search user's feed stories using Elasticsearch."""
+def _search_feed_stories(user_id, query, feed_ids=None, limit=10, user=None):
+    """Search user's feed stories using Elasticsearch. tools.py: with user, the User of user_id, the person's sites
+    include the team sites they see, and no other site of the team's (apps/team/accounts.py site_accounts)."""
     limit = min(limit or 10, 30)
 
     if not query:
         return {"error": "query is required for feed story search"}
 
-    subscribed_ids = _readable_subscriptions(user_id).values_list("feed_id", flat=True)
+    subscribed_ids = list(_readable_subscriptions(user_id).values_list("feed_id", flat=True))
+    if user is not None:
+        from apps.team.accounts import site_accounts
+
+        subscribed_ids += sorted(site_accounts(user).team_feed_ids - set(subscribed_ids))
     if feed_ids:
-        allowed = set(subscribed_ids.filter(feed_id__in=feed_ids))
+        allowed = set(subscribed_ids)
         feed_ids = [feed_id for feed_id in feed_ids if feed_id in allowed]
     else:
-        feed_ids = list(subscribed_ids)
+        feed_ids = subscribed_ids
 
     if not feed_ids:
         return {
@@ -719,7 +726,7 @@ def _search_feed_stories(user_id, query, feed_ids=None, limit=10):
             "message": "No matching stories found in your feeds.",
         }
 
-    stories = _readable_feed_stories(user_id, story_hashes, feed_ids)
+    stories = _readable_feed_stories(user_id, story_hashes, feed_ids, user=user)
     results = []
     for story, feed_title in stories:
         result = _feed_story_details(story, feed_title)
@@ -734,9 +741,9 @@ def _search_feed_stories(user_id, query, feed_ids=None, limit=10):
     }
 
 
-def _readable_feed_stories(user_id, story_hashes, feed_ids):
+def _readable_feed_stories(user_id, story_hashes, feed_ids, user=None):
     # tools.py: search hits can be stale. Check the actual Mongo stories against current
-    # subscriptions in one query, then iterate in the order returned by search.
+    # subscriptions (and visible team sites) in one query, then iterate in the order returned by search.
     stories = {story.story_hash: story for story in MStory.objects(story_hash__in=story_hashes)}
     resolved_ids = {story.story_feed_id for story in stories.values()}
     resolved_ids.intersection_update(feed_ids)
@@ -745,13 +752,23 @@ def _readable_feed_stories(user_id, story_hashes, feed_ids):
         .filter(feed_id__in=resolved_ids)
         .values_list("feed_id", "feed__feed_title")
     )
+    if user is not None:
+        from apps.team.accounts import site_accounts
+
+        missing_team_ids = (resolved_ids & site_accounts(user).team_feed_ids) - set(titles)
+        if missing_team_ids:
+            titles.update(
+                Feed.objects.filter(pk__in=missing_team_ids)
+                .exclude(feed_address__startswith=feed_auth.PREFIX)
+                .values_list("pk", "feed_title")
+            )
     for story_hash in story_hashes:
         story = stories.get(story_hash)
         if story and story.story_feed_id in titles:
             yield story, titles[story.story_feed_id]
 
 
-def _get_feed_story_content(user_id, story_hash):
+def _get_feed_story_content(user_id, story_hash, user=None):
     """Get full content of a specific feed story."""
     if not story_hash:
         return {"error": "story_hash is required"}
@@ -760,9 +777,15 @@ def _get_feed_story_content(user_id, story_hash):
     # require a subscription for newsletters and feeds with only one reader.
     story = MStory.objects(story_hash=story_hash).first()
     feed = Feed.objects.filter(pk=story.story_feed_id).first() if story else None
+    can_read_team_site = False
+    if feed and user is not None and not feed.is_authenticated_feed:
+        from apps.team.accounts import site_accounts
+
+        can_read_team_site = site_accounts(user).is_team_site(feed.pk)
     if not feed or (
         (feed.is_authenticated_feed or feed.is_newsletter or feed.num_subscribers == 1)
         and not _readable_subscriptions(user_id).filter(feed_id=feed.pk).exists()
+        and not can_read_team_site
     ):
         return {"error": f"Story not found: {story_hash}"}
     result = _feed_story_details(story, feed.feed_title)

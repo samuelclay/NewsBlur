@@ -37,7 +37,7 @@ NEWSBLUR.MobileConfirmPopover = NEWSBLUR.ReaderPopover.extend({
                 ])
             ]),
             $.make('div', { className: 'NB-mobile-layout-option NB-mobile-mark-read-option NB-mobile-confirm-no', role: 'button' }, [
-                $.make('div', { className: 'NB-mobile-icon' }),
+                $.make('div', { className: 'NB-mobile-icon NB-mobile-icon-close' }),
                 $.make('div', { className: 'NB-mobile-layout-option-text' }, [
                     $.make('div', { className: 'NB-mobile-layout-option-title' }, gettext('Cancel'))
                 ])

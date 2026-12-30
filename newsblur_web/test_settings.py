@@ -76,6 +76,55 @@ DAYS_OF_UNREAD = 9999
 DAYS_OF_UNREAD_FREE = 9999
 TEST_DEBUG = True
 DEBUG = True
+DEBUG_QUERIES = False
+AI_CREDITS_USAGE_BILLING = False
+STRIPE_PRICE_TEXT_CLASSIFICATION = ""
+OPENROUTER_API_KEY = ""
+
+# Fast password hashing in tests (PBKDF2 kept as fallback for pre-hashed fixture users).
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.MD5PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
+
+# Avoid 258-file Pipeline globbing and uncached template reparsing on every HTML response.
+DEBUG_ASSETS = False
+STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"
+PIPELINE = {
+    **PIPELINE,
+    "PIPELINE_ENABLED": True,
+    "PIPELINE_COLLECTOR_ENABLED": False,
+    "SHOW_ERRORS_INLINE": False,
+}
+TEMPLATES = [
+    {
+        **TEMPLATES[0],
+        "OPTIONS": {
+            **TEMPLATES[0]["OPTIONS"],
+            "debug": False,
+            "loaders": [
+                (
+                    "django.template.loaders.cached.Loader",
+                    (
+                        "django.template.loaders.filesystem.Loader",
+                        "django.template.loaders.app_directories.Loader",
+                    ),
+                ),
+            ],
+        },
+    }
+]
+
+# Skip production-only observability and cosmetic header middleware in tests.
+_SKIP_TEST_MIDDLEWARE = {
+    "apps.profile.middleware.ServerTimingMiddleware",
+    "utils.prometheus_middleware.PrometheusBeforeMiddlewareWrapper",
+    "utils.prometheus_middleware.PrometheusAfterMiddlewareWrapper",
+    "django.middleware.gzip.GZipMiddleware",
+    "apps.profile.middleware.SimpsonsMiddleware",
+    "apps.profile.middleware.ServerHostnameMiddleware",
+}
+MIDDLEWARE = tuple(m for m in MIDDLEWARE if m not in _SKIP_TEST_MIDDLEWARE)
 
 # Tests share Redis with the dev server, so keep the per-domain fetch budget from
 # ever throttling test fetches. The limiter's own unit tests mock Redis and override

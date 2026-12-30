@@ -11,6 +11,13 @@ public class NewsBlurResponse {
     // that we never got *any* valid JSON back
     public boolean isProtocolError = false;
 
+    // A bulk mark as read that changed team stories answers with its undo record and how many teammates it reached
+    // (apps/reader/views.py mark_feed_as_read and mark_all_as_read, TeamMarkNotices.kt). Absent for any other mark.
+    @com.google.gson.annotations.SerializedName("team_undo_id")
+    public Long teamUndoId;
+    @com.google.gson.annotations.SerializedName("teammates")
+    public int teammates;
+
 	public boolean authenticated;
 	public int code;
     public String message;

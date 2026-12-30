@@ -195,7 +195,8 @@ struct ReorganizeOpLine: View {
                         .foregroundColor(ReorganizeColors.textMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if approved && !op.happens, let blocked = ReorganizeWords.opBlocked(op) {
+                // On the team's run the choices are everyone's (op_blocked_sentence).
+                if approved && !op.happens, let blocked = viewModel.isTeamRun ? ReorganizeTeamWords.opBlocked(op) : ReorganizeWords.opBlocked(op) {
                     Text(blocked)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(ReorganizeColors.amber)
@@ -249,7 +250,9 @@ struct ReorganizeMoveRow: View {
                         folderLink(side)
                     }
                     if let pill = side.pill {
-                        ReorganizeTag(text: ReorganizeWords.pill(pill.code, folder: viewModel.folderName(pill.folderId)), tone: pillTone(pill.code))
+                        // On the team's proposal someone else on the team may have chosen it (chosen_label).
+                        ReorganizeTag(text: pill.code == "chosen" && viewModel.isTeamRun ? ReorganizeTeamWords.chosenPill()
+                                      : ReorganizeWords.pill(pill.code, folder: viewModel.folderName(pill.folderId)), tone: pillTone(pill.code))
                     }
                 }
                 if inbound, let reason = reason {
@@ -461,7 +464,7 @@ struct ReorganizeAddRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if add.blocked && !rejected {
-                    Text(ReorganizeWords.addBlocked(add))
+                    Text(viewModel.isTeamRun ? ReorganizeTeamWords.addBlocked(add, team: viewModel.teamName) : ReorganizeWords.addBlocked(add))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(ReorganizeColors.amber)
                         .fixedSize(horizontal: false, vertical: true)

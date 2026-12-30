@@ -2,6 +2,7 @@ package com.newsblur.organize.ai
 
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.newsblur.team.TeamReorganizeOutcome
 
 /*
  * ReorganizeModels.kt: what apps/reorganize/views.py answers, read field for field as the shared contract names it
@@ -17,6 +18,8 @@ data class ReorganizeLimits(
     val nextDate: String?,
     val running: Boolean,
     val sitesLeft: Int?,
+    /** The name of the reader's active team, whatever their role, or null on no team (apps/reorganize/usage.py). */
+    val teamName: String? = null,
 ) {
     companion object {
         fun parse(json: JsonObject?): ReorganizeLimits? =
@@ -29,6 +32,7 @@ data class ReorganizeLimits(
                     nextDate = it.str("next_date"),
                     running = it.bool("running"),
                     sitesLeft = it.int("sites_left"),
+                    teamName = it.str("team_name")?.takeIf { name -> name.isNotEmpty() },
                 )
             }
     }
@@ -43,11 +47,30 @@ data class SetupFolder(
     val lock: String?,
 )
 
+/**
+ * setup.team_folder on a teammate's own Set up (apps/reorganize/teams.py setup_team_folder): the team's top level
+ * folder as their feed list shows it, which their own run never sees, so it is no row, lock or count of the setup.
+ */
+data class ReorganizeTeamFolder(
+    val name: String,
+    val sites: Int,
+)
+
 data class ReorganizeSetup(
     val folders: List<SetupFolder>,
     val sitesSent: Int,
     val totalSites: Int,
+    val teamFolder: ReorganizeTeamFolder? = null,
+    /** Whether the answer carried team_folder at all: a lock save's never does, since it reads no seat. */
+    val hasTeamFolder: Boolean = false,
 ) {
+    /**
+     * This setup, from a lock save's answer, keeping the team's folder [held] shows when the answer leaves the key
+     * out, as the web's save_locks keeps it: a lock never changes the team's folder (apps/reorganize/views.py).
+     */
+    fun keepingTeamFolder(held: ReorganizeSetup?): ReorganizeSetup =
+        if (hasTeamFolder || held?.teamFolder == null) this else copy(teamFolder = held.teamFolder)
+
     companion object {
         fun parse(json: JsonObject?): ReorganizeSetup? =
             json?.let {
@@ -58,6 +81,9 @@ data class ReorganizeSetup(
                         },
                     sitesSent = it.int("sites_sent") ?: 0,
                     totalSites = it.int("total_sites") ?: 0,
+                    teamFolder =
+                        it.obj("team_folder")?.let { band -> ReorganizeTeamFolder(band.str("name").orEmpty(), band.int("sites") ?: 0) },
+                    hasTeamFolder = it.has("team_folder"),
                 )
             }
     }
@@ -130,6 +156,9 @@ data class ReorganizeProposal(
     val suggestedFeeds: Map<Int, SuggestedFeed>,
     val review: Review?,
     val applied: AppliedResult?,
+    val createdDate: String? = null,
+    /** What only a team's proposal carries (apps/reorganize/views.py _team_fields), or null for a reader's own. */
+    val team: ReorganizeSummaryTeam? = null,
 ) {
     companion object {
         fun parse(json: JsonObject?): ReorganizeProposal? {
@@ -166,6 +195,8 @@ data class ReorganizeProposal(
                 suggestedFeeds = parseSuggestedFeeds(json.obj("suggested_feeds")),
                 review = json.obj("review")?.let(Review::parse),
                 applied = json.obj("applied")?.let(::parseApplied),
+                createdDate = json.str("created_date"),
+                team = if (json.str("scope") == ReorganizeScope.TEAM.param) ReorganizeSummaryTeam.parse(json) else null,
             )
         }
 
@@ -211,6 +242,15 @@ data class ReorganizeStatus(
     val setup: ReorganizeSetup?,
     val proposal: ReorganizeProposal?,
     val hasProposal: Boolean,
+    /** team_run: the team the reader may reorganize as its owner or a manager; [hasTeamRun] says the key was there. */
+    val teamRun: ReorganizeTeamRun? = null,
+    val hasTeamRun: Boolean = false,
+    /** The team's tree and superseded_undo, from the team's status only (scope "team"). */
+    val teamStatus: ReorganizeTeamStatus? = null,
+    /** The locks as saved, which the team's run keeps as the server holds them (read_team_locks). */
+    val locks: ReorganizeTeamLocks? = null,
+    /** The signed-in account, which every answer names (plain_json_view), for "You" in the team's sentences. */
+    val userId: Long? = null,
 ) {
     companion object {
         fun parse(json: JsonObject): ReorganizeStatus =
@@ -219,6 +259,133 @@ data class ReorganizeStatus(
                 setup = ReorganizeSetup.parse(json.obj("setup")),
                 proposal = ReorganizeProposal.parse(json.obj("proposal")),
                 hasProposal = json.has("proposal"),
+                teamRun = json.obj("team_run")?.let { ReorganizeTeamRun(it.long("team_id"), it.str("team_name").orEmpty()) },
+                hasTeamRun = json.has("team_run"),
+                teamStatus = if (json.str("scope") == ReorganizeScope.TEAM.param) ReorganizeTeamStatus.parse(json) else null,
+                locks = json.obj("locks")?.let(ReorganizeTeamLocks::parse),
+                userId = json.long("user_id"),
+            )
+    }
+}
+
+// ========
+// = Team =
+// ========
+
+/** Whose folders the tab is on: the reader's own, or the team's (scope in reader_organizer_ai.js). */
+enum class ReorganizeScope(
+    val param: String,
+) {
+    PERSONAL("personal"),
+    TEAM("team"),
+}
+
+/** Someone a team's proposal names, {user_id, username} in apps/reorganize/views.py; null for an account deleted since. */
+data class ReorganizePerson(
+    val userId: Long?,
+    val username: String,
+) {
+    companion object {
+        fun parse(json: JsonObject?): ReorganizePerson? {
+            val username = json?.str("username")?.takeIf { it.isNotEmpty() } ?: return null
+            return ReorganizePerson(json.long("user_id"), username)
+        }
+
+        /** The same from a socket event's payload, which NewsBlurSocketClient.kt reads into maps. */
+        fun from(map: Any?): ReorganizePerson? {
+            val fields = map as? Map<*, *> ?: return null
+            val username = fields["username"]?.toString()?.takeIf { it.isNotEmpty() } ?: return null
+            val id = fields["user_id"]
+            return ReorganizePerson((id as? Number)?.toLong() ?: id?.toString()?.toLongOrNull(), username)
+        }
+    }
+}
+
+/** team_run in the status: the active team the reader may reorganize as its owner or a manager. */
+data class ReorganizeTeamRun(
+    val teamId: Long?,
+    val teamName: String,
+)
+
+/** One folder of the team's tree: leftOut is null for a folder a run covers, else "audience" or "read_mode". */
+data class ReorganizeTeamTreeFolder(
+    val path: List<String>,
+    val leftOut: String?,
+)
+
+/** superseded_undo in the team's status: the team's reorganization an apply of the ready proposal would end the undo of. */
+data class ReorganizeSupersededUndo(
+    val appliedBy: ReorganizePerson?,
+    val date: String?,
+)
+
+/** What the team's status gives beside its proposal (GET /reorganize/status?scope=team, _team_status). */
+data class ReorganizeTeamStatus(
+    val tree: List<ReorganizeTeamTreeFolder>,
+    val supersededUndo: ReorganizeSupersededUndo?,
+) {
+    /** Why the team's folder at [path] is left out of every run, or null for one a run covers (left_out_reason). */
+    fun leftOutReason(path: List<String>): String? = tree.firstOrNull { it.path == path }?.leftOut
+
+    companion object {
+        fun parse(json: JsonObject): ReorganizeTeamStatus =
+            ReorganizeTeamStatus(
+                tree = json.list("tree").map { ReorganizeTeamTreeFolder(it.strings("path"), it.str("left_out")) },
+                supersededUndo =
+                    json.obj("superseded_undo")?.let { undo ->
+                        ReorganizeSupersededUndo(ReorganizePerson.parse(undo.obj("applied_by")), undo.str("date"))
+                    },
+            )
+    }
+}
+
+/** Locks as the server holds them: the team's keep every owner and manager relies on, and skip. */
+data class ReorganizeTeamLocks(
+    val keep: List<List<String>>,
+    val skip: List<List<String>>,
+) {
+    /**
+     * What a save of the team's locks sends for [locked], the folders the screen shows locked on their own: each of the
+     * team's "keep" locks still locked stays "keep", since the server clears a list sent empty, and the rest go as
+     * "skip" (save_locks in reader_organizer_ai.js).
+     */
+    fun split(locked: List<List<String>>): Pair<List<List<String>>, List<List<String>>> {
+        val kept = keep.filter { it in locked }
+        return kept to locked.filter { it !in kept }
+    }
+
+    companion object {
+        fun parse(json: JsonObject): ReorganizeTeamLocks = ReorganizeTeamLocks(json.paths("keep"), json.paths("skip"))
+    }
+}
+
+/** What only a team's proposal summary carries (apps/reorganize/views.py _team_fields and _team_undone). */
+data class ReorganizeSummaryTeam(
+    val madeBy: ReorganizePerson?,
+    val madeDate: String?,
+    val revisedBy: ReorganizePerson?,
+    val revisedDate: String?,
+    val decidedBy: ReorganizePerson?,
+    val decisionsVersion: Int?,
+    val appliedBy: ReorganizePerson?,
+    val undoneBy: ReorganizePerson?,
+    val undoneDate: String?,
+    /** What the undo put back and left, kept while the team keeps the reorganization's record, else null. */
+    val undoOutcome: TeamReorganizeOutcome?,
+) {
+    companion object {
+        fun parse(json: JsonObject): ReorganizeSummaryTeam =
+            ReorganizeSummaryTeam(
+                madeBy = ReorganizePerson.parse(json.obj("made_by")),
+                madeDate = json.str("made_date"),
+                revisedBy = ReorganizePerson.parse(json.obj("revised_by")),
+                revisedDate = json.str("revised_date"),
+                decidedBy = ReorganizePerson.parse(json.obj("decided_by")),
+                decisionsVersion = json.int("decisions_version"),
+                appliedBy = ReorganizePerson.parse(json.obj("applied_by")),
+                undoneBy = ReorganizePerson.parse(json.obj("undone_by")),
+                undoneDate = json.str("undone_date"),
+                undoOutcome = json.obj("undo_outcome")?.let(TeamReorganizeOutcome::from),
             )
     }
 }
@@ -413,6 +580,8 @@ data class SuggestModule(
     val level: String,
     val room: Int?,
     val adding: Int,
+    /** On a team, what the apply frees of the team's room, sent with room null (apps/reorganize/review.py). */
+    val frees: Int? = null,
 )
 
 data class OutlineRow(
@@ -587,6 +756,7 @@ data class Review(
                         level = suggest.str("level") ?: json.str("level") ?: "none",
                         room = suggest.int("room"),
                         adding = suggest.int("adding") ?: 0,
+                        frees = suggest.int("frees"),
                     ),
                 outline =
                     json.list("outline").map {
@@ -783,6 +953,15 @@ private fun JsonObject.str(key: String): String? = get(key).stringOrNull()
 private fun JsonObject.int(key: String): Int? =
     get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asNumber?.toDouble()?.toInt()
         ?: str(key)?.toIntOrNull()
+
+private fun JsonObject.long(key: String): Long? =
+    get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asNumber?.toLong() ?: str(key)?.toLongOrNull()
+
+/** A list of folder paths, each a list of titles; anything else in it is left out. */
+private fun JsonObject.paths(key: String): List<List<String>> =
+    get(key)?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { path ->
+        path.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { it.stringOrNull() }
+    }.orEmpty()
 
 private fun JsonObject.double(key: String): Double? =
     get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asDouble ?: str(key)?.toDoubleOrNull()

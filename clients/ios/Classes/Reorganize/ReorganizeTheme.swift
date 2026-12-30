@@ -99,6 +99,27 @@ enum ReorganizeIcons {
     static func setupFolderIcon(_ name: String) -> UIImage? {
         appDelegate?.folderIcon(name) ?? UIImage(named: "folder-open")
     }
+
+    /// The team's top level folder on a teammate's own Set up, as their feed list draws it (FolderTitleView.m): its
+    /// own icon when the team gave it one, else nil, for the team glyph in the team's blue (ReorganizeTeamGlyph).
+    static func teamFolderIcon(_ name: String) -> UIImage? {
+        if let custom = appDelegate?.dictFolderIcons?[name] as? [String: Any], (custom["icon_type"] as? String) != "none" {
+            return setupFolderIcon(name)
+        }
+        return nil
+    }
+}
+
+/// The team glyph in the team's blue (TeamFeedListLook.teamGlyph in TeamFeedList.swift), drawn by SwiftUI, which
+/// draws a symbol image handed to it in the text color.
+struct ReorganizeTeamGlyph: View {
+    var body: some View {
+        Image(systemName: "person.3.fill")
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundColor(Color(uiColor: TeamFeedListLook.accentText))
+            .frame(width: 16, height: 16)
+            .accessibilityHidden(true)
+    }
 }
 
 /// A site's favicon in a review row: the app's own for a site the reader follows, or the suggested

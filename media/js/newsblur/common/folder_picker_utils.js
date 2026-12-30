@@ -28,13 +28,15 @@
         });
     }
 
-    // folder_picker_utils.js uses JSON paths for folder moves and titles for feed moves.
+    // folder_picker_utils.js uses JSON paths for folder moves and titles for feed moves. path_values asks for
+    // JSON paths for a feed move too, as moves between team folders name a folder by its path (reader.js).
     function build_rows(tree, options) {
         options = options || {};
         var selected = options.selected || [];
         var disabled = options.disabled || [];
         var moving_path = options.moving_folder_path;
-        var root_value = moving_path ? JSON.stringify([]) : '';
+        var path_values = !!moving_path || !!options.path_values;
+        var root_value = path_values ? JSON.stringify([]) : '';
         var rows = [{
             value: root_value,
             title: options.top_level_title || 'Top Level',
@@ -47,7 +49,7 @@
         function walk(items, parent_path, ancestors) {
             items.forEach(function (item) {
                 var path = parent_path.concat([item.title]);
-                var value = moving_path ? JSON.stringify(path) : item.title;
+                var value = path_values ? JSON.stringify(path) : item.title;
                 rows.push({
                     value: value,
                     title: item.title,

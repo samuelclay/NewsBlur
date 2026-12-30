@@ -52,8 +52,9 @@ class Test_MStatistics(TestCase):
         ).delete()
 
     def _delete_page_load_keys(self):
-        for key in self.r.scan_iter(match="PLT:*"):
-            self.r.delete(key)
+        keys = list(self.r.scan_iter(match="PLT:*", count=5000))
+        if keys:
+            self.r.delete(*keys)
 
     def _set_page_load_minute(self, minute, count, total_duration):
         prefix = RStats.stats_type("page_load")
@@ -81,32 +82,22 @@ class Test_MStatistics(TestCase):
 class Test_RTrendingStory(TestCase):
     """Tests for the RTrendingStory Redis class that tracks read times."""
 
+    def _delete_trending_keys(self):
+        prefixes = ("fRT:", "sRTi:", "sRTc:", "fRTc:", "sRTud:", "sRTqa:", "trending:")
+        keys = [
+            key
+            for key in self.r.scan_iter(count=5000)
+            if (key.decode("utf-8", errors="ignore") if isinstance(key, bytes) else key).startswith(prefixes)
+        ]
+        if keys:
+            self.r.delete(*keys)
+
     def setUp(self):
         self.r = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
-        for pattern in [
-            "fRT:*",
-            "sRTi:*",
-            "sRTc:*",
-            "fRTc:*",
-            "sRTud:*",
-            "sRTqa:*",
-            "trending:*",
-        ]:
-            for key in self.r.scan_iter(match=pattern):
-                self.r.delete(key)
+        self._delete_trending_keys()
 
     def tearDown(self):
-        for pattern in [
-            "fRT:*",
-            "sRTi:*",
-            "sRTc:*",
-            "fRTc:*",
-            "sRTud:*",
-            "sRTqa:*",
-            "trending:*",
-        ]:
-            for key in self.r.scan_iter(match=pattern):
-                self.r.delete(key)
+        self._delete_trending_keys()
 
     def test_trending_feeds_sorted_by_read_time(self):
         """Stories aggregate into feeds, sorted by total read time descending."""
@@ -368,14 +359,17 @@ class Test_RTrendingStory(TestCase):
 class Test_RTrendingSubscription(TestCase):
     """Tests for the RTrendingSubscription class that tracks feed subscription velocity."""
 
+    def _delete_sub_keys(self):
+        keys = list(self.r.scan_iter(match="fSub:*", count=5000))
+        if keys:
+            self.r.delete(*keys)
+
     def setUp(self):
         self.r = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
-        for key in self.r.scan_iter(match="fSub:*"):
-            self.r.delete(key)
+        self._delete_sub_keys()
 
     def tearDown(self):
-        for key in self.r.scan_iter(match="fSub:*"):
-            self.r.delete(key)
+        self._delete_sub_keys()
 
     def test_subscription_increments_count(self):
         """Each subscription call increments the feed's count."""
@@ -475,8 +469,9 @@ class Test_RMCPUsage(TestCase):
         self._delete_mcp_usage_keys()
 
     def _delete_mcp_usage_keys(self):
-        for key in self.r.scan_iter(match="mcp_usage:*"):
-            self.r.delete(key)
+        keys = list(self.r.scan_iter(match="mcp_usage:*", count=5000))
+        if keys:
+            self.r.delete(*keys)
 
     def test_record_counts_requests_and_unique_users(self):
         RMCPUsage.record("1")
@@ -521,18 +516,25 @@ class Test_RScrapingBee(TestCase):
         self._delete_keys()
 
     def _delete_keys(self):
-        for pattern in (
-            "sbCalls:*",
-            "sbCredits:*",
-            "sbDomains:*",
-            "sbDomainCredits:*",
-            "sbUsage",
-            "sbUserCredits:*",
-            "sbUsersCharged:*",
-            "sbUserBudget",
-        ):
-            for key in self.r.scan_iter(match=pattern):
-                self.r.delete(key)
+        prefixes = (
+            "sbCalls:",
+            "sbCredits:",
+            "sbDomains:",
+            "sbDomainCredits:",
+            "sbUserCredits:",
+            "sbUsersCharged:",
+        )
+        exact = {"sbUsage", "sbUserBudget"}
+        keys = [
+            key
+            for key in self.r.scan_iter(count=5000)
+            if (
+                (s := key.decode("utf-8", errors="ignore") if isinstance(key, bytes) else key) in exact
+                or s.startswith(prefixes)
+            )
+        ]
+        if keys:
+            self.r.delete(*keys)
 
     def test_record_counts_calls_credits_and_domains(self):
         RScrapingBee.record("feed", 200, url="https://www.example.com/feed.xml", credits=1)

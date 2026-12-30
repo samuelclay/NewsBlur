@@ -7,18 +7,18 @@ from celery.exceptions import Retry
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import TestCase, TransactionTestCase
+from django.test import TestCase
 from django.test.client import Client
 from django.urls import reverse
 
 from apps.feed_import.models import OPMLImporter, UploadedOPML
 from apps.feed_import.tasks import ProcessOPML
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
-from apps.rss_feeds.models import DuplicateFeed, Feed, merge_feeds
+from apps.rss_feeds.models import Feed, merge_feeds
 from utils import json_functions as json_functions
 
 
-class Test_Import(TransactionTestCase):
+class Test_Import(TestCase):
     def setUp(self):
         self.client = Client()
         # Create test user instead of using fixtures to avoid conflicts
@@ -154,7 +154,7 @@ class Test_Import(TransactionTestCase):
             user_id, uploaded_opml_id
         )
         # Reset Feed ID sequence to ensure predictable feed IDs starting at 1
-        # This is necessary because TransactionTestCase doesn't reset sequences between tests
+        # Postgres sequences do not roll back between TestCase savepoints
         from django.db import connection
 
         from apps.rss_feeds.models import Feed
@@ -389,7 +389,7 @@ class Test_Import(TransactionTestCase):
         self.assertEqual(folders, [{"bsky": [feeds[0].pk]}])
 
 
-class Test_Duplicate_Feeds(TransactionTestCase):
+class Test_Duplicate_Feeds(TestCase):
     def test_duplicate_feeds(self):
         # Create test users with unique IDs to avoid conflicts
         from django.contrib.auth.models import User

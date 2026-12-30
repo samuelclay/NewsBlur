@@ -141,6 +141,16 @@
                         android:text="@string/ai_credits_rates_x_note"
                         android:textSize="12sp" />
 
+                    <!-- Sort by relevance spends only the plan's credits, while the rate card prices it (relevanceHelp). -->
+                    <TextView
+                        android:id="@+id/rates_relevance_note"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:lineSpacingMultiplier="1.1"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
                 </LinearLayout>
 
                 <!-- Usage billing: set it up, or what it charges, its limit, the card and turning it off. -->

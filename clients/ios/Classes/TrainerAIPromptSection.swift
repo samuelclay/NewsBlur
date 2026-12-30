@@ -358,6 +358,9 @@ struct TrainerAIFilterCard: View {
     let isPremiumArchive: Bool
     let currentFolderName: String
     let fontBuilder: (String, CGFloat) -> Font
+    /// On a team site, the team's line atop the card and each saved classifier's Focus mark and name
+    /// (TeamTraining.swift); nil on any other site.
+    var team: TeamTrainerTeam? = nil
 
     @FocusState private var isFieldFocused: Bool
 
@@ -367,6 +370,11 @@ struct TrainerAIFilterCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if let team {
+                TeamTrainingLine(text: team.aiLine, symbol: "person.3.fill", font: fontBuilder("WhitneySSm-Medium", 12))
+                    .accessibilityIdentifier("trainer-team-ai-line")
+            }
+
             if kind == .image, !imageURLs.isEmpty {
                 imageGrid
             }
@@ -560,19 +568,28 @@ struct TrainerAIFilterCard: View {
     }
 
     func savedCapsule(_ prompt: PromptClassifier) -> some View {
-        Button {
-            model.tap(prompt, feedId: feed?.id, currentFolderName: currentFolderName)
-        } label: {
-            TrainerPromptCapsule(kind: prompt.kind, text: prompt.prompt, score: prompt.score, showsScope: true,
-                                 scope: model.scopeBinding(for: prompt, currentFolderName: currentFolderName),
-                                 isPremiumArchive: isPremiumArchive,
-                                 isFolderAvailable: TrainerAIPromptModel.hasDestination(.folder, folderName: currentFolderName),
-                                 onScopeChanged: { newScope in
-                                     model.changeScope(prompt, to: newScope, feedId: feed?.id, currentFolderName: currentFolderName)
-                                 },
-                                 onDislike: { model.tapDislike(prompt, feedId: feed?.id, currentFolderName: currentFolderName) })
+        let mark = team?.focusMark(score: prompt.score, scope: model.scope(for: prompt))
+        return HStack(spacing: 4) {
+            Button {
+                model.tap(prompt, feedId: feed?.id, currentFolderName: currentFolderName)
+            } label: {
+                TrainerPromptCapsule(kind: prompt.kind, text: prompt.prompt, score: prompt.score, showsScope: true,
+                                     scope: model.scopeBinding(for: prompt, currentFolderName: currentFolderName),
+                                     isPremiumArchive: isPremiumArchive,
+                                     isFolderAvailable: TrainerAIPromptModel.hasDestination(.folder, folderName: currentFolderName),
+                                     onScopeChanged: { newScope in
+                                         model.changeScope(prompt, to: newScope, feedId: feed?.id, currentFolderName: currentFolderName)
+                                     },
+                                     globalCaption: team?.allSitesCaption,
+                                     onDislike: { model.tapDislike(prompt, feedId: feed?.id, currentFolderName: currentFolderName) })
+            }
+            .buttonStyle(BorderlessButtonStyle())
+            .modifier(TeamTrainerNameMenu(text: team?.setBy(prompt.kind.classifiersKey, prompt.prompt)))
+
+            if let mark {
+                TeamFocusMark(label: mark)
+            }
         }
-        .buttonStyle(BorderlessButtonStyle())
     }
 }
 
@@ -787,12 +804,14 @@ struct TrainerPromptCapsule: View {
     var isPremiumArchive = false
     var isFolderAvailable = true
     var onScopeChanged: ((ClassifierScope) -> Void)?
+    /// On a team site, the caption of the global scope (ScopeToggleView.swift globalCaption).
+    var globalCaption: String?
     var onDislike: (() -> Void)?
 
     init(kind: PromptClassifierKind, text: String, score: Int, isDraft: Bool = false,
          showsScope: Bool = false, scope: Binding<ClassifierScope> = .constant(.feed), isPremiumArchive: Bool = false,
          isFolderAvailable: Bool = true, onScopeChanged: ((ClassifierScope) -> Void)? = nil,
-         onDislike: (() -> Void)? = nil) {
+         globalCaption: String? = nil, onDislike: (() -> Void)? = nil) {
         self.kind = kind
         self.text = text
         self.score = score
@@ -802,6 +821,7 @@ struct TrainerPromptCapsule: View {
         self.isPremiumArchive = isPremiumArchive
         self.isFolderAvailable = isFolderAvailable
         self.onScopeChanged = onScopeChanged
+        self.globalCaption = globalCaption
         self.onDislike = onDislike
     }
 
@@ -820,7 +840,7 @@ struct TrainerPromptCapsule: View {
                 if showsScope {
                     ScopeToggleView(classifierType: kindLabel, activeScope: $scope, score: classifierScore,
                                     isPremiumArchive: isPremiumArchive, onScopeChanged: onScopeChanged,
-                                    isFolderAvailable: isFolderAvailable)
+                                    isFolderAvailable: isFolderAvailable, globalCaption: globalCaption)
                 }
 
                 Text(kindLabel.uppercased())

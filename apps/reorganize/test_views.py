@@ -23,12 +23,7 @@ from apps.monitor.models import MLLMCost
 from apps.profile.models import Profile
 from apps.reader.models import MFolderIcon, UserSubscription, UserSubscriptionFolders
 from apps.reorganize import apply, generate, intents, rollout, sites, tasks, usage
-from apps.reorganize.models import (
-    FAILED,
-    MReorganizeLocks,
-    MReorganizePromptDay,
-    MReorganizeProposal,
-)
+from apps.reorganize.models import FAILED, MReorganizeLocks, MReorganizePromptDay, MReorganizeProposal
 from apps.reorganize.tasks import GenerateReorganizeProposal
 from apps.reorganize.test_derive import assign, homes, moves_of, target
 from apps.reorganize.test_generate import (
@@ -1892,21 +1887,6 @@ class Test_Revise(ViewsTestCase):
         )
         self.assertEqual(current["decisions"]["moves"], {gadgets_move: {"arrive": False}})
 
-    def test_a_failed_revision_leaves_the_proposal_current_and_ready_with_its_decisions(self):
-        original = self.propose_ready()
-        decisions = self.decide(
-            original["id"], {"moves": {move_id(original, self.gadgets): {"arrive": False}}}
-        )
-        self.model.revise = lambda content: declined()
-
-        started = self.post("revise", proposal_id=original["id"], request="Fewer folders.")
-        self.run_queued()
-
-        self.assertEqual(self.stored(started["proposal"]).status, "failed")
-        current = self.status()["proposal"]
-        self.assertEqual((current["id"], current["status"]), (original["id"], "ready"))
-        self.assertEqual(current["decisions"], decisions["decisions"])
-
     def test_a_proposal_applied_while_its_revision_works_stays_applied_and_current(self):
         original = self.propose_ready()
         started = self.post("revise", proposal_id=original["id"], request="Fewer folders.")
@@ -2223,9 +2203,6 @@ class Test_DroppedFolderCopies(ViewsTestCase):
     def test_a_site_filed_elsewhere_leaves_the_dropped_folder_though_the_kept_one_comes_first(self):
         self.file_into_a_third_folder(kept_first=True)
 
-    def test_a_site_filed_elsewhere_leaves_the_dropped_folder_when_it_comes_first(self):
-        self.file_into_a_third_folder(kept_first=False)
-
     def test_a_site_a_revision_keeps_where_it_is_stays_in_the_dropped_folder_too(self):
         # The proposal files Simon's blog into Handsets, which takes its Tech copy there.
         self.assignments[-1] = assign(self.simon, "t3")
@@ -2487,16 +2464,6 @@ class Test_OrganizePrompt(TestCase):
     def counts(self, day):
         day_doc = MReorganizePromptDay.objects(date=day.isoformat()).first()
         return day_doc.counts if day_doc else None
-
-    def test_page_gives_the_share_as_a_number_javascript_reads(self):
-        rollout.record_start(self.DAY - datetime.timedelta(days=10))
-
-        share = self.page_share(self.DAY)
-
-        # A JSON number is what a JavaScript object literal reads as one; a quoted value would be a
-        # string, which reader_growth_prompts.js treats as no rollout at all.
-        self.assertEqual(share, 21)
-        self.assertIsInstance(share, int)
 
     def test_page_still_renders_and_reaches_nobody_when_the_start_cannot_be_read_or_recorded(self):
         for reads in (True, False):

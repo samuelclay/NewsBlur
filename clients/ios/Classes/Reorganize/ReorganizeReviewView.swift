@@ -59,6 +59,12 @@ struct ReorganizeReviewView: View {
 
     private var toolbar: some View {
         VStack(spacing: 6) {
+            // Who made the team's proposal and when, and who revised it (made_by_sentence), above the list on every
+            // width, since a phone keeps the sidebar in its Overview sheet.
+            if let proposal = viewModel.proposal, let byline = ReorganizeTeamWords.madeBy(proposal, now: Date()) {
+                ReorganizeNote(text: byline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             ReorganizeSwitch(
                 options: ["folders", "list", "preview"].map { .init(value: $0, label: ReorganizeWords.viewTitle($0)) },
                 selected: viewModel.effectiveReviewView
@@ -75,7 +81,7 @@ struct ReorganizeReviewView: View {
                 }
             }
             if let error = viewModel.reviewError ?? (viewModel.errorCode == "locks_failed" ? "locks_failed" : nil) {
-                ReorganizeErrorBox(text: ReorganizeWords.errorMessage(error))
+                ReorganizeErrorBox(text: viewModel.errorText(error))
             }
         }
         .padding(.horizontal, 12)
@@ -348,7 +354,7 @@ struct ReorganizeReviewSidebar: View {
         VStack(alignment: .leading, spacing: 16) {
             if showsDecisions, let review {
                 VStack(alignment: .leading, spacing: 8) {
-                    ReorganizeSectionTitle(text: NBLocalization.text("Your decisions"))
+                    ReorganizeSectionTitle(text: viewModel.proposal?.isTeam == true ? ReorganizeTeamWords.decisionsTitle() : NBLocalization.text("Your decisions"))
                     ReorganizePanel { ReorganizeTallyCells(tally: review.tally) }
                     ReorganizeApplyArea(viewModel: viewModel, onUpgrade: onUpgrade)
                 }
@@ -475,7 +481,7 @@ struct ReorganizeReviewSidebar: View {
             if !split.isEmpty && level != "none" {
                 ReorganizeNote(text: split.joined(separator: " · "))
             }
-            if let room = ReorganizeWords.suggestRoomSentence(room: suggest.room, adding: suggest.adding) {
+            if let room = reorganizeRoomSentence(viewModel, suggest: suggest, adding: suggest.adding) {
                 ReorganizeNote(text: room)
             }
         }
@@ -536,8 +542,10 @@ struct ReorganizeReviewSidebar: View {
             if let error = viewModel.reviseErrorText {
                 ReorganizeErrorBox(text: error)
             }
-            if let request = viewModel.proposal?.revisionRequest, !request.isEmpty {
-                ReorganizeNote(text: ReorganizeWords.revisedAs(request))
+            if let proposal = viewModel.proposal, let request = proposal.revisionRequest, !request.isEmpty {
+                // On the team's proposal a teammate may have asked for it.
+                ReorganizeNote(text: proposal.isTeam ? ReorganizeTeamWords.revisedAs(proposal, request: request, userId: viewModel.userId)
+                               : ReorganizeWords.revisedAs(request))
             }
         }
     }

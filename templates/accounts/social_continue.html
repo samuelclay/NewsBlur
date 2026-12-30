@@ -38,6 +38,8 @@
         {% elif not connecting %}
         {% social_signin_buttons %}
         {% endif %}
+        {% comment %}templates/accounts/social_continue.html: a team's Require single sign-on refused this sign in (apps/team/sso_policy.py), so the page leads there.{% endcomment %}
+        {% if sso_required %}<a href="{% url 'sso' %}" class="NB-static-card-submit NB-social-sso">{% trans "Sign in with single sign-on" %}</a>{% endif %}
         {% if connecting %}
         <a href="{% url 'index' %}?next=account" class="NB-static-card-altlink">{% trans "Back to account" %}</a>
         {% else %}

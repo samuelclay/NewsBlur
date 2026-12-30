@@ -1,8 +1,10 @@
 from django.conf.urls import url
 
-from apps.api import social_auth, views
+from apps.api import social_auth, sso, views
 
 urlpatterns = [
+    url(r"^sso/start/?$", sso.start, name="api-sso-start"),
+    url(r"^sso/complete/?$", sso.complete, name="api-sso-complete"),
     url(
         r"^social/delete_password_account/?$",
         social_auth.delete_password_account,

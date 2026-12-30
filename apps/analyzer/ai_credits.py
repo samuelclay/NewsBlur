@@ -34,6 +34,7 @@ import calendar
 import datetime
 import json
 import math
+from collections import namedtuple
 
 import redis
 from django.conf import settings
@@ -47,6 +48,10 @@ MONTHLY_CREDITS_PRO = 1_000
 MONTHLY_CREDITS_ARCHIVE = 100
 MONTHLY_CREDITS_PREMIUM = 10
 
+# ai_credits.py: A team's owner holds the credits everyone on the team spends, this many for each person active on it
+# in a month, the owner included, and never fewer than Premium Pro's (team_credits).
+MONTHLY_CREDITS_PER_TEAMMATE = 100
+
 CREDIT_USD = 0.01
 MICRODOLLARS_PER_CREDIT = 10_000
 
@@ -57,20 +62,42 @@ MICRODOLLARS_PER_MILLICENT = 10
 MILLICENTS_PER_CREDIT = 1_000
 MILLICENTS_PER_CENT = 1_000
 
-# ai_credits.py: The features LLMCostTracker records for natural language classifiers that spend
-# credits, and what one story read costs in each. Ask AI, briefings, writing a classifier's
-# description and the rest never spend credits.
+# ai_credits.py: Sort by relevance's AI matching of stories against a reader's interests (apps/relevance/matching.py).
+# It spends only the credits a plan includes, and only while less than INCLUDED_ONLY_FRACTION of the month's are used,
+# so natural language classifiers keep the rest: each request is reserved before it is made (reserve_included_only),
+# at what its stories will spend, and never made when that would take the month past that line. Its spending is
+# settled apart (_SPEND_INCLUDED_ONLY): the month counts it only as far as keeps the month below the included credits,
+# even when classifiers spent past them while the request was in flight, so it never creates or enlarges credits past
+# the plan, and none of it is ever charged, usage billing or not. It is counted in full by feature
+# (included_only_state), so the credits screen can tell it from classifiers. Like classifiers it spends a flat price
+# for each story it asks about (STORY_MICRODOLLARS), whatever the request cost. Learning a reader's interests from
+# their More and Less presses and rewriting one they type (apps/relevance/interests.py) spend no credits at all.
+INCLUDED_ONLY_FEATURES = ("relevance_matching",)
+
+# ai_credits.py: The features LLMCostTracker records that spend credits, natural language classifiers and Sort by
+# relevance's AI matching, and what one story read costs in each, however many of the reader's classifiers or
+# interests the request carries. Matching is priced apart from text classifiers on purpose. Ask AI, briefings, writing
+# a classifier's description, learning or rewriting relevance interests and the rest never spend credits.
 TEXT_STORIES_PER_CREDIT = 50
 IMAGE_STORIES_PER_CREDIT = 10
+RELEVANCE_STORIES_PER_CREDIT = 20
 TEXT_STORY_MICRODOLLARS = MICRODOLLARS_PER_CREDIT // TEXT_STORIES_PER_CREDIT
 IMAGE_STORY_MICRODOLLARS = MICRODOLLARS_PER_CREDIT // IMAGE_STORIES_PER_CREDIT
+RELEVANCE_STORY_MICRODOLLARS = MICRODOLLARS_PER_CREDIT // RELEVANCE_STORIES_PER_CREDIT
 STORY_MICRODOLLARS = {
     "story_classification": TEXT_STORY_MICRODOLLARS,
     "vision_classification": IMAGE_STORY_MICRODOLLARS,
+    "relevance_matching": RELEVANCE_STORY_MICRODOLLARS,
 }
 
 # ai_credits.py: The reader sees a notice once this much of the month's credits is used.
 WARNING_FRACTION = 0.8
+# ai_credits.py: The share of the month's included credits the INCLUDED_ONLY_FEATURES may take the month to, the one
+# where readers are warned, so a reader's classifiers always have the last fifth of the month to themselves.
+INCLUDED_ONLY_FRACTION = WARNING_FRACTION
+# ai_credits.py: How long what the INCLUDED_ONLY_FEATURES' requests in flight reserve is kept from the last
+# reservation, should a worker stop before giving its reservation back: far longer than any request takes.
+HELD_SECONDS = 10 * 60
 
 # ai_credits.py: The forecast projects the pace of the last week onto the rest of the month,
 # so a filter added mid-month predicts from the days it has run, not from the whole month.
@@ -176,6 +203,60 @@ return 0
 """
 
 
+# ai_credits.py: Reserves what an INCLUDED_ONLY_FEATURES request will spend (ARGV[2], in millionths of a dollar)
+# before it is made, in one step, so requests made at the same moment by several workers each count the others'
+# reservations: only when the month's spending so far (KEYS[1]), what the requests still in flight have reserved
+# (KEYS[2]) and this cost together stay within the line (ARGV[1]) is it added to the reservations, which last ARGV[3]
+# seconds from the last one. Returns 1 when it was reserved, 0 when the request must not be made.
+_RESERVE_INCLUDED_ONLY = """
+local used = tonumber(redis.call('GET', KEYS[1]) or '0')
+local held = tonumber(redis.call('GET', KEYS[2]) or '0')
+if used + held + tonumber(ARGV[2]) > tonumber(ARGV[1]) then
+    return 0
+end
+redis.call('INCRBY', KEYS[2], ARGV[2])
+redis.call('EXPIRE', KEYS[2], tonumber(ARGV[3]))
+return 1
+"""
+
+# ai_credits.py: Settles what one INCLUDED_ONLY_FEATURES request spends (ARGV[1], in millionths of a dollar) in one
+# step, whatever else is being spent at the same moment. The month's count (KEYS[1]) and the day's (KEYS[2]) take only
+# the part that keeps the month below the plan's included credits (ARGV[2]), so this request never takes the month to
+# them or past them, and so never creates or enlarges what _count_overage counts and never pauses classifiers. All of
+# it goes into its feature's field (ARGV[3]) of the month's hash by feature (KEYS[3]), and the part the month didn't
+# take into that hash's past_included field. ARGV[4] and ARGV[5] are the month's and the day's lifetimes.
+# Returns the part the month took.
+_SPEND_INCLUDED_ONLY = """
+local cost, included = tonumber(ARGV[1]), tonumber(ARGV[2])
+local used = tonumber(redis.call('GET', KEYS[1]) or '0')
+local counted = math.min(cost, math.max(0, included - 1 - used))
+if counted > 0 then
+    redis.call('INCRBY', KEYS[1], counted)
+    redis.call('EXPIRE', KEYS[1], tonumber(ARGV[4]))
+    redis.call('INCRBY', KEYS[2], counted)
+    redis.call('EXPIRE', KEYS[2], tonumber(ARGV[5]))
+end
+redis.call('HINCRBY', KEYS[3], ARGV[3], cost)
+if cost > counted then
+    redis.call('HINCRBY', KEYS[3], 'past_included', cost - counted)
+end
+redis.call('EXPIRE', KEYS[3], tonumber(ARGV[4]))
+return counted
+"""
+
+# ai_credits.py: Gives back what one request reserved (ARGV[1]) once it is done, when the reservations (KEYS[1]) are
+# still there, never below nothing.
+_RELEASE_INCLUDED_ONLY = """
+local held = tonumber(redis.call('GET', KEYS[1]) or '0')
+if held <= 0 then
+    return 0
+end
+local left = math.max(0, held - tonumber(ARGV[1]))
+redis.call('SET', KEYS[1], left, 'KEEPTTL')
+return left
+"""
+
+
 def _redis():
     return redis.Redis(connection_pool=settings.REDIS_POOL)
 
@@ -200,14 +281,30 @@ def is_billing_available():
 
 
 def monthly_credits(profile):
-    """The credits this reader's plan includes each month."""
+    """The credits this reader's plan includes each month: for the owner of an active team, the team's (team_credits)."""
     if profile.is_pro:
+        # ai_credits.py: the team lookup credits_profile made already (apps/profile/models.py credits_team), so an
+        # account on no team runs nothing more here.
+        team = profile.credits_team
+        if team and team.owner_id == profile.user_id:
+            return team_credits(profile, team)
         return MONTHLY_CREDITS_PRO
     if profile.is_archive:
         return MONTHLY_CREDITS_ARCHIVE
     if profile.is_premium:
         return MONTHLY_CREDITS_PREMIUM
     return 0
+
+
+def team_credits(owner_profile, team):
+    """The credits an active team's owner holds this credit month for everyone on the team: MONTHLY_CREDITS_PER_TEAMMATE
+    for each person active in the busiest UTC billing month that counts for it (apps/team/credits.py active_people), and
+    never fewer than MONTHLY_CREDITS_PRO. They grow as soon as another teammate first reads, and never drop until the
+    owner's credit month turns."""
+    from apps.team.credits import active_people
+
+    people = active_people(team, _now_local(owner_profile), owner_profile.timezone)
+    return max(MONTHLY_CREDITS_PRO, MONTHLY_CREDITS_PER_TEAMMATE * people)
 
 
 def _included_microdollars(profile):
@@ -245,6 +342,16 @@ def _day_key(user_id, day):
 
 def _overage_key(user_id, month):
     return "%s:%s:%s:overage" % (KEY_PREFIX, user_id, month)
+
+
+def _included_only_key(user_id, month):
+    """The hash of what each of the INCLUDED_ONLY_FEATURES spent this month, by feature, in millionths of a dollar."""
+    return "%s:%s:%s:included_only" % (KEY_PREFIX, user_id, month)
+
+
+def _held_key(user_id, month):
+    """What the INCLUDED_ONLY_FEATURES' requests in flight have reserved this month, in millionths of a dollar."""
+    return "%s:%s:%s:held" % (KEY_PREFIX, user_id, month)
 
 
 def _unbilled_key(user_id):
@@ -300,6 +407,10 @@ def prices():
         "credit_usd": CREDIT_USD,
         "text_classifier_stories_per_credit": TEXT_STORIES_PER_CREDIT,
         "image_classifier_stories_per_credit": IMAGE_STORIES_PER_CREDIT,
+        "relevance_stories_per_credit": RELEVANCE_STORIES_PER_CREDIT,
+        # ai_credits.py: the percent of the plan's included credits used at which AI matching pauses for the rest of
+        # the month (INCLUDED_ONLY_FRACTION), so a client says when without a number of its own.
+        "relevance_included_percent": int(round(INCLUDED_ONLY_FRACTION * 100)),
         "x_post_credits": float(X_POST_CREDITS),
         "x_media_post_credits": float(X_MEDIA_POST_CREDITS),
         "x_quoted_post_credits": float(X_QUOTED_POST_CREDITS),
@@ -450,39 +561,146 @@ def can_run(profile):
     return _pause_reason(profile, used_micro) is None
 
 
+# ai_credits.py: what reserve_included_only holds for one request until release_included_only gives it back: the
+# key it is held under (None where nothing is counted) and how much, in millionths of a dollar.
+Hold = namedtuple("Hold", ["key", "micro"])
+
+
+def included_only_line(profile):
+    """The most, in millionths of a dollar, that the month's spending may reach with an INCLUDED_ONLY_FEATURES request
+    in it: INCLUDED_ONLY_FRACTION of the credits the plan includes, and nothing for a plan without credits."""
+    return int(monthly_credits(profile) * MICRODOLLARS_PER_CREDIT * INCLUDED_ONLY_FRACTION)
+
+
+def reserve_included_only(profile, cost_micro):
+    """Reserve what an INCLUDED_ONLY_FEATURES request will spend, cost_micro millionths of a dollar, on the credits
+    of profile, the account whose credits it spends (apps/profile/models.py Profile.credits_profile), before it is
+    made. Returns a Hold to give back with release_included_only once the request is done, whatever happened to it,
+    or None when it must not be made: when the plan includes no credits, or when the month's spending, what other such
+    requests in flight have reserved and cost_micro would together pass included_only_line, which a plan with usage
+    billing on is held to as well. One step on the server, so requests made at the same moment count each other. On a
+    server where credits aren't counted (is_unlimited) a plan with credits may make it and nothing is held."""
+    if not monthly_credits(profile):
+        return None
+    cost_micro = max(1, int(math.ceil(cost_micro)))
+    if is_unlimited():
+        return Hold(None, cost_micro)
+    month = _month(_now_local(profile))
+    held_key = _held_key(profile.user_id, month)
+    reserved = _redis().eval(
+        _RESERVE_INCLUDED_ONLY,
+        2,
+        _month_key(profile.user_id, month),
+        held_key,
+        included_only_line(profile),
+        cost_micro,
+        HELD_SECONDS,
+    )
+    return Hold(held_key, cost_micro) if reserved else None
+
+
+def release_included_only(hold):
+    """Give back what reserve_included_only held for a request that is done. Its spending, if it spent anything, is
+    in the month by now (spend)."""
+    if hold and hold.key:
+        _redis().eval(_RELEASE_INCLUDED_ONLY, 1, hold.key, hold.micro)
+
+
+def included_only_state(profile):
+    """Whether the INCLUDED_ONLY_FEATURES rest on the credits of profile, the account whose credits they spend, and
+    until when, with what each spent this month: {"resting": whether they make no request now, "reason": "plan" for a
+    plan without credits, "credits" once the month's spending reached included_only_line, or None, "until": the day the
+    month turns (YYYY-MM-DD) while they rest for credits, else None, "used": {feature: credits spent this month}}. One
+    round trip."""
+    local_now = _now_local(profile)
+    month = _month(local_now)
+    used_micro, by_feature = 0, {}
+    if not is_unlimited():
+        pipe = _redis().pipeline()
+        pipe.get(_month_key(profile.user_id, month))
+        pipe.hgetall(_included_only_key(profile.user_id, month))
+        used, by_feature = pipe.execute()
+        used_micro = int(used or 0)
+    reason = None
+    if not monthly_credits(profile):
+        reason = "plan"
+    elif not is_unlimited() and used_micro >= included_only_line(profile):
+        reason = "credits"
+    until = None
+    if reason == "credits":
+        last_day = calendar.monthrange(local_now.year, local_now.month)[1]
+        until = (local_now.replace(day=1).date() + datetime.timedelta(days=last_day)).isoformat()
+    return {
+        "resting": reason is not None,
+        "reason": reason,
+        "until": until,
+        "used": {feature: _credits(int(by_feature.get(feature) or 0)) for feature in INCLUDED_ONLY_FEATURES},
+    }
+
+
 def spend(user_id, feature, story_count=1):
-    """Charge one natural language classifier request to the reader's credits for this month.
+    """Charge one natural language classifier or AI matching request to the reader's credits for this month.
 
     ai_credits.py: Called by LLMCostTracker.record_usage (utils/llm_costs.py) for every request,
     with how many stories it read (apps/analyzer/jev.py). Each story costs the flat price of its
     feature in STORY_MICRODOLLARS, whatever Jev charged for the request and however many of the
-    reader's classifiers it carried. Counts what's past the included credits for usage billing,
+    reader's classifiers or interests it carried; a feature without a price there, or a request
+    without a story, spends nothing. Counts what's past the included credits for usage billing,
     and emails the reader once a month when their classifiers pause.
+
+    The credits are those of the account the reader's requests spend (apps/profile/models.py
+    Profile.credits_profile): their own, or on an active team the owner's, so a teammate's request
+    counts in the owner's month and day, goes past the plan onto the owner's unbilled millicents,
+    and the owner is the one emailed. Returns that account's profile, or None when this request
+    counts against no one's credits.
+
+    ai_credits.py: An INCLUDED_ONLY_FEATURES request is settled apart (_SPEND_INCLUDED_ONLY): the
+    month counts it only below the included credits, so it never counts overage, queues a charge
+    or emails.
     """
+    if not user_id or is_unlimited():
+        return None
     story_micro = STORY_MICRODOLLARS.get(feature)
     story_count = max(0, int(story_count or 0))
-    if not story_micro or not story_count or not user_id or is_unlimited():
-        return
+    if not story_micro or not story_count:
+        return None
+    cost_micro = story_count * story_micro
     from apps.profile.models import Profile
 
     try:
-        profile = Profile.objects.get(user_id=user_id)
+        profile = Profile.objects.get(user_id=user_id).credits_profile
     except Profile.DoesNotExist:
-        return
+        return None
     included_micro = _included_microdollars(profile)
     billing = has_usage_billing(profile)
     if not included_micro and not billing:
         # Free accounts test filters on NewsBlur's dime (apps/analyzer/views.py).
-        return
+        return profile
 
-    cost_micro = story_count * story_micro
+    credits_user_id = profile.user_id
     local_now = _now_local(profile)
     month = _month(local_now)
+    if feature in INCLUDED_ONLY_FEATURES:
+        # ai_credits.py: their spending is settled apart, and never reaches what usage billing charges or what pauses
+        # classifiers, so nothing below runs for it: no overage, no charge and no email come of it.
+        _redis().eval(
+            _SPEND_INCLUDED_ONLY,
+            3,
+            _month_key(credits_user_id, month),
+            _day_key(credits_user_id, local_now.date()),
+            _included_only_key(credits_user_id, month),
+            cost_micro,
+            included_micro,
+            feature,
+            MONTH_KEY_TTL,
+            DAY_KEY_TTL,
+        )
+        return profile
     pipe = _redis().pipeline()
-    pipe.incrby(_month_key(user_id, month), cost_micro)
-    pipe.expire(_month_key(user_id, month), MONTH_KEY_TTL)
-    pipe.incrby(_day_key(user_id, local_now.date()), cost_micro)
-    pipe.expire(_day_key(user_id, local_now.date()), DAY_KEY_TTL)
+    pipe.incrby(_month_key(credits_user_id, month), cost_micro)
+    pipe.expire(_month_key(credits_user_id, month), MONTH_KEY_TTL)
+    pipe.incrby(_day_key(credits_user_id, local_now.date()), cost_micro)
+    pipe.expire(_day_key(credits_user_id, local_now.date()), DAY_KEY_TTL)
     used_micro = pipe.execute()[0]
     previous_micro = used_micro - cost_micro
 
@@ -495,7 +713,8 @@ def spend(user_id, feature, story_count=1):
     if reason in ("credits", "limit") and _pause_reason(profile, previous_micro) is None:
         from apps.profile.tasks import EmailAICreditsPaused
 
-        EmailAICreditsPaused.delay(user_id, reason)
+        EmailAICreditsPaused.delay(credits_user_id, reason)
+    return profile
 
 
 def x_pause_reason(profile):
@@ -503,11 +722,19 @@ def x_pause_reason(profile):
 
     X feeds require usage billing on any plan (including Free) unless the server runs
     in self-hosted unlimited mode. See apps/analyzer/ai_credits.py.
+
+    ai_credits.py: on an active team the team pays for X feeds as it pays for classifiers (apps/team/x_feeds.py), so a
+    teammate is asked about the usage billing and month of the account whose credits they spend, the owner's
+    (apps/profile/models.py Profile.credits_profile), and told apart: team_billing_off and team_limit.
     """
     if is_unlimited():
         return None
     if not is_billing_available():
         return "billing_unavailable"
+    credits_profile = profile.credits_profile
+    if credits_profile.user_id != profile.user_id:
+        reason = x_pause_reason(credits_profile)
+        return reason and "team_%s" % reason
     if not has_usage_billing(profile):
         return "billing_off"
     used_micro = int(_redis().get(_month_key(profile.user_id, _month(_now_local(profile)))) or 0)
@@ -521,7 +748,7 @@ def can_run_x(profile):
     return x_pause_reason(profile) is None
 
 
-def spend_x(user_id, feed_id, posts=0, media_posts=0, quoted_posts=0, charge_id=None):
+def spend_x(user_id, feed_id, posts=0, media_posts=0, quoted_posts=0, charge_id=None, shared_by=()):
     """Charge X posts delivered to one reader: X_POST_CREDITS each, X_MEDIA_POST_CREDITS for the
     media_posts among them with their own photos or video, and X_QUOTED_POST_CREDITS more for
     each of the quoted_posts expanded into them.
@@ -530,6 +757,10 @@ def spend_x(user_id, feed_id, posts=0, media_posts=0, quoted_posts=0, charge_id=
     Stripe invoice queue with natural language classifiers while keeping separate X
     totals and per-feed attribution. Never charges a reader whose usage billing is off.
     Returns microdollars charged. See apps/analyzer/ai_credits.py.
+
+    ai_credits.py: shared_by are the teammates a team owner's charge is for when it is for a feed the owner doesn't
+    follow, given with no feed_id: its cost is split between their shares of the owner's month in place of a feed's
+    attribution, so a teammate's own feed is never named to the owner (apps/team/x_feeds.py add_x_shares).
     """
     posts = max(0, int(posts or 0))
     media_posts = min(posts, max(0, int(media_posts or 0)))
@@ -578,6 +809,10 @@ def spend_x(user_id, feed_id, posts=0, media_posts=0, quoted_posts=0, charge_id=
             fp_key = _x_feeds_posts_key(user_id, month)
             pipe.hincrby(fp_key, str(feed_id), posts)
             pipe.expire(fp_key, MONTH_KEY_TTL)
+    if shared_by:
+        from apps.team.x_feeds import add_x_shares
+
+        add_x_shares(pipe, user_id, month, shared_by, cost_micro, posts)
     used_micro = pipe.execute()[0]
     previous_micro = used_micro - cost_micro
 
@@ -657,6 +892,11 @@ def x_month_summary(billed_profiles=None):
     ordered_profiles = list(profiles_by_id.values())
     if not ordered_profiles:
         return summary
+    # ai_credits.py: the teams of all these Premium Pro accounts in one query (apps/team/x_feeds.py x_payers), kept on
+    # each profile, so monthly_credits and _pause_reason below look none of them up again.
+    from apps.team.x_feeds import x_payers
+
+    x_payers(ordered_profiles)
 
     pipe = r.pipeline()
     profile_months = []
@@ -985,13 +1225,27 @@ def _snapshot(profile, include_x_feeds=False):
     r = _redis()
     used_micro, unbilled = 0, 0
     x_counts = {}
+    relevance_micro = 0
     has_charged = False
     x_feed_rows = []
     if not unlimited:
-        used_micro = int(r.get(_month_key(profile.user_id, month)) or 0)
+        # ai_credits.py: the month's total and the parts of it X and AI matching took are read in one transaction, so
+        # they describe the same moment and the part classifiers took (_usage_credits) is what is left of the total.
+        pipe = r.pipeline()
+        pipe.get(_month_key(profile.user_id, month))
+        pipe.hgetall(_x_month_key(profile.user_id, month))
+        pipe.hgetall(_included_only_key(profile.user_id, month))
+        used, x_hash, included_only = pipe.execute()
+        used_micro = int(used or 0)
+        x_counts = {_text(k): int(v or 0) for k, v in (x_hash or {}).items()}
+        # ai_credits.py: what AI matching took from the month is what _SPEND_INCLUDED_ONLY counted in it: all it spent,
+        # less what it spent past the included credits, which the month never took. It is the only
+        # INCLUDED_ONLY_FEATURES, so past_included is all its own.
+        included_only = {_text(k): int(v or 0) for k, v in (included_only or {}).items()}
+        relevance_micro = max(
+            0, included_only.get("relevance_matching", 0) - included_only.get("past_included", 0)
+        )
         unbilled = unbilled_millicents(profile)
-        x_hash = r.hgetall(_x_month_key(profile.user_id, month)) or {}
-        x_counts = {_text(k): int(v or 0) for k, v in x_hash.items()}
         has_charged = int(r.get(_paid_charges_key(profile.user_id)) or 0) > 0
         if include_x_feeds and x_counts.get("micro", 0) > 0:
             x_feed_rows = _x_feed_breakdown(r, profile.user_id, month)
@@ -1038,12 +1292,16 @@ def _snapshot(profile, include_x_feeds=False):
         x_reason = "limit" if reason == "limit" else None
     x_enabled = bool(getattr(settings, "X_API_BEARER_TOKEN", None))
     upgrade = None if unlimited else upgrade_credits(profile)
+    from apps.relevance.access import profile_has_relevance
+
     return {
         "include_x_feeds": include_x_feeds,
         "included": included,
         "included_micro": included_micro,
         "used_micro": used_micro,
         "x_micro": x_micro,
+        "relevance_micro": relevance_micro,
+        "has_relevance": profile_has_relevance(profile),
         "x_counts": x_counts,
         "x_feed_rows": x_feed_rows,
         "over_micro": over_micro,
@@ -1135,11 +1393,20 @@ def _usage_credits(snap):
             "overage_usd": snap["forecast"]["overage_usd"],
         }
     used_micro = snap["used_micro"]
+    relevance_micro = snap["relevance_micro"]
     payload = {
         "credit_usd": CREDIT_USD,
         "included": float(snap["included"]),
         "used": _credits(used_micro),
+        # ai_credits.py: everything but X, natural language classifiers and AI matching together, as released apps
+        # read it. classifier_used and relevance_used divide it, so the month is always classifier_used,
+        # relevance_used and x_used. relevance_used is None, a row no client shows, only when the account has no Sort
+        # by relevance (apps/relevance/access.py) and matching took nothing from its month: one that left Premium
+        # Archive, or a team that changed plans, after matching spent this month keeps that figure until the month
+        # turns.
         "ai_used": _credits(max(0, used_micro - x_micro)),
+        "classifier_used": _credits(max(0, used_micro - x_micro - relevance_micro)),
+        "relevance_used": _credits(relevance_micro) if snap["has_relevance"] or relevance_micro else None,
         "x_used": _credits(x_micro),
         "remaining": _credits(max(0, snap["included_micro"] - used_micro)),
         "overage_credits": _credits(snap["over_micro"]),
@@ -1224,6 +1491,8 @@ def payloads(profile, include_x_feeds=False):
 
     ai_credits.py: Sent with the profile (apps/profile/models.py canonical) and by
     /analyzer/ai_classifier_usage and the usage billing endpoints in apps/profile/views.py.
+    Those ask it of the account whose credits a reader spends, the team owner's on a team
+    (Profile.credits_payloads).
     """
     snap = _snapshot(profile, include_x_feeds)
     return {"usage_credits": _usage_credits(snap), "ai_credits": _legacy_ai_credits(snap)}

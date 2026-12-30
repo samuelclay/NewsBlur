@@ -1,0 +1,14 @@
+{% load i18n %}{% autoescape off %}{{ headline }}
+
+{{ story_title }}{% if feed_title %} — {{ feed_title }}{% endif %}
+{% if body %}
+"{{ body }}"
+{% endif %}{% if due %}
+{% blocktrans %}Due: {{ due }}{% endblocktrans %}
+{% endif %}
+{% trans "Open in NewsBlur" %}: {{ story_url }}
+
+---------------------------------------------------------------------------
+{% blocktrans %}Sent for your team {{ team_name }} on NewsBlur.{% endblocktrans %}
+{% trans "Manage your team notice settings in NewsBlur under Notifications." %}
+{% endautoescape %}

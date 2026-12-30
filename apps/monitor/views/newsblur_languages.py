@@ -87,6 +87,7 @@ def language_metrics(now=None):
             payment_date__date__gte=start.date(),
             payment_date__lte=now,
         )
+        .exclude(sandbox=True)
         .values("user__profile__signup_language")
         .annotate(
             since_start=Sum("payment_amount"),

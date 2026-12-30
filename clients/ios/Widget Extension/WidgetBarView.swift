@@ -71,8 +71,63 @@ struct WidgetBarView: View {
 //    }
 }
 
+struct WidgetTeamHeaderView: View {
+    let title: String
+    let badge: String?
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var accentColor: Color {
+        colorScheme == .dark
+            ? Color(red: 0x8F / 255.0, green: 0xBD / 255.0, blue: 0xE8 / 255.0)
+            : Color(red: 0x3F / 255.0, green: 0x6A / 255.0, blue: 0xA6 / 255.0)
+    }
+
+    private var pillBackground: Color {
+        colorScheme == .dark
+            ? Color(red: 0x8F / 255.0, green: 0xBD / 255.0, blue: 0xE8 / 255.0).opacity(0.18)
+            : Color(red: 0x5C / 255.0, green: 0x89 / 255.0, blue: 0xC9 / 255.0).opacity(0.13)
+    }
+
+    var body: some View {
+        // WidgetBarView.swift renders a compact top bar identifying a team folder in Light and Dark modes.
+        HStack(spacing: 5) {
+            Image(systemName: "person.2.fill")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundColor(accentColor)
+
+            Text(title)
+                .font(.custom("WhitneySSm-Medium", size: 11))
+                .foregroundColor(.primary)
+                .lineLimit(1)
+
+            Spacer(minLength: 4)
+
+            if let badge, !badge.isEmpty {
+                Text(badge)
+                    .font(.custom("WhitneySSm-Medium", size: 9.5))
+                    .foregroundColor(accentColor)
+                    .lineLimit(1)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(
+                        Capsule()
+                            .fill(pillBackground)
+                    )
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 6)
+        .padding(.bottom, 4)
+    }
+}
+
 struct WidgetBarView_Previews: PreviewProvider {
     static var previews: some View {
-        WidgetBarView()
+        VStack(spacing: 0) {
+            WidgetTeamHeaderView(title: "City Hall", badge: "Harbor Dispatch")
+            Divider()
+            WidgetBarView()
+        }
     }
 }
