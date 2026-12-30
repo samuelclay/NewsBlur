@@ -2206,6 +2206,9 @@ class Test_MergeFeedsKeepsBranchedFeeds(TransactionTestCase):
             hash_address_and_link="restore-parked-%s-for-%s" % (parked.pk, restored.pk),
         )
         parked = Feed.objects.get(pk=parked.pk)
+        # apps/rss_feeds/test_rss_feeds.py: drop any leftover Mongo stories from earlier fixture
+        # tests whose hardcoded feed PK (such as 766) happens to collide with the Postgres sequence.
+        MStory.objects(story_feed_id__in=[restored.pk, parked.pk]).delete()
         MStory(
             story_feed_id=parked.pk,
             story_guid="parked-story",
@@ -2245,6 +2248,9 @@ class Test_MergeFeedsKeepsBranchedFeeds(TransactionTestCase):
             feed_address=restored.feed_address,
             hash_address_and_link="restore-parked-%s-for-%s" % (parked.pk, restored.pk),
         )
+        # apps/rss_feeds/test_rss_feeds.py: drop any leftover Mongo stories from earlier fixture
+        # tests whose hardcoded feed PK (such as 766) happens to collide with the Postgres sequence.
+        MStory.objects(story_feed_id__in=[restored.pk, parked.pk]).delete()
         MStory(
             story_feed_id=parked.pk,
             story_guid="fetched-before-the-merge",
