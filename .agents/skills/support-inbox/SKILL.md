@@ -7,6 +7,14 @@ description: Work through NewsBlur customer support email for a chosen date rang
 
 Invoke with a range such as `$support-inbox September 1 through October 20` or `$support-inbox last week, prioritize refunds`. If the range is missing, ask Sam for it. Interpret dates in his timezone, include both endpoints, and use the prior covered boundary for a continuation.
 
+## Get approval per thread
+
+- Run scoped, read-only production checks and save verified replies as unsent drafts without asking first. Show Sam the recipient, subject and full proposed reply for each thread in chat, including any existing draft you recommend sending.
+- Ask before any production change, including refunds, account changes and deletions. Explain what you verified, the proposed action and its effect. Verify the result before claiming it in a reply.
+- Before starting each fix, ask Sam to approve the work and opening its PR. Once approved, get the PR mergeable and ready for review, and prepare the reply alongside it. Show Sam the PR link, check results, release steps and exact draft together.
+- Wait for separate approval on that thread to merge, deploy and send. Sam can approve all three together or only some of them. Carry out just the approved actions. If the reply depends on a release, verify it is live before sending. Hold the reply if the release fails or the customer writes back.
+- Apply requested edits to the saved draft and show the revision for approval. Before sending, recheck the thread, recipient and approved wording. Verify the reply in Sent Mail and report the outcome.
+
 ## Review the mailbox
 
 - Use the NewsBlur account’s Inbox, including read messages. Inventory the whole range before calling it covered. Mail paginates and groups conversations. Check the dates of individual inbound messages around the boundaries. Review the newest message, related Sent mail and existing Drafts before acting, including later replies outside the requested range.
@@ -22,7 +30,7 @@ Save and close the draft, then read the saved copy from NewsBlur’s Drafts mail
 
 ## Track every repository change
 
-Use this repo’s worktree and bug-fix guidelines. For every run that changes tracked files, use the repository’s `commit-pr` skill to open or update a PR, including code, tests, catalogs and skill edits. Verify its diff includes every intended change, provide the PR link and follow its checks and reviews. Keep the checkout used for other work intact. Merge or deploy when Sam asks for that action.
+Use this repo’s worktree and bug-fix guidelines. For each approved change to tracked files, use the repository’s `commit-pr` skill to open or update a PR, including code, tests, catalogs and skill edits. Verify its diff includes every intended change and follow its checks and reviews. Keep the checkout used for other work intact.
 
 If Sam says to defer committing, respect the hold. Agree on a concrete time and timezone, then schedule a private one-time follow-up to commit, push and open or update the PR. Record the worktree, base, intended paths, verification commands and any existing PR in that follow-up. At execution, recheck the diff against concurrent edits and report the resulting PR link. If scheduling is unavailable, tell Sam immediately and agree on a working way to resume. A deferred change is pending until its PR exists.
 
