@@ -47,6 +47,7 @@ from mongoengine.errors import ValidationError
 from mongoengine.queryset import NotUniqueError, OperationError, Q
 from redis.exceptions import LockError, RedisError
 
+from apps.reader import feed_auth
 from apps.rss_feeds.tasks import (
     MERGE_FEEDS_QUEUED_TOKEN_HEADER,
     MERGE_FEEDS_TIME_LIMIT_SECONDS,
@@ -76,6 +77,7 @@ from utils.feed_functions import (
     strip_underscore_from_feed_address,
     timelimit,
 )
+from utils.feedfinder_forman import FeedAuthenticationRequired, check_feed_auth
 from utils.fields import AutoOneToOneField
 from utils.reddit_fetcher import (
     KIND_PERSONAL_RSS,
@@ -218,7 +220,7 @@ class Feed(models.Model):
             self.save()
         return "%s%s: %s - %s/%s/%s/%s/%s %s stories (%s bytes)" % (
             self.pk,
-            (" [B: %s]" % self.branch_from_feed.pk if self.branch_from_feed else ""),
+            (" [B: %s]" % self.branch_from_feed_id if self.branch_from_feed_id else ""),
             self.feed_title,
             self.num_subscribers,
             self.active_subscribers,
@@ -319,6 +321,10 @@ class Feed(models.Model):
         return bool(self.feed_address) and self.feed_address.startswith("pagewatch://")
 
     @property
+    def is_authenticated_feed(self):
+        return self.feed_address.startswith(feed_auth.PREFIX)
+
+    @property
     def is_youtube_feed(self):
         return is_youtube_feed_address(self.feed_address)
 
@@ -380,6 +386,7 @@ class Feed(models.Model):
             "subs": self.num_subscribers,
             "is_push": self.is_push,
             "is_newsletter": self.is_newsletter,
+            "is_authenticated_feed": self.is_authenticated_feed,
             "is_webfeed": self.is_webfeed,
             "is_daily_briefing": self.is_daily_briefing,
             "fetched_once": self.fetched_once,
@@ -626,7 +633,8 @@ class Feed(models.Model):
             min_subscribers = 0
         if (
             self.num_subscribers > min_subscribers
-            and not self.branch_from_feed
+            and not self.is_authenticated_feed
+            and not self.branch_from_feed_id
             and not self.is_newsletter
             and not self.is_webfeed
         ):
@@ -655,6 +663,8 @@ class Feed(models.Model):
         self.save()
 
     def index_stories_for_discover(self, force=False):
+        if self.is_authenticated_feed:
+            return False
         if self.discover_indexed and not force:
             return True
 
@@ -989,17 +999,17 @@ class Feed(models.Model):
             feed = feed[offset]
         else:
             if not skip_feedfinder:
-                try:
-                    found_feed_urls = _feedfinder_forman(url)
-                except TimeoutError:
-                    logging.debug("   ---> Feed finder timed out...")
-                    found_feed_urls = []
-                if not found_feed_urls:
+                for finder in (_feedfinder_forman, _feedfinder_pilgrim):
                     try:
-                        found_feed_urls = _feedfinder_pilgrim(url)
+                        found_feed_urls = finder(url)
+                    except FeedAuthenticationRequired:
+                        if user:
+                            raise
+                        return None
                     except TimeoutError:
-                        logging.debug("   ---> Feed finder old timed out...")
-                        found_feed_urls = []
+                        logging.debug("   ---> Feed finder timed out...")
+                    if found_feed_urls:
+                        break
 
             if len(found_feed_urls):
                 feed_finder_url = found_feed_urls[0]
@@ -1046,7 +1056,12 @@ class Feed(models.Model):
         if not feed and fetch and create:
             try:
                 r = safe_requests_get(url, timeout=10)
+                check_feed_auth(r)
                 direct_status = r.status_code
+            except FeedAuthenticationRequired:
+                if user:
+                    raise
+                return None
             except (UnsafeUrlError, requests.RequestException):
                 # RequestException covers everything a hostile or broken site can throw
                 # at a URL the user is trying to add (redirect loops, undecodable
@@ -1292,6 +1307,8 @@ class Feed(models.Model):
 
         try:
             feed_address = _1()
+        except FeedAuthenticationRequired:
+            return False, self
         except TimeoutError as e:
             logging.debug("   ---> [%-30s] Feed address check timed out..." % (self.log_title[:30]))
             self.save_feed_history(505, "Timeout", e)
@@ -2070,8 +2087,12 @@ class Feed(models.Model):
         if not self.is_newsletter:
             from utils import domain_fetch_limiter
 
-            allowed, defer_sec = domain_fetch_limiter.reserve_fetch_slot(self.feed_address)
-            if not allowed and not options.get("force"):
+            # apps/reader/feed_auth.py locks feed_link to the publisher's origin. Count the
+            # sign-in request too, but always import the result it has already fetched.
+            budget_address = self.feed_link if self.is_authenticated_feed else self.feed_address
+            allowed, defer_sec = domain_fetch_limiter.reserve_fetch_slot(budget_address)
+            prefetched_login = self.is_authenticated_feed and options.get("fpf")
+            if not allowed and not options.get("force") and not prefetched_login:
                 logging.debug(
                     "   ---> [%-30s] ~FY~SBDomain fetch budget spent~SN~FY, deferring %s min: %s"
                     % (self.log_title[:30], defer_sec // 60, self.feed_address)
@@ -2403,7 +2424,7 @@ class Feed(models.Model):
 
         # Only index new stories for discover on feeds that have already been bulk-indexed
         # (i.e., a user has used the Discover feature, triggering index_stories_for_discover).
-        if discover_story_ids:
+        if discover_story_ids and not self.is_authenticated_feed:
             if self.discover_indexed and self.archive_subscribers and self.archive_subscribers > 0:
                 from apps.relevance.tasks import ScoreFetchedStories
 
@@ -2419,7 +2440,7 @@ class Feed(models.Model):
                 logging.debug(f" ---> ~FBSkipping discover queue for {self}: no archive subscribers")
 
         # Schedule story clustering for feeds with archive subscribers
-        if discover_story_ids and self.archive_subscribers and self.archive_subscribers > 0:
+        if discover_story_ids and not self.is_authenticated_feed and (self.archive_subscribers or 0) > 0:
             from apps.statistics.models import MStatistics
 
             clustering_writes_disabled = MStatistics.get("clustering_writes_disabled")
@@ -4529,8 +4550,11 @@ class MStory(mongo.Document):
             logging.debug(" ---> %s / %s (%.2s%%)" % (f, last_pk, float(f) / last_pk * 100))
             feeds = Feed.objects.filter(
                 pk__in=list(range(f, f + 1000)), active=True, active_subscribers__gte=1
-            ).values_list("pk")
-            for (f,) in feeds:
+            ).values_list("pk", "feed_address")
+            for f, address in feeds:
+                include_in_discover = discover and not address.startswith(feed_auth.PREFIX)
+                if not search and not include_in_discover:
+                    continue
                 stories = cls.objects.filter(story_feed_id=f)
                 if not len(stories):
                     continue
@@ -4542,7 +4566,7 @@ class MStory(mongo.Document):
                         logging.debug(f" ---> Indexing story {s} of {len(stories)} in feed {f}")
                     if search:
                         story.index_story_for_search()
-                    if discover:
+                    if include_in_discover:
                         story.index_story_for_discover()
 
     def index_story_for_search(self):
@@ -6724,6 +6748,8 @@ def settle_address_check_merge(feed, feed_address):
     Returns (fixed, feed) for the fetcher, which records an error when nothing was fixed.
     apps/rss_feeds/models.py
     """
+    if feed.is_authenticated_feed or feed_address.startswith(feed_auth.PREFIX):
+        return False, feed
     if feed.feed_address != feed_address:
         if Feed.feed_holding_address(feed_address, feed.feed_link, exclude_ids=[feed.pk]):
             # A merge cut short left the other feed in place; the next collision resumes it.
@@ -6854,6 +6880,11 @@ def merge_feeds_locked(original_feed_id, duplicate_feed_id, force=False, preserv
     except Feed.DoesNotExist:
         logging.info(" ***> Already deleted feed: %s" % duplicate_feed_id)
         return original_feed_id
+
+    # apps/rss_feeds/models.py: never move a reader or stories across a login boundary.
+    # Feed.save passes its own id second and follows the returned id after a collision.
+    if original_feed.is_authenticated_feed or duplicate_feed.is_authenticated_feed:
+        return duplicate_feed_id
 
     # merge_feeds took the locks for the orientation this decides (and for a third feed the
     # survivor's final save collides with); it is decided again here from the rows as they

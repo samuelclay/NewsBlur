@@ -1961,6 +1961,9 @@ msgstr "Wijs minstens twee teamleden toe om een dienstrooster te kunnen overdrag
 msgid "Add the AI skill"
 msgstr "Voeg de AI-skill toe"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "Voeg de nieuwe URL toe als een aparte privéfeed."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "Toevoegen aan <code>%(path)s</code> onder <code>%(key)s</code>:"
@@ -1974,6 +1977,9 @@ msgstr "Toevoegen aan Slack kon niet worden gestart. Werk NewsBlur bij en probee
 
 msgid "Added Web Feed to team"
 msgstr "Webfeed aan team toegevoegd"
+
+msgid "Adding a Standard Ebooks feed with HTTP Basic and an optional password"
+msgstr "Een Standard Ebooks-feed met HTTP Basic en een optioneel wachtwoord toevoegen"
 
 msgid ""
 "Adding a story to Up Next on an iPhone, Now Playing with the Up Next list on Android, and the web's player "
@@ -2191,6 +2197,9 @@ msgstr ""
 
 msgid "Already have a NewsBlur account?"
 msgstr "Heb je al een NewsBlur-account?"
+
+msgid "Already subscribed? Open <b>Site Settings</b> to add or update your login."
+msgstr "Al geabonneerd? Open <b>Site-instellingen</b> om je inloggegevens toe te voegen of bij te werken."
 
 msgid "Also adds, renames, merges, nests and removes folders"
 msgstr "Voegt ook mappen toe, hernoemt, samenvoegt, nest en verwijdert ze"
@@ -2835,6 +2844,9 @@ msgstr "Export van het auditlogboek is onderdeel van Premium Team Enterprise."
 msgid "Audit your feeds"
 msgstr "Je feeds controleren"
 
+msgid "Authenticated feeds"
+msgstr "Feeds waarvoor je moet inloggen"
+
 msgid "Authentication and OAuth applications"
 msgstr "Authenticatie- en OAuth-applicaties"
 
@@ -3477,6 +3489,9 @@ msgstr "Controleer de naam, indeling en planningsinstellingen van het overzicht 
 
 msgid "Check the email addresses and try again."
 msgstr "Controleer de e-mailadressen en probeer het opnieuw."
+
+msgid "Check the feed URL and login details."
+msgstr "Controleer de feed-URL en je inloggegevens."
 
 msgid "Check the final preview and apply"
 msgstr "Controleer het definitieve voorbeeld en pas toe"
@@ -4269,6 +4284,9 @@ msgstr "Kon het op te slaan artikel niet vinden."
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "Het oorspronkelijke artikel kon niet worden gevonden en er zijn geen kopieën beschikbaar."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "Deze feed kon niet worden geladen. Controleer de URL en probeer het opnieuw."
 
 msgid "Could not parse YouTube results."
 msgstr "YouTube-resultaten konden niet worden verwerkt."
@@ -5144,6 +5162,9 @@ msgstr "Voer je 6-cijferige verificatiecode of een herstelcode in om in te logge
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Voer je e-mailadres in. We sturen je een link om een nieuw wachtwoord in te stellen."
 
+msgid "Enter your login details for this feed."
+msgstr "Voer je inloggegevens voor deze feed in."
+
 msgid "Enterprise market reports only"
 msgstr "Alleen marktrapporten voor bedrijven"
 
@@ -5667,6 +5688,12 @@ msgid ""
 msgstr ""
 "Feeds ophalen met Celery, Node.js-services voor tekst en afbeeldingen, en PostgreSQL, MongoDB, Redis en "
 "Elasticsearch."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "Inloggen op een feed vereist Premium Archive of Premium Pro."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "Inloggen op een feed vereist een HTTPS-URL."
 
 msgid "Feed metadata and stats"
 msgstr "Feedmetadata en statistieken"
@@ -12266,6 +12293,14 @@ msgid "Paste one or more Google Alerts RSS URLs or a Google Alerts OPML export."
 msgstr "Plak een of meer Google Alerts RSS-URL's of een Google Alerts OPML-export."
 
 msgid ""
+"Paste the HTTPS feed address into <b>Add site</b> and choose <b>Feed login</b>. NewsBlur signs in with HTTP"
+" Basic, a bearer token, a cookie or a custom header every time it checks for new stories."
+msgstr ""
+"Plak het HTTPS-adres van de feed in <b>Site toevoegen</b> en kies <b>Feedlogin</b>. NewsBlur meldt je "
+"telkens aan met HTTP Basic, een bearer-token, een cookie of een aangepaste header wanneer er naar nieuwe "
+"artikelen wordt gezocht."
+
+msgid ""
 "Paste the channel's address, like youtube.com/@name or youtube.com/channel/ and its ID, into Add Site. Each"
 " new video then arrives as a story. YouTube's own feed address works too."
 msgstr ""
@@ -12651,10 +12686,10 @@ msgstr ""
 
 msgid ""
 "Premium Archive has everything in Premium, plus 4,096 sites, every story archived forever, Ask AI, Daily "
-"Briefing, Listen, Web Feeds and 100 credits a month."
+"Briefing, Listen, Web Feeds, authenticated feeds and 100 credits a month."
 msgstr ""
 "Premium Archive bevat alles van Premium, plus 4.096 sites, alle artikelen voor altijd gearchiveerd, Vraag "
-"AI, Dagelijkse briefing, Luisteren, webfeeds en 100 credits per maand."
+"AI, Dagelijkse briefing, Luisteren, Webfeeds, feeds waarvoor je moet inloggen en 100 credits per maand."
 
 msgid ""
 "Premium Archive is $99 a year for 4,096 sites, and Inoreader Pro is $90 a year for 2,500 feeds. Premium "
@@ -15692,6 +15727,9 @@ msgstr "Abonneren of doorsturen"
 
 msgid "Subscribe to World, Business, Sports and more in one click."
 msgstr "Abonneer je met één klik op Wereld, Zakelijk, Sport en meer."
+
+msgid "Subscribe to feeds that require a login"
+msgstr "Abonneer je op feeds waarvoor je moet inloggen"
 
 msgid "Subscribe with it, or forward to it"
 msgstr "Abonneer je erop of stuur er iets naartoe door"
@@ -20522,14 +20560,15 @@ msgstr ""
 
 msgid ""
 "Yes. Premium Archive includes every Premium feature plus 4,096 sites, permanent story archiving and back-"
-"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, Describe Feeds, "
-"Reorganize with AI, Story Clustering across all your feeds, full text, folder and global training, the MCP "
-"server and CLI, and 100 credits a month."
+"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, authenticated "
+"feeds, Describe Feeds, Reorganize with AI, Story Clustering across all your feeds, full text, folder and "
+"global training, the MCP server and CLI, and 100 credits a month."
 msgstr ""
-"Ja. Premium Archive bevat alle Premium-functies plus 4.096 sites, artikelen permanent archiveren en "
-"aanvullen met oudere artikelen, Vraag AI (100 vragen per dag), Dagelijkse briefing, Luisteren (1 uur per "
-"maand), webfeeds, feeds beschrijven, reorganiseren met AI, artikelen groeperen in al je feeds, volledige "
-"tekst, map- en algemene training, de MCP-server en CLI, en 100 credits per maand."
+"Ja. Premium Archive bevat alle Premium-functies plus 4.096 sites, permanente archivering van artikelen en "
+"het aanvullen van oudere artikelen, Vraag AI (100 vragen per dag), Dagelijkse briefing, Luisteren (1 uur "
+"per maand), Webfeeds, feeds waarvoor je moet inloggen, feeds beschrijven, opnieuw indelen met AI, artikelen"
+" groeperen in al je feeds, volledige tekst, training op map- en globaal niveau, de MCP-server en CLI, en "
+"100 credits per maand."
 
 msgid ""
 "Yes. Premium Archive includes up to 100 Ask AI questions a day, with Claude Sonnet 5.6, GPT-6 Luna, Gemini "

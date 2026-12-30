@@ -854,6 +854,7 @@
 "Baseline captured." = "Baseline captured.";
 "Baseline snapshot captured." = "Baseline snapshot captured.";
 "Bearer auth token (write-only, optional)" = "Bearer auth token (write-only, optional)";
+"Bearer token" = "Bearer token";
 "Below" = "Below";
 "Bento Tile" = "Bento Tile";
 "Between team folders" = "Between team folders";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "Check that every teammate's notifications are working";
 "Check that the whole link was copied, or ask the team for a new invite." = "Check that the whole link was copied, or ask the team for a new invite.";
 "Check the billing method and payment terms and try again." = "Check the billing method and payment terms and try again.";
+"Check the feed URL and login details." = "Check the feed URL and login details.";
 "Check the seat count, billing term, and payment terms." = "Check the seat count, billing term, and payment terms.";
 "Check these email addresses: %@" = "Check these email addresses: %@";
 "Check this feed in your team folders." = "Check this feed in your team folders.";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "Context on what this feed covers";
 "Continue" = "Continue";
 "Control how much is included and how it is written" = "Control how much is included and how it is written";
+"Cookie" = "Cookie";
 "Cooking" = "Cooking";
 "Cooldown: %d minutes" = "Cooldown: %d minutes";
 "Copied" = "Copied";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "Custom Search Query";
 "Custom [listen delivery]" = "Custom";
 "Custom feed title" = "Custom feed title";
+"Custom header" = "Custom header";
 "Custom sender name" = "Custom sender name";
 "Custom server" = "Custom server";
 "Custom title (optional)" = "Custom title (optional)";
@@ -1698,6 +1702,7 @@
 "Faces" = "Faces";
 "Faded" = "Faded";
 "Failed" = "Failed";
+"Failed to add site" = "Failed to add site";
 "Failing" = "Failing";
 "Failing since %@. NewsBlur keeps trying." = "Failing since %@. NewsBlur keeps trying.";
 "Failing since %@. Sign in keeps using the last settings that worked." = "Failing since %@. Sign in keeps using the last settings that worked.";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "Feed bar";
 "Feed list" = "Feed list";
 "Feed list order" = "Feed list order";
+"Feed login" = "Feed login";
 "Feed name" = "Feed name";
 "Feed source" = "Feed source";
 "Feeds" = "Feeds";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "Groups, workspaces, usage, sign-in & compliance";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Hairline rule";
 "Hand it on" = "Hand it on";
 "Hand over the team" = "Hand over the team";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "Handoff — %@";
 "Hands" = "Hands";
 "Have an invite link?" = "Have an invite link?";
+"Header name" = "Header name";
 "Header pad" = "Header pad";
+"Header value" = "Header value";
 "Headlines" = "Headlines";
 "Health" = "Health";
 "Health & Medicine" = "Health & Medicine";
@@ -3148,6 +3157,7 @@
 "Paper band" = "Paper band";
 "Paper texture" = "Paper texture";
 "Password" = "Password";
+"Password (optional)" = "Password (optional)";
 "Password + 2FA" = "Password + 2FA";
 "Past %dd" = "Past %dd";
 "Past 30 days" = "Past 30 days";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "Remove schedule";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page.";
 "Remove the folder %@" = "Remove the folder %@";
+"Remove the login from the URL and use Feed login instead." = "Remove the login from the URL and use Feed login instead.";
 "Remove the team notifications for %@ for everyone?" = "Remove the team notifications for %@ for everyone?";
 "Remove these team notifications" = "Remove these team notifications";
 "Remove this AI prompt filter?" = "Remove this AI prompt filter?";
@@ -3700,6 +3711,7 @@
 "Save failed" = "Save failed";
 "Save filter" = "Save filter";
 "Save limit" = "Save limit";
+"Save login" = "Save login";
 "Save name" = "Save name";
 "Save publishing settings" = "Save publishing settings";
 "Save reply" = "Save reply";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "Subscribe in Apple Calendar, Google Calendar, or Outlook";
 "Subscribe to Google News Feed" = "Subscribe to Google News Feed";
 "Subscribe to Web Feed" = "Subscribe to Web Feed";
+"Subscribe to feeds that require a login" = "Subscribe to feeds that require a login";
 "Subscribe to recommended sites:" = "Subscribe to recommended sites:";
 "Subscribed" = "Subscribed";
 "Subscribed to %@ new sites" = "Subscribed to %@ new sites";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered.";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "This email list unsubscribed from team alerts. Remove and reconnect it to resume.";
 "This feature requires iOS 15 or later." = "This feature requires iOS 15 or later.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "This feed is private. Other readers can’t find it in search or subscribe to it.";
 "This iPad" = "This iPad";
 "This iPhone" = "This iPhone";
 "This invite has expired" = "This invite has expired";
@@ -5019,6 +5033,7 @@
 "Update" = "Update";
 "Update %@ key" = "Update %@ key";
 "Update card on Stripe" = "Update card on Stripe";
+"Update login" = "Update login";
 "Updated %@ days ago" = "Updated %@ days ago";
 "Updated %@ months ago" = "Updated %@ months ago";
 "Updated %@ weeks ago" = "Updated %@ weeks ago";
@@ -5067,6 +5082,7 @@
 "User info" = "User info";
 "Username" = "Username";
 "Username or Email" = "Username or Email";
+"Username or email" = "Username or email";
 "Using the schedule from %@. Set one here to override it." = "Using the schedule from %@. Set one here to override it.";
 "VAT, GST, EIN & business Tax IDs" = "VAT, GST, EIN & business Tax IDs";
 "Valid" = "Valid";

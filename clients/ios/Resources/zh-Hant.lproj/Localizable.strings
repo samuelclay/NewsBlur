@@ -854,6 +854,7 @@
 "Baseline captured." = "已擷取基準資料。";
 "Baseline snapshot captured." = "已擷取基準快照。";
 "Bearer auth token (write-only, optional)" = "Bearer 驗證權杖（僅供寫入，選填）";
+"Bearer token" = "Bearer 權杖";
 "Below" = "下方";
 "Bento Tile" = "便當盒方塊";
 "Between team folders" = "在團隊資料夾之間";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "確認每位隊友的通知都能正常運作";
 "Check that the whole link was copied, or ask the team for a new invite." = "請確認已複製完整連結，或向團隊索取新的邀請連結。";
 "Check the billing method and payment terms and try again." = "請檢查付款方式和付款條款，然後再試一次。";
+"Check the feed URL and login details." = "請檢查訂閱來源網址和登入資訊。";
 "Check the seat count, billing term, and payment terms." = "請確認席次數量、計費週期和付款條款。";
 "Check these email addresses: %@" = "請檢查這些電子郵件地址：%@";
 "Check this feed in your team folders." = "請在團隊資料夾中查看這個訂閱來源。";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "此訂閱來源涵蓋內容的背景資訊";
 "Continue" = "繼續";
 "Control how much is included and how it is written" = "控制包含的內容及其撰寫方式";
+"Cookie" = "Cookie";
 "Cooking" = "烹飪";
 "Cooldown: %d minutes" = "冷卻時間：%d 分鐘";
 "Copied" = "已複製";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "自訂搜尋查詢";
 "Custom [listen delivery]" = "自訂";
 "Custom feed title" = "自訂訂閱來源標題";
+"Custom header" = "自訂標頭";
 "Custom sender name" = "自訂寄件者名稱";
 "Custom server" = "自訂伺服器";
 "Custom title (optional)" = "自訂標題（選填）";
@@ -1698,6 +1702,7 @@
 "Faces" = "人臉";
 "Faded" = "淡化";
 "Failed" = "失敗";
+"Failed to add site" = "新增網站失敗";
 "Failing" = "失敗";
 "Failing since %@. NewsBlur keeps trying." = "自 %@ 起發生錯誤。NewsBlur 仍在持續嘗試。";
 "Failing since %@. Sign in keeps using the last settings that worked." = "自 %@ 起失敗。登入仍會使用上次成功的設定。";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "訂閱來源列";
 "Feed list" = "訂閱來源清單";
 "Feed list order" = "訂閱來源清單排序";
+"Feed login" = "登入訂閱來源";
 "Feed name" = "訂閱來源名稱";
 "Feed source" = "訂閱來源";
 "Feeds" = "訂閱來源";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "群組、工作區、用量、登入與合規性";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic 驗證";
 "Hairline rule" = "細線";
 "Hand it on" = "交接";
 "Hand over the team" = "移交團隊";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "交接 — %@";
 "Hands" = "手部";
 "Have an invite link?" = "有邀請連結嗎？";
+"Header name" = "標頭名稱";
 "Header pad" = "標題間距";
+"Header value" = "標頭值";
 "Headlines" = "標題";
 "Health" = "健康狀態";
 "Health & Medicine" = "健康與醫療";
@@ -3148,6 +3157,7 @@
 "Paper band" = "紙帶";
 "Paper texture" = "紙張紋理";
 "Password" = "密碼";
+"Password (optional)" = "密碼（選填）";
 "Password + 2FA" = "密碼 + 雙重驗證";
 "Past %dd" = "過去 %d 天";
 "Past 30 days" = "過去 30 天";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "移除排程";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "要移除單一登入嗎？團隊成員將再次使用各自的密碼登入。透過單一登入建立帳戶的使用者尚未設定密碼，可在登入頁面選擇「忘記密碼？」來設定。";
 "Remove the folder %@" = "移除資料夾 %@";
+"Remove the login from the URL and use Feed login instead." = "請從網址中移除登入資訊，改用「訂閱來源登入」。";
 "Remove the team notifications for %@ for everyone?" = "要為所有人移除 %@ 的團隊通知嗎？";
 "Remove these team notifications" = "移除這些團隊通知";
 "Remove this AI prompt filter?" = "要移除此 AI 提示篩選器嗎？";
@@ -3700,6 +3711,7 @@
 "Save failed" = "儲存失敗";
 "Save filter" = "儲存篩選器";
 "Save limit" = "儲存上限";
+"Save login" = "儲存登入資訊";
 "Save name" = "儲存名稱";
 "Save publishing settings" = "儲存發布設定";
 "Save reply" = "儲存回覆";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "在 Apple Calendar、Google Calendar 或 Outlook 中訂閱";
 "Subscribe to Google News Feed" = "訂閱 Google 新聞動態";
 "Subscribe to Web Feed" = "新增網頁訂閱來源";
+"Subscribe to feeds that require a login" = "訂閱需要登入的訂閱來源";
 "Subscribe to recommended sites:" = "訂閱推薦網站：";
 "Subscribed" = "已訂閱";
 "Subscribed to %@ new sites" = "已訂閱 %@ 個新網站";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "此電子郵件地址尚未驗證。請先確認驗證電子郵件，才能傳送通知。";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "此電子郵件清單已取消訂閱團隊通知。請移除並重新連線以恢復通知。";
 "This feature requires iOS 15 or later." = "此功能需要 iOS 15 或更新版本。";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "這是私人訂閱來源。其他讀者無法透過搜尋找到它，也無法訂閱。";
 "This iPad" = "這部 iPad";
 "This iPhone" = "這部 iPhone";
 "This invite has expired" = "此邀請已過期";
@@ -5019,6 +5033,7 @@
 "Update" = "更新";
 "Update %@ key" = "更新 %@ 金鑰";
 "Update card on Stripe" = "在 Stripe 更新信用卡";
+"Update login" = "更新登入資訊";
 "Updated %@ days ago" = "%@ 天前更新";
 "Updated %@ months ago" = "%@ 個月前更新";
 "Updated %@ weeks ago" = "%@ 週前更新";
@@ -5067,6 +5082,7 @@
 "User info" = "使用者資訊";
 "Username" = "使用者名稱";
 "Username or Email" = "使用者名稱或電子郵件";
+"Username or email" = "使用者名稱或電子郵件";
 "Using the schedule from %@. Set one here to override it." = "正在使用 %@ 的排程。你可以在此設定排程以覆寫它。";
 "VAT, GST, EIN & business Tax IDs" = "VAT、GST、EIN 與企業稅務識別碼";
 "Valid" = "有效";

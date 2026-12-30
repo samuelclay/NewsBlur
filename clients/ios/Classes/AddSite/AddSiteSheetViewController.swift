@@ -22,6 +22,7 @@ import SwiftUI
     @objc var initialFeedAddress: String?
     /// A team folder to pick when the sheet opens, as a team folder's menu opens it (TeamMenuActions.swift).
     var initialTeamDestination: TeamAddDestination?
+    var editingLogin: FeedLoginTarget?
     @objc var onDismiss: (() -> Void)?
     @objc var onSuccess: (() -> Void)?
     @objc var shouldReloadFeedsOnSuccess = true
@@ -32,7 +33,11 @@ import SwiftUI
         updateBackgroundColor()
 
         let viewModel: AddSiteViewModel
-        if let existing = Self.sharedViewModel {
+        if let editingLogin {
+            viewModel = AddSiteViewModel()
+            viewModel.loginTarget = editingLogin
+        } else if let existing = Self.sharedViewModel, existing.isCurrentAccount,
+                  existing.loginTarget == nil, !FeedLoginTarget.hasUserInfo(existing.searchText) {
             viewModel = existing
             // Only override search text if an explicit address was passed
             if let address = initialFeedAddress, !address.isEmpty {
@@ -78,7 +83,7 @@ import SwiftUI
                 self.isEditingInput = isEditing
                 if isEditing {
                     self.expandSheet()
-                } else if self.viewModel?.autocompleteResults.isEmpty == true {
+                } else if self.viewModel?.loginTarget == nil, self.viewModel?.autocompleteResults.isEmpty == true {
                     self.shrinkSheet()
                 }
             },
@@ -119,7 +124,19 @@ import SwiftUI
             hostingController.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
-        observeSuccess()
+        viewModel.onAdded = { [weak self, weak viewModel] in
+            guard let self, let viewModel else { return }
+            if Self.sharedViewModel === viewModel { Self.sharedViewModel = nil }
+            self.dismiss(animated: true) {
+                guard viewModel.isCurrentAccount else { return }
+                self.onSuccess?()
+                if let updatedID = viewModel.updatedFeedID {
+                    self.appDelegate?.feedSubscriptionCoordinator.showUpdatedSubscription(String(updatedID))
+                } else if self.shouldReloadFeedsOnSuccess {
+                    self.appDelegate?.reloadFeedsView(false)
+                }
+            }
+        }
     }
 
     @objc func setSheetController(_ sheet: UISheetPresentationController?) {
@@ -137,7 +154,7 @@ import SwiftUI
             compactDetentIdentifier = .medium
             sheet?.detents = [.medium(), .large()]
         }
-        sheet?.selectedDetentIdentifier = compactDetentIdentifier
+        sheet?.selectedDetentIdentifier = editingLogin == nil ? compactDetentIdentifier : .large
         sheet?.prefersGrabberVisible = true
         sheet?.prefersScrollingExpandsWhenScrolledToEdge = true
         sheet?.preferredCornerRadius = nil
@@ -157,24 +174,11 @@ import SwiftUI
         }
     }
 
-    private func observeSuccess() {
-        guard let viewModel = viewModel else { return }
-
-        Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self, weak viewModel] timer in
-            guard let self = self, let viewModel = viewModel else {
-                timer.invalidate()
-                return
-            }
-            if viewModel.addedSuccess {
-                timer.invalidate()
-                Self.sharedViewModel = nil
-                self.dismiss(animated: true) {
-                    self.onSuccess?()
-                    if self.shouldReloadFeedsOnSuccess {
-                        self.appDelegate?.reloadFeedsView(false)
-                    }
-                }
-            }
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if let viewModel, Self.sharedViewModel === viewModel,
+           viewModel.loginTarget != nil || FeedLoginTarget.hasUserInfo(viewModel.searchText) {
+            Self.sharedViewModel = nil
         }
     }
 

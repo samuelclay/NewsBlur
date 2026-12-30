@@ -1,6 +1,7 @@
 package com.newsblur.network
 
 import com.newsblur.domain.Classifier
+import com.newsblur.domain.FeedLogin
 import com.newsblur.domain.FeedResult
 import com.newsblur.network.domain.AddFeedResponse
 import com.newsblur.network.domain.DiscoverFeedsResponse
@@ -34,7 +35,11 @@ interface FeedApi {
     suspend fun addFeed(
         feedUrl: String?,
         folderName: String?,
+        login: FeedLogin? = null,
+        existingFeedId: String? = null,
     ): AddFeedResponse?
+
+    suspend fun feedLoginMethod(feedId: String): FeedLogin.Method?
 
     suspend fun searchForFeed(searchTerm: String?): Array<FeedResult>?
 

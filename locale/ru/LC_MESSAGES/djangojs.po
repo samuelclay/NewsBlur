@@ -4119,6 +4119,9 @@ msgstr "+ Назначить клавишу"
 msgid "+%(count)s"
 msgstr "+%(count)s"
 
+msgid "/mo"
+msgstr "/мес."
+
 msgid "/month"
 msgstr "/месяц"
 
@@ -4279,14 +4282,11 @@ msgstr[1] "< %(count)s статьи/мес."
 msgstr[2] "< %(count)s статей/мес."
 
 #, python-format
-msgid "< %(value_1)s/month"
-msgstr "< %(value_1)s/месяц"
+msgid "< %(value_1)s"
+msgstr ""
 
 msgid "< 1m"
 msgstr "< 1 мин"
-
-msgid "< 30 stories/month"
-msgstr "< 30 статей в месяц"
 
 msgid "<5m"
 msgstr "Менее 5 мин"
@@ -4990,8 +4990,11 @@ msgstr "Добавить источник"
 msgid "Add story connector"
 msgstr "Добавить коннектор статей"
 
-msgid "Add story list"
-msgstr "Добавить список статей"
+msgid "Add story list to left"
+msgstr ""
+
+msgid "Add story list to right"
+msgstr ""
 
 #, python-format
 msgid "Add the attribute statement %(name)s with the value %(value)s."
@@ -5209,6 +5212,9 @@ msgid "Alert the team when a feed fails to fetch for 24 hours or goes unexpected
 msgstr ""
 "Уведомлять команду, если не удаётся загрузить ленту в течение 24 часов или она неожиданно перестаёт "
 "обновляться."
+
+msgid "Alerts"
+msgstr ""
 
 msgid "Aliases (comma or newline separated)"
 msgstr "Псевдонимы (разделяйте запятыми или переносами строк)"
@@ -5480,6 +5486,9 @@ msgstr "Всегда показывать кнопки «Обучить», «С�
 msgid "Always show unread counts on folders"
 msgstr "Всегда показывать число непрочитанных статей в папках"
 
+msgid "Always use the multi-pane desktop layout, including 3-pane Split view"
+msgstr ""
+
 msgid ""
 "An AI-generated summary of your top stories, with sections for top stories, long reads, widely covered "
 "topics, and custom sections you define."
@@ -5551,6 +5560,9 @@ msgstr "Ответ готов"
 
 msgid "Any"
 msgstr "Любой"
+
+msgid "Any date"
+msgstr ""
 
 msgid ""
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from "
@@ -6054,8 +6066,11 @@ msgstr "Автоматически отмечать как прочитанно�
 msgid "Auto follows system appearance"
 msgstr "Автоматически подстраиваться под тему системы"
 
-msgid "Auto mark as read"
-msgstr "Автоматически отмечать как прочитанное"
+msgid "Auto mark as read settings"
+msgstr ""
+
+msgid "Auto mark read"
+msgstr ""
 
 msgid "Auto theme follows your system's light and dark schedule."
 msgstr "Автоматическая тема переключается между светлой и тёмной в соответствии с настройками вашей системы."
@@ -6191,12 +6206,19 @@ msgstr ""
 msgid "Bearer auth token (optional)"
 msgstr "Токен авторизации Bearer (необязательно)"
 
+msgid "Bearer token"
+msgstr "Токен Bearer"
+
 msgid ""
 "Bearer tokens are encrypted at rest and write-only. Once saved, the full token is never shown again — leave"
 " the token field blank to keep the saved one."
 msgstr ""
 "Токены Bearer шифруются при хранении и доступны только для записи. После сохранения полный токен больше "
 "никогда не отображается — оставьте поле токена пустым, чтобы сохранить текущий."
+
+#, python-format
+msgid "Before %(date)s"
+msgstr ""
 
 msgid "Begin Training"
 msgstr "Начать обучение"
@@ -7196,6 +7218,9 @@ msgstr "Устранить конфликты и назначить"
 msgid "Clear custom range"
 msgstr "Сбросить произвольный диапазон"
 
+msgid "Clear date filter"
+msgstr ""
+
 msgid "Clear date range"
 msgstr "Очистить диапазон дат"
 
@@ -7333,11 +7358,11 @@ msgstr "Сходство с исходным голосом"
 msgid "Cluster duplicate stories across all your feeds"
 msgstr "Группировать дубликаты статей во всех лентах"
 
-msgid "Cluster preview:"
-msgstr "Предпросмотр группы:"
+msgid "Cluster preview"
+msgstr ""
 
-msgid "Cluster related stories"
-msgstr "Группировать похожие статьи"
+msgid "Cluster related"
+msgstr ""
 
 msgid "Clustered stories in the titles view"
 msgstr "Сгруппированные статьи в режиме заголовков"
@@ -7630,6 +7655,9 @@ msgstr "Настройте, когда при прокрутке вниз отк
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "Управляйте тем, какие сайты архивировать. Заблокированные сайты не будут сохраняться расширением браузера."
 
+msgid "Cookie"
+msgstr "Файл cookie"
+
 msgid "Cooldown (min)"
 msgstr "Период ожидания (мин)"
 
@@ -7797,6 +7825,9 @@ msgstr "Не удалось перевести эту статью."
 
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "Не удалось отключить оплату по факту. Попробуйте ещё раз."
+
+msgid "Count"
+msgstr ""
 
 msgid "Counting is difficult"
 msgstr "Считать сложно"
@@ -7996,6 +8027,9 @@ msgstr "Произвольный диапазон дат"
 msgid "Custom emoji"
 msgstr "Пользовательский эмодзи"
 
+msgid "Custom header"
+msgstr "Свой заголовок"
+
 msgid "Custom hex color"
 msgstr "Собственный шестнадцатеричный цвет"
 
@@ -8153,6 +8187,9 @@ msgstr "Дата"
 
 msgid "Date overrides"
 msgstr "Переопределения дат"
+
+msgid "Date range"
+msgstr ""
 
 msgid "Date · Author"
 msgstr "Дата · автор"
@@ -8384,6 +8421,9 @@ msgstr "Описание (необязательно)"
 
 msgid "Design & Craft"
 msgstr "Дизайн и ремесло"
+
+msgid "Desktop layout"
+msgstr ""
 
 msgid "Destination folder for Google Alerts"
 msgstr "Папка назначения для Google Alerts"
@@ -9352,6 +9392,10 @@ msgstr "Интервал"
 msgid "Every %(minutes)s min"
 msgstr "Каждые %(minutes)s мин"
 
+#, python-format
+msgid "Every %(value_1)s"
+msgstr ""
+
 msgid "Every (days)"
 msgstr "Каждые (дней)"
 
@@ -9877,6 +9921,9 @@ msgstr "Push-обновления ленты"
 msgid "Feed bar"
 msgstr "Панель лент"
 
+msgid "Feed login"
+msgstr "Вход в ленту"
+
 msgid "Feed opens:"
 msgstr "Открытий лент:"
 
@@ -9923,10 +9970,6 @@ msgstr "Загрузить и переключить просмотр извле
 #, python-format
 msgid "Fetch error: %(error)s"
 msgstr "Ошибка загрузки: %(error)s"
-
-#, python-format
-msgid "Fetched every %(value_1)s"
-msgstr "Загружается с интервалом %(value_1)s"
 
 msgid "Fetching page..."
 msgstr "Загрузка страницы..."
@@ -9994,9 +10037,6 @@ msgstr "Фильтровать поиск в архиве по папке"
 
 msgid "Filter by category"
 msgstr "Фильтровать по категории"
-
-msgid "Filter by date range"
-msgstr "Фильтр по диапазону дат"
 
 msgid "Filter by keyword (Archive unlocks semantic search)…"
 msgstr "Фильтр по ключевым словам (Archive открывает семантический поиск)…"
@@ -10865,9 +10905,6 @@ msgstr "Глобальные классификаторы"
 msgid "Global Shared Stories"
 msgstr "Общие статьи сообщества"
 
-msgid "Global settings"
-msgstr "Общие настройки"
-
 msgid ""
 "Gmail will walk you through confirming the email address. You'll want to come back to NewsBlur and look for"
 " the confirmation email under the \"Newsletters\" folder."
@@ -11014,8 +11051,8 @@ msgstr "Названия групп могут содержать не боле�
 msgid "Group options"
 msgstr "Настройки группы"
 
-msgid "Group stories that share:"
-msgstr "Группировать статьи по общим:"
+msgid "Group stories that share"
+msgstr ""
 
 msgid "Grouped"
 msgstr "Сгруппировано"
@@ -11032,6 +11069,9 @@ msgstr "Группирует похожие статьи из разных ле�
 #, python-format
 msgid "HTTP %(status)s"
 msgstr "HTTP %(status)s"
+
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
 
 msgid "HTTPS endpoint URL"
 msgstr "URL конечной точки HTTPS"
@@ -11080,8 +11120,14 @@ msgstr "Harbor Media LLC"
 msgid "Has it now"
 msgstr "Есть сейчас"
 
+msgid "Header name"
+msgstr "Имя заголовка"
+
 msgid "Header pad"
 msgstr "Отступ заголовка"
+
+msgid "Header value"
+msgstr "Значение заголовка"
 
 msgid "Headlines"
 msgstr "Заголовки"
@@ -11162,6 +11208,9 @@ msgstr "Скрывать подходящие статьи"
 
 msgid "Hide overrides everything, even likes"
 msgstr "«Скрыть» важнее всего, даже отметок «Нравится»"
+
+msgid "Hide preview"
+msgstr ""
 
 msgid "Hide removed interests"
 msgstr "Скрыть удалённые интересы"
@@ -11653,9 +11702,6 @@ msgstr "Редко обновляемые"
 msgid "Infrequent Site Stories"
 msgstr "Статьи с редко обновляемых сайтов"
 
-msgid "Infrequent stories per month"
-msgstr "Порог редко обновляемых сайтов"
-
 msgid "Inherited"
 msgstr "Унаследовано"
 
@@ -11677,6 +11723,12 @@ msgstr ""
 
 msgid "Insert example JSON"
 msgstr "Вставить пример JSON"
+
+msgid "Insert left"
+msgstr ""
+
+msgid "Insert right"
+msgstr ""
 
 msgid "Inset bar"
 msgstr "Внутренняя панель"
@@ -12275,8 +12327,8 @@ msgstr "Сохранить статус прочтения"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Не скрывать кнопки справа во время чтения"
 
-msgid "Keep stories separate"
-msgstr "Не объединять статьи"
+msgid "Keep separate"
+msgstr ""
 
 msgid "Keep the new folders"
 msgstr "Оставить новые папки"
@@ -12462,6 +12514,9 @@ msgstr "Папки ниже"
 
 msgid "Layout"
 msgstr "Макет"
+
+msgid "Layout on phones and tablets"
+msgstr ""
 
 msgid "Layout: Full"
 msgstr "Макет: полный"
@@ -12743,6 +12798,9 @@ msgstr "Слушать эту статью"
 
 msgid "Literary Review"
 msgstr "Literary Review"
+
+msgid "Live"
+msgstr ""
 
 msgid "Load file…"
 msgstr "Загрузить файл…"
@@ -13118,6 +13176,9 @@ msgstr "Отметить всё как прочитанное"
 msgid "Mark all as read?"
 msgstr "Отметить всё как прочитанное?"
 
+msgid "Mark all read"
+msgstr ""
+
 #, python-format
 msgid "Mark all stories older than <b>%(value_1)s day</b> old as read"
 msgid_plural "Mark all stories older than <b>%(value_1)s days</b> old as read"
@@ -13346,6 +13407,9 @@ msgstr "Шапка"
 msgid "Match"
 msgstr "Совпадение"
 
+msgid "Match + Related"
+msgstr ""
+
 msgid "Match in"
 msgstr "Совпадение в"
 
@@ -13539,6 +13603,9 @@ msgstr "Разное"
 
 msgid "Mixed"
 msgstr "Смешанный"
+
+msgid "Mobile layout"
+msgstr ""
 
 msgid "Modified"
 msgstr "Изменено"
@@ -14086,8 +14153,8 @@ msgstr "Новое окно, отметить как прочитанное"
 msgid "New workspace"
 msgstr "Новое рабочее пространство"
 
-msgid "Newer:"
-msgstr "Новее:"
+msgid "Newer"
+msgstr ""
 
 msgid "Newest"
 msgstr "Сначала новые"
@@ -15550,6 +15617,9 @@ msgstr "Okta, Microsoft Entra ID, Google Workspace, OneLogin и большинс
 msgid "Old password"
 msgstr "Старый пароль"
 
+msgid "Older"
+msgstr ""
+
 #, python-format
 msgid "Older than %(count)s day"
 msgid_plural "Older than %(count)s days"
@@ -15558,14 +15628,15 @@ msgstr[1] "Старше %(count)s дней"
 msgstr[2] "Старше %(count)s дней"
 
 #, python-format
+msgid "Older than %(range)s"
+msgstr ""
+
+#, python-format
 msgid "Older than: %(month)s %(day)s %(year)s"
 msgstr "Старше: %(day)s %(month)s %(year)s"
 
 msgid "Older unread stories are in Newest first."
 msgstr "Более старые непрочитанные статьи находятся в разделе «Сначала новые»."
-
-msgid "Older:"
-msgstr "Старше:"
 
 msgid "Oldest"
 msgstr "Сначала старые"
@@ -15967,6 +16038,9 @@ msgstr ""
 "Откройте статью и нажмите «Сохранить» в ряду кнопок внизу или клавишу s, чтобы сохранить её в «Сохранённые "
 "статьи» с вашими тегами."
 
+msgid "Open a story to preview Story styles"
+msgstr ""
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr ""
 "Откройте заголовок любой папки, чтобы читать все её ленты сразу. «Статьи со всех сайтов» — это поток всех "
@@ -16040,6 +16114,9 @@ msgstr "Открыть обучение по сайту или ленте"
 
 msgid "Open site settings for the active feed"
 msgstr "Открыть настройки активной ленты"
+
+msgid "Open site statistics"
+msgstr ""
 
 msgid "Open stories from low-volume sites"
 msgstr "Открывать статьи с редко обновляемых сайтов"
@@ -16412,8 +16489,15 @@ msgstr "Часть URL статьи"
 msgid "Password"
 msgstr "Пароль"
 
+msgid "Password (optional)"
+msgstr "Пароль (необязательно)"
+
 msgid "Password + 2FA"
 msgstr "Пароль и двухфакторная аутентификация"
+
+#, python-format
+msgid "Past %(range)s"
+msgstr ""
 
 msgid "Past 30 days"
 msgstr "За последние 30 дней"
@@ -16579,6 +16663,9 @@ msgstr "Для каждой папки"
 
 msgid "Per Site"
 msgstr "Для каждого сайта"
+
+msgid "Per month"
+msgstr ""
 
 msgid "Per-feed notification settings"
 msgstr "Настройки уведомлений для каждой ленты"
@@ -18920,6 +19007,9 @@ msgstr "Ключ сохранения"
 msgid "Save limit"
 msgstr "Сохранить лимит"
 
+msgid "Save login"
+msgstr "Сохранить данные для входа"
+
 msgid "Save my profile"
 msgstr "Сохранить профиль"
 
@@ -20479,6 +20569,10 @@ msgstr "Похоже на то, чего вы хотите видеть боль
 msgid "Similarity"
 msgstr "Сходство"
 
+#, python-format
+msgid "Since %(date)s"
+msgstr ""
+
 msgid "Singapore GST"
 msgstr "Налог на товары и услуги Сингапура"
 
@@ -20561,9 +20655,6 @@ msgid "Site settings"
 msgstr "Настройки сайта"
 
 msgid "Site statistics"
-msgstr "Статистика сайта"
-
-msgid "Site stats"
 msgstr "Статистика сайта"
 
 msgid "Site suggestions"
@@ -20755,6 +20846,9 @@ msgstr "Мелкий"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Небольшие ленты с самой быстрорастущей аудиторией подписчиков"
+
+msgid "Small screens"
+msgstr ""
 
 msgid "Smoked glass"
 msgstr "Дымчатое стекло"
@@ -21536,6 +21630,9 @@ msgstr "Заголовок статьи"
 msgid "Story titles"
 msgstr "Заголовки статей"
 
+msgid "Story titles appearance"
+msgstr ""
+
 msgid "Story titles beside the open story"
 msgstr "Заголовки статей рядом с открытой статьёй"
 
@@ -21592,6 +21689,10 @@ msgstr "Стиль"
 msgctxt "voice filter"
 msgid "Style"
 msgstr "Стиль"
+
+#, python-format
+msgid "Style %(layout)s"
+msgstr ""
 
 msgid "Styles"
 msgstr "Стили"
@@ -21674,6 +21775,9 @@ msgid "Subscribe to any website as a feed, even without RSS. Upgrade to Premium 
 msgstr ""
 "Подпишитесь на любой сайт как на ленту, даже если у него нет RSS. Перейдите на Premium Archive, чтобы "
 "подключить веб-ленты."
+
+msgid "Subscribe to feeds that require a login"
+msgstr "Подписаться на ленты, для которых требуется вход"
 
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Подписывайтесь на рассылки в Substack, Medium, Ghost, Buttondown и других сервисах."
@@ -23653,6 +23757,9 @@ msgstr ""
 "В этом примере запрашивается доступ на чтение. Создавайте новое значение state при каждом входе и "
 "проверяйте его, когда читатель возвращается."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "Эта лента приватная. Другие читатели не смогут найти её в поиске или подписаться на неё."
+
 msgid "This invite has expired"
 msgstr "Срок действия приглашения истёк"
 
@@ -24981,6 +25088,9 @@ msgstr "История обновлений"
 msgid "Update card on Stripe"
 msgstr "Обновить карту в Stripe"
 
+msgid "Update login"
+msgstr "Обновить данные для входа"
+
 msgid "Updated"
 msgstr "Обновлено"
 
@@ -25222,11 +25332,17 @@ msgstr "Использовать только этот голос"
 msgid "Use prompt templates for inbox triage, topic research, and feed audits"
 msgstr "Используйте шаблоны запросов для сортировки входящих, изучения тем и проверки лент"
 
+msgid "Use the multi-pane desktop layout"
+msgstr ""
+
 msgid "Use the native browser context menu"
 msgstr "Использовать стандартное контекстное меню браузера"
 
 msgid "Use the plain icon"
 msgstr "Использовать обычный значок"
+
+msgid "Use the stacked touch layout on narrow screens and portrait tablets"
+msgstr ""
 
 msgid "Use this URL template in browser extensions and feed readers to subscribe on NewsBlur."
 msgstr ""
@@ -25701,8 +25817,8 @@ msgstr ""
 msgid "When opening a site"
 msgstr "При открытии сайта"
 
-msgid "When reading a clustered story:"
-msgstr "При чтении сгруппированной статьи:"
+msgid "When reading a cluster"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -27095,6 +27211,9 @@ msgstr "ap@company.com"
 msgid "approved"
 msgstr "одобрено"
 
+msgid "archive"
+msgstr ""
+
 msgid "artificial intelligence"
 msgstr "искусственный интеллект"
 
@@ -27503,11 +27622,20 @@ msgstr "исследование космоса"
 msgid "streaming wars"
 msgstr "войны стриминговых сервисов"
 
+msgid "sub"
+msgid_plural "subs"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
 msgid "subscribed"
 msgstr "подписка оформлена"
 
 msgid "supply chain"
 msgstr "цепочка поставок"
+
+msgid "system default"
+msgstr ""
 
 #, python-format
 msgid "the AI filter %(value)s"

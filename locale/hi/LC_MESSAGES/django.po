@@ -1949,6 +1949,9 @@ msgstr "रोटेशन आगे सौंपने के लिए कम 
 msgid "Add the AI skill"
 msgstr "AI स्किल जोड़ें"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "नए URL को एक अलग निजी फ़ीड के रूप में जोड़ें।"
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "<code>%(path)s</code> में <code>%(key)s</code> के अंतर्गत जोड़ें:"
@@ -1962,6 +1965,9 @@ msgstr "Slack में जोड़ना शुरू नहीं हो स�
 
 msgid "Added Web Feed to team"
 msgstr "टीम में वेब फ़ीड जोड़ी गई"
+
+msgid "Adding a Standard Ebooks feed with HTTP Basic and an optional password"
+msgstr "HTTP Basic और वैकल्पिक पासवर्ड के साथ Standard Ebooks फ़ीड जोड़ना"
 
 msgid ""
 "Adding a story to Up Next on an iPhone, Now Playing with the Up Next list on Android, and the web's player "
@@ -2177,6 +2183,9 @@ msgstr ""
 
 msgid "Already have a NewsBlur account?"
 msgstr "क्या आपके पास पहले से NewsBlur खाता है?"
+
+msgid "Already subscribed? Open <b>Site Settings</b> to add or update your login."
+msgstr "पहले से सदस्यता ली हुई है? अपना लॉग इन जोड़ने या अपडेट करने के लिए <b>साइट सेटिंग्स</b> खोलें।"
 
 msgid "Also adds, renames, merges, nests and removes folders"
 msgstr "फ़ोल्डर जोड़ने, नाम बदलने, मिलाने, उनमें फ़ोल्डर रखने और हटाने की सुविधा भी"
@@ -2811,6 +2820,9 @@ msgstr "ऑडिट लॉग निर्यात Premium Team Enterprise क
 
 msgid "Audit your feeds"
 msgstr "अपनी फ़ीड की जाँच करें"
+
+msgid "Authenticated feeds"
+msgstr "लॉग इन वाली फ़ीड"
 
 msgid "Authentication and OAuth applications"
 msgstr "प्रमाणीकरण और OAuth ऐप्लिकेशन"
@@ -3448,6 +3460,9 @@ msgstr "डाइजेस्ट का नाम, लेआउट और शे
 
 msgid "Check the email addresses and try again."
 msgstr "ईमेल पते जाँचें और फिर से कोशिश करें।"
+
+msgid "Check the feed URL and login details."
+msgstr "फ़ीड का URL और लॉगिन विवरण जाँचें।"
 
 msgid "Check the final preview and apply"
 msgstr "अंतिम पूर्वावलोकन जाँचें और लागू करें"
@@ -4232,6 +4247,9 @@ msgstr "सहेजने के लिए लेख नहीं मिला�
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "मूल लेख नहीं मिला और उसकी कोई प्रति भी नहीं मिली।"
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "फ़ीड लोड नहीं हो सकी। URL जाँचें और फिर कोशिश करें।"
 
 msgid "Could not parse YouTube results."
 msgstr "YouTube परिणामों को पार्स नहीं किया जा सका।"
@@ -5104,6 +5122,9 @@ msgstr "साइन इन करने के लिए अपना 6-अं�
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "अपना ईमेल पता दर्ज करें और हम आपको नया पासवर्ड सेट करने के लिए एक लिंक भेजेंगे।"
 
+msgid "Enter your login details for this feed."
+msgstr "इस फ़ीड के लिए अपना लॉगिन विवरण दर्ज करें।"
+
 msgid "Enterprise market reports only"
 msgstr "केवल एंटरप्राइज़ बाज़ार रिपोर्ट"
 
@@ -5625,6 +5646,12 @@ msgid ""
 msgstr ""
 "Celery पर फ़ीड फ़ेचिंग, टेक्स्ट और इमेज के लिए Node.js सेवाएँ, और PostgreSQL, MongoDB, Redis तथा "
 "Elasticsearch।"
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "फ़ीड में लॉगिन के लिए Premium Archive या Premium Pro चाहिए।"
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "फ़ीड में लॉगिन के लिए HTTPS URL चाहिए।"
 
 msgid "Feed metadata and stats"
 msgstr "फ़ीड का मेटाडेटा और आँकड़े"
@@ -12120,6 +12147,13 @@ msgid "Paste one or more Google Alerts RSS URLs or a Google Alerts OPML export."
 msgstr "एक या अधिक Google Alerts RSS URL या Google Alerts OPML फ़ाइल पेस्ट करें।"
 
 msgid ""
+"Paste the HTTPS feed address into <b>Add site</b> and choose <b>Feed login</b>. NewsBlur signs in with HTTP"
+" Basic, a bearer token, a cookie or a custom header every time it checks for new stories."
+msgstr ""
+"HTTPS फ़ीड का पता <b>साइट जोड़ें</b> में पेस्ट करें और <b>फ़ीड लॉग इन</b> चुनें। नई फ़ीड जाँचते समय हर बार "
+"NewsBlur HTTP Basic, बेयरर टोकन, कुकी या कस्टम हेडर से लॉग इन करता है।"
+
+msgid ""
 "Paste the channel's address, like youtube.com/@name or youtube.com/channel/ and its ID, into Add Site. Each"
 " new video then arrives as a story. YouTube's own feed address works too."
 msgstr ""
@@ -12502,10 +12536,10 @@ msgstr ""
 
 msgid ""
 "Premium Archive has everything in Premium, plus 4,096 sites, every story archived forever, Ask AI, Daily "
-"Briefing, Listen, Web Feeds and 100 credits a month."
+"Briefing, Listen, Web Feeds, authenticated feeds and 100 credits a month."
 msgstr ""
-"Premium Archive में Premium की सभी सुविधाओं के साथ 4,096 साइटें, हमेशा के लिए संग्रहित सभी लेख, AI से "
-"पूछें, दैनिक ब्रीफ़िंग, Listen, वेब फ़ीड और हर महीने 100 क्रेडिट शामिल हैं।"
+"Premium Archive में Premium की सभी सुविधाएँ हैं, साथ ही 4,096 साइटें, हर लेख का हमेशा के लिए संग्रह, AI से "
+"पूछें, दैनिक ब्रीफ़िंग, सुनें, वेब फ़ीड, लॉग इन वाली फ़ीड और हर महीने 100 क्रेडिट शामिल हैं।"
 
 msgid ""
 "Premium Archive is $99 a year for 4,096 sites, and Inoreader Pro is $90 a year for 2,500 feeds. Premium "
@@ -15507,6 +15541,9 @@ msgstr "सदस्यता लें या आगे भेजें"
 
 msgid "Subscribe to World, Business, Sports and more in one click."
 msgstr "World, Business, Sports और अन्य फ़ीड की सदस्यता एक क्लिक में लें।"
+
+msgid "Subscribe to feeds that require a login"
+msgstr "लॉग इन आवश्यक करने वाली फ़ीड की सदस्यता लें"
 
 msgid "Subscribe with it, or forward to it"
 msgstr "इसका उपयोग करके सदस्यता लें या इस पर फ़ॉरवर्ड करें"
@@ -20259,14 +20296,14 @@ msgstr ""
 
 msgid ""
 "Yes. Premium Archive includes every Premium feature plus 4,096 sites, permanent story archiving and back-"
-"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, Describe Feeds, "
-"Reorganize with AI, Story Clustering across all your feeds, full text, folder and global training, the MCP "
-"server and CLI, and 100 credits a month."
+"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, authenticated "
+"feeds, Describe Feeds, Reorganize with AI, Story Clustering across all your feeds, full text, folder and "
+"global training, the MCP server and CLI, and 100 credits a month."
 msgstr ""
-"हाँ। Premium Archive में Premium की सभी सुविधाओं के साथ 4,096 साइटें, लेखों का स्थायी संग्रहण और पुराने "
-"लेखों को भरने की सुविधा, AI से पूछें (दिन में 100 सवाल), दैनिक ब्रीफ़िंग, Listen (हर महीने 1 घंटा), वेब "
-"फ़ीड, फ़ीड का वर्णन, AI से पुनर्गठन, आपकी सभी फ़ीड में लेखों की क्लस्टरिंग, पूरा टेक्स्ट, फ़ोल्डर और "
-"वैश्विक प्रशिक्षण, MCP सर्वर और CLI, और हर महीने 100 क्रेडिट शामिल हैं।"
+"हाँ। Premium Archive में Premium की सभी सुविधाओं के साथ 4,096 साइटें, लेखों का स्थायी संग्रह और पुराने "
+"लेखों को वापस भरना, AI से पूछें (प्रतिदिन 100 प्रश्न), दैनिक ब्रीफ़िंग, सुनें (हर महीने 1 घंटा), वेब फ़ीड, "
+"लॉग इन वाली फ़ीड, फ़ीड का वर्णन करें, AI से पुनर्गठित करें, आपकी सभी फ़ीड में लेखों का क्लस्टरिंग, पूरा "
+"पाठ, फ़ोल्डर और वैश्विक प्रशिक्षण, MCP सर्वर और CLI, तथा हर महीने 100 क्रेडिट शामिल हैं।"
 
 msgid ""
 "Yes. Premium Archive includes up to 100 Ask AI questions a day, with Claude Sonnet 5.6, GPT-6 Luna, Gemini "

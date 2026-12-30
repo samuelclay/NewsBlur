@@ -854,6 +854,7 @@
 "Baseline captured." = "Nulmeting vastgelegd.";
 "Baseline snapshot captured." = "Basissnapshot vastgelegd.";
 "Bearer auth token (write-only, optional)" = "Bearer-authenticatietoken (alleen schrijven, optioneel)";
+"Bearer token" = "Bearer-token";
 "Below" = "Onder";
 "Bento Tile" = "Bento-tegel";
 "Between team folders" = "Tussen teammappen";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "Controleer of de meldingen van alle teamleden werken";
 "Check that the whole link was copied, or ask the team for a new invite." = "Controleer of de volledige link is gekopieerd, of vraag het team om een nieuwe uitnodiging.";
 "Check the billing method and payment terms and try again." = "Controleer de betaalmethode en betalingsvoorwaarden en probeer het opnieuw.";
+"Check the feed URL and login details." = "Controleer de feed-URL en je inloggegevens.";
 "Check the seat count, billing term, and payment terms." = "Controleer het aantal licenties, de factureringsperiode en de betalingsvoorwaarden.";
 "Check these email addresses: %@" = "Controleer deze e-mailadressen: %@";
 "Check this feed in your team folders." = "Bekijk deze feed in je teammappen.";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "Informatie over de inhoud van deze feed";
 "Continue" = "Doorgaan";
 "Control how much is included and how it is written" = "Bepaal hoeveel er wordt opgenomen en hoe het wordt geschreven";
+"Cookie" = "Cookie";
 "Cooking" = "Koken";
 "Cooldown: %d minutes" = "Wachttijd: %d minuten";
 "Copied" = "Gekopieerd";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "Aangepaste zoekopdracht";
 "Custom [listen delivery]" = "Aangepast";
 "Custom feed title" = "Aangepaste feedtitel";
+"Custom header" = "Aangepaste header";
 "Custom sender name" = "Aangepaste afzendernaam";
 "Custom server" = "Aangepaste server";
 "Custom title (optional)" = "Aangepaste titel (optioneel)";
@@ -1698,6 +1702,7 @@
 "Faces" = "Gezichten";
 "Faded" = "Vervaagd";
 "Failed" = "Mislukt";
+"Failed to add site" = "Site toevoegen mislukt";
 "Failing" = "Mislukt";
 "Failing since %@. NewsBlur keeps trying." = "Mislukt sinds %@. NewsBlur blijft het proberen.";
 "Failing since %@. Sign in keeps using the last settings that worked." = "Werkt niet sinds %@. Inloggen blijft de laatst werkende instellingen gebruiken.";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "Feedbalk";
 "Feed list" = "Feedlijst";
 "Feed list order" = "Volgorde van de feedlijst";
+"Feed login" = "Inloggen op feed";
 "Feed name" = "Feednaam";
 "Feed source" = "Feedbron";
 "Feeds" = "Feeds";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "Groepen, werkruimten, gebruik, aanmelden en naleving";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Dunne lijn";
 "Hand it on" = "Geef het door";
 "Hand over the team" = "Het team overdragen";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "Overdracht — %@";
 "Hands" = "Handen";
 "Have an invite link?" = "Heb je een uitnodigingslink?";
+"Header name" = "Headernaam";
 "Header pad" = "Ruimte rond koptekst";
+"Header value" = "Headerwaarde";
 "Headlines" = "Koppen";
 "Health" = "Gezondheid";
 "Health & Medicine" = "Gezondheid en geneeskunde";
@@ -3148,6 +3157,7 @@
 "Paper band" = "Papieren band";
 "Paper texture" = "Papierstructuur";
 "Password" = "Wachtwoord";
+"Password (optional)" = "Wachtwoord (optioneel)";
 "Password + 2FA" = "Wachtwoord + 2FA";
 "Past %dd" = "Afgelopen %d d";
 "Past 30 days" = "Afgelopen 30 dagen";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "Planning verwijderen";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "Eenmalige aanmelding verwijderen? Teamgenoten loggen dan weer in met hun wachtwoord. Iedereen met een account dat via eenmalige aanmelding is aangemaakt, heeft nog geen wachtwoord en kan er een instellen via ‘Wachtwoord vergeten?’ op de inlogpagina.";
 "Remove the folder %@" = "Verwijder de map %@";
+"Remove the login from the URL and use Feed login instead." = "Verwijder de inloggegevens uit de URL en gebruik in plaats daarvan Feedlogin.";
 "Remove the team notifications for %@ for everyone?" = "De meldingen van het team voor %@ voor iedereen verwijderen?";
 "Remove these team notifications" = "Deze teammeldingen verwijderen";
 "Remove this AI prompt filter?" = "Deze AI-promptfilter verwijderen?";
@@ -3700,6 +3711,7 @@
 "Save failed" = "Opslaan mislukt";
 "Save filter" = "Filter opslaan";
 "Save limit" = "Opslaglimiet";
+"Save login" = "Inloggegevens opslaan";
 "Save name" = "Naam opslaan";
 "Save publishing settings" = "Publicatie-instellingen opslaan";
 "Save reply" = "Antwoord opslaan";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "Abonneer je in Apple Calendar, Google Calendar of Outlook";
 "Subscribe to Google News Feed" = "Abonneren op Google Nieuws-feed";
 "Subscribe to Web Feed" = "Abonneren op webfeed";
+"Subscribe to feeds that require a login" = "Abonneer je op feeds waarvoor je moet inloggen";
 "Subscribe to recommended sites:" = "Abonneer je op aanbevolen sites:";
 "Subscribed" = "Geabonneerd";
 "Subscribed to %@ new sites" = "Geabonneerd op %@ nieuwe sites";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "Dit e-mailadres is nog niet geverifieerd. Bevestig de verificatiemail voordat meldingen kunnen worden bezorgd.";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "Deze e-maillijst heeft zich afgemeld voor teammeldingen. Verwijder de lijst en koppel deze opnieuw om de meldingen te hervatten.";
 "This feature requires iOS 15 or later." = "Voor deze functie is iOS 15 of hoger vereist.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Deze feed is privé. Andere lezers kunnen hem niet vinden via de zoekfunctie en kunnen zich er niet op abonneren.";
 "This iPad" = "Deze iPad";
 "This iPhone" = "Deze iPhone";
 "This invite has expired" = "Deze uitnodiging is verlopen";
@@ -5019,6 +5033,7 @@
 "Update" = "Bijwerken";
 "Update %@ key" = "Sleutel van %@ bijwerken";
 "Update card on Stripe" = "Kaart bijwerken op Stripe";
+"Update login" = "Inloggegevens bijwerken";
 "Updated %@ days ago" = "%@ dagen geleden bijgewerkt";
 "Updated %@ months ago" = "%@ maanden geleden bijgewerkt";
 "Updated %@ weeks ago" = "%@ weken geleden bijgewerkt";
@@ -5067,6 +5082,7 @@
 "User info" = "Gebruikersgegevens";
 "Username" = "Gebruikersnaam";
 "Username or Email" = "Gebruikersnaam of e-mailadres";
+"Username or email" = "Gebruikersnaam of e-mailadres";
 "Using the schedule from %@. Set one here to override it." = "Je gebruikt het schema van %@. Stel hier een schema in om dat te overschrijven.";
 "VAT, GST, EIN & business Tax IDs" = "Btw-, GST-, EIN- en bedrijfsbelastingnummers";
 "Valid" = "Geldig";

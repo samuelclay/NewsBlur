@@ -854,6 +854,7 @@
 "Baseline captured." = "Başlangıç değeri kaydedildi.";
 "Baseline snapshot captured." = "Temel anlık görüntü alındı.";
 "Bearer auth token (write-only, optional)" = "Bearer yetkilendirme belirteci (yalnızca yazma, isteğe bağlı)";
+"Bearer token" = "Bearer belirteci";
 "Below" = "Altta";
 "Bento Tile" = "Bento kutucuğu";
 "Between team folders" = "Ekip klasörleri arasında";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "Her ekip arkadaşınızın bildirimlerinin çalıştığını kontrol edin";
 "Check that the whole link was copied, or ask the team for a new invite." = "Bağlantının tamamının kopyalandığını kontrol edin veya ekipten yeni bir davet isteyin.";
 "Check the billing method and payment terms and try again." = "Faturalandırma yöntemini ve ödeme koşullarını kontrol edip yeniden deneyin.";
+"Check the feed URL and login details." = "Akış URL’sini ve giriş bilgilerini kontrol edin.";
 "Check the seat count, billing term, and payment terms." = "Koltuk sayısını, faturalandırma dönemini ve ödeme koşullarını kontrol edin.";
 "Check these email addresses: %@" = "Bu e-posta adreslerini kontrol edin: %@";
 "Check this feed in your team folders." = "Bu akışı ekip klasörlerinizde inceleyin.";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "Bu akışın neleri kapsadığına dair bağlam";
 "Continue" = "Devam et";
 "Control how much is included and how it is written" = "Nelerin ne kadar dahil edileceğini ve nasıl yazılacağını kontrol edin";
+"Cookie" = "Çerez";
 "Cooking" = "Yemek pişirme";
 "Cooldown: %d minutes" = "Bekleme süresi: %d dakika";
 "Copied" = "Kopyalandı";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "Özel arama sorgusu";
 "Custom [listen delivery]" = "Özel";
 "Custom feed title" = "Özel akış başlığı";
+"Custom header" = "Özel üst bilgi";
 "Custom sender name" = "Özel gönderen adı";
 "Custom server" = "Özel sunucu";
 "Custom title (optional)" = "Özel başlık (isteğe bağlı)";
@@ -1698,6 +1702,7 @@
 "Faces" = "Yüzler";
 "Faded" = "Soluk";
 "Failed" = "Başarısız";
+"Failed to add site" = "Site eklenemedi";
 "Failing" = "Başarısız";
 "Failing since %@. NewsBlur keeps trying." = "%@ tarihinden beri başarısız. NewsBlur denemeye devam ediyor.";
 "Failing since %@. Sign in keeps using the last settings that worked." = "%@ tarihinden beri başarısız. Oturum açma, işe yarayan son ayarları kullanmaya devam ediyor.";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "Akış çubuğu";
 "Feed list" = "Akış listesi";
 "Feed list order" = "Akış listesi sıralaması";
+"Feed login" = "Akışa giriş";
 "Feed name" = "Akış adı";
 "Feed source" = "Akış kaynağı";
 "Feeds" = "Akışlar";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "Gruplar, çalışma alanları, kullanım, oturum açma ve uyumluluk";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "İnce çizgi";
 "Hand it on" = "Devret";
 "Hand over the team" = "Ekibi devret";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "Devir — %@";
 "Hands" = "Eller";
 "Have an invite link?" = "Davet bağlantınız var mı?";
+"Header name" = "Üst bilgi adı";
 "Header pad" = "Üstbilgi boşluğu";
+"Header value" = "Üst bilgi değeri";
 "Headlines" = "Başlıklar";
 "Health" = "Sağlık";
 "Health & Medicine" = "Sağlık ve Tıp";
@@ -3148,6 +3157,7 @@
 "Paper band" = "Kâğıt şerit";
 "Paper texture" = "Kâğıt dokusu";
 "Password" = "Şifre";
+"Password (optional)" = "Parola (isteğe bağlı)";
 "Password + 2FA" = "Şifre + 2FA";
 "Past %dd" = "Son %d gün";
 "Past 30 days" = "Son 30 gün";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "Zamanlamayı kaldır";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "Tek oturum açma kaldırılsın mı? Ekip arkadaşlarınız yeniden şifreleriyle giriş yapar. Tek oturum açma aracılığıyla oluşturulan hesapların henüz şifresi yoktur; giriş sayfasındaki \"Şifremi unuttum?\" seçeneğiyle şifre belirleyebilirler.";
 "Remove the folder %@" = "%@ klasörünü kaldır";
+"Remove the login from the URL and use Feed login instead." = "Giriş bilgilerini URL'den kaldırıp bunun yerine Akış girişi'ni kullanın.";
 "Remove the team notifications for %@ for everyone?" = "%@ için ekip bildirimleri herkes için kaldırılsın mı?";
 "Remove these team notifications" = "Bu ekip bildirimlerini kaldır";
 "Remove this AI prompt filter?" = "Bu yapay zekâ istemi filtresi kaldırılsın mı?";
@@ -3700,6 +3711,7 @@
 "Save failed" = "Kaydetme başarısız";
 "Save filter" = "Filtreyi kaydet";
 "Save limit" = "Kaydetme sınırı";
+"Save login" = "Giriş bilgilerini kaydet";
 "Save name" = "Kaydetme adı";
 "Save publishing settings" = "Yayınlama ayarlarını kaydet";
 "Save reply" = "Yanıtı kaydet";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "Apple Calendar, Google Calendar veya Outlook'ta abone olun";
 "Subscribe to Google News Feed" = "Google Haberler akışına abone ol";
 "Subscribe to Web Feed" = "Web Akışına Abone Ol";
+"Subscribe to feeds that require a login" = "Giriş gerektiren akışlara abone olun";
 "Subscribe to recommended sites:" = "Önerilen sitelere abone ol:";
 "Subscribed" = "Abone olundu";
 "Subscribed to %@ new sites" = "%@ yeni siteye abone olundu";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "Bu e-posta adresi henüz doğrulanmadı. Uyarıların iletilebilmesi için doğrulama e-postasını onaylayın.";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "Bu e-posta listesi ekip uyarılarının aboneliğinden çıktı. Devam etmek için listeyi kaldırıp yeniden bağlayın.";
 "This feature requires iOS 15 or later." = "Bu özellik için iOS 15 veya üzeri gerekir.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Bu akış gizli. Diğer okuyucular bu akışı aramada bulamaz veya bu akışa abone olamaz.";
 "This iPad" = "Bu iPad";
 "This iPhone" = "Bu iPhone";
 "This invite has expired" = "Bu davetin süresi doldu";
@@ -5019,6 +5033,7 @@
 "Update" = "Güncelle";
 "Update %@ key" = "%@ anahtarını güncelle";
 "Update card on Stripe" = "Kartı Stripe üzerinden güncelle";
+"Update login" = "Giriş bilgilerini güncelle";
 "Updated %@ days ago" = "%@ gün önce güncellendi";
 "Updated %@ months ago" = "%@ ay önce güncellendi";
 "Updated %@ weeks ago" = "%@ hafta önce güncellendi";
@@ -5067,6 +5082,7 @@
 "User info" = "Kullanıcı bilgileri";
 "Username" = "Kullanıcı adı";
 "Username or Email" = "Kullanıcı adı veya e-posta";
+"Username or email" = "Kullanıcı adı veya e-posta";
 "Using the schedule from %@. Set one here to override it." = "%@ kaynağındaki zamanlama kullanılıyor. Üzerine yazmak için buraya bir zamanlama belirleyin.";
 "VAT, GST, EIN & business Tax IDs" = "KDV, GST, EIN ve işletme vergi numaraları";
 "Valid" = "Geçerli";

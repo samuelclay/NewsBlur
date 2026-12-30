@@ -196,6 +196,28 @@ import QuartzCore
 
 /// List of stories for a feed.
 class FeedDetailViewController: FeedDetailObjCViewController {
+    private var editableFeedLogin: FeedLoginTarget? {
+        guard !appDelegate.isTryFeedView, let feed = storiesCollection.activeFeed,
+              let target = FeedLoginTarget(feed: feed), let id = target.feedID,
+              appDelegate.dictFeeds?[String(id)] != nil else { return nil }
+        return target
+    }
+
+    @objc var canEditFeedLogin: Bool { editableFeedLogin != nil }
+
+    @objc func openFeedLogin() {
+        guard let target = editableFeedLogin else { return }
+        guard appDelegate.isPremiumArchive || appDelegate.isPremiumPro else {
+            appDelegate.showPremiumDialogForArchive()
+            return
+        }
+        let controller = AddSiteSheetViewController()
+        controller.editingLogin = target
+        controller.modalPresentationStyle = .pageSheet
+        controller.setSheetController(controller.sheetPresentationController)
+        present(controller, animated: true)
+    }
+
     private struct TryFeedRefreshContext: Equatable {
         let account: String
         let host: String

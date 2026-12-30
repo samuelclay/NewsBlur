@@ -110,6 +110,7 @@ public class APIConstants {
     public static final String PATH_SET_VIEW_SETTING = "/profile/set_view_setting";
     public static final String PATH_CLEAR_VIEW_SETTING = "/profile/clear_view_setting";
     public static final String PATH_FEED_STATISTICS = "/rss_feeds/statistics_embedded/";
+    public static final String PATH_FEED_SETTINGS = "/rss_feeds/feed_settings/";
     public static final String PATH_FEED_FAVICON_URL = "/rss_feeds/icon/";
     public static final String PATH_EXPORT_OPML = "/import/opml_export";
     public static final String PATH_IMPORT_OPML = "/import/opml_upload";

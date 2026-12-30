@@ -1775,6 +1775,9 @@ msgstr "至少新增兩位已指派的隊友，才能交接輪值。"
 msgid "Add the AI skill"
 msgstr "新增 AI 技能"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "請將新網址新增為獨立的私人訂閱來源。"
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "新增至 <code>%(path)s</code> 的 <code>%(key)s</code> 底下："
@@ -1788,6 +1791,9 @@ msgstr "無法開始新增至 Slack。請更新 NewsBlur 並重試。"
 
 msgid "Added Web Feed to team"
 msgstr "已將網頁訂閱來源新增至團隊"
+
+msgid "Adding a Standard Ebooks feed with HTTP Basic and an optional password"
+msgstr "使用 HTTP Basic 和選用密碼新增 Standard Ebooks 訂閱來源"
 
 msgid ""
 "Adding a story to Up Next on an iPhone, Now Playing with the Up Next list on Android, and the web's player "
@@ -1980,6 +1986,9 @@ msgstr ""
 
 msgid "Already have a NewsBlur account?"
 msgstr "已經有 NewsBlur 帳戶了嗎？"
+
+msgid "Already subscribed? Open <b>Site Settings</b> to add or update your login."
+msgstr "已訂閱？開啟 <b>網站設定</b>，新增或更新你的登入資訊。"
 
 msgid "Also adds, renames, merges, nests and removes folders"
 msgstr "也能新增、重新命名、合併、巢狀排列及移除資料夾"
@@ -2533,6 +2542,9 @@ msgstr "稽核記錄匯出功能包含於 Premium Team Enterprise。"
 
 msgid "Audit your feeds"
 msgstr "檢查你的訂閱來源"
+
+msgid "Authenticated feeds"
+msgstr "需要驗證的訂閱來源"
 
 msgid "Authentication and OAuth applications"
 msgstr "驗證與 OAuth 應用程式"
@@ -3140,6 +3152,9 @@ msgstr "請檢查摘要名稱、版面配置和排程設定，然後再試一次
 
 msgid "Check the email addresses and try again."
 msgstr "請確認電子郵件地址後再試一次。"
+
+msgid "Check the feed URL and login details."
+msgstr "請檢查訂閱來源網址和登入資訊。"
 
 msgid "Check the final preview and apply"
 msgstr "檢查最終預覽並套用"
@@ -3849,6 +3864,9 @@ msgstr "找不到要儲存的文章。"
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "找不到原始文章，也找不到任何副本。"
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "無法載入此訂閱來源。請檢查網址後再試一次。"
 
 msgid "Could not parse YouTube results."
 msgstr "無法解析 YouTube 搜尋結果。"
@@ -4644,6 +4662,9 @@ msgstr "輸入 6 位數驗證器代碼或復原代碼以登入。"
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "輸入你的電子郵件地址，我們會寄送設定新密碼的連結給你。"
 
+msgid "Enter your login details for this feed."
+msgstr "請輸入此訂閱來源的登入資訊。"
+
 msgid "Enterprise market reports only"
 msgstr "僅限企業市場報告"
 
@@ -5110,6 +5131,12 @@ msgid ""
 "Feed fetching on Celery, Node.js services for text and images, and PostgreSQL, MongoDB, Redis and "
 "Elasticsearch."
 msgstr "使用 Celery 擷取訂閱來源、Node.js 服務處理文字和圖片，以及 PostgreSQL、MongoDB、Redis 和 Elasticsearch。"
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "登入訂閱來源需要 Premium Archive 或 Premium Pro。"
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "登入訂閱來源需要 HTTPS 網址。"
 
 msgid "Feed metadata and stats"
 msgstr "訂閱來源中繼資料與統計"
@@ -10969,6 +10996,11 @@ msgid "Paste one or more Google Alerts RSS URLs or a Google Alerts OPML export."
 msgstr "貼上一或多個 Google Alerts RSS 網址，或 Google Alerts OPML 匯出檔。"
 
 msgid ""
+"Paste the HTTPS feed address into <b>Add site</b> and choose <b>Feed login</b>. NewsBlur signs in with HTTP"
+" Basic, a bearer token, a cookie or a custom header every time it checks for new stories."
+msgstr "將 HTTPS 訂閱來源網址貼到 <b>新增網站</b>，並選擇 <b>訂閱來源登入</b>。NewsBlur 每次檢查新文章時，都會使用 HTTP Basic、Bearer 權杖、Cookie 或自訂標頭登入。"
+
+msgid ""
 "Paste the channel's address, like youtube.com/@name or youtube.com/channel/ and its ID, into Add Site. Each"
 " new video then arrives as a story. YouTube's own feed address works too."
 msgstr "將頻道網址貼到「新增網站」，例如 youtube.com/@name 或 youtube.com/channel/ 加上頻道 ID。之後每部新影片都會以文章形式送達。YouTube 自己的訂閱來源網址也可以使用。"
@@ -11317,8 +11349,8 @@ msgstr ""
 
 msgid ""
 "Premium Archive has everything in Premium, plus 4,096 sites, every story archived forever, Ask AI, Daily "
-"Briefing, Listen, Web Feeds and 100 credits a month."
-msgstr "Premium Archive 包含 Premium 的所有功能，另提供可訂閱 4,096 個網站、永久封存所有文章、詢問 AI、每日簡報、Listen、網頁訂閱來源，以及每月 100 點額度。"
+"Briefing, Listen, Web Feeds, authenticated feeds and 100 credits a month."
+msgstr "Premium Archive 包含 Premium 的所有功能，另外還有 4,096 個網站、永久封存每篇文章、詢問 AI、每日簡報、聆聽、網頁訂閱來源、需要驗證的訂閱來源，以及每月 100 點額度。"
 
 msgid ""
 "Premium Archive is $99 a year for 4,096 sites, and Inoreader Pro is $90 a year for 2,500 feeds. Premium "
@@ -14038,6 +14070,9 @@ msgstr "訂閱或轉寄"
 
 msgid "Subscribe to World, Business, Sports and more in one click."
 msgstr "一鍵訂閱世界、商業、體育等類別。"
+
+msgid "Subscribe to feeds that require a login"
+msgstr "訂閱需要登入的訂閱來源"
 
 msgid "Subscribe with it, or forward to it"
 msgstr "使用它新增訂閱來源，或轉寄內容給它"
@@ -18256,12 +18291,12 @@ msgstr "可以。Podcast 節目會在 NewsBlur 的播放器中播放，提供「
 
 msgid ""
 "Yes. Premium Archive includes every Premium feature plus 4,096 sites, permanent story archiving and back-"
-"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, Describe Feeds, "
-"Reorganize with AI, Story Clustering across all your feeds, full text, folder and global training, the MCP "
-"server and CLI, and 100 credits a month."
+"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, authenticated "
+"feeds, Describe Feeds, Reorganize with AI, Story Clustering across all your feeds, full text, folder and "
+"global training, the MCP server and CLI, and 100 credits a month."
 msgstr ""
-"是。Premium Archive 包含 Premium 的所有功能，另提供可訂閱 4,096 個網站、永久封存文章並回填舊文章、詢問 AI（每天 100 個問題）、每日簡報、Listen（每月 1 "
-"小時）、網頁訂閱來源、描述訂閱來源、使用 AI 重新整理、所有訂閱來源的文章分群、全文、資料夾與全域訓練、MCP 伺服器和 CLI，以及每月 100 點額度。"
+"有。Premium Archive 包含 Premium 的所有功能，另外還有 4,096 個網站、永久封存文章並回填舊文章、詢問 AI（每天 100 個問題）、每日簡報、聆聽（每月 1 "
+"小時）、網頁訂閱來源、需要驗證的訂閱來源、描述訂閱來源、使用 AI 重新整理、跨所有訂閱來源的文章分群、全文內容、資料夾與全域訓練、MCP 伺服器與 CLI，以及每月 100 點額度。"
 
 msgid ""
 "Yes. Premium Archive includes up to 100 Ask AI questions a day, with Claude Sonnet 5.6, GPT-6 Luna, Gemini "

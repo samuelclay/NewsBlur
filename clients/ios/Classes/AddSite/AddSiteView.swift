@@ -59,6 +59,21 @@ struct AddSiteView: View {
     }
 
     var body: some View {
+        if let target = viewModel.loginTarget {
+            FeedLoginView(viewModel: viewModel, target: target) {
+                if target.feedID != nil {
+                    onDismiss()
+                } else {
+                    viewModel.loginTarget = nil
+                    viewModel.errorMessage = nil
+                }
+            }
+        } else {
+            addSiteForm
+        }
+    }
+
+    private var addSiteForm: some View {
         VStack(spacing: 0) {
             WindowLightSheetHeader(
                 title: NBLocalization.text("Add site"),
@@ -78,6 +93,26 @@ struct AddSiteView: View {
                 addFolderRow
                     .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
                     .padding(.top, 9)
+            }
+
+            if let target = viewModel.proposedLogin {
+                Button {
+                    focusedField = nil
+                    if viewModel.allowsFeedLogin {
+                        viewModel.showLogin(target)
+                    } else {
+                        NewsBlurAppDelegate.shared()?.showPremiumDialogForArchive()
+                    }
+                } label: {
+                    Label(NBLocalization.text("Feed login"), systemImage: "key.fill")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundColor(WindowLightSheetPalette.primaryAction)
+                        .frame(minHeight: 44)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .disabled(viewModel.isAdding)
+                .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+                .accessibilityIdentifier("add-site-feed-login")
             }
 
             if let error = viewModel.errorMessage {
@@ -319,6 +354,7 @@ struct AddSiteView: View {
 
             // AddSiteView.swift isolates the URL scheme so "https://" reads left to right inside Arabic and Hebrew.
             TextField(AddSiteView.urlPlaceholder, text: $viewModel.searchText)
+                .disabled(viewModel.isAdding)
                 .font(.system(size: 15))
                 .foregroundColor(WindowLightSheetPalette.textPrimary)
                 .autocapitalization(.none)

@@ -591,6 +591,35 @@ class Test_Reader(TestCase):
         self.assertEqual(content["code"], -1)
         mock_add_subscription.assert_not_called()
 
+    @patch("utils.feed_fetcher.fetch_url_with_scrapingbee", return_value=(None, None))
+    @patch("utils.url_safety.requests.request")
+    def test_add_url__sign_in_page_cannot_subscribe_to_public_feed(self, request, proxy):
+        self.client.login(username="conesus", password="test")
+        collection = "https://93.184.216.34/feeds/atom/collections/martian"
+        public = Feed.objects.create(feed_address="https://93.184.216.34/feeds/atom/new-releases")
+
+        def publisher(method, url, **kwargs):
+            if url == collection:
+                return MagicMock(
+                    status_code=401,
+                    is_redirect=False,
+                    headers={"WWW-Authenticate": 'Basic realm="Patrons"'},
+                    text=f'<html><link rel="alternate" type="application/atom+xml" href="{public.feed_address}">',
+                )
+            return MagicMock(
+                status_code=200, is_redirect=False, text="<feed><title>New releases</title></feed>"
+            )
+
+        request.side_effect = publisher
+        with patch.object(Feed, "update", return_value=public), patch.object(
+            Feed, "setup_feed_for_premium_subscribers"
+        ):
+            response = self.client.post("/reader/add_url", {"url": collection, "skip_fetch": True})
+
+        self.assertFalse(UserSubscription.objects.filter(user__username="conesus", feed=public).exists())
+        self.assertEqual(json.decode(response.content)["code"], -1)
+        proxy.assert_not_called()
+
     def test_rename_folder_no_substring_match(self):
         """Renaming 'Tech' should not affect 'Deep Tech'."""
         self.client.login(username="conesus", password="test")

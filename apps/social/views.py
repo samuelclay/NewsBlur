@@ -49,7 +49,7 @@ from apps.analyzer.models import (
     sort_classifiers_by_feed,
 )
 from apps.profile.models import Profile
-from apps.reader.models import UserSubscription
+from apps.reader.models import FeedCredential, UserSubscription
 from apps.relevance.signals import note_saves_and_shares
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 from apps.social.models import (
@@ -945,7 +945,7 @@ def story_public_comments(request):
         relative_user_id = current_user.pk
 
     story, _ = MStory.find_story(story_feed_id=feed_id, story_id=story_id)
-    if not story:
+    if not FeedCredential.can_read_story(story, request.user):
         return json.json_response(
             request,
             {
@@ -998,7 +998,7 @@ def mark_story_as_shared(request):
 
     story, original_story_found = MStory.find_story(feed_id, story_id)
 
-    if not story:
+    if not FeedCredential.can_read_story(story, request.user):
         return json.json_response(
             request,
             {
@@ -1007,6 +1007,7 @@ def mark_story_as_shared(request):
             },
         )
 
+    feed_id = story.story_feed_id
     feed = Feed.get_by_id(feed_id)
     if feed and feed.is_newsletter:
         return json.json_response(
@@ -1190,7 +1191,7 @@ def mark_story_as_unshared(request):
 
     story, original_story_found = MStory.find_story(story_feed_id=feed_id, story_id=story_id)
 
-    if not story:
+    if not FeedCredential.can_read_story(story, request.user):
         return json.json_response(
             request,
             {
@@ -1200,7 +1201,9 @@ def mark_story_as_unshared(request):
         )
 
     shared_story = (
-        MSharedStory.objects(user_id=request.user.pk, story_feed_id=feed_id, story_hash=story["story_hash"])
+        MSharedStory.objects(
+            user_id=request.user.pk, story_feed_id=story.story_feed_id, story_hash=story["story_hash"]
+        )
         .limit(1)
         .first()
     )

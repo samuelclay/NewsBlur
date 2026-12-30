@@ -13,6 +13,7 @@ from sentry_sdk import capture_exception
 from apps.statistics.rstats import round_time
 from utils import json_functions as json
 from utils import log as logging
+from utils.request_introspection_middleware import loggable_post
 
 # middleware.py: SCIM requests (apps/team/scim.py), matched by this path prefix alone. A team's identity provider
 # syncs many teams' directories from shared addresses, whatever client it uses, and the query of a SCIM request
@@ -701,7 +702,7 @@ class UserAgentBanMiddleware:
             body = ""
             if request.method == "POST":
                 try:
-                    body = " body=%s" % dict(request.POST)
+                    body = " body=%s" % dict(loggable_post(request))
                 except Exception:
                     pass
             logging.user(
@@ -722,7 +723,7 @@ class UserAgentBanMiddleware:
             body = ""
             if request.method == "POST":
                 try:
-                    body = " body=%s" % dict(request.POST)
+                    body = " body=%s" % dict(loggable_post(request))
                 except Exception:
                     pass
             logging.user(

@@ -3837,6 +3837,9 @@ msgstr "+ Toets toewijzen"
 msgid "+%(count)s"
 msgstr "+%(count)s"
 
+msgid "/mo"
+msgstr "/mnd"
+
 msgid "/month"
 msgstr "/maand"
 
@@ -3995,14 +3998,11 @@ msgstr[0] "< %(count)s artikel/maand"
 msgstr[1] "< %(count)s artikelen/maand"
 
 #, python-format
-msgid "< %(value_1)s/month"
-msgstr "< %(value_1)s/maand"
+msgid "< %(value_1)s"
+msgstr ""
 
 msgid "< 1m"
 msgstr "< 1 m"
-
-msgid "< 30 stories/month"
-msgstr "< 30 artikelen/maand"
 
 msgid "<5m"
 msgstr "<5 min"
@@ -4702,8 +4702,11 @@ msgstr "Bron toevoegen"
 msgid "Add story connector"
 msgstr "Artikelkoppeling toevoegen"
 
-msgid "Add story list"
-msgstr "Artikellijst toevoegen"
+msgid "Add story list to left"
+msgstr ""
+
+msgid "Add story list to right"
+msgstr ""
 
 #, python-format
 msgid "Add the attribute statement %(name)s with the value %(value)s."
@@ -4915,6 +4918,9 @@ msgstr "Alertnamen mogen maximaal 120 tekens lang zijn."
 
 msgid "Alert the team when a feed fails to fetch for 24 hours or goes unexpectedly quiet."
 msgstr "Waarschuw het team als een feed 24 uur lang niet kan worden opgehaald of onverwacht stilvalt."
+
+msgid "Alerts"
+msgstr ""
 
 msgid "Aliases (comma or newline separated)"
 msgstr "Aliassen (gescheiden door komma's of regeleinden)"
@@ -5172,6 +5178,9 @@ msgstr "Knoppen Trainen/Opslaan/Delen altijd onder artikelen weergeven"
 msgid "Always show unread counts on folders"
 msgstr "Altijd ongelezen aantallen tonen bij mappen"
 
+msgid "Always use the multi-pane desktop layout, including 3-pane Split view"
+msgstr ""
+
 msgid ""
 "An AI-generated summary of your top stories, with sections for top stories, long reads, widely covered "
 "topics, and custom sections you define."
@@ -5241,6 +5250,9 @@ msgstr "Antwoord klaar"
 
 msgid "Any"
 msgstr "Alle"
+
+msgid "Any date"
+msgstr ""
 
 msgid ""
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from "
@@ -5736,8 +5748,11 @@ msgstr "Automatisch markeren als gelezen"
 msgid "Auto follows system appearance"
 msgstr "Volgt automatisch de systeemweergave"
 
-msgid "Auto mark as read"
-msgstr "Automatisch als gelezen markeren"
+msgid "Auto mark as read settings"
+msgstr ""
+
+msgid "Auto mark read"
+msgstr ""
 
 msgid "Auto theme follows your system's light and dark schedule."
 msgstr "Automatisch thema volgt het schema voor lichte en donkere weergave van je systeem."
@@ -5872,12 +5887,19 @@ msgstr ""
 msgid "Bearer auth token (optional)"
 msgstr "Bearer-authenticatietoken (optioneel)"
 
+msgid "Bearer token"
+msgstr "Bearer-token"
+
 msgid ""
 "Bearer tokens are encrypted at rest and write-only. Once saved, the full token is never shown again — leave"
 " the token field blank to keep the saved one."
 msgstr ""
 "Bearer-tokens zijn versleuteld opgeslagen en kunnen alleen worden geschreven. Na het opslaan wordt het "
 "volledige token nooit meer getoond. Laat het tokenveld leeg om het opgeslagen token te behouden."
+
+#, python-format
+msgid "Before %(date)s"
+msgstr ""
 
 msgid "Begin Training"
 msgstr "Training starten"
@@ -6869,6 +6891,9 @@ msgstr "Conflicten wissen en toewijzen"
 msgid "Clear custom range"
 msgstr "Aangepast bereik wissen"
 
+msgid "Clear date filter"
+msgstr ""
+
 msgid "Clear date range"
 msgstr "Datumbereik wissen"
 
@@ -7004,11 +7029,11 @@ msgstr "Overeenkomst met de oorspronkelijke stem"
 msgid "Cluster duplicate stories across all your feeds"
 msgstr "Dubbele artikelen in al je feeds groeperen"
 
-msgid "Cluster preview:"
-msgstr "Clustervoorbeeld:"
+msgid "Cluster preview"
+msgstr ""
 
-msgid "Cluster related stories"
-msgstr "Gerelateerde artikelen groeperen"
+msgid "Cluster related"
+msgstr ""
 
 msgid "Clustered stories in the titles view"
 msgstr "Gegroepeerde artikelen in de titelweergave"
@@ -7300,6 +7325,9 @@ msgstr ""
 "Bepaal welke websites worden gearchiveerd. Geblokkeerde sites worden niet opgeslagen door de "
 "browserextensie."
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Cooldown (min)"
 msgstr "Wachttijd (min)"
 
@@ -7467,6 +7495,9 @@ msgstr "Dit artikel kan momenteel niet worden vertaald."
 
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "Betalen op basis van gebruik uitschakelen is niet gelukt. Probeer het opnieuw."
+
+msgid "Count"
+msgstr ""
 
 msgid "Counting is difficult"
 msgstr "Tellen is lastig"
@@ -7666,6 +7697,9 @@ msgstr "Aangepast datumbereik"
 msgid "Custom emoji"
 msgstr "Aangepaste emoji"
 
+msgid "Custom header"
+msgstr "Aangepaste header"
+
 msgid "Custom hex color"
 msgstr "Aangepaste hexkleur"
 
@@ -7825,6 +7859,9 @@ msgstr "Datum"
 
 msgid "Date overrides"
 msgstr "Datumuitzonderingen"
+
+msgid "Date range"
+msgstr ""
 
 msgid "Date · Author"
 msgstr "Datum · auteur"
@@ -8053,6 +8090,9 @@ msgstr "Beschrijving (optioneel)"
 
 msgid "Design & Craft"
 msgstr "Design en ambacht"
+
+msgid "Desktop layout"
+msgstr ""
 
 msgid "Destination folder for Google Alerts"
 msgstr "Doelmap voor Google Alerts"
@@ -9006,6 +9046,10 @@ msgstr "Elke"
 msgid "Every %(minutes)s min"
 msgstr "Elke %(minutes)s min"
 
+#, python-format
+msgid "Every %(value_1)s"
+msgstr ""
+
 msgid "Every (days)"
 msgstr "Elke (dagen)"
 
@@ -9524,6 +9568,9 @@ msgstr "Feed Push"
 msgid "Feed bar"
 msgstr "Feedbalk"
 
+msgid "Feed login"
+msgstr "Inloggen op feed"
+
 msgid "Feed opens:"
 msgstr "Keer geopend:"
 
@@ -9570,10 +9617,6 @@ msgstr "Haal de volledige tekst op en schakel de weergave ervan voor het artikel
 #, python-format
 msgid "Fetch error: %(error)s"
 msgstr "Ophaalfout: %(error)s"
-
-#, python-format
-msgid "Fetched every %(value_1)s"
-msgstr "Om de %(value_1)s opgehaald"
 
 msgid "Fetching page..."
 msgstr "Pagina ophalen..."
@@ -9641,9 +9684,6 @@ msgstr "Archief doorzoeken op map"
 
 msgid "Filter by category"
 msgstr "Filteren op categorie"
-
-msgid "Filter by date range"
-msgstr "Filteren op datumbereik"
 
 msgid "Filter by keyword (Archive unlocks semantic search)…"
 msgstr "Filteren op trefwoord (Archief geeft toegang tot semantisch zoeken)…"
@@ -10503,9 +10543,6 @@ msgstr "Globale classifiers"
 msgid "Global Shared Stories"
 msgstr "Wereldwijd gedeelde artikelen"
 
-msgid "Global settings"
-msgstr "Algemene instellingen"
-
 msgid ""
 "Gmail will walk you through confirming the email address. You'll want to come back to NewsBlur and look for"
 " the confirmation email under the \"Newsletters\" folder."
@@ -10650,8 +10687,8 @@ msgstr "Groepsnamen mogen maximaal %(max)s tekens bevatten."
 msgid "Group options"
 msgstr "Groepsopties"
 
-msgid "Group stories that share:"
-msgstr "Artikelen groeperen die het volgende delen:"
+msgid "Group stories that share"
+msgstr ""
 
 msgid "Grouped"
 msgstr "Gegroepeerd"
@@ -10668,6 +10705,9 @@ msgstr "Groepeert vergelijkbare artikelen uit verschillende feeds"
 #, python-format
 msgid "HTTP %(status)s"
 msgstr "HTTP %(status)s"
+
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
 
 msgid "HTTPS endpoint URL"
 msgstr "HTTPS-eindpunt-URL"
@@ -10716,8 +10756,14 @@ msgstr "Harbor Media LLC"
 msgid "Has it now"
 msgstr "Heeft het nu"
 
+msgid "Header name"
+msgstr "Headernaam"
+
 msgid "Header pad"
 msgstr "Ruimte in koptekst"
+
+msgid "Header value"
+msgstr "Headerwaarde"
 
 msgid "Headlines"
 msgstr "Koppen"
@@ -10801,6 +10847,9 @@ msgstr "Overeenkomende artikelen verbergen"
 
 msgid "Hide overrides everything, even likes"
 msgstr "‘Verbergen’ wint van alles, zelfs van ‘Vind ik leuk’"
+
+msgid "Hide preview"
+msgstr ""
 
 msgid "Hide removed interests"
 msgstr "Verwijderde interesses verbergen"
@@ -11290,9 +11339,6 @@ msgstr "Weinig actief"
 msgid "Infrequent Site Stories"
 msgstr "Artikelen van weinig actieve sites"
 
-msgid "Infrequent stories per month"
-msgstr "Grens voor weinig actieve sites"
-
 msgid "Inherited"
 msgstr "Overgenomen"
 
@@ -11314,6 +11360,12 @@ msgstr ""
 
 msgid "Insert example JSON"
 msgstr "Voorbeeld-JSON invoegen"
+
+msgid "Insert left"
+msgstr ""
+
+msgid "Insert right"
+msgstr ""
 
 msgid "Inset bar"
 msgstr "Inzetbalk"
@@ -11889,8 +11941,8 @@ msgstr "Leesstatus behouden"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Knoppen aan de rechterkant zichtbaar houden tijdens het lezen"
 
-msgid "Keep stories separate"
-msgstr "Artikelen gescheiden houden"
+msgid "Keep separate"
+msgstr ""
 
 msgid "Keep the new folders"
 msgstr "De nieuwe mappen behouden"
@@ -12076,6 +12128,9 @@ msgstr "Latere mappen"
 
 msgid "Layout"
 msgstr "Indeling"
+
+msgid "Layout on phones and tablets"
+msgstr ""
 
 msgid "Layout: Full"
 msgstr "Indeling: volledig"
@@ -12353,6 +12408,9 @@ msgstr "Naar dit artikel luisteren"
 
 msgid "Literary Review"
 msgstr "Literatuurrecensie"
+
+msgid "Live"
+msgstr ""
 
 msgid "Load file…"
 msgstr "Bestand laden…"
@@ -12721,6 +12779,9 @@ msgstr "Alles als gelezen markeren"
 msgid "Mark all as read?"
 msgstr "Alles als gelezen markeren?"
 
+msgid "Mark all read"
+msgstr ""
+
 #, python-format
 msgid "Mark all stories older than <b>%(value_1)s day</b> old as read"
 msgid_plural "Mark all stories older than <b>%(value_1)s days</b> old as read"
@@ -12923,6 +12984,9 @@ msgstr "Kop"
 msgid "Match"
 msgstr "Overeenkomst"
 
+msgid "Match + Related"
+msgstr ""
+
 msgid "Match in"
 msgstr "Overeenkomst in"
 
@@ -13114,6 +13178,9 @@ msgstr "Diversen"
 
 msgid "Mixed"
 msgstr "Gemengd"
+
+msgid "Mobile layout"
+msgstr ""
 
 msgid "Modified"
 msgstr "Gewijzigd"
@@ -13655,8 +13722,8 @@ msgstr "Nieuw venster, gemarkeerd als gelezen"
 msgid "New workspace"
 msgstr "Nieuwe werkruimte"
 
-msgid "Newer:"
-msgstr "Nieuwer dan:"
+msgid "Newer"
+msgstr ""
 
 msgid "Newest"
 msgstr "Nieuwste"
@@ -15128,6 +15195,9 @@ msgstr "Okta, Microsoft Entra ID, Google Workspace, OneLogin en de meeste andere
 msgid "Old password"
 msgstr "Oud wachtwoord"
 
+msgid "Older"
+msgstr ""
+
 #, python-format
 msgid "Older than %(count)s day"
 msgid_plural "Older than %(count)s days"
@@ -15135,14 +15205,15 @@ msgstr[0] "Ouder dan %(count)s dag"
 msgstr[1] "Ouder dan %(count)s dagen"
 
 #, python-format
+msgid "Older than %(range)s"
+msgstr ""
+
+#, python-format
 msgid "Older than: %(month)s %(day)s %(year)s"
 msgstr "Ouder dan: %(day)s %(month)s %(year)s"
 
 msgid "Older unread stories are in Newest first."
 msgstr "Oudere ongelezen artikelen staan bij Nieuwste eerst."
-
-msgid "Older:"
-msgstr "Ouder dan:"
 
 msgid "Oldest"
 msgstr "Oudste"
@@ -15533,6 +15604,9 @@ msgstr ""
 "Open een artikel en klik op Opslaan in de rij knoppen aan het einde ervan, of druk op s, om het met je "
 "eigen tags bij Opgeslagen artikelen te bewaren."
 
+msgid "Open a story to preview Story styles"
+msgstr ""
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr "Open een mapnaam om alle feeds erin tegelijk te lezen. ‘Artikelen van alle sites’ is de stroom met alles."
 
@@ -15604,6 +15678,9 @@ msgstr "Sitetrainer/feedtrainer openen"
 
 msgid "Open site settings for the active feed"
 msgstr "Site-instellingen voor de actieve feed openen"
+
+msgid "Open site statistics"
+msgstr ""
 
 msgid "Open stories from low-volume sites"
 msgstr "Artikelen van weinig actieve sites openen"
@@ -15972,8 +16049,15 @@ msgstr "Deel van een artikel-URL"
 msgid "Password"
 msgstr "Wachtwoord"
 
+msgid "Password (optional)"
+msgstr "Wachtwoord (optioneel)"
+
 msgid "Password + 2FA"
 msgstr "Wachtwoord + 2FA"
+
+#, python-format
+msgid "Past %(range)s"
+msgstr ""
 
 msgid "Past 30 days"
 msgstr "Afgelopen 30 dagen"
@@ -16139,6 +16223,9 @@ msgstr "Per map"
 
 msgid "Per Site"
 msgstr "Per site"
+
+msgid "Per month"
+msgstr ""
 
 msgid "Per-feed notification settings"
 msgstr "Meldingsinstellingen per feed"
@@ -18456,6 +18543,9 @@ msgstr "Opslagsleutel"
 msgid "Save limit"
 msgstr "Limiet opslaan"
 
+msgid "Save login"
+msgstr "Inloggegevens opslaan"
+
 msgid "Save my profile"
 msgstr "Mijn profiel opslaan"
 
@@ -19979,6 +20069,10 @@ msgstr "Vergelijkbaar met wat je vaker wilt zien."
 msgid "Similarity"
 msgstr "Gelijkenis"
 
+#, python-format
+msgid "Since %(date)s"
+msgstr ""
+
 msgid "Singapore GST"
 msgstr "Singaporese GST"
 
@@ -20061,9 +20155,6 @@ msgid "Site settings"
 msgstr "Site-instellingen"
 
 msgid "Site statistics"
-msgstr "Sitestatistieken"
-
-msgid "Site stats"
 msgstr "Sitestatistieken"
 
 msgid "Site suggestions"
@@ -20258,6 +20349,9 @@ msgstr "Klein"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Kleine feeds met het snelst groeiende aantal abonnees"
+
+msgid "Small screens"
+msgstr ""
 
 msgid "Smoked glass"
 msgstr "Rookglas"
@@ -21042,6 +21136,9 @@ msgstr "Artikeltitel"
 msgid "Story titles"
 msgstr "Artikeltitels"
 
+msgid "Story titles appearance"
+msgstr ""
+
 msgid "Story titles beside the open story"
 msgstr "Artikeltitels naast het geopende artikel"
 
@@ -21098,6 +21195,10 @@ msgstr "Stijl"
 msgctxt "voice filter"
 msgid "Style"
 msgstr "Stijl"
+
+#, python-format
+msgid "Style %(layout)s"
+msgstr ""
 
 msgid "Styles"
 msgstr "Stijlen"
@@ -21179,6 +21280,9 @@ msgid "Subscribe to any website as a feed, even without RSS. Upgrade to Premium 
 msgstr ""
 "Abonneer je op elke website als feed, ook zonder RSS. Upgrade naar Premium Archive om webfeeds te "
 "ontgrendelen."
+
+msgid "Subscribe to feeds that require a login"
+msgstr "Abonneer je op feeds waarvoor je moet inloggen"
 
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Abonneer je op nieuwsbrieven van Substack, Medium, Ghost, Buttondown en meer."
@@ -23111,6 +23215,11 @@ msgstr ""
 "In dit voorbeeld wordt leestoegang aangevraagd. Genereer voor elke keer dat iemand inlogt een nieuwe state-"
 "waarde en controleer die wanneer de lezer terugkeert."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Deze feed is privé. Andere lezers kunnen hem niet vinden via de zoekfunctie en kunnen zich er niet op "
+"abonneren."
+
 msgid "This invite has expired"
 msgstr "Deze uitnodiging is verlopen"
 
@@ -24420,6 +24529,9 @@ msgstr "Updategeschiedenis"
 msgid "Update card on Stripe"
 msgstr "Kaart bijwerken op Stripe"
 
+msgid "Update login"
+msgstr "Inloggegevens bijwerken"
+
 msgid "Updated"
 msgstr "Bijgewerkt"
 
@@ -24653,11 +24765,17 @@ msgstr "Alleen deze stem gebruiken"
 msgid "Use prompt templates for inbox triage, topic research, and feed audits"
 msgstr "Gebruik promptsjablonen voor inboxbeheer, onderzoek naar onderwerpen en feedcontroles"
 
+msgid "Use the multi-pane desktop layout"
+msgstr ""
+
 msgid "Use the native browser context menu"
 msgstr "Het eigen contextmenu van de browser gebruiken"
 
 msgid "Use the plain icon"
 msgstr "Het eenvoudige pictogram gebruiken"
+
+msgid "Use the stacked touch layout on narrow screens and portrait tablets"
+msgstr ""
 
 msgid "Use this URL template in browser extensions and feed readers to subscribe on NewsBlur."
 msgstr "Gebruik deze URL-sjabloon in browserextensies en feedlezers om je op NewsBlur te abonneren."
@@ -25130,8 +25248,8 @@ msgstr "Als meerdere feeds hetzelfde artikel bevatten, groepeert NewsBlur ze zod
 msgid "When opening a site"
 msgstr "Bij het openen van een site"
 
-msgid "When reading a clustered story:"
-msgstr "Bij het lezen van een gegroepeerd artikel:"
+msgid "When reading a cluster"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -26505,6 +26623,9 @@ msgstr "ap@company.com"
 msgid "approved"
 msgstr "goedgekeurd"
 
+msgid "archive"
+msgstr ""
+
 msgid "artificial intelligence"
 msgstr "kunstmatige intelligentie"
 
@@ -26910,11 +27031,19 @@ msgstr "ruimteverkenning"
 msgid "streaming wars"
 msgstr "streamingoorlogen"
 
+msgid "sub"
+msgid_plural "subs"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "subscribed"
 msgstr "geabonneerd"
 
 msgid "supply chain"
 msgstr "toeleveringsketen"
+
+msgid "system default"
+msgstr ""
 
 #, python-format
 msgid "the AI filter %(value)s"

@@ -1,0 +1,19 @@
+{% load i18n %}
+<div class="NB-manual-step" id="authenticated-feeds">
+    <div class="NB-manual-step-text">
+        <div class="NB-manual-feature-head">
+            <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/key-fill.svg)" aria-hidden="true"></span></span>
+            <h3>{% trans "Authenticated feeds" %}</h3>
+            {% if show_badge %}<span class="NB-manual-badge">{% trans "Archive & Pro" %}</span>{% endif %}
+        </div>
+        <p>{% blocktrans trimmed %}
+        Paste the HTTPS feed address into <b>Add site</b> and choose <b>Feed login</b>. NewsBlur signs in with HTTP Basic, a bearer token, a cookie or a custom header every time it checks for new stories.
+        {% endblocktrans %}</p>
+        <p>{% blocktrans trimmed %}
+        Already subscribed? Open <b>Site Settings</b> to add or update your login.
+        {% endblocktrans %}</p>
+    </div>
+    <div class="NB-manual-step-shot">
+        <img src="{{ MEDIA_URL }}img/features/feed-login.png" width="1148" height="452" loading="lazy" alt="{% trans "Adding a Standard Ebooks feed with HTTP Basic and an optional password" %}">
+    </div>
+</div>

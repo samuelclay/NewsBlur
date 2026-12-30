@@ -1,5 +1,6 @@
 import XCTest
 import UIKit
+import SwiftUI
 
 @testable import NewsBlur
 
@@ -19,6 +20,42 @@ import UIKit
         UserDefaults.standard.set(originalDiscoverDisplay, forKey: "discover_display")
         UserDefaults.standard.set(originalToolbarPosition, forKey: "story_toolbar_position")
         super.tearDown()
+    }
+
+    func test_switchingPrivateFeedsKeepsShortStoryGridsVisible() throws {
+        let host = try HeaderDuoTestWindow()
+        defer { host.close() }
+        let parent = try XCTUnwrap(host.controller.view)
+        host.controller.additionalSafeAreaInsets.top = 44
+        let header = StoryTitlesHeaderBar()
+        header.setup(in: parent)
+        // StoryTitlesHeaderBarLayoutTests.swift models a grid whose stories don't fill the screen.
+        let grid = UIHostingController(rootView: Text("Story"))
+        let content = try XCTUnwrap(grid.view)
+        content.translatesAutoresizingMaskIntoConstraints = false
+        parent.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.topAnchor.constraint(equalTo: header.contentTopAnchor),
+            content.bottomAnchor.constraint(equalTo: parent.bottomAnchor),
+            content.leadingAnchor.constraint(equalTo: parent.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: parent.trailingAnchor)
+        ])
+
+        for vertical in [false, true] {
+            header.setUsesSystemVerticalBar(vertical)
+            host.window.layoutIfNeeded()
+            let publicTop = vertical || header.usesFloatingBottomBar ? parent.bounds.minY : header.headerContainer.frame.maxY
+            XCTAssertEqual(content.frame.minY, publicTop, accuracy: 0.5)
+
+            header.setPrivateFeed(true)
+            host.window.layoutIfNeeded()
+            XCTAssertGreaterThan(content.frame.minY, vertical ? parent.safeAreaInsets.top : publicTop)
+            XCTAssertLessThan(content.frame.minY, parent.bounds.midY)
+
+            header.setPrivateFeed(false)
+            host.window.layoutIfNeeded()
+            XCTAssertEqual(content.frame.minY, publicTop, accuracy: 0.5)
+        }
     }
 
     func test_reopeningSearchBeforeCloseAnimationCompletesKeepsFieldVisible() async throws {

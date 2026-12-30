@@ -2048,6 +2048,7 @@ private final class ReaderUITestURLProtocol: URLProtocol {
 }
 
 private final class AddSiteUITestEnvironment: AddSiteViewModelAppEnvironment {
+    let allowsFeedLogin = true
     let url: String? = "https://ui-test.newsblur.example"
     let dictFoldersArray: Any? = [
         "Tech",

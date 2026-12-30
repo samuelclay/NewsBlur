@@ -854,6 +854,7 @@
 "Baseline captured." = "Базову лінію зафіксовано.";
 "Baseline snapshot captured." = "Базовий знімок зроблено.";
 "Bearer auth token (write-only, optional)" = "Токен авторизації Bearer (лише для запису, необов’язково)";
+"Bearer token" = "Токен Bearer";
 "Below" = "Нижче";
 "Bento Tile" = "Плитка Bento";
 "Between team folders" = "Між командними папками";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "Переконайтеся, що сповіщення працюють у кожного учасника команди";
 "Check that the whole link was copied, or ask the team for a new invite." = "Переконайтеся, що скопіювали посилання повністю, або попросіть команду надіслати нове запрошення.";
 "Check the billing method and payment terms and try again." = "Перевірте спосіб оплати й умови платежу та спробуйте ще раз.";
+"Check the feed URL and login details." = "Перевірте URL стрічки та дані для входу.";
 "Check the seat count, billing term, and payment terms." = "Перевірте кількість місць, період оплати та умови оплати.";
 "Check these email addresses: %@" = "Перевірте ці адреси електронної пошти: %@";
 "Check this feed in your team folders." = "Перевірте цю стрічку в папках команди.";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "Контекст щодо вмісту цієї стрічки";
 "Continue" = "Продовжити";
 "Control how much is included and how it is written" = "Налаштуйте обсяг включеного вмісту та стиль його викладу";
+"Cookie" = "Файл cookie";
 "Cooking" = "Кулінарія";
 "Cooldown: %d minutes" = "Пауза: %d хвилин";
 "Copied" = "Скопійовано";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "Власний пошуковий запит";
 "Custom [listen delivery]" = "Власний";
 "Custom feed title" = "Власна назва стрічки";
+"Custom header" = "Власний заголовок";
 "Custom sender name" = "Власне ім’я відправника";
 "Custom server" = "Власний сервер";
 "Custom title (optional)" = "Власний заголовок (необов’язково)";
@@ -1698,6 +1702,7 @@
 "Faces" = "Обличчя";
 "Faded" = "Приглушений";
 "Failed" = "Не вдалося";
+"Failed to add site" = "Не вдалося додати сайт";
 "Failing" = "Не працює";
 "Failing since %@. NewsBlur keeps trying." = "Не працює з %@. NewsBlur продовжує спроби.";
 "Failing since %@. Sign in keeps using the last settings that worked." = "Не працює з %@. Для входу й далі використовуються останні робочі налаштування.";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "Панель стрічок";
 "Feed list" = "Список стрічок";
 "Feed list order" = "Порядок стрічок";
+"Feed login" = "Вхід у стрічку";
 "Feed name" = "Назва стрічки";
 "Feed source" = "Джерело стрічки";
 "Feeds" = "Стрічки";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "Групи, робочі простори, використання, вхід і відповідність вимогам";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Тонка лінія";
 "Hand it on" = "Передати";
 "Hand over the team" = "Передати керування командою";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "Передавання — %@";
 "Hands" = "Руки";
 "Have an invite link?" = "Маєте посилання-запрошення?";
+"Header name" = "Назва заголовка";
 "Header pad" = "Відступ заголовка";
+"Header value" = "Значення заголовка";
 "Headlines" = "Заголовки";
 "Health" = "Стан здоров’я";
 "Health & Medicine" = "Здоров’я й медицина";
@@ -3148,6 +3157,7 @@
 "Paper band" = "Паперова смуга";
 "Paper texture" = "Текстура паперу";
 "Password" = "Пароль";
+"Password (optional)" = "Пароль (необов’язково)";
 "Password + 2FA" = "Пароль + двофакторна автентифікація";
 "Past %dd" = "За останні %d дн.";
 "Past 30 days" = "Останні 30 днів";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "Видалити розклад";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "Видалити єдиний вхід? Тепер колеги знову входитимуть за допомогою своїх паролів. У тих, чиї облікові записи створено через єдиний вхід, пароля ще немає — його можна встановити за посиланням «Забули пароль?» на сторінці входу.";
 "Remove the folder %@" = "Видалити папку %@";
+"Remove the login from the URL and use Feed login instead." = "Видаліть дані для входу з URL і скористайтеся розділом «Вхід у стрічку».";
 "Remove the team notifications for %@ for everyone?" = "Видалити сповіщення команди для %@ у всіх?";
 "Remove these team notifications" = "Прибрати ці сповіщення команди";
 "Remove this AI prompt filter?" = "Видалити цей фільтр запиту ШІ?";
@@ -3700,6 +3711,7 @@
 "Save failed" = "Не вдалося зберегти";
 "Save filter" = "Зберегти фільтр";
 "Save limit" = "Ліміт збереження";
+"Save login" = "Зберегти дані для входу";
 "Save name" = "Зберегти назву";
 "Save publishing settings" = "Зберегти налаштування публікації";
 "Save reply" = "Зберегти відповідь";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "Підписатися в Apple Calendar, Google Calendar або Outlook";
 "Subscribe to Google News Feed" = "Підписатися на стрічку Google News";
 "Subscribe to Web Feed" = "Підписатися на вебстрічку";
+"Subscribe to feeds that require a login" = "Підписатися на стрічки, для яких потрібен вхід";
 "Subscribe to recommended sites:" = "Підписатися на рекомендовані сайти:";
 "Subscribed" = "Підписано";
 "Subscribed to %@ new sites" = "Ви підписалися на %@ нових сайтів";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "Цю адресу електронної пошти ще не підтверджено. Підтвердьте адресу за посиланням у листі, перш ніж отримувати сповіщення.";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "Цей список розсилки відписався від сповіщень команди. Видаліть його та підключіть знову, щоб відновити сповіщення.";
 "This feature requires iOS 15 or later." = "Для цієї функції потрібна iOS 15 або новіша версія.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Ця стрічка приватна. Інші читачі не можуть знайти її в пошуку чи підписатися на неї.";
 "This iPad" = "Цей iPad";
 "This iPhone" = "Цей iPhone";
 "This invite has expired" = "Термін дії цього запрошення минув";
@@ -5019,6 +5033,7 @@
 "Update" = "Оновити";
 "Update %@ key" = "Оновити ключ %@";
 "Update card on Stripe" = "Оновити картку в Stripe";
+"Update login" = "Оновити дані для входу";
 "Updated %@ days ago" = "Оновлено %@ днів тому";
 "Updated %@ months ago" = "Оновлено %@ місяців тому";
 "Updated %@ weeks ago" = "Оновлено %@ тижнів тому";
@@ -5067,6 +5082,7 @@
 "User info" = "Інформація про користувача";
 "Username" = "Ім’я користувача";
 "Username or Email" = "Ім’я користувача або електронна пошта";
+"Username or email" = "Ім’я користувача або електронна пошта";
 "Using the schedule from %@. Set one here to override it." = "Використовується розклад із %@. Вкажіть тут інший, щоб замінити його.";
 "VAT, GST, EIN & business Tax IDs" = "ПДВ, податок на товари й послуги, EIN та податкові ідентифікатори компаній";
 "Valid" = "Дійсний";

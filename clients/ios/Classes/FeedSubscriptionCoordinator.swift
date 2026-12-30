@@ -36,6 +36,16 @@ import ObjectiveC
         return true
     }
 
+    func showUpdatedSubscription(_ id: String) {
+        guard let app else { return }
+        pendingAccount = app.activeUsername
+        pendingHost = app.url
+        confirmedFeedID = id
+        openingFeedID = id
+        needsReload = true
+        app.reloadFeedsView(false)
+    }
+
     func resetForAccountChange() {
         for key in ["share:token", "share:host", "share:username", "subscription:pending-feed",
                     "widget:source_catalog", "widget:source_favicons", "widget:feeds_array", "widget:show_folder"] {
@@ -141,10 +151,7 @@ import ObjectiveC
                 self.showError((response as? [String: Any])?["message"] as? String ?? "NewsBlur could not subscribe to this feed.")
                 return
             }
-            self.confirmedFeedID = feedID
-            self.openingFeedID = feedID
-            self.needsReload = true
-            self.app?.reloadFeedsView(false)
+            self.showUpdatedSubscription(feedID)
         }, failure: { [weak self] task, error in
             guard let self, self.generation == requestGeneration,
                   self.app?.activeUsername == account, self.app?.url == host else { return }

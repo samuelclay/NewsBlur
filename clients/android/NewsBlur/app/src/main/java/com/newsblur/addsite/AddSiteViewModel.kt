@@ -3,6 +3,7 @@ package com.newsblur.addsite
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.newsblur.domain.FeedLogin
 import com.newsblur.domain.FeedResult
 import com.newsblur.domain.Folder
 import com.newsblur.domain.FolderHierarchy
@@ -36,6 +37,11 @@ data class AddSiteState(
     val error: String? = null,
     val completedFeedId: String? = null,
     val folderRevision: Int = 0,
+    val editingFeedId: String? = null,
+    val privateOrigin: String? = null,
+    val loginOpen: Boolean = false,
+    val upgradeRequired: Boolean = false,
+    val savedLoginMethod: FeedLogin.Method? = null,
 )
 
 @HiltViewModel
@@ -54,6 +60,9 @@ class AddSiteViewModel
                     parent = savedState["parent"] ?: AppConstants.ROOT_FOLDER,
                     newFolder = savedState["new_folder"] ?: "",
                     creatingFolder = savedState["creating_folder"] ?: false,
+                    editingFeedId = savedState["login_feed_id"],
+                    privateOrigin = savedState["login_origin"],
+                    loginOpen = savedState.contains("login_feed_id"),
                 ),
             )
         val state = mutableState.asStateFlow()
@@ -61,7 +70,23 @@ class AddSiteViewModel
         private var generation = 0
 
         init {
-            search(mutableState.value.query)
+            val initial = state.value
+            if (initial.editingFeedId == null) {
+                rememberSearch(initial.query)
+                search(initial.query)
+            } else if (initial.privateOrigin != null) {
+                viewModelScope.launch {
+                    val method = try {
+                        withContext(workerDispatcher) { feedApi.feedLoginMethod(initial.editingFeedId) }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // AddSiteViewModel.kt: settings only suggest a method. The editor still works offline.
+                        null
+                    }
+                    mutableState.update { it.copy(savedLoginMethod = method) }
+                }
+            }
         }
 
         fun setFolders(folders: List<Folder>) {
@@ -69,10 +94,27 @@ class AddSiteViewModel
         }
 
         fun queryChanged(query: String) {
-            if (state.value.submitting) return
-            savedState["query"] = query
-            mutableState.update { it.copy(query = query, error = null) }
+            if (state.value.submitting || state.value.editingFeedId != null) return
+            rememberSearch(query)
+            mutableState.update { it.copy(query = query, error = null, loginOpen = false, upgradeRequired = false) }
             search(query)
+        }
+
+        fun toggleLogin() {
+            val current = state.value
+            if (current.submitting || current.editingFeedId != null || !FeedLogin.supports(current.query.trim())) return
+            search("")
+            mutableState.update { it.copy(loginOpen = !it.loginOpen, error = null) }
+        }
+
+        // AddSiteViewModel.kt: a feed can carry a private token in the path as well as the query.
+        private fun isDirectAddress(query: String) =
+            FeedLogin.hasUserInfo(query) || "://" in query || (' ' !in query.trim() && ('/' in query || '?' in query))
+
+        private fun rememberSearch(query: String) {
+            savedState.remove<String>("feed_url")
+            savedState.remove<String>("feed_name")
+            if (isDirectAddress(query)) savedState.remove<String>("query") else savedState["query"] = query
         }
 
         fun chooseFolder(path: String) {
@@ -94,7 +136,7 @@ class AddSiteViewModel
         private fun search(query: String) {
             searchJob?.cancel()
             val requestGeneration = ++generation
-            val term = query.trim()
+            val term = query.trim().takeUnless(::isDirectAddress).orEmpty()
             mutableState.update { it.copy(results = emptyList(), searching = term.isNotEmpty(), searched = false) }
             if (term.isEmpty()) return
             searchJob =
@@ -122,17 +164,19 @@ class AddSiteViewModel
                 }
         }
 
-        fun submit(url: String = state.value.query.trim()) {
+        fun submit(url: String = state.value.query.trim(), login: FeedLogin? = null) {
             val snapshot = state.value
             if (snapshot.submitting || snapshot.completedFeedId != null) return
+            if (FeedLogin.hasUserInfo(url) || snapshot.loginOpen != (login != null)) return
+            if (login != null && (!login.complete || url != snapshot.query.trim())) return
             val folderName = snapshot.newFolder.trim()
             if (snapshot.creatingFolder && folderName.isEmpty()) {
                 mutableState.update { it.copy(error = "Enter a name for the new folder.") }
                 return
             }
-            if (url.isBlank() && !snapshot.creatingFolder) return
+            if (url.isBlank() && !snapshot.creatingFolder && snapshot.editingFeedId == null) return
             if (url != snapshot.query.trim()) {
-                savedState["query"] = url
+                rememberSearch(url)
                 mutableState.update { it.copy(query = url) }
             }
             searchJob?.cancel()
@@ -171,9 +215,27 @@ class AddSiteViewModel
                         }
                         FolderPath.setFolders(state.value.folders)
                     }
-                    if (url.isBlank()) return@launch
-                    val response = withContext(workerDispatcher) { feedApi.addFeed(url, destination) }
-                    if (response == null || response.isError || response.feed?.feedId == null) {
+                    if (url.isBlank() && snapshot.editingFeedId == null) return@launch
+                    val response = withContext(workerDispatcher) {
+                        feedApi.addFeed(url, destination, login, snapshot.editingFeedId)
+                    }
+                    val feedId = if (snapshot.editingFeedId == null) response?.feed?.feedId else response?.newFeedId
+                    if (response?.requiresFeedAuth == true) {
+                        val secureUrl = FeedLogin.challengedAddress(url)
+                        val open = secureUrl != null && response.feedAuthAllowed
+                        val upgrade = secureUrl != null && response.feedAuthUpgrade
+                        if (open || upgrade) savedState.remove<String>("query")
+                        mutableState.update {
+                            it.copy(
+                                query = if (open || upgrade) secureUrl ?: url else url,
+                                loginOpen = open,
+                                upgradeRequired = upgrade,
+                                results = emptyList(),
+                                searched = false,
+                                error = response.message.takeUnless { upgrade || (open && login == null) },
+                            )
+                        }
+                    } else if (response == null || response.code < 0 || response.isProtocolError || feedId.isNullOrBlank()) {
                         mutableState.update {
                             it.copy(
                                 error =
@@ -182,7 +244,7 @@ class AddSiteViewModel
                             )
                         }
                     } else {
-                        mutableState.update { it.copy(completedFeedId = response.feed.feedId) }
+                        mutableState.update { it.copy(completedFeedId = feedId) }
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled

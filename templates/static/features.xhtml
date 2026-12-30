@@ -35,6 +35,7 @@ NewsBlur is a personal news reader for RSS feeds, websites, newsletters, YouTube
                 <img src="{{ MEDIA_URL }}img/features/web-feeds-patterns.webp" width="1480" height="912" alt="{% trans "Web Feeds detecting repeating story patterns on a website without RSS" %}">
             </div>
         </div>
+        {% include "static/_authenticated_feeds.xhtml" with show_badge=True %}
         <div class="NB-manual-step" id="reddit-and-x">
             <div class="NB-manual-step-text">
                 <div class="NB-manual-feature-head">
@@ -712,6 +713,7 @@ NewsBlur is a personal news reader for RSS feeds, websites, newsletters, YouTube
                     <td>{% trans "1 hour a month" %}</td>
                     <td>{% trans "10 hours a week" %}</td>
                 </tr>
+                {% include "static/_authenticated_feeds_plan_row.xhtml" %}
                 <tr>
                     <th scope="row">{% trans "Web Feeds, Describe, MCP server and CLI" %}</th>
                     <td>{% manual_not_included %}</td>

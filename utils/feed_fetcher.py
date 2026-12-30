@@ -45,6 +45,7 @@ from sentry_sdk import set_user
 from apps.notifications.models import MUserClassifierNotification, MUserFeedNotification
 from apps.notifications.tasks import QueueClassifierNotifications, QueueNotifications
 from apps.push.models import PushSubscription
+from apps.reader import feed_auth
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.icon_importer import IconImporter
 from apps.rss_feeds.models import (
@@ -88,6 +89,7 @@ from utils.feed_functions import (
     strip_underscore_from_feed_address,
     timelimit,
 )
+from utils.feedfinder_forman import FeedAuthenticationRequired
 from utils.json_fetcher import JSONFetcher
 from utils.kasaro import KASARO_SKIP_STATUSES, fetch_kasaro, scrapingbee_origin_status
 from utils.reddit_fetcher import RedditFetcher, reddit_max_entries
@@ -490,6 +492,20 @@ class FetchFeed:
             logging.debug("   ***> [%-30s] ~FRUnsafe feed URL rejected: %s" % (self.feed.log_title[:30], e))
             self.feed.save_feed_history(401, "Unsafe URL", e)
             return FEED_ERRHTTP, None
+
+        if self.feed.feed_address.startswith(feed_auth.PREFIX):
+            try:
+                self.fpf = feed_auth.refresh(self.feed)
+                if not self.fpf:
+                    raise FeedAuthenticationRequired
+            except feed_auth.FeedFetchError as error:
+                message = "Rate Limited (429)" if error.status_code == 429 else "Private feed unavailable"
+                self.feed.save_feed_history(error.status_code, message)
+                return FEED_ERRHTTP, None
+            except FeedAuthenticationRequired:
+                self.feed.save_feed_history(401, "Private feed sign-in required")
+                return FEED_ERRHTTP, None
+            return FEED_OK, self.fpf
 
         if is_youtube_feed_address(address):
             try:
@@ -1647,7 +1663,7 @@ class ProcessFeed:
             return FEED_ERRHTTP, dict(new=0, updated=0, same=0, error=1)
 
         # PubSubHubbub
-        if not self.options.get("archive_page", None):
+        if not self.options.get("archive_page") and not self.feed.feed_address.startswith(feed_auth.PREFIX):
             self.check_feed_for_push()
 
         # Push notifications
@@ -2532,6 +2548,9 @@ class FeedFetcherWorker:
 
     def fetch_and_process_archive_pages(self, feed_id):
         feed = Feed.get_by_id(feed_id)
+        # feed_auth.py only authenticates the exact URL, never guessed archive pages.
+        if feed and feed.feed_address.startswith(feed_auth.PREFIX):
+            return
         # X/Twitter feeds all route through TwitterFetcher (since_id pagination for users, 410
         # for non-profiles), never RSS RFC 5005 / ?page= / ?paged= archive walks; exit early so
         # user-wide archive backfills skip them too (utils/feed_fetcher.py, utils/twitter_fetcher.py).

@@ -854,6 +854,7 @@
 "Baseline captured." = "บันทึกค่าพื้นฐานแล้ว";
 "Baseline snapshot captured." = "บันทึกภาพสแนปช็อตค่าพื้นฐานแล้ว";
 "Bearer auth token (write-only, optional)" = "โทเค็นการยืนยันตัวตน Bearer (เขียนอย่างเดียว ไม่บังคับ)";
+"Bearer token" = "โทเค็น Bearer";
 "Below" = "ด้านล่าง";
 "Bento Tile" = "ไทล์เบนโตะ";
 "Between team folders" = "ระหว่างโฟลเดอร์ของทีม";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "ตรวจสอบว่าการแจ้งเตือนของสมาชิกทีมทุกคนทำงานอยู่";
 "Check that the whole link was copied, or ask the team for a new invite." = "ตรวจสอบว่าคัดลอกลิงก์มาครบถ้วนแล้ว หรือขอคำเชิญใหม่จากทีม";
 "Check the billing method and payment terms and try again." = "ตรวจสอบวิธีเรียกเก็บเงินและเงื่อนไขการชำระเงิน แล้วลองอีกครั้ง";
+"Check the feed URL and login details." = "ตรวจสอบ URL ของฟีดและข้อมูลเข้าสู่ระบบ";
 "Check the seat count, billing term, and payment terms." = "ตรวจสอบจำนวนที่นั่ง รอบการเรียกเก็บเงิน และเงื่อนไขการชำระเงิน";
 "Check these email addresses: %@" = "ตรวจสอบที่อยู่อีเมลเหล่านี้: %@";
 "Check this feed in your team folders." = "ค้นหาฟีดนี้ในโฟลเดอร์ทีม";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "บริบทเกี่ยวกับเนื้อหาของฟีดนี้";
 "Continue" = "ดำเนินการต่อ";
 "Control how much is included and how it is written" = "ควบคุมปริมาณเนื้อหาที่รวมและวิธีเขียน";
+"Cookie" = "คุกกี้";
 "Cooking" = "ทำอาหาร";
 "Cooldown: %d minutes" = "ระยะพัก: %d นาที";
 "Copied" = "คัดลอกแล้ว";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "คำค้นหาแบบกำหนดเอง";
 "Custom [listen delivery]" = "กำหนดเอง";
 "Custom feed title" = "ชื่อฟีดที่กำหนดเอง";
+"Custom header" = "ส่วนหัวที่กำหนดเอง";
 "Custom sender name" = "ชื่อผู้ส่งที่กำหนดเอง";
 "Custom server" = "เซิร์ฟเวอร์กำหนดเอง";
 "Custom title (optional)" = "ชื่อที่กำหนดเอง (ไม่บังคับ)";
@@ -1698,6 +1702,7 @@
 "Faces" = "ใบหน้า";
 "Faded" = "จาง";
 "Failed" = "ไม่สำเร็จ";
+"Failed to add site" = "เพิ่มเว็บไซต์ไม่สำเร็จ";
 "Failing" = "กำลังขัดข้อง";
 "Failing since %@. NewsBlur keeps trying." = "เริ่มขัดข้องตั้งแต่ %@ NewsBlur ยังคงพยายามอยู่";
 "Failing since %@. Sign in keeps using the last settings that worked." = "ใช้งานไม่ได้ตั้งแต่ %@ การลงชื่อเข้าจะใช้การตั้งค่าล่าสุดที่ใช้งานได้ต่อไป";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "แถบฟีด";
 "Feed list" = "รายการฟีด";
 "Feed list order" = "ลำดับรายการฟีด";
+"Feed login" = "เข้าสู่ระบบฟีด";
 "Feed name" = "ชื่อฟีด";
 "Feed source" = "แหล่งฟีด";
 "Feeds" = "ฟีด";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "กลุ่ม พื้นที่ทำงาน การใช้งาน การลงชื่อเข้าใช้ และการปฏิบัติตามข้อกำหนด";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "เส้นคั่นบาง";
 "Hand it on" = "ส่งต่อ";
 "Hand over the team" = "ส่งมอบทีม";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "ส่งต่อ — %@";
 "Hands" = "มือ";
 "Have an invite link?" = "มีลิงก์คำเชิญหรือไม่";
+"Header name" = "ชื่อส่วนหัว";
 "Header pad" = "ระยะขอบส่วนหัว";
+"Header value" = "ค่าส่วนหัว";
 "Headlines" = "พาดหัวข่าว";
 "Health" = "สุขภาพ";
 "Health & Medicine" = "สุขภาพและการแพทย์";
@@ -3148,6 +3157,7 @@
 "Paper band" = "แถบกระดาษ";
 "Paper texture" = "พื้นผิวกระดาษ";
 "Password" = "รหัสผ่าน";
+"Password (optional)" = "รหัสผ่าน (ไม่บังคับ)";
 "Password + 2FA" = "รหัสผ่าน + 2FA";
 "Past %dd" = "ย้อนหลัง %d วัน";
 "Past 30 days" = "30 วันที่ผ่านมา";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "นำกำหนดเวลาออก";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "นำการลงชื่อเข้าใช้ครั้งเดียวออกหรือไม่ เพื่อนร่วมทีมจะกลับมาเข้าสู่ระบบด้วยรหัสผ่าน ผู้ที่สร้างบัญชีผ่านการลงชื่อเข้าใช้ครั้งเดียวยังไม่มีรหัสผ่าน และตั้งรหัสผ่านได้โดยเลือก \"ลืมรหัสผ่าน?\" ในหน้าลงชื่อเข้าใช้";
 "Remove the folder %@" = "นำโฟลเดอร์ %@ ออก";
+"Remove the login from the URL and use Feed login instead." = "นำข้อมูลเข้าสู่ระบบออกจาก URL แล้วใช้ส่วนเข้าสู่ระบบฟีดแทน";
 "Remove the team notifications for %@ for everyone?" = "นำการแจ้งเตือนของทีมสำหรับ %@ ออกให้ทุกคนหรือไม่";
 "Remove these team notifications" = "นำการแจ้งเตือนทีมเหล่านี้ออก";
 "Remove this AI prompt filter?" = "นำตัวกรองพรอมป์ต์ AI นี้ออกหรือไม่";
@@ -3700,6 +3711,7 @@
 "Save failed" = "บันทึกไม่สำเร็จ";
 "Save filter" = "บันทึกตัวกรอง";
 "Save limit" = "ขีดจำกัดการบันทึก";
+"Save login" = "บันทึกข้อมูลเข้าสู่ระบบ";
 "Save name" = "บันทึกชื่อ";
 "Save publishing settings" = "บันทึกการตั้งค่าการเผยแพร่";
 "Save reply" = "บันทึกคำตอบ";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "สมัครรับข้อมูลใน Apple Calendar, Google Calendar หรือ Outlook";
 "Subscribe to Google News Feed" = "สมัครรับฟีด Google News";
 "Subscribe to Web Feed" = "สมัครรับฟีดเว็บ";
+"Subscribe to feeds that require a login" = "สมัครรับฟีดที่ต้องเข้าสู่ระบบ";
 "Subscribe to recommended sites:" = "สมัครรับเว็บไซต์ที่แนะนำ:";
 "Subscribed" = "ติดตามแล้ว";
 "Subscribed to %@ new sites" = "สมัครรับข้อมูลเว็บไซต์ใหม่ %@ แห่งแล้ว";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "ยังไม่ได้ยืนยันที่อยู่อีเมลนี้ โปรดยืนยันอีเมลยืนยันก่อนจึงจะส่งการแจ้งเตือนได้";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "รายชื่ออีเมลนี้ยกเลิกการรับการแจ้งเตือนของทีมแล้ว ลบแล้วเชื่อมต่อใหม่เพื่อเริ่มรับอีกครั้ง";
 "This feature requires iOS 15 or later." = "ฟีเจอร์นี้ต้องใช้ iOS 15 ขึ้นไป";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "ฟีดนี้เป็นส่วนตัว ผู้อ่านคนอื่นค้นหาฟีดนี้หรือสมัครรับข้อมูลไม่ได้";
 "This iPad" = "iPad เครื่องนี้";
 "This iPhone" = "iPhone เครื่องนี้";
 "This invite has expired" = "คำเชิญนี้หมดอายุแล้ว";
@@ -5019,6 +5033,7 @@
 "Update" = "อัปเดต";
 "Update %@ key" = "อัปเดตคีย์ %@";
 "Update card on Stripe" = "อัปเดตบัตรบน Stripe";
+"Update login" = "อัปเดตข้อมูลเข้าสู่ระบบ";
 "Updated %@ days ago" = "อัปเดตเมื่อ %@ วันก่อน";
 "Updated %@ months ago" = "อัปเดตเมื่อ %@ เดือนก่อน";
 "Updated %@ weeks ago" = "อัปเดตเมื่อ %@ สัปดาห์ก่อน";
@@ -5067,6 +5082,7 @@
 "User info" = "ข้อมูลผู้ใช้";
 "Username" = "ชื่อผู้ใช้";
 "Username or Email" = "ชื่อผู้ใช้หรืออีเมล";
+"Username or email" = "ชื่อผู้ใช้หรืออีเมล";
 "Using the schedule from %@. Set one here to override it." = "กำลังใช้กำหนดการจาก %@ ตั้งกำหนดการที่นี่เพื่อแทนที่";
 "VAT, GST, EIN & business Tax IDs" = "หมายเลขประจำตัวผู้เสียภาษี VAT, GST, EIN และภาษีธุรกิจ";
 "Valid" = "ถูกต้อง";

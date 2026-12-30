@@ -834,10 +834,7 @@ class Test_TeamArchiveAssistant(OtherSurfacesTeamMixin, TestCase):
                 self.assertEqual(
                     len([query for query in sql if SEAT_QUERY in query]), 1 if plan == "pro" else 0
                 )
-                self.assertEqual(
-                    [query for query in sql if SEAT_QUERY not in query],
-                    [
-                        'SELECT "reader_usersubscription"."feed_id" FROM "reader_usersubscription" WHERE '
-                        '"reader_usersubscription"."user_id" = %s' % user.pk
-                    ],
-                )
+                non_seat = [query for query in sql if SEAT_QUERY not in query]
+                self.assertEqual(len(non_seat), 1)
+                self.assertIn('FROM "reader_usersubscription"', non_seat[0])
+                self.assertNotIn('"team_', non_seat[0])

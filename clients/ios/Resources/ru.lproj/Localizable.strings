@@ -854,6 +854,7 @@
 "Baseline captured." = "Базовый уровень зафиксирован.";
 "Baseline snapshot captured." = "Исходный снимок сохранён.";
 "Bearer auth token (write-only, optional)" = "Токен Bearer для авторизации (только для записи, необязательно)";
+"Bearer token" = "Токен Bearer";
 "Below" = "Ниже";
 "Bento Tile" = "Плитка Bento";
 "Between team folders" = "Между командными папками";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "Проверьте, что уведомления работают у каждого участника команды";
 "Check that the whole link was copied, or ask the team for a new invite." = "Убедитесь, что скопировали ссылку целиком, или попросите команду прислать новое приглашение.";
 "Check the billing method and payment terms and try again." = "Проверьте способ оплаты и условия платежа и попробуйте ещё раз.";
+"Check the feed URL and login details." = "Проверьте URL ленты и данные для входа.";
 "Check the seat count, billing term, and payment terms." = "Проверьте количество мест, период выставления счетов и условия оплаты.";
 "Check these email addresses: %@" = "Проверьте эти адреса электронной почты: %@";
 "Check this feed in your team folders." = "Найдите эту ленту в папках команды.";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "Информация о содержании этой ленты";
 "Continue" = "Продолжить";
 "Control how much is included and how it is written" = "Настройте объём включаемого материала и стиль его изложения";
+"Cookie" = "Файл cookie";
 "Cooking" = "Кулинария";
 "Cooldown: %d minutes" = "Пауза: %d минут";
 "Copied" = "Скопировано";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "Пользовательский поисковый запрос";
 "Custom [listen delivery]" = "Настраиваемый";
 "Custom feed title" = "Своё название ленты";
+"Custom header" = "Свой заголовок";
 "Custom sender name" = "Пользовательское имя отправителя";
 "Custom server" = "Пользовательский сервер";
 "Custom title (optional)" = "Пользовательский заголовок (необязательно)";
@@ -1698,6 +1702,7 @@
 "Faces" = "Лица";
 "Faded" = "Бледный";
 "Failed" = "Не удалось";
+"Failed to add site" = "Не удалось добавить сайт";
 "Failing" = "Сбой";
 "Failing since %@. NewsBlur keeps trying." = "Не работает с %@. NewsBlur продолжает попытки.";
 "Failing since %@. Sign in keeps using the last settings that worked." = "Не работает с %@. При входе используются последние настройки, которые работали.";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "Панель лент";
 "Feed list" = "Список лент";
 "Feed list order" = "Порядок лент";
+"Feed login" = "Вход в ленту";
 "Feed name" = "Название ленты";
 "Feed source" = "Источник ленты";
 "Feeds" = "Ленты";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "Группы, рабочие пространства, использование, вход и соответствие требованиям";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Тонкая линия";
 "Hand it on" = "Передать дальше";
 "Hand over the team" = "Передать команду";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "Передача — %@";
 "Hands" = "Руки";
 "Have an invite link?" = "У вас есть ссылка-приглашение?";
+"Header name" = "Имя заголовка";
 "Header pad" = "Отступ заголовка";
+"Header value" = "Значение заголовка";
 "Headlines" = "Заголовки";
 "Health" = "Здоровье";
 "Health & Medicine" = "Здоровье и медицина";
@@ -3148,6 +3157,7 @@
 "Paper band" = "Бумажная полоса";
 "Paper texture" = "Текстура бумаги";
 "Password" = "Пароль";
+"Password (optional)" = "Пароль (необязательно)";
 "Password + 2FA" = "Пароль и двухфакторная аутентификация";
 "Past %dd" = "За прошедшие %d д";
 "Past 30 days" = "За последние 30 дней";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "Удалить расписание";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "Удалить единый вход? Коллеги снова будут входить со своими паролями. У тех, чьи учётные записи созданы через единый вход, пока нет пароля. Они смогут задать его, нажав «Забыли пароль?» на странице входа.";
 "Remove the folder %@" = "Удалить папку %@";
+"Remove the login from the URL and use Feed login instead." = "Удалите данные для входа из URL и вместо этого используйте раздел «Вход в ленту».";
 "Remove the team notifications for %@ for everyone?" = "Удалить уведомления команды для %@ у всех?";
 "Remove these team notifications" = "Удалить эти уведомления команды";
 "Remove this AI prompt filter?" = "Удалить этот фильтр запросов ИИ?";
@@ -3700,6 +3711,7 @@
 "Save failed" = "Не удалось сохранить";
 "Save filter" = "Сохранить фильтр";
 "Save limit" = "Лимит сохранения";
+"Save login" = "Сохранить данные для входа";
 "Save name" = "Сохранить имя";
 "Save publishing settings" = "Сохранить настройки публикации";
 "Save reply" = "Сохранить ответ";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "Подпишитесь в Apple Calendar, Google Calendar или Outlook";
 "Subscribe to Google News Feed" = "Подписаться на ленту Google Новостей";
 "Subscribe to Web Feed" = "Подписаться на веб-ленту";
+"Subscribe to feeds that require a login" = "Подписаться на ленты, для которых требуется вход";
 "Subscribe to recommended sites:" = "Подпишитесь на рекомендованные сайты:";
 "Subscribed" = "Вы подписаны";
 "Subscribed to %@ new sites" = "Вы подписались на новые сайты: %@";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "Этот адрес электронной почты ещё не подтверждён. Подтвердите адрес по письму, прежде чем на него можно будет отправлять оповещения.";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "Этот список рассылки отписался от командных оповещений. Удалите его и подключите снова, чтобы возобновить отправку.";
 "This feature requires iOS 15 or later." = "Для этой функции требуется iOS 15 или новее.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Эта лента приватная. Другие читатели не смогут найти её в поиске или подписаться на неё.";
 "This iPad" = "Этот iPad";
 "This iPhone" = "Этот iPhone";
 "This invite has expired" = "Срок действия приглашения истёк";
@@ -5019,6 +5033,7 @@
 "Update" = "Обновить";
 "Update %@ key" = "Обновить ключ %@";
 "Update card on Stripe" = "Обновить карту в Stripe";
+"Update login" = "Обновить данные для входа";
 "Updated %@ days ago" = "Обновлено %@ дней назад";
 "Updated %@ months ago" = "Обновлено %@ месяцев назад";
 "Updated %@ weeks ago" = "Обновлено %@ недель назад";
@@ -5067,6 +5082,7 @@
 "User info" = "Информация о пользователе";
 "Username" = "Имя пользователя";
 "Username or Email" = "Имя пользователя или адрес электронной почты";
+"Username or email" = "Имя пользователя или эл. почта";
 "Using the schedule from %@. Set one here to override it." = "Используется расписание из %@. Задайте здесь своё, чтобы переопределить его.";
 "VAT, GST, EIN & business Tax IDs" = "НДС, GST, EIN и налоговые идентификаторы компаний";
 "Valid" = "Допустимо";

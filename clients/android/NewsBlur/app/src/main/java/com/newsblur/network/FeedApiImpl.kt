@@ -5,6 +5,7 @@ import android.text.TextUtils
 import com.google.gson.Gson
 import com.newsblur.domain.Classifier
 import com.newsblur.domain.ClassifierScope
+import com.newsblur.domain.FeedLogin
 import com.newsblur.domain.FeedResult
 import com.newsblur.domain.ScopeMoveRequests
 import com.newsblur.domain.ScopedClassifierRequest
@@ -17,6 +18,7 @@ import com.newsblur.network.domain.StarredCountsResponse
 import com.newsblur.network.domain.UnreadCountResponse
 import com.newsblur.util.AppConstants
 import com.newsblur.util.FeedSet
+import okhttp3.FormBody
 
 class FeedApiImpl(
     private val gson: Gson,
@@ -215,22 +217,54 @@ class FeedApiImpl(
     override suspend fun addFeed(
         feedUrl: String?,
         folderName: String?,
+        login: FeedLogin?,
+        existingFeedId: String?,
     ): AddFeedResponse? {
-        if (FolderPath.unavailable(folderName)) {
+        val address = feedUrl.orEmpty()
+        if (FeedLogin.hasUserInfo(address)) return null
+        if (existingFeedId == null && FolderPath.unavailable(folderName)) {
             return AddFeedResponse().apply {
                 message = FolderPath.AMBIGUOUS_FOLDER
                 code = -1
             }
         }
-        val values = ContentValues()
-        values.put(APIConstants.PARAMETER_URL, feedUrl)
-        if (!TextUtils.isEmpty(folderName) && folderName != AppConstants.ROOT_FOLDER) {
-            values.put(APIConstants.PARAMETER_FOLDER, FolderPath.leaf(folderName))
+        val form = FormBody.Builder().add(APIConstants.PARAMETER_URL, address)
+        if (existingFeedId != null) {
+            if (login == null) return null
+            form.add("feed_auth_feed_id", existingFeedId)
+        } else {
+            if (!folderName.isNullOrEmpty() && folderName != AppConstants.ROOT_FOLDER) {
+                form.add(APIConstants.PARAMETER_FOLDER, FolderPath.leaf(folderName))
+            }
+            if (FolderPath.supported) form.add("folder_path", FolderPath.json(folderName))
         }
-        if (FolderPath.supported) values.put("folder_path", FolderPath.json(folderName))
         val urlString = APIConstants.buildUrl(APIConstants.PATH_ADD_FEED)
-        val response: APIResponse = networkClient.post(urlString, values)
+        val response = if (login == null) {
+            networkClient.post(urlString, form.build())
+        } else {
+            // apps/reader/feed_auth.py recovers an existing private feed's original URL on the server.
+            val updatingPrivate = existingFeedId != null && address.isEmpty()
+            if (!login.complete || (!updatingPrivate && !FeedLogin.supports(address))) return null
+            form.add("feed_auth_type", login.method.wireValue)
+            form.add("feed_auth_secret", login.secret)
+            when (login.method) {
+                FeedLogin.Method.Basic -> form.add("feed_auth_username", login.name)
+                FeedLogin.Method.Header -> form.add("feed_auth_header", login.name)
+                else -> Unit
+            }
+            networkClient.postSensitive(urlString, form.build())
+        }
         return response.getResponse(gson, AddFeedResponse::class.java)
+    }
+
+    override suspend fun feedLoginMethod(feedId: String): FeedLogin.Method? {
+        val endpoint = APIConstants.buildUrl(APIConstants.PATH_FEED_SETTINGS + feedId)
+        if (!endpoint.startsWith("https://", ignoreCase = true)) return null
+        val response = networkClient.getCancellable(endpoint, ValueMultimap())
+        if (response.isError) return null
+        val settings = gson.fromJson(response.responseBody, com.google.gson.JsonObject::class.java)
+        val method = settings?.get("feed_auth_type")?.asString
+        return FeedLogin.Method.entries.find { it.wireValue == method }
     }
 
     override suspend fun searchForFeed(searchTerm: String?): Array<FeedResult>? {

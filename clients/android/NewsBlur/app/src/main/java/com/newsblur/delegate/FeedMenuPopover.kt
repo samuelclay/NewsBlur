@@ -31,6 +31,7 @@ object FeedMenuPopover {
         // FeedMenuPopover.kt: on no team, a person's own folder's way to the team plans in its place (TeamCallouts.kt).
         Action(R.id.menu_team_callout, R.drawable.ic_team_people, 3),
         Action(R.id.menu_choose_folders, R.drawable.ic_folder, 3),
+        Action(R.id.menu_feed_login, R.drawable.ic_feed_login, 3),
         Action(R.id.menu_rename_feed, R.drawable.ic_file_edit, 3),
         Action(R.id.menu_rename_folder, R.drawable.ic_file_edit, 3),
         Action(R.id.menu_mute_feed, R.drawable.mute_black, 3),

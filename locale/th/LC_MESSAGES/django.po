@@ -1889,6 +1889,9 @@ msgstr "มอบหมายเพื่อนร่วมทีมอย่า
 msgid "Add the AI skill"
 msgstr "เพิ่มทักษะ AI"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "เพิ่ม URL ใหม่เป็นฟีดส่วนตัวแยกต่างหาก"
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "เพิ่มไปยัง <code>%(path)s</code> ใน <code>%(key)s</code>:"
@@ -1902,6 +1905,9 @@ msgstr "เริ่มเพิ่มไปยัง Slack ไม่ได้ �
 
 msgid "Added Web Feed to team"
 msgstr "เพิ่มฟีดเว็บให้ทีมแล้ว"
+
+msgid "Adding a Standard Ebooks feed with HTTP Basic and an optional password"
+msgstr "เพิ่มฟีด Standard Ebooks ที่ใช้ HTTP Basic และรหัสผ่านเสริม"
 
 msgid ""
 "Adding a story to Up Next on an iPhone, Now Playing with the Up Next list on Android, and the web's player "
@@ -2116,6 +2122,9 @@ msgstr ""
 
 msgid "Already have a NewsBlur account?"
 msgstr "มีบัญชี NewsBlur อยู่แล้วใช่ไหม"
+
+msgid "Already subscribed? Open <b>Site Settings</b> to add or update your login."
+msgstr "สมัครรับข้อมูลอยู่แล้วใช่ไหม เปิด <b>การตั้งค่าเว็บไซต์</b> เพื่อเพิ่มหรืออัปเดตข้อมูลเข้าสู่ระบบ"
 
 msgid "Also adds, renames, merges, nests and removes folders"
 msgstr "เพิ่ม เปลี่ยนชื่อ รวม ซ้อน และลบโฟลเดอร์ได้ด้วย"
@@ -2721,6 +2730,9 @@ msgstr "การส่งออกบันทึกการตรวจสอ
 
 msgid "Audit your feeds"
 msgstr "ตรวจสอบฟีดของคุณ"
+
+msgid "Authenticated feeds"
+msgstr "ฟีดที่ต้องเข้าสู่ระบบ"
 
 msgid "Authentication and OAuth applications"
 msgstr "แอปพลิเคชันการยืนยันตัวตนและ OAuth"
@@ -3361,6 +3373,9 @@ msgstr "ตรวจสอบชื่อไดเจสต์ รูปแบ�
 
 msgid "Check the email addresses and try again."
 msgstr "ตรวจสอบที่อยู่อีเมล แล้วลองอีกครั้ง"
+
+msgid "Check the feed URL and login details."
+msgstr "ตรวจสอบ URL ของฟีดและข้อมูลเข้าสู่ระบบ"
 
 msgid "Check the final preview and apply"
 msgstr "ตรวจสอบตัวอย่างสุดท้ายแล้วนำไปใช้"
@@ -4139,6 +4154,9 @@ msgstr "ไม่พบบทความที่จะบันทึก"
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "ไม่พบบทความต้นฉบับและไม่พบสำเนาใด ๆ"
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "โหลดฟีดนี้ไม่ได้ โปรดตรวจสอบ URL แล้วลองอีกครั้ง"
 
 msgid "Could not parse YouTube results."
 msgstr "แยกวิเคราะห์ผลลัพธ์จาก YouTube ไม่สำเร็จ"
@@ -4994,6 +5012,9 @@ msgstr "ป้อนรหัสยืนยันตัวตน 6 หลัก
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "กรอกที่อยู่อีเมล แล้วเราจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ให้คุณ"
 
+msgid "Enter your login details for this feed."
+msgstr "ป้อนข้อมูลเข้าสู่ระบบสำหรับฟีดนี้"
+
 msgid "Enterprise market reports only"
 msgstr "สำหรับรายงานตลาดระดับองค์กรเท่านั้น"
 
@@ -5512,6 +5533,12 @@ msgid ""
 msgstr ""
 "ดึงข้อมูลฟีดด้วย Celery บริการ Node.js สำหรับข้อความและรูปภาพ และ PostgreSQL, MongoDB, Redis และ "
 "Elasticsearch"
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "การเข้าสู่ระบบฟีดต้องใช้ Premium Archive หรือ Premium Pro"
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "การเข้าสู่ระบบฟีดต้องใช้ URL แบบ HTTPS"
 
 msgid "Feed metadata and stats"
 msgstr "ข้อมูลเมตาและสถิติของฟีด"
@@ -11925,6 +11952,13 @@ msgid "Paste one or more Google Alerts RSS URLs or a Google Alerts OPML export."
 msgstr "วาง URL ฟีด RSS ของ Google Alerts อย่างน้อยหนึ่งรายการ หรือไฟล์ส่งออก OPML ของ Google Alerts"
 
 msgid ""
+"Paste the HTTPS feed address into <b>Add site</b> and choose <b>Feed login</b>. NewsBlur signs in with HTTP"
+" Basic, a bearer token, a cookie or a custom header every time it checks for new stories."
+msgstr ""
+"วางที่อยู่ฟีด HTTPS ใน <b>เพิ่มเว็บไซต์</b> แล้วเลือก <b>เข้าสู่ระบบฟีด</b> NewsBlur จะเข้าสู่ระบบด้วย HTTP"
+" Basic, bearer token, คุกกี้ หรือส่วนหัวที่กำหนดเองทุกครั้งที่ตรวจหาบทความใหม่"
+
+msgid ""
 "Paste the channel's address, like youtube.com/@name or youtube.com/channel/ and its ID, into Add Site. Each"
 " new video then arrives as a story. YouTube's own feed address works too."
 msgstr ""
@@ -12306,10 +12340,10 @@ msgstr ""
 
 msgid ""
 "Premium Archive has everything in Premium, plus 4,096 sites, every story archived forever, Ask AI, Daily "
-"Briefing, Listen, Web Feeds and 100 credits a month."
+"Briefing, Listen, Web Feeds, authenticated feeds and 100 credits a month."
 msgstr ""
-"Premium Archive มีทุกอย่างใน Premium พร้อมเว็บไซต์ 4,096 แห่ง เก็บบทความทุกบทความไว้ตลอดไป ถาม AI "
-"สรุปข่าวประจำวัน Listen ฟีดเว็บ และเครดิต 100 เครดิตต่อเดือน"
+"Premium Archive มีทุกอย่างใน Premium พร้อมเว็บไซต์ 4,096 แห่ง การเก็บบทความทั้งหมดไว้ในคลังถาวร ถาม AI "
+"สรุปข่าวประจำวัน ฟัง ฟีดเว็บ ฟีดที่ต้องเข้าสู่ระบบ และเครดิต 100 หน่วยต่อเดือน"
 
 msgid ""
 "Premium Archive is $99 a year for 4,096 sites, and Inoreader Pro is $90 a year for 2,500 feeds. Premium "
@@ -15257,6 +15291,9 @@ msgstr "สมัครรับข้อมูลหรือส่งต่อ
 
 msgid "Subscribe to World, Business, Sports and more in one click."
 msgstr "สมัครรับข้อมูล World, Business, Sports และอื่นๆ ได้ในคลิกเดียว"
+
+msgid "Subscribe to feeds that require a login"
+msgstr "สมัครรับฟีดที่ต้องเข้าสู่ระบบ"
 
 msgid "Subscribe with it, or forward to it"
 msgstr "สมัครรับข้อมูลด้วยรายการนี้ หรือส่งต่อไปยังรายการนี้"
@@ -19906,14 +19943,14 @@ msgstr ""
 
 msgid ""
 "Yes. Premium Archive includes every Premium feature plus 4,096 sites, permanent story archiving and back-"
-"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, Describe Feeds, "
-"Reorganize with AI, Story Clustering across all your feeds, full text, folder and global training, the MCP "
-"server and CLI, and 100 credits a month."
+"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, authenticated "
+"feeds, Describe Feeds, Reorganize with AI, Story Clustering across all your feeds, full text, folder and "
+"global training, the MCP server and CLI, and 100 credits a month."
 msgstr ""
-"ใช่ Premium Archive รวมฟีเจอร์ Premium ทั้งหมด พร้อมเว็บไซต์ 4,096 แห่ง "
-"การเก็บบทความทุกบทความไว้ถาวรและดึงข้อมูลย้อนหลัง ถาม AI (วันละ 100 คำถาม) สรุปข่าวประจำวัน Listen "
-"(หนึ่งชั่วโมงต่อเดือน) ฟีดเว็บ Describe Feeds จัดระเบียบใหม่ด้วย AI จัดกลุ่มบทความในฟีดทั้งหมด ข้อความเต็ม "
-"การฝึกทั้งโฟลเดอร์และการฝึกทั่วระบบ เซิร์ฟเวอร์ MCP และ CLI รวมถึงเครดิต 100 เครดิตต่อเดือน"
+"ใช่ Premium Archive มีฟีเจอร์ทั้งหมดของ Premium พร้อมเว็บไซต์ 4,096 แห่ง "
+"การเก็บบทความถาวรและเติมข้อมูลย้อนหลัง ถาม AI (วันละ 100 คำถาม) สรุปข่าวประจำวัน ฟัง (เดือนละ 1 ชั่วโมง) "
+"ฟีดเว็บ ฟีดที่ต้องเข้าสู่ระบบ อธิบายฟีด จัดระเบียบด้วย AI จัดกลุ่มบทความจากทุกฟีดของคุณ เนื้อหาเต็ม "
+"การฝึกระดับโฟลเดอร์และทั่วทั้งระบบ เซิร์ฟเวอร์ MCP และ CLI รวมถึงเครดิต 100 หน่วยต่อเดือน"
 
 msgid ""
 "Yes. Premium Archive includes up to 100 Ask AI questions a day, with Claude Sonnet 5.6, GPT-6 Luna, Gemini "

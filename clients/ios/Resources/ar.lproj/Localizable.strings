@@ -854,6 +854,7 @@
 "Baseline captured." = "تم التقاط خط الأساس.";
 "Baseline snapshot captured." = "تم التقاط اللقطة الأساسية.";
 "Bearer auth token (write-only, optional)" = "رمز مصادقة Bearer (للكتابة فقط، اختياري)";
+"Bearer token" = "رمز Bearer";
 "Below" = "أسفل";
 "Bento Tile" = "مربع Bento";
 "Between team folders" = "بين مجلدات الفريق";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "تحقّق من أن إشعارات كل زميل في الفريق تعمل";
 "Check that the whole link was copied, or ask the team for a new invite." = "تحقق من نسخ الرابط كاملًا، أو اطلب من الفريق إرسال دعوة جديدة.";
 "Check the billing method and payment terms and try again." = "تحقق من طريقة الفوترة وشروط الدفع، ثم حاول مرة أخرى.";
+"Check the feed URL and login details." = "تحقق من رابط الخلاصة وبيانات الدخول.";
 "Check the seat count, billing term, and payment terms." = "تحقّق من عدد المقاعد، ومدة الفوترة، وشروط الدفع.";
 "Check these email addresses: %@" = "تحقق من عناوين البريد الإلكتروني هذه: %@";
 "Check this feed in your team folders." = "تحقّق من هذه الخلاصة في مجلدات فريقك.";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "معلومات حول محتوى هذه الخلاصة";
 "Continue" = "متابعة";
 "Control how much is included and how it is written" = "تحكّم في مقدار المحتوى وكيفية كتابته";
+"Cookie" = "ملف تعريف الارتباط";
 "Cooking" = "الطبخ";
 "Cooldown: %d minutes" = "مدة التهدئة: %d دقيقة";
 "Copied" = "تم النسخ";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "استعلام بحث مخصص";
 "Custom [listen delivery]" = "مخصص";
 "Custom feed title" = "عنوان خلاصة مخصّص";
+"Custom header" = "ترويسة مخصصة";
 "Custom sender name" = "اسم المرسل المخصص";
 "Custom server" = "خادم مخصص";
 "Custom title (optional)" = "عنوان مخصص (اختياري)";
@@ -1698,6 +1702,7 @@
 "Faces" = "الوجوه";
 "Faded" = "باهت";
 "Failed" = "فشل";
+"Failed to add site" = "تعذرت إضافة الموقع";
 "Failing" = "فشل";
 "Failing since %@. NewsBlur keeps trying." = "تعطّل منذ %@. يواصل NewsBlur المحاولة.";
 "Failing since %@. Sign in keeps using the last settings that worked." = "يتعذّر الاتصال منذ %@. يواصل تسجيل الدخول استخدام آخر الإعدادات التي نجحت.";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "شريط الخلاصات";
 "Feed list" = "قائمة الخلاصات";
 "Feed list order" = "ترتيب قائمة الخلاصات";
+"Feed login" = "الدخول إلى الخلاصة";
 "Feed name" = "اسم الخلاصة";
 "Feed source" = "مصدر الخلاصة";
 "Feeds" = "الخلاصات";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "المجموعات ومساحات العمل والاستخدام وتسجيل الدخول والامتثال";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "خط رفيع جدًا";
 "Hand it on" = "مرّرها إلى غيرك";
 "Hand over the team" = "تسليم الفريق";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "تسليم — %@";
 "Hands" = "الأيدي";
 "Have an invite link?" = "هل لديك رابط دعوة؟";
+"Header name" = "اسم الترويسة";
 "Header pad" = "حشو الترويسة";
+"Header value" = "قيمة الترويسة";
 "Headlines" = "العناوين";
 "Health" = "الصحة";
 "Health & Medicine" = "الصحة والطب";
@@ -3148,6 +3157,7 @@
 "Paper band" = "شريط ورقي";
 "Paper texture" = "ملمس الورق";
 "Password" = "كلمة المرور";
+"Password (optional)" = "كلمة المرور (اختيارية)";
 "Password + 2FA" = "كلمة المرور + المصادقة الثنائية";
 "Past %dd" = "منذ %d يومًا";
 "Past 30 days" = "آخر 30 يومًا";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "إزالة الجدول";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "هل تريد إزالة تسجيل الدخول الأحادي؟ سيعود أعضاء الفريق إلى تسجيل الدخول بكلمات مرورهم. لا يملك أي شخص أُنشئ حسابه عبر تسجيل الدخول الأحادي كلمة مرور بعد، ويمكنه تعيين واحدة عبر «هل نسيت كلمة المرور؟» في صفحة تسجيل الدخول.";
 "Remove the folder %@" = "إزالة المجلد %@";
+"Remove the login from the URL and use Feed login instead." = "أزل بيانات تسجيل الدخول من عنوان URL واستخدم «تسجيل الدخول إلى الخلاصة» بدلًا من ذلك.";
 "Remove the team notifications for %@ for everyone?" = "هل تريد إزالة إشعارات الفريق الخاصة بـ %@ للجميع؟";
 "Remove these team notifications" = "إزالة إشعارات الفريق هذه";
 "Remove this AI prompt filter?" = "هل تريد إزالة عامل تصفية مطالبة الذكاء الاصطناعي هذا؟";
@@ -3700,6 +3711,7 @@
 "Save failed" = "فشل الحفظ";
 "Save filter" = "حفظ المرشح";
 "Save limit" = "حد الحفظ";
+"Save login" = "حفظ بيانات الدخول";
 "Save name" = "حفظ الاسم";
 "Save publishing settings" = "حفظ إعدادات النشر";
 "Save reply" = "حفظ الرد";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "اشترك في تقويم Apple أو تقويم Google أو Outlook";
 "Subscribe to Google News Feed" = "الاشتراك في خلاصة Google News";
 "Subscribe to Web Feed" = "الاشتراك في خلاصة ويب";
+"Subscribe to feeds that require a login" = "اشترك في الخلاصات التي تتطلب تسجيل الدخول";
 "Subscribe to recommended sites:" = "اشترك في المواقع الموصى بها:";
 "Subscribed" = "تم الاشتراك";
 "Subscribed to %@ new sites" = "اشتركت في %@ موقعًا جديدًا";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "لم يتم التحقق من عنوان البريد الإلكتروني هذا بعد. أكّد رسالة التحقق قبل أن نتمكن من إرسال التنبيهات.";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "ألغت قائمة البريد الإلكتروني هذه الاشتراك في تنبيهات الفريق. أزِلها وأعد ربطها لاستئناف التنبيهات.";
 "This feature requires iOS 15 or later." = "تتطلب هذه الميزة iOS 15 أو أحدث.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "هذه الخلاصة خاصة. لا يمكن للقرّاء الآخرين العثور عليها في البحث أو الاشتراك فيها.";
 "This iPad" = "هذا الـ iPad";
 "This iPhone" = "هذا iPhone";
 "This invite has expired" = "انتهت صلاحية هذه الدعوة";
@@ -5019,6 +5033,7 @@
 "Update" = "تحديث";
 "Update %@ key" = "تحديث مفتاح %@";
 "Update card on Stripe" = "تحديث البطاقة على Stripe";
+"Update login" = "تحديث بيانات الدخول";
 "Updated %@ days ago" = "حُدّث قبل %@ يومًا";
 "Updated %@ months ago" = "تم التحديث قبل %@ شهر";
 "Updated %@ weeks ago" = "تم التحديث قبل %@ أسبوع";
@@ -5067,6 +5082,7 @@
 "User info" = "معلومات المستخدم";
 "Username" = "اسم المستخدم";
 "Username or Email" = "اسم المستخدم أو البريد الإلكتروني";
+"Username or email" = "اسم المستخدم أو البريد الإلكتروني";
 "Using the schedule from %@. Set one here to override it." = "استخدام الجدول الزمني من %@. حدّد جدولًا هنا لتجاوزه.";
 "VAT, GST, EIN & business Tax IDs" = "أرقام ضريبة القيمة المضافة، وGST، وEIN، ومعرّفات ضرائب الشركات";
 "Valid" = "صالح";

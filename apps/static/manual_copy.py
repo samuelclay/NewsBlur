@@ -1830,7 +1830,7 @@ COPY = {
                 _(
                     "Yes. Premium Archive includes every Premium feature plus 4,096 sites, permanent story archiving "
                     "and back-fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web "
-                    "Feeds, Describe Feeds, Reorganize with AI, Story Clustering across all your feeds, full text, "
+                    "Feeds, authenticated feeds, Describe Feeds, Reorganize with AI, Story Clustering across all your feeds, full text, "
                     "folder and global training, the MCP server and CLI, and 100 credits a month."
                 ),
             ),

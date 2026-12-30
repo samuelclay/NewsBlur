@@ -854,6 +854,7 @@
 "Baseline captured." = "Đã ghi nhận mốc chuẩn.";
 "Baseline snapshot captured." = "Đã ghi lại ảnh chụp nhanh cơ sở.";
 "Bearer auth token (write-only, optional)" = "Mã thông báo xác thực Bearer (chỉ ghi, không bắt buộc)";
+"Bearer token" = "Mã Bearer";
 "Below" = "Phía dưới";
 "Bento Tile" = "Ô Bento";
 "Between team folders" = "Giữa các thư mục của nhóm";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "Kiểm tra để đảm bảo thông báo của từng thành viên nhóm đều hoạt động";
 "Check that the whole link was copied, or ask the team for a new invite." = "Hãy kiểm tra xem bạn đã sao chép toàn bộ liên kết chưa, hoặc yêu cầu nhóm gửi lời mời mới.";
 "Check the billing method and payment terms and try again." = "Kiểm tra phương thức thanh toán và điều khoản thanh toán rồi thử lại.";
+"Check the feed URL and login details." = "Kiểm tra URL nguồn cấp và thông tin đăng nhập.";
 "Check the seat count, billing term, and payment terms." = "Kiểm tra số lượng chỗ, thời hạn thanh toán và điều khoản thanh toán.";
 "Check these email addresses: %@" = "Kiểm tra các địa chỉ email này: %@";
 "Check this feed in your team folders." = "Kiểm tra nguồn cấp này trong các thư mục nhóm.";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "Thông tin về nội dung của nguồn cấp này";
 "Continue" = "Tiếp tục";
 "Control how much is included and how it is written" = "Kiểm soát nội dung được đưa vào và cách trình bày";
+"Cookie" = "Cookie";
 "Cooking" = "Nấu ăn";
 "Cooldown: %d minutes" = "Thời gian chờ: %d phút";
 "Copied" = "Đã sao chép";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "Truy vấn tìm kiếm tùy chỉnh";
 "Custom [listen delivery]" = "Tùy chỉnh";
 "Custom feed title" = "Tiêu đề nguồn cấp tùy chỉnh";
+"Custom header" = "Tiêu đề tùy chỉnh";
 "Custom sender name" = "Tên người gửi tùy chỉnh";
 "Custom server" = "Máy chủ tùy chỉnh";
 "Custom title (optional)" = "Tiêu đề tùy chỉnh (không bắt buộc)";
@@ -1698,6 +1702,7 @@
 "Faces" = "Khuôn mặt";
 "Faded" = "Mờ";
 "Failed" = "Thất bại";
+"Failed to add site" = "Không thể thêm trang web";
 "Failing" = "Đang lỗi";
 "Failing since %@. NewsBlur keeps trying." = "Gặp lỗi từ %@. NewsBlur vẫn đang thử lại.";
 "Failing since %@. Sign in keeps using the last settings that worked." = "Lỗi kể từ %@. Đăng nhập vẫn dùng các cài đặt gần nhất hoạt động bình thường.";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "Thanh nguồn cấp";
 "Feed list" = "Danh sách nguồn cấp";
 "Feed list order" = "Thứ tự danh sách nguồn cấp";
+"Feed login" = "Đăng nhập nguồn cấp";
 "Feed name" = "Tên nguồn cấp";
 "Feed source" = "Nguồn cấp dữ liệu";
 "Feeds" = "Nguồn cấp";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "Nhóm, không gian làm việc, mức sử dụng, đăng nhập và tuân thủ";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Đường kẻ mảnh";
 "Hand it on" = "Chuyển tiếp";
 "Hand over the team" = "Bàn giao nhóm";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "Bàn giao — %@";
 "Hands" = "Bàn tay";
 "Have an invite link?" = "Bạn có liên kết lời mời không?";
+"Header name" = "Tên tiêu đề";
 "Header pad" = "Khoảng đệm đầu trang";
+"Header value" = "Giá trị tiêu đề";
 "Headlines" = "Tiêu đề";
 "Health" = "Sức khỏe";
 "Health & Medicine" = "Sức khỏe & y học";
@@ -3148,6 +3157,7 @@
 "Paper band" = "Dải giấy";
 "Paper texture" = "Vân giấy";
 "Password" = "Mật khẩu";
+"Password (optional)" = "Mật khẩu (không bắt buộc)";
 "Password + 2FA" = "Mật khẩu + xác thực hai yếu tố";
 "Past %dd" = "Trong %d ngày qua";
 "Past 30 days" = "30 ngày qua";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "Xóa lịch";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "Xóa đăng nhập một lần? Các thành viên trong nhóm sẽ lại đăng nhập bằng mật khẩu của họ. Tài khoản được tạo thông qua đăng nhập một lần chưa có mật khẩu; người dùng có thể đặt mật khẩu bằng cách chọn \"Quên mật khẩu?\" trên trang đăng nhập.";
 "Remove the folder %@" = "Xóa thư mục %@";
+"Remove the login from the URL and use Feed login instead." = "Xóa thông tin đăng nhập khỏi URL và dùng mục Đăng nhập nguồn cấp thay thế.";
 "Remove the team notifications for %@ for everyone?" = "Xóa thông báo của nhóm cho %@ đối với mọi người?";
 "Remove these team notifications" = "Xóa các thông báo nhóm này";
 "Remove this AI prompt filter?" = "Xóa bộ lọc lời nhắc AI này?";
@@ -3700,6 +3711,7 @@
 "Save failed" = "Lưu thất bại";
 "Save filter" = "Lưu bộ lọc";
 "Save limit" = "Lưu giới hạn";
+"Save login" = "Lưu thông tin đăng nhập";
 "Save name" = "Lưu tên";
 "Save publishing settings" = "Lưu cài đặt xuất bản";
 "Save reply" = "Lưu câu trả lời";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "Đăng ký trong Apple Calendar, Google Calendar hoặc Outlook";
 "Subscribe to Google News Feed" = "Đăng ký nguồn cấp Google News";
 "Subscribe to Web Feed" = "Đăng ký nguồn cấp dữ liệu web";
+"Subscribe to feeds that require a login" = "Đăng ký nguồn cấp cần đăng nhập";
 "Subscribe to recommended sites:" = "Đăng ký các trang web được đề xuất:";
 "Subscribed" = "Đã đăng ký";
 "Subscribed to %@ new sites" = "Đã đăng ký theo dõi %@ trang web mới";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "Địa chỉ email này chưa được xác minh. Hãy xác nhận email xác minh trước khi thông báo có thể được gửi.";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "Danh sách email này đã hủy đăng ký nhận thông báo của nhóm. Hãy xóa danh sách rồi kết nối lại để tiếp tục.";
 "This feature requires iOS 15 or later." = "Tính năng này yêu cầu iOS 15 trở lên.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Nguồn cấp này là riêng tư. Người đọc khác không thể tìm thấy nguồn cấp này khi tìm kiếm hoặc đăng ký theo dõi.";
 "This iPad" = "iPad này";
 "This iPhone" = "iPhone này";
 "This invite has expired" = "Lời mời này đã hết hạn";
@@ -5019,6 +5033,7 @@
 "Update" = "Cập nhật";
 "Update %@ key" = "Cập nhật khóa %@";
 "Update card on Stripe" = "Cập nhật thẻ trên Stripe";
+"Update login" = "Cập nhật thông tin đăng nhập";
 "Updated %@ days ago" = "Cập nhật %@ ngày trước";
 "Updated %@ months ago" = "Cập nhật %@ tháng trước";
 "Updated %@ weeks ago" = "Cập nhật %@ tuần trước";
@@ -5067,6 +5082,7 @@
 "User info" = "Thông tin người dùng";
 "Username" = "Tên người dùng";
 "Username or Email" = "Tên người dùng hoặc email";
+"Username or email" = "Tên người dùng hoặc email";
 "Using the schedule from %@. Set one here to override it." = "Đang dùng lịch từ %@. Hãy đặt lịch ở đây để ghi đè.";
 "VAT, GST, EIN & business Tax IDs" = "Mã số thuế VAT, GST, EIN và mã số thuế doanh nghiệp";
 "Valid" = "Hợp lệ";

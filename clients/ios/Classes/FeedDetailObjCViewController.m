@@ -1717,6 +1717,8 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     BOOL unselectedSource = self.isPhone && !self.isMac && !self.isPhoneOrCompact &&
         storiesCollection.activeFeed == nil && storiesCollection.activeFolder == nil;
     [self.storyTitlesHeaderBar setSourceControlsHidden:unselectedSource];
+    [self.storyTitlesHeaderBar setPrivateFeed:!storiesCollection.isRiverView && !self.isDashboard &&
+        [storiesCollection.activeFeed[@"is_authenticated_feed"] boolValue]];
     BOOL vertical = !unselectedSource && [self usesVerticalStoryToolbar];
     [self.storyTitlesHeaderBar setUsesSystemVerticalBar:vertical];
     // FeedDetailObjCViewController.m extends under the native vertical-bar title on closed Duo so view.frame.minY
@@ -7820,6 +7822,11 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     }
     
     if (!appDelegate.storiesCollection.isRiverView && !infrequent && !saved && !read && !social && !widget && !dashboard) {
+        if ([(FeedDetailViewController *)self canEditFeedLogin]) {
+            [viewController addFeedListTitle:[NBLocalization text:@"Feed login"] systemIconName:@"key.fill" selectionShouldDismiss:YES handler:^{
+                [(FeedDetailViewController *)self openFeedLogin];
+            }];
+        }
         [viewController addTitle:[NBLocalization text:@"Train this site"] iconName:@"menu_icn_train.png" selectionShouldDismiss:YES handler:^{
             [self openTrainSite];
         }];

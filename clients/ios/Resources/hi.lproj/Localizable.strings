@@ -854,6 +854,7 @@
 "Baseline captured." = "बेसलाइन कैप्चर की गई।";
 "Baseline snapshot captured." = "आधाररेखा स्नैपशॉट लिया गया।";
 "Bearer auth token (write-only, optional)" = "Bearer प्रमाणीकरण टोकन (केवल लिखने के लिए, वैकल्पिक)";
+"Bearer token" = "Bearer टोकन";
 "Below" = "नीचे";
 "Bento Tile" = "बेंटो टाइल";
 "Between team folders" = "टीम फ़ोल्डरों के बीच";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "जाँचें कि टीम के हर सदस्य की सूचनाएँ काम कर रही हैं";
 "Check that the whole link was copied, or ask the team for a new invite." = "जाँचें कि पूरा लिंक कॉपी हुआ है, या टीम से नया आमंत्रण माँगें।";
 "Check the billing method and payment terms and try again." = "बिलिंग का तरीका और भुगतान की शर्तें जाँचें और फिर से कोशिश करें।";
+"Check the feed URL and login details." = "फ़ीड का URL और लॉगिन विवरण जाँचें।";
 "Check the seat count, billing term, and payment terms." = "सीटों की संख्या, बिलिंग अवधि और भुगतान की शर्तें जाँचें।";
 "Check these email addresses: %@" = "इन ईमेल पतों की जाँच करें: %@";
 "Check this feed in your team folders." = "अपनी टीम के फ़ोल्डरों में यह फ़ीड देखें।";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "इस फ़ीड में क्या शामिल है, इसका संदर्भ";
 "Continue" = "जारी रखें";
 "Control how much is included and how it is written" = "नियंत्रित करें कि कितना शामिल हो और उसे कैसे लिखा जाए";
+"Cookie" = "कुकी";
 "Cooking" = "खाना पकाना";
 "Cooldown: %d minutes" = "कूलडाउन: %d मिनट";
 "Copied" = "कॉपी किया गया";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "कस्टम खोज क्वेरी";
 "Custom [listen delivery]" = "कस्टम";
 "Custom feed title" = "कस्टम फ़ीड शीर्षक";
+"Custom header" = "कस्टम हेडर";
 "Custom sender name" = "कस्टम प्रेषक नाम";
 "Custom server" = "कस्टम सर्वर";
 "Custom title (optional)" = "मनचाहा शीर्षक (वैकल्पिक)";
@@ -1698,6 +1702,7 @@
 "Faces" = "चेहरे";
 "Faded" = "धुँधला";
 "Failed" = "विफल";
+"Failed to add site" = "साइट जोड़ने में विफल";
 "Failing" = "विफल हो रहा है";
 "Failing since %@. NewsBlur keeps trying." = "%@ से विफल हो रहा है। NewsBlur लगातार कोशिश कर रहा है।";
 "Failing since %@. Sign in keeps using the last settings that worked." = "%@ से काम नहीं कर रहा। साइन इन में अब भी पिछली सफल सेटिंग्स का उपयोग हो रहा है।";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "फ़ीड बार";
 "Feed list" = "फ़ीड सूची";
 "Feed list order" = "फ़ीड सूची का क्रम";
+"Feed login" = "फ़ीड लॉगिन";
 "Feed name" = "फ़ीड का नाम";
 "Feed source" = "फ़ीड स्रोत";
 "Feeds" = "फ़ीड";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "समूह, कार्यस्थल, उपयोग, साइन-इन और अनुपालन";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "बारीक रेखा";
 "Hand it on" = "आगे भेजें";
 "Hand over the team" = "टीम का नियंत्रण सौंपें";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "हैंडऑफ़ — %@";
 "Hands" = "हाथ";
 "Have an invite link?" = "क्या आपके पास आमंत्रण लिंक है?";
+"Header name" = "हेडर का नाम";
 "Header pad" = "हेडर का पैड";
+"Header value" = "हेडर का मान";
 "Headlines" = "शीर्षक";
 "Health" = "स्वास्थ्य";
 "Health & Medicine" = "स्वास्थ्य और चिकित्सा";
@@ -3148,6 +3157,7 @@
 "Paper band" = "काग़ज़ी पट्टी";
 "Paper texture" = "काग़ज़ की बनावट";
 "Password" = "पासवर्ड";
+"Password (optional)" = "पासवर्ड (वैकल्पिक)";
 "Password + 2FA" = "पासवर्ड + 2FA";
 "Past %dd" = "%d दिन पहले";
 "Past 30 days" = "पिछले 30 दिन";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "शेड्यूल हटाएँ";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "क्या एकल साइन-ऑन हटाएँ? टीम-साथी फिर से अपने पासवर्ड से लॉग इन करेंगे। एकल साइन-ऑन से बने किसी भी खाते में अभी पासवर्ड नहीं है; लॉग इन पेज पर “पासवर्ड भूल गए?” चुनकर पासवर्ड सेट किया जा सकता है।";
 "Remove the folder %@" = "%@ फ़ोल्डर हटाएँ";
+"Remove the login from the URL and use Feed login instead." = "URL से लॉग इन हटाएँ और इसके बजाय फ़ीड लॉग इन का उपयोग करें।";
 "Remove the team notifications for %@ for everyone?" = "क्या सभी के लिए %@ की टीम सूचनाएँ हटाएँ?";
 "Remove these team notifications" = "टीम की ये सूचनाएँ हटाएँ";
 "Remove this AI prompt filter?" = "क्या यह AI प्रॉम्प्ट फ़िल्टर हटाएँ?";
@@ -3700,6 +3711,7 @@
 "Save failed" = "सहेजना विफल हुआ";
 "Save filter" = "फ़िल्टर सहेजें";
 "Save limit" = "सहेजने की सीमा";
+"Save login" = "लॉगिन जानकारी सहेजें";
 "Save name" = "नाम सहेजें";
 "Save publishing settings" = "प्रकाशन सेटिंग्स सहेजें";
 "Save reply" = "जवाब सहेजें";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "Apple Calendar, Google Calendar या Outlook में सदस्यता लें";
 "Subscribe to Google News Feed" = "Google News फ़ीड की सदस्यता लें";
 "Subscribe to Web Feed" = "वेब फ़ीड की सदस्यता लें";
+"Subscribe to feeds that require a login" = "लॉग इन आवश्यक करने वाली फ़ीड की सदस्यता लें";
 "Subscribe to recommended sites:" = "अनुशंसित साइटों की सदस्यता लें:";
 "Subscribed" = "सदस्यता ली गई";
 "Subscribed to %@ new sites" = "%@ नई साइटों की सदस्यता ली गई";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "इस ईमेल पते की अभी तक पुष्टि नहीं हुई है। अलर्ट भेजे जा सकें, इससे पहले पुष्टि वाला ईमेल कन्फ़र्म करें।";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "इस ईमेल सूची ने टीम अलर्ट से सदस्यता समाप्त कर दी है। उन्हें फिर से शुरू करने के लिए इसे हटाएँ और दोबारा कनेक्ट करें।";
 "This feature requires iOS 15 or later." = "इस फ़ीचर के लिए iOS 15 या उसके बाद का संस्करण आवश्यक है।";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "यह फ़ीड निजी है। दूसरे पाठक इसे खोज में नहीं ढूँढ सकते और न ही इसकी सदस्यता ले सकते हैं।";
 "This iPad" = "यह iPad";
 "This iPhone" = "यह iPhone";
 "This invite has expired" = "इस आमंत्रण की समय-सीमा समाप्त हो गई है";
@@ -5019,6 +5033,7 @@
 "Update" = "अपडेट करें";
 "Update %@ key" = "%@ कुंजी अपडेट करें";
 "Update card on Stripe" = "Stripe पर कार्ड अपडेट करें";
+"Update login" = "लॉगिन जानकारी अपडेट करें";
 "Updated %@ days ago" = "%@ दिन पहले अपडेट किया गया";
 "Updated %@ months ago" = "%@ महीने पहले अपडेट किया गया";
 "Updated %@ weeks ago" = "%@ सप्ताह पहले अपडेट किया गया";
@@ -5067,6 +5082,7 @@
 "User info" = "उपयोगकर्ता जानकारी";
 "Username" = "उपयोगकर्ता नाम";
 "Username or Email" = "उपयोगकर्ता नाम या ईमेल";
+"Username or email" = "उपयोगकर्ता नाम या ईमेल";
 "Using the schedule from %@. Set one here to override it." = "%@ का शेड्यूल इस्तेमाल किया जा रहा है। इसे बदलने के लिए यहाँ एक शेड्यूल सेट करें।";
 "VAT, GST, EIN & business Tax IDs" = "VAT, GST, EIN और व्यावसायिक टैक्स आईडी";
 "Valid" = "मान्य";

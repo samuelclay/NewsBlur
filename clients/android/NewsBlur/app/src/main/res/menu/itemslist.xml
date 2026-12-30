@@ -2,6 +2,7 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item android:id="@+id/menu_choose_folders" android:title="@string/menu_choose_folders" />
+    <item android:id="@+id/menu_feed_login" android:title="@string/feed_login" android:visible="false" />
     <item android:id="@+id/menu_mute_feed" android:title="@string/menu_mute_feed" />
     <item android:id="@+id/menu_unmute_feed" android:title="@string/menu_unmute_feed" />
     <item android:id="@+id/menu_mark_all_as_read"

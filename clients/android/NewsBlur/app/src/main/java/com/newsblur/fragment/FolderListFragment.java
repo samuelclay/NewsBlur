@@ -460,6 +460,7 @@ public void checkOpenFolderPreferences() {
                 menu.removeItem(R.id.menu_delete_saved_search);
 
                 Feed feed = adapter.getFeed(groupPosition, childPosition);
+                menu.findItem(R.id.menu_feed_login).setVisible(FeedExt.supportsFeedLogin(feed));
                 if (feed.active) {
                     menu.removeItem(R.id.menu_unmute_feed);
                 } else {
@@ -565,6 +566,11 @@ public void checkOpenFolderPreferences() {
             if (feed != null) {
                 DialogFragment chooseFoldersFragment = ChooseFoldersFragment.newInstance(feed);
                 chooseFoldersFragment.show(getParentFragmentManager(), "dialog");
+            }
+        } else if (item.getItemId() == R.id.menu_feed_login) {
+            Feed feed = adapter.getFeed(groupPosition, childPosition);
+            if (feed != null) {
+                AddFeedFragment.editLogin(feed).show(getParentFragmentManager(), "feed-login");
             }
         } else if (item.getItemId() == R.id.menu_rename_feed) {
             Feed feed = adapter.getFeed(groupPosition, childPosition);

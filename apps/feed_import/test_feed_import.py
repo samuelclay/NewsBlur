@@ -291,6 +291,9 @@ class Test_Import(TestCase):
                         <outline title="Some Web Feed" type="rss" version="RSS"
                                  xmlUrl="webfeed:99:http://nowhere.example/page"
                                  htmlUrl="http://nowhere.example/" />
+                        <outline title="Private collection" type="rss" version="RSS"
+                                 xmlUrl="privatefeed:other"
+                                 htmlUrl="https://standardebooks.org/" />
                     </outline>
                 </body>
             </opml>

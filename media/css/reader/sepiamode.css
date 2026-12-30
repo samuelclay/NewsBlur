@@ -1597,12 +1597,16 @@ body:where(.NB-sepia) {
     background-color: var(--nb-sepia-0);
 }
 
-:where(.NB-sepia) .NB-add-input-row .NB-add-url {
+:where(.NB-sepia) .NB-add-input-row input {
     color: var(--nb-sepia-900);
 }
 
-:where(.NB-sepia) .NB-add-input-row .NB-add-url::placeholder {
+:where(.NB-sepia) .NB-add-input-row input::placeholder {
     color: var(--nb-sepia-500);
+}
+
+.NB-sepia .NB-feed-auth input::placeholder {
+    color: var(--nb-sepia-700);
 }
 
 :where(.NB-sepia) .NB-add-folder-label {

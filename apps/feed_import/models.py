@@ -13,6 +13,7 @@ from mongoengine.queryset import OperationError
 from oauth2client.client import Error as OAuthError
 
 import vendor.opml as opml
+from apps.reader import feed_auth
 from apps.reader.folders import own_top_level_title, team_root_title
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import DuplicateFeed, Feed
@@ -250,6 +251,7 @@ class OPMLImporter(Importer):
         "http://newsletter:",
         "https://newsletter:",
         "webfeed:",
+        feed_auth.PREFIX,
     )
 
     def existing_feed_match(self, feed_address, feed_link, feed_title):

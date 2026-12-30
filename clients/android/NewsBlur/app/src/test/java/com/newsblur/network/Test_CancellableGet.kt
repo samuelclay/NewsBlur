@@ -17,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Call
 import okhttp3.EventListener
+import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import org.junit.Assert.*
 import org.junit.Test
@@ -26,6 +27,20 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 class Test_CancellableGet {
+    @Test fun test_sensitive_post_never_reaches_a_cleartext_newsblur_server() {
+        mockkStatic(TextUtils::class)
+        every { TextUtils.isEmpty(any()) } answers { firstArg<CharSequence?>().isNullOrEmpty() }
+        val client = OkHttpClient.Builder().addInterceptor { fail("Login reached HTTP"); error("Unexpected request") }.build()
+        try {
+            val network = NetworkClientImpl(onlineContext(), client, "test-agent", mockk<PrefsRepo> { every { getCustomServer() } returns null })
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking { network.postSensitive("http://example.org/reader/add_url", FormBody.Builder().build()) }
+            }
+        } finally {
+            unmockkStatic(TextUtils::class)
+        }
+    }
+
     @Test fun test_timeout_cancels_real_socket_waiting_for_headers_or_body() = runBlocking {
         mockkStatic(TextUtils::class, android.util.Log::class)
         every { TextUtils.isEmpty(any()) } answers { firstArg<CharSequence?>().isNullOrEmpty() }

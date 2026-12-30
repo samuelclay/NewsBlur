@@ -3497,6 +3497,9 @@ msgstr "+ 分配快捷键"
 msgid "+%(count)s"
 msgstr "+%(count)s"
 
+msgid "/mo"
+msgstr "/月"
+
 msgid "/month"
 msgstr "/月"
 
@@ -3653,14 +3656,11 @@ msgid_plural "< %(count)s stories/month"
 msgstr[0] "每月少于 %(count)s 篇文章"
 
 #, python-format
-msgid "< %(value_1)s/month"
-msgstr "每月少于 %(value_1)s 篇"
+msgid "< %(value_1)s"
+msgstr ""
 
 msgid "< 1m"
 msgstr "< 1 分钟"
-
-msgid "< 30 stories/month"
-msgstr "每月少于 30 篇文章"
 
 msgid "<5m"
 msgstr "少于 5 分钟"
@@ -4293,8 +4293,11 @@ msgstr "添加来源"
 msgid "Add story connector"
 msgstr "添加文章连接器"
 
-msgid "Add story list"
-msgstr "添加文章列表"
+msgid "Add story list to left"
+msgstr ""
+
+msgid "Add story list to right"
+msgstr ""
 
 #, python-format
 msgid "Add the attribute statement %(name)s with the value %(value)s."
@@ -4494,6 +4497,9 @@ msgstr "提醒名称最多可包含 120 个字符。"
 
 msgid "Alert the team when a feed fails to fetch for 24 hours or goes unexpectedly quiet."
 msgstr "当订阅源 24 小时无法抓取，或意外停止更新时，通知团队。"
+
+msgid "Alerts"
+msgstr ""
 
 msgid "Aliases (comma or newline separated)"
 msgstr "别名（用逗号或换行分隔）"
@@ -4725,6 +4731,9 @@ msgstr "始终在文章下方显示训练/保存/分享按钮"
 msgid "Always show unread counts on folders"
 msgstr "始终显示文件夹中的未读数量"
 
+msgid "Always use the multi-pane desktop layout, including 3-pane Split view"
+msgstr ""
+
 msgid ""
 "An AI-generated summary of your top stories, with sections for top stories, long reads, widely covered "
 "topics, and custom sections you define."
@@ -4790,6 +4799,9 @@ msgstr "回答已就绪"
 
 msgid "Any"
 msgstr "任意"
+
+msgid "Any date"
+msgstr ""
 
 msgid ""
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from "
@@ -5263,8 +5275,11 @@ msgstr "自动标记为已读"
 msgid "Auto follows system appearance"
 msgstr "自动跟随系统外观设置"
 
-msgid "Auto mark as read"
-msgstr "自动标记为已读"
+msgid "Auto mark as read settings"
+msgstr ""
+
+msgid "Auto mark read"
+msgstr ""
 
 msgid "Auto theme follows your system's light and dark schedule."
 msgstr "自动主题会跟随系统的浅色和深色模式时间表。"
@@ -5394,10 +5409,17 @@ msgstr "已捕获基准快照。页面发生变化时，后续检查将发布差
 msgid "Bearer auth token (optional)"
 msgstr "Bearer 身份验证令牌（可选）"
 
+msgid "Bearer token"
+msgstr "Bearer 令牌"
+
 msgid ""
 "Bearer tokens are encrypted at rest and write-only. Once saved, the full token is never shown again — leave"
 " the token field blank to keep the saved one."
 msgstr "Bearer 令牌以加密形式静态存储，且仅可写入。保存后将不再显示完整令牌 — 留空令牌字段即可保留已保存的令牌。"
+
+#, python-format
+msgid "Before %(date)s"
+msgstr ""
 
 msgid "Begin Training"
 msgstr "开始训练"
@@ -6366,6 +6388,9 @@ msgstr "清除冲突并分配"
 msgid "Clear custom range"
 msgstr "清除自定义范围"
 
+msgid "Clear date filter"
+msgstr ""
+
 msgid "Clear date range"
 msgstr "清除日期范围"
 
@@ -6499,11 +6524,11 @@ msgstr "与原声音的相似度"
 msgid "Cluster duplicate stories across all your feeds"
 msgstr "合并所有订阅源中的重复文章"
 
-msgid "Cluster preview:"
-msgstr "聚类预览："
+msgid "Cluster preview"
+msgstr ""
 
-msgid "Cluster related stories"
-msgstr "将相关文章归为一组"
+msgid "Cluster related"
+msgstr ""
 
 msgid "Clustered stories in the titles view"
 msgstr "标题视图中的聚类文章"
@@ -6778,6 +6803,9 @@ msgstr "控制向下翻页时何时跳到下一篇未读文章"
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "控制要归档的网站。被屏蔽的网站不会由浏览器扩展保存。"
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Cooldown (min)"
 msgstr "冷却时间（分钟）"
 
@@ -6943,6 +6971,9 @@ msgstr "暂时无法翻译这篇文章。"
 
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "无法关闭按量计费。请重试。"
+
+msgid "Count"
+msgstr ""
 
 msgid "Counting is difficult"
 msgstr "计数很难"
@@ -7136,6 +7167,9 @@ msgstr "自定义日期范围"
 msgid "Custom emoji"
 msgstr "自定义表情符号"
 
+msgid "Custom header"
+msgstr "自定义请求头"
+
 msgid "Custom hex color"
 msgstr "自定义十六进制颜色"
 
@@ -7288,6 +7322,9 @@ msgstr "日期"
 
 msgid "Date overrides"
 msgstr "日期例外"
+
+msgid "Date range"
+msgstr ""
 
 msgid "Date · Author"
 msgstr "日期 · 作者"
@@ -7515,6 +7552,9 @@ msgstr "描述（可选）"
 
 msgid "Design & Craft"
 msgstr "设计与手工艺"
+
+msgid "Desktop layout"
+msgstr ""
 
 msgid "Destination folder for Google Alerts"
 msgstr "Google Alerts 的目标文件夹"
@@ -8437,6 +8477,10 @@ msgstr "每"
 msgid "Every %(minutes)s min"
 msgstr "每 %(minutes)s 分钟"
 
+#, python-format
+msgid "Every %(value_1)s"
+msgstr ""
+
 msgid "Every (days)"
 msgstr "每隔（天）"
 
@@ -8931,6 +8975,9 @@ msgstr "订阅源推送"
 msgid "Feed bar"
 msgstr "订阅源栏"
 
+msgid "Feed login"
+msgstr "登录订阅源"
+
 msgid "Feed opens:"
 msgstr "订阅源打开次数："
 
@@ -8975,10 +9022,6 @@ msgstr "获取文章并切换到提取出的全文视图"
 #, python-format
 msgid "Fetch error: %(error)s"
 msgstr "获取错误：%(error)s"
-
-#, python-format
-msgid "Fetched every %(value_1)s"
-msgstr "每 %(value_1)s 获取一次"
 
 msgid "Fetching page..."
 msgstr "正在获取页面…"
@@ -9046,9 +9089,6 @@ msgstr "按文件夹筛选归档搜索结果"
 
 msgid "Filter by category"
 msgstr "按类别筛选"
-
-msgid "Filter by date range"
-msgstr "按日期范围筛选"
 
 msgid "Filter by keyword (Archive unlocks semantic search)…"
 msgstr "按关键词筛选（解锁归档版即可使用语义搜索）…"
@@ -9885,9 +9925,6 @@ msgstr "全局分类器"
 msgid "Global Shared Stories"
 msgstr "全局分享的文章"
 
-msgid "Global settings"
-msgstr "全局设置"
-
 msgid ""
 "Gmail will walk you through confirming the email address. You'll want to come back to NewsBlur and look for"
 " the confirmation email under the \"Newsletters\" folder."
@@ -10026,8 +10063,8 @@ msgstr "群组名称最多可包含 %(max)s 个字符。"
 msgid "Group options"
 msgstr "分组选项"
 
-msgid "Group stories that share:"
-msgstr "按以下内容对文章分组："
+msgid "Group stories that share"
+msgstr ""
 
 msgid "Grouped"
 msgstr "分组"
@@ -10044,6 +10081,9 @@ msgstr "将不同订阅源中的相似文章归为一组"
 #, python-format
 msgid "HTTP %(status)s"
 msgstr "HTTP %(status)s"
+
+msgid "HTTP Basic"
+msgstr "HTTP Basic 认证"
 
 msgid "HTTPS endpoint URL"
 msgstr "HTTPS 端点 URL"
@@ -10092,8 +10132,14 @@ msgstr "Harbor Media LLC"
 msgid "Has it now"
 msgstr "现在有了"
 
+msgid "Header name"
+msgstr "请求头名称"
+
 msgid "Header pad"
 msgstr "页眉内边距"
+
+msgid "Header value"
+msgstr "请求头值"
 
 msgid "Headlines"
 msgstr "标题"
@@ -10170,6 +10216,9 @@ msgstr "隐藏匹配的文章"
 
 msgid "Hide overrides everything, even likes"
 msgstr "“隐藏”优先于一切，即使是“喜欢”也不例外"
+
+msgid "Hide preview"
+msgstr ""
 
 msgid "Hide removed interests"
 msgstr "隐藏已移除的兴趣"
@@ -10641,9 +10690,6 @@ msgstr "低频网站"
 msgid "Infrequent Site Stories"
 msgstr "低频网站文章"
 
-msgid "Infrequent stories per month"
-msgstr "低频网站的每月文章数上限"
-
 msgid "Inherited"
 msgstr "继承"
 
@@ -10663,6 +10709,12 @@ msgstr "Inoreader 高效布局：w 显示完整内容，b 在后台标签页打�
 
 msgid "Insert example JSON"
 msgstr "插入示例 JSON"
+
+msgid "Insert left"
+msgstr ""
+
+msgid "Insert right"
+msgstr ""
 
 msgid "Inset bar"
 msgstr "内嵌栏"
@@ -11192,8 +11244,8 @@ msgstr "保留已读状态"
 msgid "Keep right-side buttons visible while reading"
 msgstr "阅读时保持右侧按钮可见"
 
-msgid "Keep stories separate"
-msgstr "将文章分开显示"
+msgid "Keep separate"
+msgstr ""
 
 msgid "Keep the new folders"
 msgstr "保留新文件夹"
@@ -11379,6 +11431,9 @@ msgstr "后续文件夹"
 
 msgid "Layout"
 msgstr "布局"
+
+msgid "Layout on phones and tablets"
+msgstr ""
 
 msgid "Layout: Full"
 msgstr "布局：完整"
@@ -11645,6 +11700,9 @@ msgstr "收听这篇文章"
 
 msgid "Literary Review"
 msgstr "文学评论"
+
+msgid "Live"
+msgstr ""
 
 msgid "Load file…"
 msgstr "加载文件…"
@@ -12000,6 +12058,9 @@ msgstr "全部标记为已读"
 msgid "Mark all as read?"
 msgstr "全部标记为已读？"
 
+msgid "Mark all read"
+msgstr ""
+
 #, python-format
 msgid "Mark all stories older than <b>%(value_1)s day</b> old as read"
 msgid_plural "Mark all stories older than <b>%(value_1)s days</b> old as read"
@@ -12173,6 +12234,9 @@ msgstr "报头"
 
 msgid "Match"
 msgstr "匹配"
+
+msgid "Match + Related"
+msgstr ""
 
 msgid "Match in"
 msgstr "匹配于"
@@ -12359,6 +12423,9 @@ msgstr "其他"
 
 msgid "Mixed"
 msgstr "混合"
+
+msgid "Mobile layout"
+msgstr ""
 
 msgid "Modified"
 msgstr "已修改"
@@ -12882,8 +12949,8 @@ msgstr "新窗口，标记为已读"
 msgid "New workspace"
 msgstr "新建工作区"
 
-msgid "Newer:"
-msgstr "晚于："
+msgid "Newer"
+msgstr ""
 
 msgid "Newest"
 msgstr "最新"
@@ -14224,10 +14291,17 @@ msgstr "Okta、Microsoft Entra ID、Google Workspace、OneLogin 及大多数其�
 msgid "Old password"
 msgstr "旧密码"
 
+msgid "Older"
+msgstr ""
+
 #, python-format
 msgid "Older than %(count)s day"
 msgid_plural "Older than %(count)s days"
 msgstr[0] "超过 %(count)s 天"
+
+#, python-format
+msgid "Older than %(range)s"
+msgstr ""
 
 #, python-format
 msgid "Older than: %(month)s %(day)s %(year)s"
@@ -14235,9 +14309,6 @@ msgstr "早于：%(year)s %(month)s %(day)s"
 
 msgid "Older unread stories are in Newest first."
 msgstr "较早的未读文章位于“最新优先”视图中。"
-
-msgid "Older:"
-msgstr "早于："
 
 msgid "Oldest"
 msgstr "最早"
@@ -14597,6 +14668,9 @@ msgid ""
 " with your own tags."
 msgstr "打开一篇文章，点击文章末尾按钮行中的“保存”，或按 s，将文章连同你添加的标签保存到“已保存的文章”中。"
 
+msgid "Open a story to preview Story styles"
+msgstr ""
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr "打开任意文件夹标题，即可一次阅读其中的所有订阅源。“所有网站的文章”汇集了全部内容。"
 
@@ -14668,6 +14742,9 @@ msgstr "打开网站／订阅源训练器"
 
 msgid "Open site settings for the active feed"
 msgstr "打开当前订阅源的网站设置"
+
+msgid "Open site statistics"
+msgstr ""
 
 msgid "Open stories from low-volume sites"
 msgstr "打开低频网站的文章"
@@ -15028,8 +15105,15 @@ msgstr "文章网址的一部分"
 msgid "Password"
 msgstr "密码"
 
+msgid "Password (optional)"
+msgstr "密码（可选）"
+
 msgid "Password + 2FA"
 msgstr "密码 + 双重身份验证"
+
+#, python-format
+msgid "Past %(range)s"
+msgstr ""
 
 msgid "Past 30 days"
 msgstr "过去 30 天"
@@ -15188,6 +15272,9 @@ msgstr "按文件夹"
 
 msgid "Per Site"
 msgstr "按网站"
+
+msgid "Per month"
+msgstr ""
 
 msgid "Per-feed notification settings"
 msgstr "单个订阅源的通知设置"
@@ -17390,6 +17477,9 @@ msgstr "保存密钥"
 msgid "Save limit"
 msgstr "保存限额"
 
+msgid "Save login"
+msgstr "保存登录信息"
+
 msgid "Save my profile"
 msgstr "保存我的个人资料"
 
@@ -18841,6 +18931,10 @@ msgstr "与你希望看到更多的内容相似。"
 msgid "Similarity"
 msgstr "相似度"
 
+#, python-format
+msgid "Since %(date)s"
+msgstr ""
+
 msgid "Singapore GST"
 msgstr "新加坡商品及服务税"
 
@@ -18923,9 +19017,6 @@ msgid "Site settings"
 msgstr "网站设置"
 
 msgid "Site statistics"
-msgstr "网站统计"
-
-msgid "Site stats"
 msgstr "网站统计"
 
 msgid "Site suggestions"
@@ -19099,6 +19190,9 @@ msgstr "小"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "订阅者增长最快的小型订阅源"
+
+msgid "Small screens"
+msgstr ""
 
 msgid "Smoked glass"
 msgstr "烟熏玻璃"
@@ -19849,6 +19943,9 @@ msgstr "文章标题"
 msgid "Story titles"
 msgstr "文章标题"
 
+msgid "Story titles appearance"
+msgstr ""
+
 msgid "Story titles beside the open story"
 msgstr "文章标题显示在打开的文章旁边"
 
@@ -19903,6 +20000,10 @@ msgstr "风格"
 msgctxt "voice filter"
 msgid "Style"
 msgstr "风格"
+
+#, python-format
+msgid "Style %(layout)s"
+msgstr ""
 
 msgid "Styles"
 msgstr "样式"
@@ -19979,6 +20080,9 @@ msgstr "订阅即可将此订阅源添加到你的 NewsBlur"
 
 msgid "Subscribe to any website as a feed, even without RSS. Upgrade to Premium Archive to unlock Web Feeds."
 msgstr "将任何网站订阅为订阅源，即使它没有 RSS。升级到高级归档版即可解锁网页订阅源。"
+
+msgid "Subscribe to feeds that require a login"
+msgstr "订阅需要登录的订阅源"
 
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "订阅来自 Substack、Medium、Ghost、Buttondown 等平台的新闻简报。"
@@ -21744,6 +21848,9 @@ msgid ""
 "reader returns."
 msgstr "此示例请求读取权限。每次登录时都生成新的 state 值，并在读者返回时进行验证。"
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "这是私密订阅源。其他读者无法通过搜索找到它，也无法订阅。"
+
 msgid "This invite has expired"
 msgstr "此邀请已过期"
 
@@ -22956,6 +23063,9 @@ msgstr "更新历史记录"
 msgid "Update card on Stripe"
 msgstr "在 Stripe 更新银行卡"
 
+msgid "Update login"
+msgstr "更新登录信息"
+
 msgid "Updated"
 msgstr "更新时间"
 
@@ -23177,11 +23287,17 @@ msgstr "仅使用此语音"
 msgid "Use prompt templates for inbox triage, topic research, and feed audits"
 msgstr "使用提示词模板进行收件箱分类、主题研究和订阅源审核"
 
+msgid "Use the multi-pane desktop layout"
+msgstr ""
+
 msgid "Use the native browser context menu"
 msgstr "使用浏览器原生右键菜单"
 
 msgid "Use the plain icon"
 msgstr "使用简洁图标"
+
+msgid "Use the stacked touch layout on narrow screens and portrait tablets"
+msgstr ""
 
 msgid "Use this URL template in browser extensions and feed readers to subscribe on NewsBlur."
 msgstr "在浏览器扩展和订阅源阅读器中使用此 URL 模板，即可在 NewsBlur 上订阅。"
@@ -23636,8 +23752,8 @@ msgstr "当多个订阅源报道同一篇文章时，NewsBlur 会将它们归为
 msgid "When opening a site"
 msgstr "打开网站时"
 
-msgid "When reading a clustered story:"
-msgstr "阅读聚合文章时："
+msgid "When reading a cluster"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -24903,6 +25019,9 @@ msgstr "ap@company.com"
 msgid "approved"
 msgstr "已批准"
 
+msgid "archive"
+msgstr ""
+
 msgid "artificial intelligence"
 msgstr "人工智能"
 
@@ -25305,11 +25424,18 @@ msgstr "太空探索"
 msgid "streaming wars"
 msgstr "流媒体之争"
 
+msgid "sub"
+msgid_plural "subs"
+msgstr[0] ""
+
 msgid "subscribed"
 msgstr "已订阅"
 
 msgid "supply chain"
 msgstr "供应链"
+
+msgid "system default"
+msgstr ""
 
 #, python-format
 msgid "the AI filter %(value)s"

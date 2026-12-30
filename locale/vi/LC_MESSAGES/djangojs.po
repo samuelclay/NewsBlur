@@ -3550,6 +3550,9 @@ msgstr "+ Gán phím"
 msgid "+%(count)s"
 msgstr "+%(count)s"
 
+msgid "/mo"
+msgstr "/tháng"
+
 msgid "/month"
 msgstr "/tháng"
 
@@ -3706,14 +3709,11 @@ msgid_plural "< %(count)s stories/month"
 msgstr[0] "< %(count)s bài/tháng"
 
 #, python-format
-msgid "< %(value_1)s/month"
-msgstr "< %(value_1)s/tháng"
+msgid "< %(value_1)s"
+msgstr ""
 
 msgid "< 1m"
 msgstr "< 1 phút"
-
-msgid "< 30 stories/month"
-msgstr "< 30 bài/tháng"
 
 msgid "<5m"
 msgstr "Dưới 5 phút"
@@ -4393,8 +4393,11 @@ msgstr "Thêm nguồn"
 msgid "Add story connector"
 msgstr "Thêm bộ kết nối bài viết"
 
-msgid "Add story list"
-msgstr "Thêm danh sách bài viết"
+msgid "Add story list to left"
+msgstr ""
+
+msgid "Add story list to right"
+msgstr ""
 
 #, python-format
 msgid "Add the attribute statement %(name)s with the value %(value)s."
@@ -4600,6 +4603,9 @@ msgstr "Tên cảnh báo có thể dài tối đa 120 ký tự."
 
 msgid "Alert the team when a feed fails to fetch for 24 hours or goes unexpectedly quiet."
 msgstr "Thông báo cho nhóm khi nguồn cấp không tải được trong 24 giờ hoặc đột ngột im lặng."
+
+msgid "Alerts"
+msgstr ""
 
 msgid "Aliases (comma or newline separated)"
 msgstr "Bí danh (phân tách bằng dấu phẩy hoặc xuống dòng)"
@@ -4843,6 +4849,9 @@ msgstr "Luôn hiển thị các nút Huấn luyện/Lưu/Chia sẻ bên dưới 
 msgid "Always show unread counts on folders"
 msgstr "Luôn hiển thị số bài chưa đọc trên thư mục"
 
+msgid "Always use the multi-pane desktop layout, including 3-pane Split view"
+msgstr ""
+
 msgid ""
 "An AI-generated summary of your top stories, with sections for top stories, long reads, widely covered "
 "topics, and custom sections you define."
@@ -4910,6 +4919,9 @@ msgstr "Câu trả lời đã sẵn sàng"
 
 msgid "Any"
 msgstr "Bất kỳ"
+
+msgid "Any date"
+msgstr ""
 
 msgid ""
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from "
@@ -5397,8 +5409,11 @@ msgstr "Tự động đánh dấu đã đọc"
 msgid "Auto follows system appearance"
 msgstr "Tự động theo giao diện hệ thống"
 
-msgid "Auto mark as read"
-msgstr "Tự động đánh dấu là đã đọc"
+msgid "Auto mark as read settings"
+msgstr ""
+
+msgid "Auto mark read"
+msgstr ""
 
 msgid "Auto theme follows your system's light and dark schedule."
 msgstr "Giao diện tự động làm theo lịch sáng và tối của hệ thống."
@@ -5532,12 +5547,19 @@ msgstr ""
 msgid "Bearer auth token (optional)"
 msgstr "Mã thông báo xác thực Bearer (không bắt buộc)"
 
+msgid "Bearer token"
+msgstr "Mã Bearer"
+
 msgid ""
 "Bearer tokens are encrypted at rest and write-only. Once saved, the full token is never shown again — leave"
 " the token field blank to keep the saved one."
 msgstr ""
 "Mã thông báo bearer được mã hóa khi lưu trữ và chỉ có thể ghi. Sau khi lưu, mã thông báo đầy đủ sẽ không "
 "bao giờ được hiển thị lại — để trống trường mã thông báo để giữ nguyên mã đã lưu."
+
+#, python-format
+msgid "Before %(date)s"
+msgstr ""
 
 msgid "Begin Training"
 msgstr "Bắt đầu huấn luyện"
@@ -6523,6 +6545,9 @@ msgstr "Xóa mục xung đột và gán"
 msgid "Clear custom range"
 msgstr "Xóa phạm vi tùy chỉnh"
 
+msgid "Clear date filter"
+msgstr ""
+
 msgid "Clear date range"
 msgstr "Xóa khoảng ngày"
 
@@ -6658,11 +6683,11 @@ msgstr "Độ giống với giọng gốc"
 msgid "Cluster duplicate stories across all your feeds"
 msgstr "Gộp các bài viết trùng lặp trên tất cả nguồn cấp của bạn"
 
-msgid "Cluster preview:"
-msgstr "Bản xem trước cụm:"
+msgid "Cluster preview"
+msgstr ""
 
-msgid "Cluster related stories"
-msgstr "Nhóm các bài viết liên quan"
+msgid "Cluster related"
+msgstr ""
 
 msgid "Clustered stories in the titles view"
 msgstr "Các bài viết được nhóm trong chế độ xem tiêu đề"
@@ -6951,6 +6976,9 @@ msgstr "Điều chỉnh thời điểm chuyển sang bài viết chưa đọc ti
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "Kiểm soát những trang web được lưu trữ. Các trang bị chặn sẽ không được tiện ích trình duyệt lưu lại."
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Cooldown (min)"
 msgstr "Thời gian chờ (phút)"
 
@@ -7118,6 +7146,9 @@ msgstr "Hiện không thể dịch bài viết này."
 
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "Không thể tắt tính phí theo mức sử dụng. Vui lòng thử lại."
+
+msgid "Count"
+msgstr ""
 
 msgid "Counting is difficult"
 msgstr "Đếm thật khó"
@@ -7315,6 +7346,9 @@ msgstr "Khoảng ngày tùy chỉnh"
 msgid "Custom emoji"
 msgstr "Emoji tùy chỉnh"
 
+msgid "Custom header"
+msgstr "Tiêu đề tùy chỉnh"
+
 msgid "Custom hex color"
 msgstr "Màu hex tùy chỉnh"
 
@@ -7472,6 +7506,9 @@ msgstr "Ngày"
 
 msgid "Date overrides"
 msgstr "Ghi đè ngày"
+
+msgid "Date range"
+msgstr ""
 
 msgid "Date · Author"
 msgstr "Ngày · Tác giả"
@@ -7699,6 +7736,9 @@ msgstr "Mô tả (không bắt buộc)"
 
 msgid "Design & Craft"
 msgstr "Thiết kế & thủ công"
+
+msgid "Desktop layout"
+msgstr ""
 
 msgid "Destination folder for Google Alerts"
 msgstr "Thư mục đích cho Google Alerts"
@@ -8652,6 +8692,10 @@ msgstr "Mỗi"
 msgid "Every %(minutes)s min"
 msgstr "Mỗi %(minutes)s phút"
 
+#, python-format
+msgid "Every %(value_1)s"
+msgstr ""
+
 msgid "Every (days)"
 msgstr "Mỗi (ngày)"
 
@@ -9170,6 +9214,9 @@ msgstr "Đẩy nguồn cấp"
 msgid "Feed bar"
 msgstr "Thanh nguồn cấp"
 
+msgid "Feed login"
+msgstr "Đăng nhập nguồn cấp"
+
 msgid "Feed opens:"
 msgstr "Mở nguồn cấp dữ liệu:"
 
@@ -9216,10 +9263,6 @@ msgstr "Tải và bật/tắt chế độ xem toàn văn đã trích xuất cho 
 #, python-format
 msgid "Fetch error: %(error)s"
 msgstr "Lỗi tải dữ liệu: %(error)s"
-
-#, python-format
-msgid "Fetched every %(value_1)s"
-msgstr "Tìm nạp mỗi %(value_1)s"
 
 msgid "Fetching page..."
 msgstr "Đang tải trang..."
@@ -9287,9 +9330,6 @@ msgstr "Lọc tìm kiếm kho lưu trữ theo thư mục"
 
 msgid "Filter by category"
 msgstr "Lọc theo danh mục"
-
-msgid "Filter by date range"
-msgstr "Lọc theo khoảng thời gian"
 
 msgid "Filter by keyword (Archive unlocks semantic search)…"
 msgstr "Lọc theo từ khóa (Archive mở khóa tính năng tìm kiếm ngữ nghĩa)…"
@@ -10146,9 +10186,6 @@ msgstr "Bộ phân loại toàn cục"
 msgid "Global Shared Stories"
 msgstr "Bài viết được chia sẻ toàn cầu"
 
-msgid "Global settings"
-msgstr "Cài đặt chung"
-
 msgid ""
 "Gmail will walk you through confirming the email address. You'll want to come back to NewsBlur and look for"
 " the confirmation email under the \"Newsletters\" folder."
@@ -10293,8 +10330,8 @@ msgstr "Tên nhóm không được dài quá %(max)s ký tự."
 msgid "Group options"
 msgstr "Tùy chọn nhóm"
 
-msgid "Group stories that share:"
-msgstr "Nhóm các bài viết có chung:"
+msgid "Group stories that share"
+msgstr ""
 
 msgid "Grouped"
 msgstr "Đã nhóm"
@@ -10311,6 +10348,9 @@ msgstr "Gộp các bài viết tương tự từ nhiều nguồn cấp dữ li�
 #, python-format
 msgid "HTTP %(status)s"
 msgstr "HTTP %(status)s"
+
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
 
 msgid "HTTPS endpoint URL"
 msgstr "URL điểm cuối HTTPS"
@@ -10359,8 +10399,14 @@ msgstr "Harbor Media LLC"
 msgid "Has it now"
 msgstr "Đã có chưa"
 
+msgid "Header name"
+msgstr "Tên tiêu đề"
+
 msgid "Header pad"
 msgstr "Lề đầu trang"
+
+msgid "Header value"
+msgstr "Giá trị tiêu đề"
 
 msgid "Headlines"
 msgstr "Tiêu đề tin"
@@ -10439,6 +10485,9 @@ msgstr "Ẩn các bài viết khớp"
 
 msgid "Hide overrides everything, even likes"
 msgstr "“Ẩn” được ưu tiên hơn mọi thứ, kể cả lượt thích"
+
+msgid "Hide preview"
+msgstr ""
 
 msgid "Hide removed interests"
 msgstr "Ẩn các mối quan tâm đã xóa"
@@ -10924,9 +10973,6 @@ msgstr "Ít cập nhật"
 msgid "Infrequent Site Stories"
 msgstr "Bài viết từ trang ít cập nhật"
 
-msgid "Infrequent stories per month"
-msgstr "Số bài mỗi tháng của trang ít cập nhật"
-
 msgid "Inherited"
 msgstr "Được kế thừa"
 
@@ -10948,6 +10994,12 @@ msgstr ""
 
 msgid "Insert example JSON"
 msgstr "Chèn JSON mẫu"
+
+msgid "Insert left"
+msgstr ""
+
+msgid "Insert right"
+msgstr ""
 
 msgid "Inset bar"
 msgstr "Thanh thụt lề"
@@ -11511,8 +11563,8 @@ msgstr "Giữ nguyên trạng thái đã đọc"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Giữ các nút bên phải luôn hiển thị khi đọc"
 
-msgid "Keep stories separate"
-msgstr "Giữ các bài viết riêng biệt"
+msgid "Keep separate"
+msgstr ""
 
 msgid "Keep the new folders"
 msgstr "Giữ các thư mục mới"
@@ -11698,6 +11750,9 @@ msgstr "Các thư mục phía sau"
 
 msgid "Layout"
 msgstr "Bố cục"
+
+msgid "Layout on phones and tablets"
+msgstr ""
 
 msgid "Layout: Full"
 msgstr "Bố cục: Toàn màn hình"
@@ -11974,6 +12029,9 @@ msgstr "Nghe bài viết này"
 
 msgid "Literary Review"
 msgstr "Đánh giá văn học"
+
+msgid "Live"
+msgstr ""
 
 msgid "Load file…"
 msgstr "Tải tệp…"
@@ -12335,6 +12393,9 @@ msgstr "Đánh dấu tất cả là đã đọc"
 msgid "Mark all as read?"
 msgstr "Đánh dấu tất cả là đã đọc?"
 
+msgid "Mark all read"
+msgstr ""
+
 #, python-format
 msgid "Mark all stories older than <b>%(value_1)s day</b> old as read"
 msgid_plural "Mark all stories older than <b>%(value_1)s days</b> old as read"
@@ -12516,6 +12577,9 @@ msgstr "Tiêu đề báo"
 
 msgid "Match"
 msgstr "Khớp"
+
+msgid "Match + Related"
+msgstr ""
 
 msgid "Match in"
 msgstr "Khớp trong"
@@ -12706,6 +12770,9 @@ msgstr "Khác"
 
 msgid "Mixed"
 msgstr "Kết hợp"
+
+msgid "Mobile layout"
+msgstr ""
 
 msgid "Modified"
 msgstr "Đã sửa đổi"
@@ -13235,8 +13302,8 @@ msgstr "Cửa sổ mới, đã đánh dấu là đã đọc"
 msgid "New workspace"
 msgstr "Không gian làm việc mới"
 
-msgid "Newer:"
-msgstr "Mới hơn ngày:"
+msgid "Newer"
+msgstr ""
 
 msgid "Newest"
 msgstr "Mới nhất"
@@ -14673,10 +14740,17 @@ msgstr "Okta, Microsoft Entra ID, Google Workspace, OneLogin và hầu hết cá
 msgid "Old password"
 msgstr "Mật khẩu cũ"
 
+msgid "Older"
+msgstr ""
+
 #, python-format
 msgid "Older than %(count)s day"
 msgid_plural "Older than %(count)s days"
 msgstr[0] "Cũ hơn %(count)s ngày"
+
+#, python-format
+msgid "Older than %(range)s"
+msgstr ""
 
 #, python-format
 msgid "Older than: %(month)s %(day)s %(year)s"
@@ -14684,9 +14758,6 @@ msgstr "Cũ hơn: %(day)s %(month)s %(year)s"
 
 msgid "Older unread stories are in Newest first."
 msgstr "Các bài viết chưa đọc cũ hơn nằm trong mục Mới nhất trước."
-
-msgid "Older:"
-msgstr "Cũ hơn ngày:"
 
 msgid "Oldest"
 msgstr "Cũ nhất"
@@ -15065,6 +15136,9 @@ msgstr ""
 "Mở bài viết rồi nhấp Lưu trong hàng nút ở cuối bài, hoặc nhấn s, để lưu vào Bài viết đã lưu cùng các thẻ "
 "riêng của bạn."
 
+msgid "Open a story to preview Story styles"
+msgstr ""
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr ""
 "Mở tiêu đề thư mục bất kỳ để đọc tất cả nguồn cấp dữ liệu trong đó cùng lúc. Bài viết từ mọi trang web là "
@@ -15138,6 +15212,9 @@ msgstr "Mở trình huấn luyện trang web/nguồn cấp"
 
 msgid "Open site settings for the active feed"
 msgstr "Mở cài đặt trang web cho nguồn cấp đang hoạt động"
+
+msgid "Open site statistics"
+msgstr ""
 
 msgid "Open stories from low-volume sites"
 msgstr "Mở bài viết từ trang ít cập nhật"
@@ -15504,8 +15581,15 @@ msgstr "Một phần URL của bài viết"
 msgid "Password"
 msgstr "Mật khẩu"
 
+msgid "Password (optional)"
+msgstr "Mật khẩu (không bắt buộc)"
+
 msgid "Password + 2FA"
 msgstr "Mật khẩu + xác thực hai yếu tố"
+
+#, python-format
+msgid "Past %(range)s"
+msgstr ""
 
 msgid "Past 30 days"
 msgstr "30 ngày qua"
@@ -15671,6 +15755,9 @@ msgstr "Theo thư mục"
 
 msgid "Per Site"
 msgstr "Theo trang web"
+
+msgid "Per month"
+msgstr ""
 
 msgid "Per-feed notification settings"
 msgstr "Cài đặt thông báo cho từng nguồn cấp"
@@ -17949,6 +18036,9 @@ msgstr "Lưu khóa"
 msgid "Save limit"
 msgstr "Lưu giới hạn"
 
+msgid "Save login"
+msgstr "Lưu thông tin đăng nhập"
+
 msgid "Save my profile"
 msgstr "Lưu hồ sơ của tôi"
 
@@ -19437,6 +19527,10 @@ msgstr "Tương tự nội dung bạn muốn xem nhiều hơn."
 msgid "Similarity"
 msgstr "Độ tương đồng"
 
+#, python-format
+msgid "Since %(date)s"
+msgstr ""
+
 msgid "Singapore GST"
 msgstr "Thuế GST Singapore"
 
@@ -19519,9 +19613,6 @@ msgid "Site settings"
 msgstr "Cài đặt trang web"
 
 msgid "Site statistics"
-msgstr "Thống kê trang web"
-
-msgid "Site stats"
 msgstr "Thống kê trang web"
 
 msgid "Site suggestions"
@@ -19707,6 +19798,9 @@ msgstr "Nhỏ"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Các nguồn cấp nhỏ có lượng người đăng ký tăng nhanh nhất"
+
+msgid "Small screens"
+msgstr ""
 
 msgid "Smoked glass"
 msgstr "Kính khói"
@@ -20475,6 +20569,9 @@ msgstr "Tiêu đề bài viết"
 msgid "Story titles"
 msgstr "Tiêu đề bài viết"
 
+msgid "Story titles appearance"
+msgstr ""
+
 msgid "Story titles beside the open story"
 msgstr "Tiêu đề bài viết bên cạnh bài đang mở"
 
@@ -20531,6 +20628,10 @@ msgstr "Phong cách"
 msgctxt "voice filter"
 msgid "Style"
 msgstr "Phong cách"
+
+#, python-format
+msgid "Style %(layout)s"
+msgstr ""
 
 msgid "Styles"
 msgstr "Kiểu"
@@ -20611,6 +20712,9 @@ msgid "Subscribe to any website as a feed, even without RSS. Upgrade to Premium 
 msgstr ""
 "Đăng ký nhận nội dung từ bất kỳ trang web nào dưới dạng nguồn cấp, kể cả khi không có RSS. Nâng cấp lên "
 "Premium Archive để mở khóa Nguồn cấp web."
+
+msgid "Subscribe to feeds that require a login"
+msgstr "Đăng ký nguồn cấp cần đăng nhập"
 
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Đăng ký nhận bản tin từ Substack, Medium, Ghost, Buttondown và nhiều dịch vụ khác."
@@ -22482,6 +22586,11 @@ msgstr ""
 "Ví dụ này yêu cầu quyền đọc. Hãy tạo giá trị state mới cho mỗi lần đăng nhập và xác minh giá trị đó khi "
 "người đọc quay lại."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Nguồn cấp này là riêng tư. Người đọc khác không thể tìm thấy nguồn cấp này khi tìm kiếm hoặc đăng ký theo "
+"dõi."
+
 msgid "This invite has expired"
 msgstr "Lời mời này đã hết hạn"
 
@@ -23752,6 +23861,9 @@ msgstr "Lịch sử cập nhật"
 msgid "Update card on Stripe"
 msgstr "Cập nhật thẻ trên Stripe"
 
+msgid "Update login"
+msgstr "Cập nhật thông tin đăng nhập"
+
 msgid "Updated"
 msgstr "Đã cập nhật"
 
@@ -23979,11 +24091,17 @@ msgstr "Chỉ dùng giọng đọc này"
 msgid "Use prompt templates for inbox triage, topic research, and feed audits"
 msgstr "Dùng mẫu câu lệnh để phân loại hộp thư đến, nghiên cứu chủ đề và kiểm tra nguồn cấp dữ liệu"
 
+msgid "Use the multi-pane desktop layout"
+msgstr ""
+
 msgid "Use the native browser context menu"
 msgstr "Dùng menu ngữ cảnh gốc của trình duyệt"
 
 msgid "Use the plain icon"
 msgstr "Dùng biểu tượng đơn giản"
+
+msgid "Use the stacked touch layout on narrow screens and portrait tablets"
+msgstr ""
 
 msgid "Use this URL template in browser extensions and feed readers to subscribe on NewsBlur."
 msgstr "Sử dụng mẫu URL này trong tiện ích mở rộng trình duyệt và trình đọc nguồn cấp để đăng ký trên NewsBlur."
@@ -24454,8 +24572,8 @@ msgstr ""
 msgid "When opening a site"
 msgstr "Khi mở một trang web"
 
-msgid "When reading a clustered story:"
-msgstr "Khi đọc một bài viết được nhóm:"
+msgid "When reading a cluster"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -25802,6 +25920,9 @@ msgstr "ap@company.com"
 msgid "approved"
 msgstr "đã chấp thuận"
 
+msgid "archive"
+msgstr ""
+
 msgid "artificial intelligence"
 msgstr "trí tuệ nhân tạo"
 
@@ -26204,11 +26325,18 @@ msgstr "khám phá không gian"
 msgid "streaming wars"
 msgstr "cuộc chiến streaming"
 
+msgid "sub"
+msgid_plural "subs"
+msgstr[0] ""
+
 msgid "subscribed"
 msgstr "đã đăng ký"
 
 msgid "supply chain"
 msgstr "chuỗi cung ứng"
+
+msgid "system default"
+msgstr ""
 
 #, python-format
 msgid "the AI filter %(value)s"

@@ -854,6 +854,7 @@
 "Baseline captured." = "Baseline acquisita.";
 "Baseline snapshot captured." = "Istantanea di base acquisita.";
 "Bearer auth token (write-only, optional)" = "Token di autenticazione Bearer (solo scrittura, facoltativo)";
+"Bearer token" = "Token Bearer";
 "Below" = "Sotto";
 "Bento Tile" = "Riquadro Bento";
 "Between team folders" = "Tra le cartelle del team";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "Verifica che le notifiche di ogni compagno di squadra funzionino";
 "Check that the whole link was copied, or ask the team for a new invite." = "Verifica di aver copiato il link completo oppure chiedi al team un nuovo invito.";
 "Check the billing method and payment terms and try again." = "Controlla il metodo di fatturazione e i termini di pagamento, quindi riprova.";
+"Check the feed URL and login details." = "Controlla l’URL del feed e i dati di accesso.";
 "Check the seat count, billing term, and payment terms." = "Controlla il numero di posti, la durata del periodo di fatturazione e i termini di pagamento.";
 "Check these email addresses: %@" = "Controlla questi indirizzi email: %@";
 "Check this feed in your team folders." = "Trova questo feed nelle cartelle del tuo team.";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "Contesto sui contenuti di questo feed";
 "Continue" = "Continua";
 "Control how much is included and how it is written" = "Controlla quanto includere e come scriverlo";
+"Cookie" = "Cookie";
 "Cooking" = "Cucina";
 "Cooldown: %d minutes" = "Attesa: %d minuti";
 "Copied" = "Copiato";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "Query di ricerca personalizzata";
 "Custom [listen delivery]" = "Personalizzato";
 "Custom feed title" = "Titolo feed personalizzato";
+"Custom header" = "Intestazione personalizzata";
 "Custom sender name" = "Nome mittente personalizzato";
 "Custom server" = "Server personalizzato";
 "Custom title (optional)" = "Titolo personalizzato (facoltativo)";
@@ -1698,6 +1702,7 @@
 "Faces" = "Volti";
 "Faded" = "Sbiadito";
 "Failed" = "Non riuscito";
+"Failed to add site" = "Impossibile aggiungere il sito";
 "Failing" = "Non riuscito";
 "Failing since %@. NewsBlur keeps trying." = "In errore da %@. NewsBlur continua a riprovare.";
 "Failing since %@. Sign in keeps using the last settings that worked." = "Non funziona da %@. L'accesso continua a usare le ultime impostazioni funzionanti.";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "Barra dei feed";
 "Feed list" = "Elenco dei feed";
 "Feed list order" = "Ordine dell'elenco dei feed";
+"Feed login" = "Accesso al feed";
 "Feed name" = "Nome del feed";
 "Feed source" = "Fonte del feed";
 "Feeds" = "Feed";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "Gruppi, aree di lavoro, utilizzo, accessi e conformità";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Linea sottile";
 "Hand it on" = "Passalo";
 "Hand over the team" = "Trasferisci la gestione del team";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "Passaggio di consegne — %@";
 "Hands" = "Mani";
 "Have an invite link?" = "Hai un link d'invito?";
+"Header name" = "Nome intestazione";
 "Header pad" = "Spaziatura intestazione";
+"Header value" = "Valore intestazione";
 "Headlines" = "Titoli";
 "Health" = "Salute";
 "Health & Medicine" = "Salute e medicina";
@@ -3148,6 +3157,7 @@
 "Paper band" = "Fascia di carta";
 "Paper texture" = "Texture carta";
 "Password" = "Password";
+"Password (optional)" = "Password (facoltativa)";
 "Password + 2FA" = "Password + 2FA";
 "Past %dd" = "Negli ultimi %d giorni";
 "Past 30 days" = "Ultimi 30 giorni";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "Rimuovi programmazione";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "Rimuovere l'accesso singolo? I compagni di squadra accederanno di nuovo con le proprie password. Chi ha un account creato tramite l'accesso singolo non ha ancora una password e può impostarne una selezionando “Password dimenticata?” nella pagina di accesso.";
 "Remove the folder %@" = "Rimuovi la cartella %@";
+"Remove the login from the URL and use Feed login instead." = "Rimuovi le credenziali di accesso dall’URL e usa invece Accesso al feed.";
 "Remove the team notifications for %@ for everyone?" = "Rimuovere per tutti le notifiche del team per %@?";
 "Remove these team notifications" = "Rimuovi queste notifiche del team";
 "Remove this AI prompt filter?" = "Rimuovere questo filtro di prompt AI?";
@@ -3700,6 +3711,7 @@
 "Save failed" = "Salvataggio non riuscito";
 "Save filter" = "Salva filtro";
 "Save limit" = "Limite di salvataggio";
+"Save login" = "Salva credenziali";
 "Save name" = "Salva nome";
 "Save publishing settings" = "Salva le impostazioni di pubblicazione";
 "Save reply" = "Salva risposta";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "Iscriviti in Apple Calendar, Google Calendar o Outlook";
 "Subscribe to Google News Feed" = "Iscriviti al feed di Google News";
 "Subscribe to Web Feed" = "Iscriviti al feed web";
+"Subscribe to feeds that require a login" = "Iscriviti ai feed che richiedono l’accesso";
 "Subscribe to recommended sites:" = "Iscriviti ai siti consigliati:";
 "Subscribed" = "Iscritto";
 "Subscribed to %@ new sites" = "Iscrizione a %@ nuovi siti";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "Questo indirizzo email non è ancora stato verificato. Conferma l'email di verifica per ricevere gli avvisi.";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "Questa mailing list ha annullato l’iscrizione agli avvisi del team. Rimuovila e riconnettila per riprendere gli invii.";
 "This feature requires iOS 15 or later." = "Questa funzione richiede iOS 15 o versioni successive.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Questo feed è privato. Gli altri lettori non possono trovarlo nelle ricerche né abbonarsi.";
 "This iPad" = "Questo iPad";
 "This iPhone" = "Questo iPhone";
 "This invite has expired" = "Questo invito è scaduto";
@@ -5019,6 +5033,7 @@
 "Update" = "Aggiorna";
 "Update %@ key" = "Aggiorna la chiave %@";
 "Update card on Stripe" = "Aggiorna la carta su Stripe";
+"Update login" = "Aggiorna credenziali";
 "Updated %@ days ago" = "Aggiornato %@ giorni fa";
 "Updated %@ months ago" = "Aggiornato %@ mesi fa";
 "Updated %@ weeks ago" = "Aggiornato %@ settimane fa";
@@ -5067,6 +5082,7 @@
 "User info" = "Informazioni utente";
 "Username" = "Nome utente";
 "Username or Email" = "Nome utente o email";
+"Username or email" = "Nome utente o email";
 "Using the schedule from %@. Set one here to override it." = "Uso la pianificazione di %@. Impostane una qui per sostituirla.";
 "VAT, GST, EIN & business Tax IDs" = "Partita IVA, GST, EIN e codici fiscali aziendali";
 "Valid" = "Valido";

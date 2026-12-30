@@ -979,6 +979,7 @@ final class AddSiteViewModelTests: XCTestCase {
     private final class MockAppEnvironment: AddSiteViewModelAppEnvironment {
         var url: String?
         var dictFoldersArray: Any?
+        var allowsFeedLogin = true
 
         init(url: String?, folders: [String]) {
             self.url = url
@@ -1065,6 +1066,108 @@ final class AddSiteViewModelTests: XCTestCase {
 
         await waitUntil { viewModel.addedSuccess && !viewModel.isAdding }
         XCTAssertNil(viewModel.errorMessage)
+    }
+
+    func test_challengeRetriesSameURLWithBlankPasswordAndEscapedEmail() async throws {
+        let model = AddSiteViewModel(appEnvironment: MockAppEnvironment(url: "https://reader.example", folders: []),
+                                     session: makeSession())
+        let address = "https://publisher.example/feed?format=atom&tag=a+b"
+        model.searchText = address
+        model.selectedFolder = "A&B"
+        MockURLProtocol.requestHandler = { request in
+            let url = try XCTUnwrap(request.url)
+            XCTAssertEqual(url.absoluteString, "https://reader.example/reader/add_url")
+            let body = try XCTUnwrap(Self.requestBody(for: request))
+            let fields = Self.formFields(from: body)
+            XCTAssertEqual(fields["url"], address)
+            XCTAssertEqual(fields["folder"], "A&B")
+            let response = try XCTUnwrap(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil))
+            if fields["feed_auth_type"] == nil {
+                return (response, Data(#"{"code":-1,"requires_feed_auth":true,"feed_auth_allowed":true}"#.utf8))
+            }
+            XCTAssertFalse(body.contains(0x2B)) // AddSiteViewModelTests.swift: form decoders treat a raw + as a space.
+            XCTAssertEqual(fields["feed_auth_username"], "reader+books@example.com")
+            XCTAssertEqual(fields["feed_auth_secret"], "")
+            return (response, Data(#"{"code":1,"feed":{"id":42,"is_authenticated_feed":true}}"#.utf8))
+        }
+        model.addSite()
+        await waitUntil { !model.isAdding }
+        XCTAssertNotNil(model.loginTarget)
+        XCTAssertFalse(model.addedSuccess)
+        model.addSite(login: FeedLogin(username: "reader+books@example.com"))
+        await waitUntil { !model.isAdding }
+        XCTAssertTrue(model.addedSuccess)
+    }
+
+    func test_updatePrivateLoginOmitsAddressAndRejectsIncompleteResponse() async throws {
+        let model = AddSiteViewModel(appEnvironment: MockAppEnvironment(url: "https://reader.example", folders: []),
+                                     session: makeSession())
+        model.loginTarget = try XCTUnwrap(FeedLoginTarget(feed: [
+            "id": 42, "feed_address": "privatefeed:opaque", "feed_link": "https://publisher.example",
+            "is_authenticated_feed": true
+        ]))
+        MockURLProtocol.requestHandler = { request in
+            let fields = Self.formFields(from: try XCTUnwrap(Self.requestBody(for: request)))
+            XCTAssertEqual(fields["feed_auth_feed_id"], "42")
+            XCTAssertEqual(fields["url"], "")
+            XCTAssertEqual(fields["feed_auth_header"], "X-Key")
+            XCTAssertEqual(fields["feed_auth_secret"], "a+b&c=d%")
+            XCTAssertNil(fields["feed_auth_username"])
+            let url = try XCTUnwrap(request.url)
+            let response = try XCTUnwrap(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil))
+            return (response, Data(#"{"code":1}"#.utf8))
+        }
+        model.addSite(login: FeedLogin(method: .header, header: "X-Key", secret: "a+b&c=d%"))
+        await waitUntil { !model.isAdding }
+        XCTAssertFalse(model.addedSuccess)
+        XCTAssertNotNil(model.errorMessage)
+    }
+
+    func test_feedLoginRefusesCredentialsInURLAndInsecureDestinations() throws {
+        let environment = MockAppEnvironment(url: "https://reader.example", folders: [])
+        let model = AddSiteViewModel(appEnvironment: environment, session: makeSession())
+        model.searchText = "https://reader:password@example.org/feed?link=https://example.com/"
+        model.addSite()
+        XCTAssertFalse(model.isAdding)
+        XCTAssertNotNil(model.errorMessage)
+        XCTAssertNil(FeedLoginTarget(address: "http://publisher.example/feed"))
+        XCTAssertNil(FeedLoginTarget(address: "https://publisher.example/feed#fragment"))
+        let target = try XCTUnwrap(FeedLoginTarget(address: "https://publisher.example/feed"))
+        environment.url = "http://reader.example"
+        let insecure = AddSiteViewModel(appEnvironment: environment, session: makeSession())
+        insecure.loginTarget = target
+        insecure.addSite(login: FeedLogin(method: .bearer, secret: "token"))
+        XCTAssertFalse(insecure.isAdding)
+        XCTAssertNotNil(insecure.errorMessage)
+    }
+
+    func test_convertingSubscriptionUsesOriginalAddressAndReturnsNewID() async throws {
+        let environment = MockAppEnvironment(url: "https://reader.example", folders: [])
+        let model = AddSiteViewModel(appEnvironment: environment, session: makeSession())
+        let address = "https://publisher.example/feed?q=one&sort=two"
+        model.loginTarget = try XCTUnwrap(FeedLoginTarget(feed: ["id": "42", "feed_address": address]))
+        model.searchText = "https://other.example/"
+        let login = FeedLogin(method: .cookie, secret: "sid=123; token=ABC+")
+        environment.allowsFeedLogin = false
+        model.addSite(login: login)
+        XCTAssertFalse(model.isAdding)
+        XCTAssertNotNil(model.errorMessage)
+
+        environment.allowsFeedLogin = true
+        MockURLProtocol.requestHandler = { request in
+            let fields = Self.formFields(from: try XCTUnwrap(Self.requestBody(for: request)))
+            XCTAssertEqual(fields["feed_auth_feed_id"], "42")
+            XCTAssertEqual(fields["url"], address)
+            XCTAssertEqual(fields["feed_auth_secret"], "sid=123; token=ABC+")
+            XCTAssertFalse(request.value(forHTTPHeaderField: "Cookie")?.contains("sid=123") == true)
+            let url = try XCTUnwrap(request.url)
+            let response = try XCTUnwrap(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil))
+            return (response, Data(#"{"code":1,"new_feed_id":84}"#.utf8))
+        }
+        model.addSite(login: login)
+        await waitUntil { !model.isAdding }
+        XCTAssertTrue(model.addedSuccess)
+        XCTAssertEqual(model.updatedFeedID, 84)
     }
 
     func test_addSiteSurfacesServerErrors() async {

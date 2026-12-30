@@ -3857,6 +3857,9 @@ msgstr "+ Attribuer une touche"
 msgid "+%(count)s"
 msgstr "+%(count)s"
 
+msgid "/mo"
+msgstr "/mois"
+
 msgid "/month"
 msgstr "/mois"
 
@@ -4015,14 +4018,11 @@ msgstr[0] "< %(count)s article/mois"
 msgstr[1] "< %(count)s articles/mois"
 
 #, python-format
-msgid "< %(value_1)s/month"
-msgstr "< %(value_1)s/mois"
+msgid "< %(value_1)s"
+msgstr ""
 
 msgid "< 1m"
 msgstr "< 1 min"
-
-msgid "< 30 stories/month"
-msgstr "< 30 articles/mois"
 
 msgid "<5m"
 msgstr "Moins de 5 min"
@@ -4728,8 +4728,11 @@ msgstr "Ajouter une source"
 msgid "Add story connector"
 msgstr "Ajouter un connecteur d’articles"
 
-msgid "Add story list"
-msgstr "Ajouter une liste d’articles"
+msgid "Add story list to left"
+msgstr ""
+
+msgid "Add story list to right"
+msgstr ""
 
 #, python-format
 msgid "Add the attribute statement %(name)s with the value %(value)s."
@@ -4943,6 +4946,9 @@ msgid "Alert the team when a feed fails to fetch for 24 hours or goes unexpected
 msgstr ""
 "Avertir l’équipe lorsqu’un flux échoue à récupérer des données pendant 24 heures ou devient anormalement "
 "inactif."
+
+msgid "Alerts"
+msgstr ""
 
 msgid "Aliases (comma or newline separated)"
 msgstr "Alias (séparés par des virgules ou des retours à la ligne)"
@@ -5200,6 +5206,9 @@ msgstr "Toujours afficher les boutons Entraîner/Enregistrer/Partager sous les a
 msgid "Always show unread counts on folders"
 msgstr "Toujours afficher le nombre d’articles non lus dans les dossiers"
 
+msgid "Always use the multi-pane desktop layout, including 3-pane Split view"
+msgstr ""
+
 msgid ""
 "An AI-generated summary of your top stories, with sections for top stories, long reads, widely covered "
 "topics, and custom sections you define."
@@ -5269,6 +5278,9 @@ msgstr "Réponse prête"
 
 msgid "Any"
 msgstr "Toute date"
+
+msgid "Any date"
+msgstr ""
 
 msgid ""
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from "
@@ -5774,8 +5786,11 @@ msgstr "Marquer automatiquement comme lu"
 msgid "Auto follows system appearance"
 msgstr "Suit automatiquement l’apparence du système"
 
-msgid "Auto mark as read"
-msgstr "Marquer automatiquement comme lu"
+msgid "Auto mark as read settings"
+msgstr ""
+
+msgid "Auto mark read"
+msgstr ""
 
 msgid "Auto theme follows your system's light and dark schedule."
 msgstr "Le thème automatique suit la programmation des modes clair et sombre de votre système."
@@ -5910,12 +5925,19 @@ msgstr ""
 msgid "Bearer auth token (optional)"
 msgstr "Jeton d’authentification Bearer (facultatif)"
 
+msgid "Bearer token"
+msgstr "Jeton Bearer"
+
 msgid ""
 "Bearer tokens are encrypted at rest and write-only. Once saved, the full token is never shown again — leave"
 " the token field blank to keep the saved one."
 msgstr ""
 "Les jetons Bearer sont chiffrés au repos et accessibles en écriture seule. Une fois enregistré, le jeton "
 "complet ne sera plus jamais affiché. Laissez le champ du jeton vide pour conserver celui déjà enregistré."
+
+#, python-format
+msgid "Before %(date)s"
+msgstr ""
 
 msgid "Begin Training"
 msgstr "Commencer l’entraînement"
@@ -6908,6 +6930,9 @@ msgstr "Effacer le conflit et attribuer"
 msgid "Clear custom range"
 msgstr "Effacer la plage personnalisée"
 
+msgid "Clear date filter"
+msgstr ""
+
 msgid "Clear date range"
 msgstr "Effacer la période"
 
@@ -7045,11 +7070,11 @@ msgstr "Fidélité à la voix d’origine"
 msgid "Cluster duplicate stories across all your feeds"
 msgstr "Regrouper les articles en double dans tous vos flux"
 
-msgid "Cluster preview:"
-msgstr "Aperçu du groupe :"
+msgid "Cluster preview"
+msgstr ""
 
-msgid "Cluster related stories"
-msgstr "Regrouper les articles similaires"
+msgid "Cluster related"
+msgstr ""
 
 msgid "Clustered stories in the titles view"
 msgstr "Articles regroupés dans la vue par titres"
@@ -7344,6 +7369,9 @@ msgstr ""
 "Contrôlez quels sites Web sont archivés. Les sites bloqués ne seront pas enregistrés par l’extension du "
 "navigateur."
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Cooldown (min)"
 msgstr "Délai d’attente (min)"
 
@@ -7511,6 +7539,9 @@ msgstr "Impossible de traduire cet article pour le moment."
 
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "Impossible de désactiver la facturation à l’usage. Veuillez réessayer."
+
+msgid "Count"
+msgstr ""
 
 msgid "Counting is difficult"
 msgstr "Compter, c’est compliqué"
@@ -7712,6 +7743,9 @@ msgstr "Plage de dates personnalisée"
 msgid "Custom emoji"
 msgstr "Émoji personnalisé"
 
+msgid "Custom header"
+msgstr "En-tête personnalisé"
+
 msgid "Custom hex color"
 msgstr "Couleur hexadécimale personnalisée"
 
@@ -7871,6 +7905,9 @@ msgstr "Date"
 
 msgid "Date overrides"
 msgstr "Exceptions de dates"
+
+msgid "Date range"
+msgstr ""
 
 msgid "Date · Author"
 msgstr "Date · Auteur"
@@ -8103,6 +8140,9 @@ msgstr "Description (facultative)"
 
 msgid "Design & Craft"
 msgstr "Design et artisanat"
+
+msgid "Desktop layout"
+msgstr ""
 
 msgid "Destination folder for Google Alerts"
 msgstr "Dossier de destination pour les alertes Google"
@@ -9069,6 +9109,10 @@ msgstr "Toutes les"
 msgid "Every %(minutes)s min"
 msgstr "Toutes les %(minutes)s min"
 
+#, python-format
+msgid "Every %(value_1)s"
+msgstr ""
+
 msgid "Every (days)"
 msgstr "Tous les (jours)"
 
@@ -9604,6 +9648,9 @@ msgstr "Push des flux"
 msgid "Feed bar"
 msgstr "Barre des flux"
 
+msgid "Feed login"
+msgstr "Connexion au flux"
+
 msgid "Feed opens:"
 msgstr "Ouverture des flux :"
 
@@ -9650,10 +9697,6 @@ msgstr "Récupérer et activer ou désactiver la vue en texte intégral extrait 
 #, python-format
 msgid "Fetch error: %(error)s"
 msgstr "Erreur de récupération : %(error)s"
-
-#, python-format
-msgid "Fetched every %(value_1)s"
-msgstr "Récupéré toutes les %(value_1)s"
 
 msgid "Fetching page..."
 msgstr "Chargement de la page…"
@@ -9721,9 +9764,6 @@ msgstr "Filtrer la recherche dans les archives par dossier"
 
 msgid "Filter by category"
 msgstr "Filtrer par catégorie"
-
-msgid "Filter by date range"
-msgstr "Filtrer par période"
 
 msgid "Filter by keyword (Archive unlocks semantic search)…"
 msgstr "Filtrer par mot-clé (Archive donne accès à la recherche sémantique)…"
@@ -10595,9 +10635,6 @@ msgstr "Classificateurs globaux"
 msgid "Global Shared Stories"
 msgstr "Articles partagés à l’échelle mondiale"
 
-msgid "Global settings"
-msgstr "Paramètres généraux"
-
 msgid ""
 "Gmail will walk you through confirming the email address. You'll want to come back to NewsBlur and look for"
 " the confirmation email under the \"Newsletters\" folder."
@@ -10744,8 +10781,8 @@ msgstr "Les noms de groupe ne peuvent pas dépasser %(max)s caractères."
 msgid "Group options"
 msgstr "Options du groupe"
 
-msgid "Group stories that share:"
-msgstr "Regrouper les articles qui partagent :"
+msgid "Group stories that share"
+msgstr ""
 
 msgid "Grouped"
 msgstr "Regroupé"
@@ -10762,6 +10799,9 @@ msgstr "Regroupe les articles similaires provenant de différents flux"
 #, python-format
 msgid "HTTP %(status)s"
 msgstr "HTTP %(status)s"
+
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
 
 msgid "HTTPS endpoint URL"
 msgstr "URL du point de terminaison HTTPS"
@@ -10810,8 +10850,14 @@ msgstr "Harbor Media LLC"
 msgid "Has it now"
 msgstr "L’a-t-il maintenant"
 
+msgid "Header name"
+msgstr "Nom de l’en-tête"
+
 msgid "Header pad"
 msgstr "Marge de l’en-tête"
+
+msgid "Header value"
+msgstr "Valeur de l’en-tête"
 
 msgid "Headlines"
 msgstr "Titres"
@@ -10891,6 +10937,9 @@ msgstr "Masquer les articles correspondants"
 
 msgid "Hide overrides everything, even likes"
 msgstr "« Masquer » l’emporte sur tout, même sur « J’aime »"
+
+msgid "Hide preview"
+msgstr ""
 
 msgid "Hide removed interests"
 msgstr "Masquer les centres d’intérêt supprimés"
@@ -11384,9 +11433,6 @@ msgstr "Peu actif"
 msgid "Infrequent Site Stories"
 msgstr "Articles des sites peu actifs"
 
-msgid "Infrequent stories per month"
-msgstr "Seuil des sites peu actifs (articles/mois)"
-
 msgid "Inherited"
 msgstr "Hérité"
 
@@ -11408,6 +11454,12 @@ msgstr ""
 
 msgid "Insert example JSON"
 msgstr "Insérer un exemple JSON"
+
+msgid "Insert left"
+msgstr ""
+
+msgid "Insert right"
+msgstr ""
 
 msgid "Inset bar"
 msgstr "Barre en retrait"
@@ -11995,8 +12047,8 @@ msgstr "Conserver l’état de lecture"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Garder les boutons à droite visibles pendant la lecture"
 
-msgid "Keep stories separate"
-msgstr "Garder les articles séparés"
+msgid "Keep separate"
+msgstr ""
 
 msgid "Keep the new folders"
 msgstr "Conserver les nouveaux dossiers"
@@ -12182,6 +12234,9 @@ msgstr "Dossiers ultérieurs"
 
 msgid "Layout"
 msgstr "Mise en page"
+
+msgid "Layout on phones and tablets"
+msgstr ""
 
 msgid "Layout: Full"
 msgstr "Mise en page : complète"
@@ -12465,6 +12520,9 @@ msgstr "Écouter cet article"
 
 msgid "Literary Review"
 msgstr "Literary Review"
+
+msgid "Live"
+msgstr ""
 
 msgid "Load file…"
 msgstr "Charger un fichier…"
@@ -12835,6 +12893,9 @@ msgstr "Tout marquer comme lu"
 msgid "Mark all as read?"
 msgstr "Tout marquer comme lu ?"
 
+msgid "Mark all read"
+msgstr ""
+
 #, python-format
 msgid "Mark all stories older than <b>%(value_1)s day</b> old as read"
 msgid_plural "Mark all stories older than <b>%(value_1)s days</b> old as read"
@@ -13039,6 +13100,9 @@ msgstr "En-tête"
 msgid "Match"
 msgstr "Correspondance"
 
+msgid "Match + Related"
+msgstr ""
+
 msgid "Match in"
 msgstr "Correspondance dans"
 
@@ -13232,6 +13296,9 @@ msgstr "Divers"
 
 msgid "Mixed"
 msgstr "Mixte"
+
+msgid "Mobile layout"
+msgstr ""
 
 msgid "Modified"
 msgstr "Modifié"
@@ -13773,8 +13840,8 @@ msgstr "Nouvelle fenêtre, marqué comme lu"
 msgid "New workspace"
 msgstr "Nouvel espace de travail"
 
-msgid "Newer:"
-msgstr "Plus récents que :"
+msgid "Newer"
+msgstr ""
 
 msgid "Newest"
 msgstr "Les plus récents"
@@ -15250,6 +15317,9 @@ msgstr "Okta, Microsoft Entra ID, Google Workspace, OneLogin et la plupart des a
 msgid "Old password"
 msgstr "Ancien mot de passe"
 
+msgid "Older"
+msgstr ""
+
 #, python-format
 msgid "Older than %(count)s day"
 msgid_plural "Older than %(count)s days"
@@ -15257,14 +15327,15 @@ msgstr[0] "Plus anciens que %(count)s jour"
 msgstr[1] "Plus anciens que %(count)s jours"
 
 #, python-format
+msgid "Older than %(range)s"
+msgstr ""
+
+#, python-format
 msgid "Older than: %(month)s %(day)s %(year)s"
 msgstr "Plus ancien que : %(day)s %(month)s %(year)s"
 
 msgid "Older unread stories are in Newest first."
 msgstr "Les articles non lus les plus anciens se trouvent dans « Plus récents d’abord »."
-
-msgid "Older:"
-msgstr "Plus anciens que :"
 
 msgid "Oldest"
 msgstr "Les plus anciens"
@@ -15661,6 +15732,9 @@ msgstr ""
 "Ouvrez un article et cliquez sur Enregistrer dans la rangée de boutons à la fin, ou appuyez sur s, pour le "
 "conserver dans Articles enregistrés avec vos propres tags."
 
+msgid "Open a story to preview Story styles"
+msgstr ""
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr ""
 "Ouvrez le titre d’un dossier pour lire tous ses flux à la fois. « Articles de tous les sites » rassemble "
@@ -15734,6 +15808,9 @@ msgstr "Ouvrir l’entraîneur du site ou du flux"
 
 msgid "Open site settings for the active feed"
 msgstr "Ouvrir les paramètres du site pour le flux actif"
+
+msgid "Open site statistics"
+msgstr ""
 
 msgid "Open stories from low-volume sites"
 msgstr "Ouvrir les articles des sites peu actifs"
@@ -16104,8 +16181,15 @@ msgstr "Partie d’une URL d’article"
 msgid "Password"
 msgstr "Mot de passe"
 
+msgid "Password (optional)"
+msgstr "Mot de passe (facultatif)"
+
 msgid "Password + 2FA"
 msgstr "Mot de passe + authentification à deux facteurs"
+
+#, python-format
+msgid "Past %(range)s"
+msgstr ""
 
 msgid "Past 30 days"
 msgstr "30 derniers jours"
@@ -16273,6 +16357,9 @@ msgstr "Par dossier"
 
 msgid "Per Site"
 msgstr "Par site"
+
+msgid "Per month"
+msgstr ""
 
 msgid "Per-feed notification settings"
 msgstr "Paramètres de notification par flux"
@@ -18605,6 +18692,9 @@ msgstr "Enregistrer la clé"
 msgid "Save limit"
 msgstr "Enregistrer la limite"
 
+msgid "Save login"
+msgstr "Enregistrer les identifiants"
+
 msgid "Save my profile"
 msgstr "Enregistrer mon profil"
 
@@ -20139,6 +20229,10 @@ msgstr "Similaire à ce que vous souhaitez voir davantage."
 msgid "Similarity"
 msgstr "Similarité"
 
+#, python-format
+msgid "Since %(date)s"
+msgstr ""
+
 msgid "Singapore GST"
 msgstr "TPS de Singapour"
 
@@ -20221,9 +20315,6 @@ msgid "Site settings"
 msgstr "Paramètres du site"
 
 msgid "Site statistics"
-msgstr "Statistiques du site"
-
-msgid "Site stats"
 msgstr "Statistiques du site"
 
 msgid "Site suggestions"
@@ -20414,6 +20505,9 @@ msgstr "Petit"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Petits flux dont le nombre d’abonnés augmente le plus rapidement"
+
+msgid "Small screens"
+msgstr ""
 
 msgid "Smoked glass"
 msgstr "Verre fumé"
@@ -21207,6 +21301,9 @@ msgstr "Titre de l’article"
 msgid "Story titles"
 msgstr "Titres des articles"
 
+msgid "Story titles appearance"
+msgstr ""
+
 msgid "Story titles beside the open story"
 msgstr "Titres des articles à côté de l’article ouvert"
 
@@ -21263,6 +21360,10 @@ msgstr "Style"
 msgctxt "voice filter"
 msgid "Style"
 msgstr "Style"
+
+#, python-format
+msgid "Style %(layout)s"
+msgstr ""
 
 msgid "Styles"
 msgstr "Styles"
@@ -21344,6 +21445,9 @@ msgid "Subscribe to any website as a feed, even without RSS. Upgrade to Premium 
 msgstr ""
 "Abonnez-vous à n’importe quel site web sous forme de flux, même sans RSS. Passez à Premium Archive pour "
 "accéder aux flux web."
+
+msgid "Subscribe to feeds that require a login"
+msgstr "S’abonner aux flux qui nécessitent une connexion"
 
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Abonnez-vous aux newsletters de Substack, Medium, Ghost, Buttondown et d’autres."
@@ -23308,6 +23412,11 @@ msgstr ""
 "Cet exemple demande un accès en lecture. Générez une nouvelle valeur d’état pour chaque connexion et "
 "vérifiez-la lorsque le lecteur revient."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Ce flux est privé. Les autres lecteurs ne peuvent ni le trouver dans les résultats de recherche ni s’y "
+"abonner."
+
 msgid "This invite has expired"
 msgstr "Cette invitation a expiré"
 
@@ -24633,6 +24742,9 @@ msgstr "Historique des mises à jour"
 msgid "Update card on Stripe"
 msgstr "Mettre à jour la carte sur Stripe"
 
+msgid "Update login"
+msgstr "Modifier les identifiants"
+
 msgid "Updated"
 msgstr "Mis à jour"
 
@@ -24870,11 +24982,17 @@ msgstr ""
 "Utilisez des modèles de prompts pour trier votre boîte de réception, rechercher des sujets et auditer vos "
 "flux"
 
+msgid "Use the multi-pane desktop layout"
+msgstr ""
+
 msgid "Use the native browser context menu"
 msgstr "Utiliser le menu contextuel natif du navigateur"
 
 msgid "Use the plain icon"
 msgstr "Utiliser l’icône simple"
+
+msgid "Use the stacked touch layout on narrow screens and portrait tablets"
+msgstr ""
 
 msgid "Use this URL template in browser extensions and feed readers to subscribe on NewsBlur."
 msgstr ""
@@ -25349,8 +25467,8 @@ msgstr "Lorsque plusieurs flux couvrent le même sujet, NewsBlur les regroupe po
 msgid "When opening a site"
 msgstr "À l’ouverture d’un site"
 
-msgid "When reading a clustered story:"
-msgstr "Lors de la lecture d’un article regroupé :"
+msgid "When reading a cluster"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -26757,6 +26875,9 @@ msgstr "ap@company.com"
 msgid "approved"
 msgstr "approuvées"
 
+msgid "archive"
+msgstr ""
+
 msgid "artificial intelligence"
 msgstr "intelligence artificielle"
 
@@ -27162,11 +27283,19 @@ msgstr "exploration spatiale"
 msgid "streaming wars"
 msgstr "guerres du streaming"
 
+msgid "sub"
+msgid_plural "subs"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "subscribed"
 msgstr "abonné"
 
 msgid "supply chain"
 msgstr "chaîne d’approvisionnement"
+
+msgid "system default"
+msgstr ""
 
 #, python-format
 msgid "the AI filter %(value)s"

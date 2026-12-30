@@ -854,6 +854,7 @@
 "Baseline captured." = "ベースラインを記録しました。";
 "Baseline snapshot captured." = "ベースラインのスナップショットを取得しました。";
 "Bearer auth token (write-only, optional)" = "Bearer認証トークン（書き込み専用、任意）";
+"Bearer token" = "Bearerトークン";
 "Below" = "下";
 "Bento Tile" = "ベントータイル";
 "Between team folders" = "チームのフォルダー間";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "チームメイト全員の通知が正常に機能しているか確認";
 "Check that the whole link was copied, or ask the team for a new invite." = "リンク全体がコピーされたことを確認するか、チームに新しい招待リンクを依頼してください。";
 "Check the billing method and payment terms and try again." = "請求方法と支払い条件を確認して、もう一度お試しください。";
+"Check the feed URL and login details." = "フィードのURLとログイン情報を確認してください。";
 "Check the seat count, billing term, and payment terms." = "シート数、請求期間、支払い条件を確認してください。";
 "Check these email addresses: %@" = "次のメールアドレスを確認してください：%@";
 "Check this feed in your team folders." = "チームのフォルダーでこのフィードを確認してください。";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "このフィードの内容に関する情報";
 "Continue" = "続行";
 "Control how much is included and how it is written" = "含める量と文章の書き方を調整";
+"Cookie" = "Cookie";
 "Cooking" = "料理";
 "Cooldown: %d minutes" = "クールダウン：%d分";
 "Copied" = "コピーしました";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "カスタム検索クエリ";
 "Custom [listen delivery]" = "カスタム";
 "Custom feed title" = "カスタムフィード名";
+"Custom header" = "カスタムヘッダー";
 "Custom sender name" = "カスタム送信者名";
 "Custom server" = "カスタムサーバー";
 "Custom title (optional)" = "カスタムタイトル（任意）";
@@ -1698,6 +1702,7 @@
 "Faces" = "顔";
 "Faded" = "薄く表示";
 "Failed" = "失敗しました";
+"Failed to add site" = "サイトを追加できませんでした";
 "Failing" = "失敗";
 "Failing since %@. NewsBlur keeps trying." = "%@から失敗しています。NewsBlurは引き続き試行しています。";
 "Failing since %@. Sign in keeps using the last settings that worked." = "%@以降、処理に失敗しています。ログインでは、最後に正常に動作した設定が引き続き使用されます。";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "フィードバー";
 "Feed list" = "フィード一覧";
 "Feed list order" = "フィード一覧の順序";
+"Feed login" = "フィードにログイン";
 "Feed name" = "フィード名";
 "Feed source" = "フィードのソース";
 "Feeds" = "フィード";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "グループ、ワークスペース、利用状況、サインイン、コンプライアンス";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic認証";
 "Hairline rule" = "極細の罫線";
 "Hand it on" = "引き継ぐ";
 "Hand over the team" = "チームを引き継ぐ";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "引き継ぎ — %@";
 "Hands" = "手動";
 "Have an invite link?" = "招待リンクをお持ちですか？";
+"Header name" = "ヘッダー名";
 "Header pad" = "ヘッダーの余白";
+"Header value" = "ヘッダーの値";
 "Headlines" = "見出し";
 "Health" = "健康";
 "Health & Medicine" = "健康・医療";
@@ -3148,6 +3157,7 @@
 "Paper band" = "紙の帯";
 "Paper texture" = "紙の質感";
 "Password" = "パスワード";
+"Password (optional)" = "パスワード（任意）";
 "Password + 2FA" = "パスワード＋二要素認証";
 "Past %dd" = "過去%d日間";
 "Past 30 days" = "過去30日間";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "スケジュールを削除";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "シングルサインオンを削除しますか？チームメンバーは再びパスワードでログインします。シングルサインオンで作成されたアカウントにはまだパスワードがありません。ログインページの「パスワードをお忘れですか？」から設定できます。";
 "Remove the folder %@" = "フォルダー%@を削除";
+"Remove the login from the URL and use Feed login instead." = "URLからログイン情報を削除し、代わりに「フィードログイン」を使用してください。";
 "Remove the team notifications for %@ for everyone?" = "全員の%@に関するチーム通知を削除しますか？";
 "Remove these team notifications" = "これらのチーム通知を削除";
 "Remove this AI prompt filter?" = "このAIプロンプトフィルターを削除しますか？";
@@ -3700,6 +3711,7 @@
 "Save failed" = "保存に失敗しました";
 "Save filter" = "フィルターを保存";
 "Save limit" = "保存上限";
+"Save login" = "ログイン情報を保存";
 "Save name" = "名前を保存";
 "Save publishing settings" = "公開設定を保存";
 "Save reply" = "返信を保存";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "Appleカレンダー、Googleカレンダー、またはOutlookで購読";
 "Subscribe to Google News Feed" = "Googleニュースフィードを購読";
 "Subscribe to Web Feed" = "ウェブフィードを登録";
+"Subscribe to feeds that require a login" = "ログインが必要なフィードを購読";
 "Subscribe to recommended sites:" = "おすすめのサイトを購読する：";
 "Subscribed" = "登録済み";
 "Subscribed to %@ new sites" = "新しいサイト%@件を購読しました";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "このメールアドレスはまだ確認されていません。通知を配信するには、確認メールのリンクを開いてください。";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "このメールリストはチーム通知の購読を解除しました。再開するには、リストを削除して再接続してください。";
 "This feature requires iOS 15 or later." = "この機能にはiOS 15以降が必要です。";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "このフィードは非公開です。他の読者は検索で見つけたり、購読したりできません。";
 "This iPad" = "このiPad";
 "This iPhone" = "このiPhone";
 "This invite has expired" = "この招待の有効期限が切れています";
@@ -5019,6 +5033,7 @@
 "Update" = "更新";
 "Update %@ key" = "%@キーを更新";
 "Update card on Stripe" = "Stripeでカードを更新";
+"Update login" = "ログイン情報を更新";
 "Updated %@ days ago" = "%@日前に更新";
 "Updated %@ months ago" = "%@か月前に更新";
 "Updated %@ weeks ago" = "%@週間前に更新";
@@ -5067,6 +5082,7 @@
 "User info" = "ユーザー情報";
 "Username" = "ユーザー名";
 "Username or Email" = "ユーザー名またはメールアドレス";
+"Username or email" = "ユーザー名またはメールアドレス";
 "Using the schedule from %@. Set one here to override it." = "%@のスケジュールを使用しています。上書きする場合は、ここでスケジュールを設定してください。";
 "VAT, GST, EIN & business Tax IDs" = "VAT、GST、EIN、法人税番号";
 "Valid" = "有効";

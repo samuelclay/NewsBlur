@@ -230,6 +230,7 @@ function add_site_popover(team_folders_now, picked) {
             },
             addClass: () => element,
             removeClass: () => element,
+            hasClass: () => false,
             attr: () => element,
             slideUp: () => element,
             slideDown() { element.shown = true; return element; },

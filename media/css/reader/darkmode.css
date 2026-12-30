@@ -573,12 +573,29 @@ body.NB-dark .NB-modal-submit-button:is(:disabled, .NB-disabled):hover {
     box-shadow: 0 0 0 2px rgba(92, 137, 201, 0.2);
 }
 
-.NB-dark .NB-add-input-row .NB-add-url {
+.NB-dark .NB-add-input-row input {
     color: #D0D0D0;
 }
 
-.NB-dark .NB-add-input-row .NB-add-url::placeholder {
+.NB-dark .NB-add-input-row input::placeholder {
     color: #707070;
+}
+
+.NB-dark .NB-feed-auth-type {
+    color-scheme: dark;
+}
+
+.NB-dark .NB-private-feed-notice {
+    color: #bfcebf;
+    background: rgba(137, 173, 137, .1);
+}
+
+.NB-dark #NB-login-error {
+    color: #ff9c89;
+}
+
+.NB-dark .NB-feed-auth input::placeholder {
+    color: #C2C6CB;
 }
 
 .NB-dark .NB-add-input-row .NB-add-url-submit {
@@ -5614,6 +5631,7 @@ a.mention, a.mention-group {
     color: #888;
 }
 
+.NB-dark .NB-add-form .NB-error,
 .NB-dark .NB-add-site-error {
     color: #EF9A9A;
 }

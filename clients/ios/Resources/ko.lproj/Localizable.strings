@@ -854,6 +854,7 @@
 "Baseline captured." = "기준선이 기록되었습니다.";
 "Baseline snapshot captured." = "기준 스냅샷을 캡처했습니다.";
 "Bearer auth token (write-only, optional)" = "Bearer 인증 토큰 (쓰기 전용, 선택 사항)";
+"Bearer token" = "Bearer 토큰";
 "Below" = "아래";
 "Bento Tile" = "벤토 타일";
 "Between team folders" = "팀 폴더 간";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "모든 팀원의 알림이 제대로 작동하는지 확인하세요";
 "Check that the whole link was copied, or ask the team for a new invite." = "링크 전체가 복사되었는지 확인하거나 팀에 새 초대 링크를 요청하세요.";
 "Check the billing method and payment terms and try again." = "결제 수단과 결제 조건을 확인한 후 다시 시도하세요.";
+"Check the feed URL and login details." = "피드 URL과 로그인 정보를 확인하세요.";
 "Check the seat count, billing term, and payment terms." = "좌석 수, 결제 주기, 결제 조건을 확인하세요.";
 "Check these email addresses: %@" = "이 이메일 주소를 확인하세요: %@";
 "Check this feed in your team folders." = "팀 폴더에서 이 피드를 확인하세요.";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "이 피드에서 다루는 내용";
 "Continue" = "계속";
 "Control how much is included and how it is written" = "포함할 내용의 양과 작성 방식을 조정하세요";
+"Cookie" = "쿠키";
 "Cooking" = "요리";
 "Cooldown: %d minutes" = "대기 시간: %d분";
 "Copied" = "복사됨";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "맞춤 검색어";
 "Custom [listen delivery]" = "사용자 지정";
 "Custom feed title" = "맞춤 피드 제목";
+"Custom header" = "사용자 지정 헤더";
 "Custom sender name" = "사용자 지정 발신자 이름";
 "Custom server" = "사용자 지정 서버";
 "Custom title (optional)" = "사용자 지정 제목 (선택 사항)";
@@ -1698,6 +1702,7 @@
 "Faces" = "얼굴";
 "Faded" = "흐리게";
 "Failed" = "실패했습니다";
+"Failed to add site" = "사이트 추가에 실패했습니다";
 "Failing" = "실패 중";
 "Failing since %@. NewsBlur keeps trying." = "%@부터 실패하고 있습니다. NewsBlur에서 계속 시도하고 있습니다.";
 "Failing since %@. Sign in keeps using the last settings that worked." = "%@부터 오류가 발생하고 있습니다. 로그인에는 마지막으로 정상 작동한 설정이 계속 사용됩니다.";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "피드 바";
 "Feed list" = "피드 목록";
 "Feed list order" = "피드 목록 순서";
+"Feed login" = "피드 로그인";
 "Feed name" = "피드 이름";
 "Feed source" = "피드 출처";
 "Feeds" = "피드";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "그룹, 작업 공간, 사용량, 로그인 및 규정 준수";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "가는 구분선";
 "Hand it on" = "넘기기";
 "Hand over the team" = "팀 소유권 넘기기";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "인계 — %@";
 "Hands" = "손";
 "Have an invite link?" = "초대 링크가 있으신가요?";
+"Header name" = "헤더 이름";
 "Header pad" = "헤더 여백";
+"Header value" = "헤더 값";
 "Headlines" = "헤드라인";
 "Health" = "상태";
 "Health & Medicine" = "건강 및 의학";
@@ -3148,6 +3157,7 @@
 "Paper band" = "종이 띠";
 "Paper texture" = "종이 질감";
 "Password" = "비밀번호";
+"Password (optional)" = "비밀번호(선택)";
 "Password + 2FA" = "비밀번호 + 2단계 인증";
 "Past %dd" = "%d일 전";
 "Past 30 days" = "지난 30일";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "일정 삭제";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "싱글 사인온을 삭제하시겠습니까? 팀원은 다시 비밀번호로 로그인합니다. 싱글 사인온으로 계정을 만든 사용자는 아직 비밀번호가 없으며, 로그인 페이지에서 “비밀번호를 잊으셨나요?”를 선택해 비밀번호를 설정할 수 있습니다.";
 "Remove the folder %@" = "폴더 %@ 삭제";
+"Remove the login from the URL and use Feed login instead." = "URL에서 로그인 정보를 삭제하고 대신 피드 로그인을 사용하세요.";
 "Remove the team notifications for %@ for everyone?" = "모든 사람의 %@ 팀 알림을 삭제하시겠습니까?";
 "Remove these team notifications" = "이 팀 알림 삭제";
 "Remove this AI prompt filter?" = "이 AI 프롬프트 필터를 삭제할까요?";
@@ -3700,6 +3711,7 @@
 "Save failed" = "저장 실패";
 "Save filter" = "필터 저장";
 "Save limit" = "저장 한도";
+"Save login" = "로그인 정보 저장";
 "Save name" = "이름 저장";
 "Save publishing settings" = "게시 설정 저장";
 "Save reply" = "답글 저장";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "Apple Calendar, Google Calendar 또는 Outlook에서 구독";
 "Subscribe to Google News Feed" = "Google 뉴스 피드 구독";
 "Subscribe to Web Feed" = "웹 피드 구독";
+"Subscribe to feeds that require a login" = "로그인이 필요한 피드 구독";
 "Subscribe to recommended sites:" = "추천 사이트 구독:";
 "Subscribed" = "구독 중";
 "Subscribed to %@ new sites" = "새 사이트 %@개를 구독했습니다";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "이 이메일 주소는 아직 인증되지 않았습니다. 알림을 받으려면 인증 이메일을 확인하세요.";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "이 이메일 목록은 팀 알림 구독을 취소했습니다. 다시 사용하려면 목록을 삭제한 후 다시 연결하세요.";
 "This feature requires iOS 15 or later." = "이 기능을 사용하려면 iOS 15 이상이 필요합니다.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "이 피드는 비공개입니다. 다른 독자는 검색으로 찾거나 구독할 수 없습니다.";
 "This iPad" = "이 iPad";
 "This iPhone" = "이 iPhone";
 "This invite has expired" = "초대가 만료되었습니다";
@@ -5019,6 +5033,7 @@
 "Update" = "업데이트";
 "Update %@ key" = "%@ 키 업데이트";
 "Update card on Stripe" = "Stripe에서 카드 업데이트";
+"Update login" = "로그인 정보 업데이트";
 "Updated %@ days ago" = "%@일 전에 업데이트됨";
 "Updated %@ months ago" = "%@개월 전에 업데이트됨";
 "Updated %@ weeks ago" = "%@주 전에 업데이트됨";
@@ -5067,6 +5082,7 @@
 "User info" = "사용자 정보";
 "Username" = "사용자 이름";
 "Username or Email" = "사용자 이름 또는 이메일";
+"Username or email" = "사용자 이름 또는 이메일";
 "Using the schedule from %@. Set one here to override it." = "%@의 일정을 사용 중입니다. 재정의하려면 여기에서 일정을 설정하세요.";
 "VAT, GST, EIN & business Tax IDs" = "VAT, GST, EIN 및 사업자 세금 ID";
 "Valid" = "유효함";

@@ -4119,6 +4119,9 @@ msgstr "+ Призначити клавішу"
 msgid "+%(count)s"
 msgstr "+%(count)s"
 
+msgid "/mo"
+msgstr "/міс."
+
 msgid "/month"
 msgstr "/місяць"
 
@@ -4279,14 +4282,11 @@ msgstr[1] "< %(count)s статті/місяць"
 msgstr[2] "< %(count)s статей/місяць"
 
 #, python-format
-msgid "< %(value_1)s/month"
-msgstr "< %(value_1)s/місяць"
+msgid "< %(value_1)s"
+msgstr ""
 
 msgid "< 1m"
 msgstr "< 1 хв"
-
-msgid "< 30 stories/month"
-msgstr "< 30 статей на місяць"
 
 msgid "<5m"
 msgstr "<5 хв"
@@ -4992,8 +4992,11 @@ msgstr "Додати джерело"
 msgid "Add story connector"
 msgstr "Додати зв’язок зі статтею"
 
-msgid "Add story list"
-msgstr "Додати список статей"
+msgid "Add story list to left"
+msgstr ""
+
+msgid "Add story list to right"
+msgstr ""
 
 #, python-format
 msgid "Add the attribute statement %(name)s with the value %(value)s."
@@ -5211,6 +5214,9 @@ msgid "Alert the team when a feed fails to fetch for 24 hours or goes unexpected
 msgstr ""
 "Сповістити команду, якщо не вдається отримати стрічку протягом 24 годин або вона несподівано перестає "
 "оновлюватися."
+
+msgid "Alerts"
+msgstr ""
 
 msgid "Aliases (comma or newline separated)"
 msgstr "Псевдоніми (через кому або з нового рядка)"
@@ -5480,6 +5486,9 @@ msgstr "Завжди показувати кнопки «Навчити», «З�
 msgid "Always show unread counts on folders"
 msgstr "Завжди показувати кількість непрочитаних у папках"
 
+msgid "Always use the multi-pane desktop layout, including 3-pane Split view"
+msgstr ""
+
 msgid ""
 "An AI-generated summary of your top stories, with sections for top stories, long reads, widely covered "
 "topics, and custom sections you define."
@@ -5551,6 +5560,9 @@ msgstr "Відповідь готова"
 
 msgid "Any"
 msgstr "Будь-який"
+
+msgid "Any date"
+msgstr ""
 
 msgid ""
 "Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from "
@@ -6054,8 +6066,11 @@ msgstr "Автоматично позначати як прочитане"
 msgid "Auto follows system appearance"
 msgstr "«Автоматично» відповідає оформленню системи"
 
-msgid "Auto mark as read"
-msgstr "Автоматично позначати як прочитане"
+msgid "Auto mark as read settings"
+msgstr ""
+
+msgid "Auto mark read"
+msgstr ""
 
 msgid "Auto theme follows your system's light and dark schedule."
 msgstr "Автоматична тема відповідає розкладу світлої та темної теми вашої системи."
@@ -6191,12 +6206,19 @@ msgstr ""
 msgid "Bearer auth token (optional)"
 msgstr "Токен автентифікації Bearer (необов’язково)"
 
+msgid "Bearer token"
+msgstr "Токен Bearer"
+
 msgid ""
 "Bearer tokens are encrypted at rest and write-only. Once saved, the full token is never shown again — leave"
 " the token field blank to keep the saved one."
 msgstr ""
 "Токени Bearer зашифровані під час зберігання й доступні лише для запису. Після збереження повний токен "
 "більше не відображається — залиште поле токена порожнім, щоб зберегти поточний."
+
+#, python-format
+msgid "Before %(date)s"
+msgstr ""
 
 msgid "Begin Training"
 msgstr "Почати навчання"
@@ -7192,6 +7214,9 @@ msgstr "Очистити конфлікти й призначити"
 msgid "Clear custom range"
 msgstr "Очистити власний діапазон"
 
+msgid "Clear date filter"
+msgstr ""
+
 msgid "Clear date range"
 msgstr "Очистити діапазон дат"
 
@@ -7329,11 +7354,11 @@ msgstr "Наскільки голос схожий на оригінальний
 msgid "Cluster duplicate stories across all your feeds"
 msgstr "Групувати дублікати статей у всіх ваших стрічках"
 
-msgid "Cluster preview:"
-msgstr "Попередній перегляд групи:"
+msgid "Cluster preview"
+msgstr ""
 
-msgid "Cluster related stories"
-msgstr "Об’єднувати пов’язані статті"
+msgid "Cluster related"
+msgstr ""
 
 msgid "Clustered stories in the titles view"
 msgstr "Згруповані статті в режимі заголовків"
@@ -7624,6 +7649,9 @@ msgstr "Визначте, коли під час прокручування вн
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "Керуйте сайтами, що архівуються. Розширення браузера не зберігатиме заблоковані сайти."
 
+msgid "Cookie"
+msgstr "Файл cookie"
+
 msgid "Cooldown (min)"
 msgstr "Затримка (хв)"
 
@@ -7791,6 +7819,9 @@ msgstr "Зараз не вдалося перекласти цю статтю."
 
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "Не вдалося вимкнути оплату за використання. Спробуйте ще раз."
+
+msgid "Count"
+msgstr ""
 
 msgid "Counting is difficult"
 msgstr "Рахувати — складно"
@@ -7988,6 +8019,9 @@ msgstr "Власний діапазон дат"
 msgid "Custom emoji"
 msgstr "Власний емодзі"
 
+msgid "Custom header"
+msgstr "Власний заголовок"
+
 msgid "Custom hex color"
 msgstr "Власний колір у форматі HEX"
 
@@ -8147,6 +8181,9 @@ msgstr "Дата"
 
 msgid "Date overrides"
 msgstr "Перевизначення дат"
+
+msgid "Date range"
+msgstr ""
 
 msgid "Date · Author"
 msgstr "Дата · автор"
@@ -8378,6 +8415,9 @@ msgstr "Опис (необов’язково)"
 
 msgid "Design & Craft"
 msgstr "Дизайн і ремесла"
+
+msgid "Desktop layout"
+msgstr ""
 
 msgid "Destination folder for Google Alerts"
 msgstr "Папка призначення для Google Alerts"
@@ -9343,6 +9383,10 @@ msgstr "Кожні"
 msgid "Every %(minutes)s min"
 msgstr "Кожні %(minutes)s хв"
 
+#, python-format
+msgid "Every %(value_1)s"
+msgstr ""
+
 msgid "Every (days)"
 msgstr "Кожні (дні)"
 
@@ -9863,6 +9907,9 @@ msgstr "Push-оновлення стрічки"
 msgid "Feed bar"
 msgstr "Панель стрічок"
 
+msgid "Feed login"
+msgstr "Вхід у стрічку"
+
 msgid "Feed opens:"
 msgstr "Відкриттів стрічок:"
 
@@ -9909,10 +9956,6 @@ msgstr "Завантажити й увімкнути або вимкнути п�
 #, python-format
 msgid "Fetch error: %(error)s"
 msgstr "Помилка отримання: %(error)s"
-
-#, python-format
-msgid "Fetched every %(value_1)s"
-msgstr "Оновлення кожні %(value_1)s"
 
 msgid "Fetching page..."
 msgstr "Завантаження сторінки..."
@@ -9980,9 +10023,6 @@ msgstr "Фільтрувати архів за папкою"
 
 msgid "Filter by category"
 msgstr "Фільтрувати за категорією"
-
-msgid "Filter by date range"
-msgstr "Фільтрувати за діапазоном дат"
 
 msgid "Filter by keyword (Archive unlocks semantic search)…"
 msgstr "Фільтрувати за ключовим словом (Archive відкриває семантичний пошук)…"
@@ -10849,9 +10889,6 @@ msgstr "Глобальні класифікатори"
 msgid "Global Shared Stories"
 msgstr "Загальнодоступні поширені статті"
 
-msgid "Global settings"
-msgstr "Загальні налаштування"
-
 msgid ""
 "Gmail will walk you through confirming the email address. You'll want to come back to NewsBlur and look for"
 " the confirmation email under the \"Newsletters\" folder."
@@ -10998,8 +11035,8 @@ msgstr "Назва групи може містити не більше %(max)s 
 msgid "Group options"
 msgstr "Параметри групи"
 
-msgid "Group stories that share:"
-msgstr "Групувати статті за спільними ознаками:"
+msgid "Group stories that share"
+msgstr ""
 
 msgid "Grouped"
 msgstr "Згруповано"
@@ -11016,6 +11053,9 @@ msgstr "Об’єднує схожі статті з різних стрічок
 #, python-format
 msgid "HTTP %(status)s"
 msgstr "HTTP %(status)s"
+
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
 
 msgid "HTTPS endpoint URL"
 msgstr "URL кінцевої точки HTTPS"
@@ -11064,8 +11104,14 @@ msgstr "Harbor Media LLC"
 msgid "Has it now"
 msgstr "Тепер є"
 
+msgid "Header name"
+msgstr "Назва заголовка"
+
 msgid "Header pad"
 msgstr "Відступ заголовка"
+
+msgid "Header value"
+msgstr "Значення заголовка"
 
 msgid "Headlines"
 msgstr "Заголовки"
@@ -11146,6 +11192,9 @@ msgstr "Приховати відповідні статті"
 
 msgid "Hide overrides everything, even likes"
 msgstr "«Приховати» переважає все, навіть «Подобається»"
+
+msgid "Hide preview"
+msgstr ""
 
 msgid "Hide removed interests"
 msgstr "Приховати вилучені інтереси"
@@ -11639,9 +11688,6 @@ msgstr "Нечасто оновлювані"
 msgid "Infrequent Site Stories"
 msgstr "Статті з нечасто оновлюваних сайтів"
 
-msgid "Infrequent stories per month"
-msgstr "Поріг нечасто оновлюваних сайтів"
-
 msgid "Inherited"
 msgstr "Успадковано"
 
@@ -11663,6 +11709,12 @@ msgstr ""
 
 msgid "Insert example JSON"
 msgstr "Вставити приклад JSON"
+
+msgid "Insert left"
+msgstr ""
+
+msgid "Insert right"
+msgstr ""
 
 msgid "Inset bar"
 msgstr "Вставна панель"
@@ -12243,8 +12295,8 @@ msgstr "Зберегти статус прочитання"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Залишати кнопки праворуч видимими під час читання"
 
-msgid "Keep stories separate"
-msgstr "Не групувати статті"
+msgid "Keep separate"
+msgstr ""
 
 msgid "Keep the new folders"
 msgstr "Залишити нові папки"
@@ -12430,6 +12482,9 @@ msgstr "Наступні папки"
 
 msgid "Layout"
 msgstr "Макет"
+
+msgid "Layout on phones and tablets"
+msgstr ""
 
 msgid "Layout: Full"
 msgstr "Макет: повний"
@@ -12711,6 +12766,9 @@ msgstr "Слухати цю статтю"
 
 msgid "Literary Review"
 msgstr "Літературний огляд"
+
+msgid "Live"
+msgstr ""
 
 msgid "Load file…"
 msgstr "Завантажити файл…"
@@ -13088,6 +13146,9 @@ msgstr "Позначити все як прочитане"
 msgid "Mark all as read?"
 msgstr "Позначити все як прочитане?"
 
+msgid "Mark all read"
+msgstr ""
+
 #, python-format
 msgid "Mark all stories older than <b>%(value_1)s day</b> old as read"
 msgid_plural "Mark all stories older than <b>%(value_1)s days</b> old as read"
@@ -13310,6 +13371,9 @@ msgstr "Шапка"
 msgid "Match"
 msgstr "Збіг"
 
+msgid "Match + Related"
+msgstr ""
+
 msgid "Match in"
 msgstr "Збіг у"
 
@@ -13503,6 +13567,9 @@ msgstr "Різне"
 
 msgid "Mixed"
 msgstr "Змішаний"
+
+msgid "Mobile layout"
+msgstr ""
 
 msgid "Modified"
 msgstr "Змінено"
@@ -14050,8 +14117,8 @@ msgstr "Нове вікно, позначити як прочитане"
 msgid "New workspace"
 msgstr "Новий робочий простір"
 
-msgid "Newer:"
-msgstr "Новіші:"
+msgid "Newer"
+msgstr ""
 
 msgid "Newest"
 msgstr "Найновіші"
@@ -15524,6 +15591,9 @@ msgstr "Okta, Microsoft Entra ID, Google Workspace, OneLogin та більшіс
 msgid "Old password"
 msgstr "Старий пароль"
 
+msgid "Older"
+msgstr ""
+
 #, python-format
 msgid "Older than %(count)s day"
 msgid_plural "Older than %(count)s days"
@@ -15532,14 +15602,15 @@ msgstr[1] "Старші за %(count)s дні"
 msgstr[2] "Старші за %(count)s днів"
 
 #, python-format
+msgid "Older than %(range)s"
+msgstr ""
+
+#, python-format
 msgid "Older than: %(month)s %(day)s %(year)s"
 msgstr "Старіші за: %(day)s %(month)s %(year)s"
 
 msgid "Older unread stories are in Newest first."
 msgstr "Старіші непрочитані статті — у розділі «Спочатку найновіші»."
-
-msgid "Older:"
-msgstr "Старіші:"
 
 msgid "Oldest"
 msgstr "Найстаріші"
@@ -15940,6 +16011,9 @@ msgstr ""
 "Відкрийте статтю й натисніть «Зберегти» в рядку кнопок унизу або натисніть s, щоб зберегти її в розділі "
 "«Збережені статті» з власними тегами."
 
+msgid "Open a story to preview Story styles"
+msgstr ""
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr ""
 "Відкрийте назву будь-якої папки, щоб читати всі її стрічки одночасно. «Статті з усіх сайтів» — це потік "
@@ -16013,6 +16087,9 @@ msgstr "Відкрити тренер сайту / стрічки"
 
 msgid "Open site settings for the active feed"
 msgstr "Відкрити налаштування сайту для активної стрічки"
+
+msgid "Open site statistics"
+msgstr ""
 
 msgid "Open stories from low-volume sites"
 msgstr "Відкрити статті з сайтів, що оновлюються нечасто"
@@ -16383,8 +16460,15 @@ msgstr "Частина URL статті"
 msgid "Password"
 msgstr "Пароль"
 
+msgid "Password (optional)"
+msgstr "Пароль (необов’язково)"
+
 msgid "Password + 2FA"
 msgstr "Пароль і двофакторна автентифікація"
+
+#, python-format
+msgid "Past %(range)s"
+msgstr ""
 
 msgid "Past 30 days"
 msgstr "За останні 30 днів"
@@ -16550,6 +16634,9 @@ msgstr "Для кожної папки"
 
 msgid "Per Site"
 msgstr "Для кожного сайту"
+
+msgid "Per month"
+msgstr ""
 
 msgid "Per-feed notification settings"
 msgstr "Налаштування сповіщень для кожної стрічки"
@@ -18892,6 +18979,9 @@ msgstr "Ключ збереження"
 msgid "Save limit"
 msgstr "Зберегти ліміт"
 
+msgid "Save login"
+msgstr "Зберегти дані для входу"
+
 msgid "Save my profile"
 msgstr "Зберегти мій профіль"
 
@@ -20449,6 +20539,10 @@ msgstr "Подібне до того, чого ви хочете більше."
 msgid "Similarity"
 msgstr "Подібність"
 
+#, python-format
+msgid "Since %(date)s"
+msgstr ""
+
 msgid "Singapore GST"
 msgstr "Податок на товари та послуги Сінгапуру"
 
@@ -20531,9 +20625,6 @@ msgid "Site settings"
 msgstr "Налаштування сайту"
 
 msgid "Site statistics"
-msgstr "Статистика сайту"
-
-msgid "Site stats"
 msgstr "Статистика сайту"
 
 msgid "Site suggestions"
@@ -20725,6 +20816,9 @@ msgstr "Малий"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Невеликі стрічки з найшвидшим зростанням кількості підписників"
+
+msgid "Small screens"
+msgstr ""
 
 msgid "Smoked glass"
 msgstr "Димчасте скло"
@@ -21505,6 +21599,9 @@ msgstr "Заголовок статті"
 msgid "Story titles"
 msgstr "Заголовки статей"
 
+msgid "Story titles appearance"
+msgstr ""
+
 msgid "Story titles beside the open story"
 msgstr "Заголовки статей поруч із відкритою статтею"
 
@@ -21561,6 +21658,10 @@ msgstr "Стиль"
 msgctxt "voice filter"
 msgid "Style"
 msgstr "Стиль"
+
+#, python-format
+msgid "Style %(layout)s"
+msgstr ""
 
 msgid "Styles"
 msgstr "Стилі"
@@ -21643,6 +21744,9 @@ msgid "Subscribe to any website as a feed, even without RSS. Upgrade to Premium 
 msgstr ""
 "Підпишіться на будь-який сайт як на стрічку, навіть якщо він не має RSS. Перейдіть на Premium Archive, щоб "
 "увімкнути вебстрічки."
+
+msgid "Subscribe to feeds that require a login"
+msgstr "Підписатися на стрічки, для яких потрібен вхід"
 
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Підписуйтеся на розсилки від Substack, Medium, Ghost, Buttondown та інших сервісів."
@@ -23617,6 +23721,9 @@ msgstr ""
 "У цьому прикладі запитується доступ лише для читання. Створюйте нове значення state для кожного входу й "
 "перевіряйте його, коли читач повернеться."
 
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "Ця стрічка приватна. Інші читачі не можуть знайти її в пошуку чи підписатися на неї."
+
 msgid "This invite has expired"
 msgstr "Термін дії цього запрошення минув"
 
@@ -24942,6 +25049,9 @@ msgstr "Історія оновлень"
 msgid "Update card on Stripe"
 msgstr "Оновити картку у Stripe"
 
+msgid "Update login"
+msgstr "Оновити дані для входу"
+
 msgid "Updated"
 msgstr "Оновлено"
 
@@ -25185,11 +25295,17 @@ msgstr "Використовувати лише цей голос"
 msgid "Use prompt templates for inbox triage, topic research, and feed audits"
 msgstr "Використовуйте шаблони запитів для сортування вхідних листів, дослідження тем і перевірки стрічок"
 
+msgid "Use the multi-pane desktop layout"
+msgstr ""
+
 msgid "Use the native browser context menu"
 msgstr "Використовувати власне контекстне меню браузера"
 
 msgid "Use the plain icon"
 msgstr "Використовувати просту піктограму"
+
+msgid "Use the stacked touch layout on narrow screens and portrait tablets"
+msgstr ""
 
 msgid "Use this URL template in browser extensions and feed readers to subscribe on NewsBlur."
 msgstr ""
@@ -25664,8 +25780,8 @@ msgstr "Якщо кілька стрічок містять ту саму ста
 msgid "When opening a site"
 msgstr "Під час відкриття сайту"
 
-msgid "When reading a clustered story:"
-msgstr "Під час читання згрупованої статті:"
+msgid "When reading a cluster"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -27050,6 +27166,9 @@ msgstr "ap@company.com"
 msgid "approved"
 msgstr "схвалено"
 
+msgid "archive"
+msgstr ""
+
 msgid "artificial intelligence"
 msgstr "штучний інтелект"
 
@@ -27458,11 +27577,20 @@ msgstr "дослідження космосу"
 msgid "streaming wars"
 msgstr "стримінгові війни"
 
+msgid "sub"
+msgid_plural "subs"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
 msgid "subscribed"
 msgstr "підписано"
 
 msgid "supply chain"
 msgstr "ланцюг постачання"
+
+msgid "system default"
+msgstr ""
 
 #, python-format
 msgid "the AI filter %(value)s"

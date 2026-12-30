@@ -23,7 +23,7 @@ from apps.listen.usage import (
     SAMPLE_FRESH_SECONDS_PER_DAY,
     ListenUsageTracker,
 )
-from apps.reader.models import UserSubscription
+from apps.reader.models import FeedCredential, UserSubscription
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 from apps.social.models import MSharedStory, MSocialProfile
 from utils.llm_costs import LLMCostTracker
@@ -679,12 +679,23 @@ class Test_ListenStoryAccess(ListenTestCase):
         story = self.make_story(story_hash="private", feed_id=feed.pk)
         self.assert_only_the_owner_can_listen(story.story_hash)
 
+    def test_an_authenticated_story_needs_its_owner_even_before_subscribers_are_counted(self, configured):
+        feed = self.private_feed(feed_address="privatefeed:uncounted", num_subscribers=-1)
+        FeedCredential.objects.create(
+            subscription=self.user.subscriptions.get(feed=feed), encrypted_credentials=b"encrypted"
+        )
+        story = self.make_story(story_hash="member", feed_id=feed.pk)
+        self.assert_only_the_owner_can_listen(story.story_hash)
+
     def test_another_accounts_saved_story_is_not_found(self, configured):
-        # The feed trimmed the story, so the owner's saved copy is the only one left.
+        # apps/listen/tests.py: the owner keeps a saved copy after leaving a private feed.
+        feed = self.private_feed(feed_address="privatefeed:saved")
+        subscription = self.user.subscriptions.get(feed=feed)
+        FeedCredential.objects.create(subscription=subscription, encrypted_credentials=b"encrypted")
         body = self.story_body()
         saved = MStarredStory(
             user_id=self.user.pk,
-            story_feed_id=900,
+            story_feed_id=feed.pk,
             story_guid="https://city.example/saved",
             story_title="Council approves housing plan",
             story_date=datetime.datetime.utcnow(),
@@ -693,6 +704,7 @@ class Test_ListenStoryAccess(ListenTestCase):
             original_text_z=zlib.compress(body.encode()),
         )
         saved.save()
+        subscription.delete()
         self.assertIsNone(MStory.objects(story_hash=saved.story_hash).first())
         self.assert_only_the_owner_can_listen(saved.story_hash)
 

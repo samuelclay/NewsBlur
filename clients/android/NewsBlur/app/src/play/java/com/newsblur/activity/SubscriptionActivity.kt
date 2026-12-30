@@ -208,6 +208,7 @@ class SubscriptionActivity : NbActivity() {
                     SubscriptionFeature(R.string.archive_everything_premium, R.drawable.ic_burst, R.color.premium_feature_yellow),
                     SubscriptionFeature(R.string.archive_enable_sites, R.drawable.ic_sheets, R.color.premium_feature_blue),
                     SubscriptionFeature(R.string.archive_web_feeds, R.drawable.ic_web_feed, R.color.premium_feature_purple),
+                    SubscriptionFeature(R.string.archive_feed_login, R.drawable.ic_feed_login, R.color.premium_feature_teal),
                     SubscriptionFeature(R.string.archive_listen, R.drawable.ic_listen, R.color.premium_feature_cyan, listenHoursToggle = true),
                     SubscriptionFeature(R.string.archive_ask_ai, android.R.drawable.ic_menu_help, R.color.premium_feature_ai),
                     SubscriptionFeature(

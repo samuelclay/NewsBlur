@@ -854,6 +854,7 @@
 "Baseline captured." = "基准已捕获。";
 "Baseline snapshot captured." = "已捕获基线快照。";
 "Bearer auth token (write-only, optional)" = "Bearer 身份验证令牌（仅写入，可选）";
+"Bearer token" = "Bearer 令牌";
 "Below" = "下方";
 "Bento Tile" = "便当格";
 "Between team folders" = "在团队文件夹之间";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "检查每位队友的通知是否正常";
 "Check that the whole link was copied, or ask the team for a new invite." = "请确认已复制完整链接，或请团队重新发送邀请。";
 "Check the billing method and payment terms and try again." = "请检查付款方式和付款条款，然后重试。";
+"Check the feed URL and login details." = "请检查订阅源网址和登录信息。";
 "Check the seat count, billing term, and payment terms." = "请核对席位数量、计费周期和付款条款。";
 "Check these email addresses: %@" = "请检查以下电子邮件地址：%@";
 "Check this feed in your team folders." = "在团队文件夹中查看此订阅源。";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "此订阅源涵盖内容的背景信息";
 "Continue" = "继续";
 "Control how much is included and how it is written" = "控制包含的内容和写作方式";
+"Cookie" = "Cookie";
 "Cooking" = "烹饪";
 "Cooldown: %d minutes" = "冷却时间：%d 分钟";
 "Copied" = "已复制";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "自定义搜索查询";
 "Custom [listen delivery]" = "自定义";
 "Custom feed title" = "自定义订阅源标题";
+"Custom header" = "自定义请求头";
 "Custom sender name" = "自定义发件人名称";
 "Custom server" = "自定义服务器";
 "Custom title (optional)" = "自定义标题（可选）";
@@ -1698,6 +1702,7 @@
 "Faces" = "人脸";
 "Faded" = "淡化";
 "Failed" = "失败";
+"Failed to add site" = "添加网站失败";
 "Failing" = "失败";
 "Failing since %@. NewsBlur keeps trying." = "自 %@ 起失败。NewsBlur 仍在不断尝试。";
 "Failing since %@. Sign in keeps using the last settings that worked." = "自 %@ 起失败。登录会继续使用上次成功的设置。";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "订阅源栏";
 "Feed list" = "订阅源列表";
 "Feed list order" = "订阅源列表顺序";
+"Feed login" = "登录订阅源";
 "Feed name" = "订阅源名称";
 "Feed source" = "订阅源";
 "Feeds" = "订阅源";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "群组、工作区、使用情况、登录与合规";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic 认证";
 "Hairline rule" = "细线分隔线";
 "Hand it on" = "转交";
 "Hand over the team" = "移交团队";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "接力 — %@";
 "Hands" = "手动";
 "Have an invite link?" = "有邀请链接吗？";
+"Header name" = "请求头名称";
 "Header pad" = "标题内边距";
+"Header value" = "请求头值";
 "Headlines" = "标题";
 "Health" = "健康状态";
 "Health & Medicine" = "健康与医学";
@@ -3148,6 +3157,7 @@
 "Paper band" = "纸带";
 "Paper texture" = "纸张纹理";
 "Password" = "密码";
+"Password (optional)" = "密码（可选）";
 "Password + 2FA" = "密码 + 双重身份验证";
 "Past %dd" = "过去 %d 天";
 "Past 30 days" = "过去 30 天";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "移除日程";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "移除单点登录？团队成员将重新使用各自的密码登录。通过单点登录创建账户的成员尚无密码，可在登录页面点击“忘记密码？”来设置密码。";
 "Remove the folder %@" = "移除文件夹 %@";
+"Remove the login from the URL and use Feed login instead." = "从 URL 中删除登录信息，改用“订阅源登录”。";
 "Remove the team notifications for %@ for everyone?" = "要为所有人移除 %@ 的团队通知吗？";
 "Remove these team notifications" = "移除这些团队通知";
 "Remove this AI prompt filter?" = "要移除此 AI 提示词筛选器吗？";
@@ -3700,6 +3711,7 @@
 "Save failed" = "保存失败";
 "Save filter" = "保存筛选条件";
 "Save limit" = "保存限额";
+"Save login" = "保存登录信息";
 "Save name" = "保存名称";
 "Save publishing settings" = "保存发布设置";
 "Save reply" = "保存回复";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "在 Apple Calendar、Google Calendar 或 Outlook 中订阅";
 "Subscribe to Google News Feed" = "订阅 Google 新闻订阅源";
 "Subscribe to Web Feed" = "订阅网页订阅源";
+"Subscribe to feeds that require a login" = "订阅需要登录的订阅源";
 "Subscribe to recommended sites:" = "订阅推荐网站：";
 "Subscribed" = "已订阅";
 "Subscribed to %@ new sites" = "已订阅 %@ 个新网站";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "此电子邮件地址尚未验证。请先确认验证邮件，之后才能发送提醒。";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "此邮件列表已取消订阅团队提醒。请移除并重新连接，以恢复提醒。";
 "This feature requires iOS 15 or later." = "此功能需要 iOS 15 或更高版本。";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "这是私密订阅源。其他读者无法通过搜索找到它，也无法订阅。";
 "This iPad" = "这台 iPad";
 "This iPhone" = "这台 iPhone";
 "This invite has expired" = "此邀请已过期";
@@ -5019,6 +5033,7 @@
 "Update" = "更新";
 "Update %@ key" = "更新 %@ 密钥";
 "Update card on Stripe" = "在 Stripe 上更新银行卡";
+"Update login" = "更新登录信息";
 "Updated %@ days ago" = "更新于 %@ 天前";
 "Updated %@ months ago" = "更新于 %@ 个月前";
 "Updated %@ weeks ago" = "更新于 %@ 周前";
@@ -5067,6 +5082,7 @@
 "User info" = "用户信息";
 "Username" = "用户名";
 "Username or Email" = "用户名或邮箱";
+"Username or email" = "用户名或邮箱";
 "Using the schedule from %@. Set one here to override it." = "正在使用 %@ 的日程安排。你可以在此设置日程安排以覆盖它。";
 "VAT, GST, EIN & business Tax IDs" = "增值税、商品及服务税、雇主识别号和商业税号";
 "Valid" = "有效";

@@ -854,6 +854,7 @@
 "Baseline captured." = "Baseline berhasil direkam.";
 "Baseline snapshot captured." = "Cuplikan dasar diambil.";
 "Bearer auth token (write-only, optional)" = "Token autentikasi Bearer (hanya tulis, opsional)";
+"Bearer token" = "Token Bearer";
 "Below" = "Di bawah";
 "Bento Tile" = "Ubin Bento";
 "Between team folders" = "Di antara folder tim";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "Pastikan notifikasi setiap anggota tim berfungsi";
 "Check that the whole link was copied, or ask the team for a new invite." = "Pastikan seluruh tautan telah disalin, atau minta undangan baru kepada tim.";
 "Check the billing method and payment terms and try again." = "Periksa metode penagihan dan ketentuan pembayaran, lalu coba lagi.";
+"Check the feed URL and login details." = "Periksa URL feed dan informasi login.";
 "Check the seat count, billing term, and payment terms." = "Periksa jumlah kursi, periode penagihan, dan ketentuan pembayaran.";
 "Check these email addresses: %@" = "Periksa alamat email berikut: %@";
 "Check this feed in your team folders." = "Periksa feed ini di folder tim Anda.";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "Konteks tentang cakupan feed ini";
 "Continue" = "Lanjutkan";
 "Control how much is included and how it is written" = "Atur seberapa banyak yang disertakan dan cara penulisannya";
+"Cookie" = "Cookie";
 "Cooking" = "Memasak";
 "Cooldown: %d minutes" = "Masa jeda: %d menit";
 "Copied" = "Disalin";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "Kueri Pencarian Kustom";
 "Custom [listen delivery]" = "Kustom";
 "Custom feed title" = "Judul feed kustom";
+"Custom header" = "Header khusus";
 "Custom sender name" = "Nama pengirim khusus";
 "Custom server" = "Server khusus";
 "Custom title (optional)" = "Judul khusus (opsional)";
@@ -1698,6 +1702,7 @@
 "Faces" = "Wajah";
 "Faded" = "Pudar";
 "Failed" = "Gagal";
+"Failed to add site" = "Gagal menambahkan situs";
 "Failing" = "Gagal";
 "Failing since %@. NewsBlur keeps trying." = "Gagal sejak %@. NewsBlur terus mencoba.";
 "Failing since %@. Sign in keeps using the last settings that worked." = "Gagal sejak %@. Info masuk tetap menggunakan pengaturan terakhir yang berhasil.";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "Bilah feed";
 "Feed list" = "Daftar feed";
 "Feed list order" = "Urutan daftar feed";
+"Feed login" = "Login ke feed";
 "Feed name" = "Nama feed";
 "Feed source" = "Sumber feed";
 "Feeds" = "Feed";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "Grup, ruang kerja, penggunaan, masuk, dan kepatuhan";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Garis tipis";
 "Hand it on" = "Serahkan";
 "Hand over the team" = "Serahkan tim";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "Serah terima — %@";
 "Hands" = "Tangan";
 "Have an invite link?" = "Punya tautan undangan?";
+"Header name" = "Nama header";
 "Header pad" = "Jarak header";
+"Header value" = "Nilai header";
 "Headlines" = "Judul berita";
 "Health" = "Kesehatan";
 "Health & Medicine" = "Kesehatan & Kedokteran";
@@ -3148,6 +3157,7 @@
 "Paper band" = "Pita kertas";
 "Paper texture" = "Tekstur kertas";
 "Password" = "Kata sandi";
+"Password (optional)" = "Kata sandi (opsional)";
 "Password + 2FA" = "Kata Sandi + 2FA";
 "Past %dd" = "%d hari yang lalu";
 "Past 30 days" = "30 hari terakhir";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "Hapus jadwal";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "Hapus sistem masuk tunggal? Rekan satu tim akan masuk lagi dengan kata sandi mereka. Akun siapa pun yang dibuat melalui sistem masuk tunggal belum memiliki kata sandi; mereka dapat membuatnya melalui \"Lupa kata sandi?\" di halaman masuk.";
 "Remove the folder %@" = "Hapus folder %@";
+"Remove the login from the URL and use Feed login instead." = "Hapus login dari URL dan gunakan Login Feed.";
 "Remove the team notifications for %@ for everyone?" = "Hapus notifikasi tim untuk %@ bagi semua orang?";
 "Remove these team notifications" = "Hapus notifikasi tim ini";
 "Remove this AI prompt filter?" = "Hapus filter prompt AI ini?";
@@ -3700,6 +3711,7 @@
 "Save failed" = "Gagal menyimpan";
 "Save filter" = "Simpan filter";
 "Save limit" = "Simpan batas";
+"Save login" = "Simpan login";
 "Save name" = "Simpan nama";
 "Save publishing settings" = "Simpan pengaturan publikasi";
 "Save reply" = "Simpan balasan";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "Berlangganan melalui Apple Calendar, Google Calendar, atau Outlook";
 "Subscribe to Google News Feed" = "Berlangganan Feed Google News";
 "Subscribe to Web Feed" = "Berlangganan Feed Web";
+"Subscribe to feeds that require a login" = "Berlangganan feed yang memerlukan login";
 "Subscribe to recommended sites:" = "Berlangganan ke situs yang direkomendasikan:";
 "Subscribed" = "Berlangganan";
 "Subscribed to %@ new sites" = "Berlangganan ke %@ situs baru";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "Alamat email ini belum diverifikasi. Konfirmasikan email verifikasi sebelum notifikasi dapat dikirim.";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "Daftar email ini berhenti berlangganan dari pemberitahuan tim. Hapus lalu hubungkan kembali untuk melanjutkan.";
 "This feature requires iOS 15 or later." = "Fitur ini memerlukan iOS 15 atau lebih baru.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Feed ini bersifat pribadi. Pembaca lain tidak dapat menemukannya di hasil pencarian atau berlangganan feed ini.";
 "This iPad" = "iPad ini";
 "This iPhone" = "iPhone ini";
 "This invite has expired" = "Undangan ini sudah kedaluwarsa";
@@ -5019,6 +5033,7 @@
 "Update" = "Perbarui";
 "Update %@ key" = "Perbarui kunci %@";
 "Update card on Stripe" = "Perbarui kartu di Stripe";
+"Update login" = "Perbarui login";
 "Updated %@ days ago" = "Diperbarui %@ hari lalu";
 "Updated %@ months ago" = "Diperbarui %@ bulan lalu";
 "Updated %@ weeks ago" = "Diperbarui %@ minggu lalu";
@@ -5067,6 +5082,7 @@
 "User info" = "Info pengguna";
 "Username" = "Nama pengguna";
 "Username or Email" = "Nama pengguna atau email";
+"Username or email" = "Nama pengguna atau email";
 "Using the schedule from %@. Set one here to override it." = "Menggunakan jadwal dari %@. Atur jadwal di sini untuk menggantikannya.";
 "VAT, GST, EIN & business Tax IDs" = "Nomor pajak VAT, GST, EIN & bisnis";
 "Valid" = "Valid";

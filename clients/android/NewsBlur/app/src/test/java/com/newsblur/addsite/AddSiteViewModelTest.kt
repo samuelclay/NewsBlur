@@ -3,6 +3,7 @@ package com.newsblur.addsite
 import androidx.lifecycle.SavedStateHandle
 import com.newsblur.MainDispatcherRule
 import com.newsblur.domain.Feed
+import com.newsblur.domain.FeedLogin
 import com.newsblur.domain.FeedResult
 import com.newsblur.network.FeedApi
 import com.newsblur.network.FolderApi
@@ -157,5 +158,86 @@ class AddSiteViewModelTest {
             assertFalse(model.state.value.searching)
             assertEquals("kottke", model.state.value.query)
             assertEquals("Blogs ▸ Link Blogs", model.state.value.parent)
+        }
+
+    @Test fun pastedLoginIsNeverSavedSearchedOrSubmitted() =
+        runTest {
+            val saved = SavedStateHandle()
+            val model = model(saved)
+            model.queryChanged("https://reader%40example.org:password@publisher.example/feed")
+            advanceUntilIdle()
+            model.submit()
+            advanceUntilIdle()
+            assertFalse(saved.contains("query"))
+            coVerify(exactly = 0) { feedApi.searchForFeed(any()) }
+            coVerify(exactly = 0) { feedApi.addFeed(any(), any(), any(), any()) }
+        }
+
+    @Test fun aTokenInTheFeedPathStaysOutOfAutocompleteAndSavedState() =
+        runTest {
+            val url = "https://example.org/feed/private-path-token"
+            val saved = SavedStateHandle(mapOf("feed_url" to url, "feed_name" to url))
+            val model = model(saved)
+            advanceUntilIdle()
+            model.toggleLogin()
+            assertTrue(model.state.value.loginOpen)
+            assertEquals(url, model.state.value.query)
+            assertFalse(saved.keys().any { saved.get<Any>(it).toString().contains("private-path-token") })
+            coVerify(exactly = 0) { feedApi.searchForFeed(any()) }
+        }
+
+    @Test fun challengeOpensLoginAndChangingPublisherDiscardsIt() =
+        runTest {
+            val url = "one.example/atom"
+            coEvery { feedApi.addFeed(url, any()) } returns
+                AddFeedResponse().apply {
+                    code = -1
+                    requiresFeedAuth = true
+                    feedAuthAllowed = true
+                }
+            val model = model()
+            model.queryChanged(url)
+            model.submit()
+            advanceUntilIdle()
+            assertTrue(model.state.value.loginOpen)
+            assertEquals("https://one.example/atom", model.state.value.query)
+            coVerify(exactly = 0) { feedApi.searchForFeed("https://one.example/atom") }
+            model.queryChanged("https://two.example/feed")
+            assertFalse(model.state.value.loginOpen)
+            model.submit("https://one.example/atom", FeedLogin(FeedLogin.Method.Basic, "member", ""))
+            advanceUntilIdle()
+            coVerify(exactly = 1) { feedApi.addFeed(any(), any(), any(), any()) }
+        }
+
+    @Test fun editingAnExistingPrivateSubscriptionDoesNotRequireItsAddress() =
+        runTest {
+            val saved = SavedStateHandle(mapOf("login_feed_id" to "42", "login_origin" to "https://example.org"))
+            coEvery { feedApi.feedLoginMethod("42") } returns FeedLogin.Method.Bearer
+            val model = model(saved)
+            advanceUntilIdle()
+            assertEquals(FeedLogin.Method.Bearer, model.state.value.savedLoginMethod)
+            coEvery { feedApi.addFeed("", any(), any(), "42") } returns AddFeedResponse().apply {
+                code = 1
+                newFeedId = "42"
+            }
+            model.submit(login = FeedLogin(FeedLogin.Method.Bearer, "", "test-token"))
+            advanceUntilIdle()
+            assertEquals("42", model.state.value.completedFeedId)
+            assertFalse(saved.keys().any { saved.get<Any>(it).toString().contains("test-token") })
+            coVerify(exactly = 0) { feedApi.searchForFeed(any()) }
+        }
+
+    @Test fun insecureChallengeKeepsTheServerExplanationAndTheOriginalAddress() =
+        runTest {
+            coEvery { feedApi.addFeed(any(), any()) } returns AddFeedResponse().apply {
+                requiresFeedAuth = true
+                message = "HTTPS required"
+            }
+            val model = model()
+            model.submit("http://publisher.example/rss")
+            advanceUntilIdle()
+            assertFalse(model.state.value.loginOpen)
+            assertEquals("http://publisher.example/rss", model.state.value.query)
+            assertEquals("HTTPS required", model.state.value.error)
         }
 }

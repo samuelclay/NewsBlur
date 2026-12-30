@@ -854,6 +854,7 @@
 "Baseline captured." = "קו הבסיס נשמר.";
 "Baseline snapshot captured." = "תמונת מצב בסיסית נלכדה.";
 "Bearer auth token (write-only, optional)" = "אסימון אימות Bearer (לכתיבה בלבד, אופציונלי)";
+"Bearer token" = "אסימון Bearer";
 "Below" = "מתחת";
 "Bento Tile" = "אריח בנטו";
 "Between team folders" = "בין תיקיות הצוות";
@@ -992,6 +993,7 @@
 "Check that every teammate's notifications are working" = "בדקו שכל חברי הצוות מקבלים התראות";
 "Check that the whole link was copied, or ask the team for a new invite." = "בדקו שהקישור הועתק במלואו, או בקשו מהצוות הזמנה חדשה.";
 "Check the billing method and payment terms and try again." = "בדקו את אמצעי החיוב ואת תנאי התשלום ונסו שוב.";
+"Check the feed URL and login details." = "כדאי לבדוק את כתובת הפיד ואת פרטי הכניסה.";
 "Check the seat count, billing term, and payment terms." = "יש לבדוק את מספר המושבים, תקופת החיוב ותנאי התשלום.";
 "Check these email addresses: %@" = "בדקו את כתובות האימייל האלה: %@";
 "Check this feed in your team folders." = "בדקו את הפיד הזה בתיקיות הצוות שלכם.";
@@ -1177,6 +1179,7 @@
 "Context on what this feed covers" = "מידע על הנושאים שפיד זה מכסה";
 "Continue" = "המשך";
 "Control how much is included and how it is written" = "שליטה בכמות התוכן שנכללת ובאופן כתיבתו";
+"Cookie" = "עוגייה";
 "Cooking" = "בישול";
 "Cooldown: %d minutes" = "תקופת צינון: %d דקות";
 "Copied" = "הועתק";
@@ -1282,6 +1285,7 @@
 "Custom Search Query" = "שאילתת חיפוש מותאמת אישית";
 "Custom [listen delivery]" = "מותאם אישית";
 "Custom feed title" = "כותרת פיד מותאמת אישית";
+"Custom header" = "כותרת מותאמת אישית";
 "Custom sender name" = "שם שולח מותאם אישית";
 "Custom server" = "שרת מותאם אישית";
 "Custom title (optional)" = "כותרת מותאמת אישית (אופציונלי)";
@@ -1698,6 +1702,7 @@
 "Faces" = "פנים";
 "Faded" = "דהוי";
 "Failed" = "נכשל";
+"Failed to add site" = "הוספת האתר נכשלה";
 "Failing" = "נכשל";
 "Failing since %@. NewsBlur keeps trying." = "הכשל נמשך מאז %@. NewsBlur ממשיך לנסות.";
 "Failing since %@. Sign in keeps using the last settings that worked." = "נכשל מאז %@. ההתחברות ממשיכה להשתמש בהגדרות האחרונות שפעלו.";
@@ -1721,6 +1726,7 @@
 "Feed bar" = "סרגל הפידים";
 "Feed list" = "רשימת פידים";
 "Feed list order" = "סדר רשימת הפידים";
+"Feed login" = "כניסה לפיד";
 "Feed name" = "שם הפיד";
 "Feed source" = "מקור הפיד";
 "Feeds" = "פידים";
@@ -1949,6 +1955,7 @@
 "Groups, workspaces, usage, sign-in & compliance" = "קבוצות, סביבות עבודה, שימוש, כניסה וציות";
 "HTTP %@" = "HTTP %@";
 "HTTP %d" = "HTTP %d";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "קו דקיק";
 "Hand it on" = "העברה הלאה";
 "Hand over the team" = "העברת הצוות";
@@ -1958,7 +1965,9 @@
 "Handoff — %@" = "העברת אחריות — %@";
 "Hands" = "ידיים";
 "Have an invite link?" = "יש לך קישור להזמנה?";
+"Header name" = "שם הכותרת";
 "Header pad" = "ריפוד הכותרת";
+"Header value" = "ערך הכותרת";
 "Headlines" = "כותרות";
 "Health" = "בריאות";
 "Health & Medicine" = "בריאות ורפואה";
@@ -3148,6 +3157,7 @@
 "Paper band" = "פס נייר";
 "Paper texture" = "מרקם נייר";
 "Password" = "סיסמה";
+"Password (optional)" = "סיסמה (לא חובה)";
 "Password + 2FA" = "סיסמה + אימות דו־שלבי";
 "Past %dd" = "ב־%d הימים האחרונים";
 "Past 30 days" = "30 הימים האחרונים";
@@ -3536,6 +3546,7 @@
 "Remove schedule" = "הסרת לוח הזמנים";
 "Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with \"Forgot password?\" on the login page." = "להסיר את ההתחברות היחידה (SSO)? חברי הצוות יתחברו שוב באמצעות הסיסמאות שלהם. למי שחשבון המשתמש שלו נוצר באמצעות SSO עדיין אין סיסמה, והוא יוכל להגדיר אחת דרך ״שכחת סיסמה?״ בדף ההתחברות.";
 "Remove the folder %@" = "הסרת התיקייה %@";
+"Remove the login from the URL and use Feed login instead." = "הסירו את פרטי ההתחברות מכתובת ה-URL והשתמשו במקום זאת ב״התחברות לפיד״.";
 "Remove the team notifications for %@ for everyone?" = "להסיר את התראות הצוות עבור %@ לכולם?";
 "Remove these team notifications" = "הסרת ההתראות האלה של הצוות";
 "Remove this AI prompt filter?" = "להסיר את מסנן הנחיות ה־AI הזה?";
@@ -3700,6 +3711,7 @@
 "Save failed" = "שמירת השינויים נכשלה";
 "Save filter" = "שמירת מסנן";
 "Save limit" = "מגבלת שמירה";
+"Save login" = "שמירת פרטי הכניסה";
 "Save name" = "שמירת השם";
 "Save publishing settings" = "שמירת הגדרות הפרסום";
 "Save reply" = "שמירת התשובה";
@@ -4302,6 +4314,7 @@
 "Subscribe in Apple Calendar, Google Calendar, or Outlook" = "הירשמו דרך Apple Calendar, Google Calendar או Outlook";
 "Subscribe to Google News Feed" = "הרשמה לפיד Google News";
 "Subscribe to Web Feed" = "הירשם לפיד אינטרנט";
+"Subscribe to feeds that require a login" = "הרשמה לפידים שדורשים התחברות";
 "Subscribe to recommended sites:" = "הירשמו לאתרים מומלצים:";
 "Subscribed" = "רשומים";
 "Subscribed to %@ new sites" = "נרשמת ל־%@ אתרים חדשים";
@@ -4711,6 +4724,7 @@
 "This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered." = "כתובת האימייל הזו עדיין לא אומתה. יש לאשר את הודעת האימות לפני שניתן יהיה לשלוח התראות.";
 "This email list unsubscribed from team alerts. Remove and reconnect it to resume." = "רשימת האימיילים הזו ביטלה את ההרשמה להתראות הצוות. הסירו אותה וחברו אותה מחדש כדי לחדש את ההתראות.";
 "This feature requires iOS 15 or later." = "התכונה הזו דורשת iOS 15 ואילך.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "הפיד הזה פרטי. קוראים אחרים לא יכולים למצוא אותו בחיפוש או להירשם אליו.";
 "This iPad" = "ה־iPad הזה";
 "This iPhone" = "ה-iPhone הזה";
 "This invite has expired" = "תוקף ההזמנה הזו פג";
@@ -5019,6 +5033,7 @@
 "Update" = "עדכון";
 "Update %@ key" = "עדכון המפתח %@";
 "Update card on Stripe" = "עדכון הכרטיס ב־Stripe";
+"Update login" = "עדכון פרטי הכניסה";
 "Updated %@ days ago" = "עודכן לפני %@ ימים";
 "Updated %@ months ago" = "עודכן לפני %@ חודשים";
 "Updated %@ weeks ago" = "עודכן לפני %@ שבועות";
@@ -5067,6 +5082,7 @@
 "User info" = "פרטי משתמש";
 "Username" = "שם משתמש";
 "Username or Email" = "שם משתמש או כתובת אימייל";
+"Username or email" = "שם משתמש או כתובת דוא״ל";
 "Using the schedule from %@. Set one here to override it." = "נעשה שימוש בלוח הזמנים של %@. אפשר להגדיר כאן לוח זמנים כדי להחליף אותו.";
 "VAT, GST, EIN & business Tax IDs" = "מספרי מס VAT, GST, EIN ומספרי מס לעסקים";
 "Valid" = "תקין";
