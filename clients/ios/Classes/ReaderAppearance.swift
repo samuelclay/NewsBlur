@@ -9,6 +9,7 @@
 //  and ReaderAppearanceView.swift is the screen that changes them.
 //
 
+import CoreText
 import WidgetKit
 import Foundation
 
@@ -1537,9 +1538,10 @@ class ReaderAppearance: NSObject {
         }
     }
 
-    private static func cachedFont(named name: String, size: CGFloat, fallbackWeight: UIFont.Weight) -> UIFont {
+    private static func cachedFont(named name: String, size: CGFloat, fallbackWeight: UIFont.Weight,
+                                   isTitle: Bool = false) -> UIFont {
         _ = defaultsObserver
-        let cacheKey = "\(name)|\(size)|\(fallbackWeight.rawValue)"
+        let cacheKey = "\(name)|\(size)|\(fallbackWeight.rawValue)|\(isTitle)"
         cacheLock.lock()
         if let existing = cachedFonts[cacheKey] {
             cacheLock.unlock()
@@ -1547,7 +1549,16 @@ class ReaderAppearance: NSObject {
         }
         let generation = cacheGeneration
         cacheLock.unlock()
-        let font = UIFont(name: name, size: size) ?? UIFont.systemFont(ofSize: size, weight: fallbackWeight)
+        let system = UIFont.systemFont(ofSize: size, weight: fallbackWeight)
+        let face = UIFont(name: name, size: size)
+        let font: UIFont
+        // ReaderAppearance.swift: Whitney's default cascade draws Japanese at the same weight for
+        // every face. Use the system font's language-aware fallbacks for glyphs Whitney lacks.
+        if isTitle, let face, let cascade = CTFontCopyDefaultCascadeListForLanguages(system, nil) {
+            font = UIFont(descriptor: face.fontDescriptor.addingAttributes([.cascadeList: cascade]), size: size)
+        } else {
+            font = face ?? system
+        }
         cacheLock.lock()
         if cacheGeneration == generation {
             cachedFonts[cacheKey] = font
@@ -2448,7 +2459,8 @@ class ReaderAppearance: NSObject {
         return descriptor
     }
 
-    private static func rowFont(_ weight: String, size: CGFloat, italic: Bool = false, layoutActive: Bool = true) -> UIFont {
+    private static func rowFont(_ weight: String, size: CGFloat, italic: Bool = false,
+                                layoutActive: Bool = true, isTitle: Bool = false) -> UIFont {
         let systemWeight: UIFont.Weight
         switch weight {
         case "medium": systemWeight = .medium
@@ -2463,7 +2475,7 @@ class ReaderAppearance: NSObject {
             }
             return UIFont(descriptor: desc, size: size)
         }
-        return cachedFont(named: fontName(weight: weight), size: size, fallbackWeight: systemWeight)
+        return cachedFont(named: fontName(weight: weight), size: size, fallbackWeight: systemWeight, isTitle: isTitle)
     }
 
     @objc(titleFontWithSize:read:)
@@ -2475,7 +2487,7 @@ class ReaderAppearance: NSObject {
     static func titleFont(size: CGFloat, read: Bool, layoutActive: Bool) -> UIFont {
         let weight = read && readChangesTitleFont ? "regular" : linearValue("st_title")
         let scaled = (size * titleScale * 2).rounded() / 2
-        return rowFont(weight, size: scaled, layoutActive: layoutActive)
+        return rowFont(weight, size: scaled, layoutActive: layoutActive, isTitle: true)
     }
 
     @objc static var readChangesTitleFont: Bool {
