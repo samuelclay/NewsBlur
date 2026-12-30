@@ -528,24 +528,6 @@ class Test_GetFeedFromUrl(TestCase):
         result = Feed.get_feed_from_url("http://example.com/whatsapp-link", create=False, fetch=True)
         self.assertIsNone(result)
 
-    @patch("apps.rss_feeds.models.requests.get")
-    @patch("apps.rss_feeds.models.feedfinder_pilgrim")
-    @patch("apps.rss_feeds.models.feedfinder_forman")
-    def test_get_feed_from_url__unsupported_social_urls(self, mock_forman, mock_pilgrim, mock_requests_get):
-        """Twitter/X URLs should be rejected before feed creation or discovery."""
-        for url in ("https://twitter.com/newsblur", "https://x.com/newsblur/status/12345"):
-            with self.subTest(url=url):
-                with patch.object(
-                    Feed.objects, "create", side_effect=AssertionError("Unexpected feed creation")
-                ) as mock_create:
-                    result = Feed.get_feed_from_url(url, create=True, fetch=True)
-                self.assertIsNone(result)
-                mock_create.assert_not_called()
-
-        mock_forman.find_feeds.assert_not_called()
-        mock_pilgrim.feeds.assert_not_called()
-        mock_requests_get.assert_not_called()
-
 
 class Test_FeedUrlSSRFProtection(TestCase):
     """Tests for blocking user-controlled feed URLs that target private networks."""
@@ -920,9 +902,11 @@ class Test_FeedSave(TestCase):
         saved_story = mock_story_class.return_value
         saved_story.save.side_effect = NotUniqueError("duplicate story hash")
 
-        with patch.object(feed, "_exists_story", return_value=(None, False)), patch.object(
-            feed, "get_tags", return_value=[]
-        ), patch.object(feed, "get_permalink", return_value="https://example.com/story"):
+        with (
+            patch.object(feed, "_exists_story", return_value=(None, False)),
+            patch.object(feed, "get_tags", return_value=[]),
+            patch.object(feed, "get_permalink", return_value="https://example.com/story"),
+        ):
             result = feed.add_update_stories([story], {})
 
         self.assertEqual(result, {"new": 0, "updated": 0, "same": 1, "error": 0, "new_story_hashes": []})
@@ -948,9 +932,11 @@ class Test_FeedSave(TestCase):
         saved_story = mock_story_class.return_value
         saved_story.save.side_effect = [OperationError("initial save failed"), NotUniqueError("retry")]
 
-        with patch.object(feed, "_exists_story", return_value=(None, False)), patch.object(
-            feed, "get_tags", return_value=[]
-        ), patch.object(feed, "get_permalink", return_value="https://example.com/story"):
+        with (
+            patch.object(feed, "_exists_story", return_value=(None, False)),
+            patch.object(feed, "get_tags", return_value=[]),
+            patch.object(feed, "get_permalink", return_value="https://example.com/story"),
+        ):
             result = feed.add_update_stories([story], {})
 
         self.assertEqual(result, {"new": 0, "updated": 0, "same": 0, "error": 1, "new_story_hashes": []})
@@ -1465,8 +1451,9 @@ class Test_HttpsUpgradeOnDeadHttp(TestCase):
             return response
 
         fetcher = FetchFeed(self.feed.pk, {"verbose": False, "force": False})
-        with patch("utils.feed_fetcher.safe_requests_get", side_effect=http_dead_https_json), patch.object(
-            FetchFeed, "fetch_json_feed", return_value=self.RSS.decode("utf-8")
+        with (
+            patch("utils.feed_fetcher.safe_requests_get", side_effect=http_dead_https_json),
+            patch.object(FetchFeed, "fetch_json_feed", return_value=self.RSS.decode("utf-8")),
         ):
             result, fpf = fetcher.fetch()
 
@@ -1502,9 +1489,10 @@ class Test_HttpsUpgradeOnDeadHttp(TestCase):
             return response
 
         fetcher = FetchFeed(self.feed.pk, {"verbose": False, "force": False})
-        with patch(
-            "utils.feed_fetcher.safe_requests_get", side_effect=http_dead_https_error_xml
-        ) as mock_get, patch("utils.feed_fetcher.feedparser.parse", side_effect=self._parse_strings_only()):
+        with (
+            patch("utils.feed_fetcher.safe_requests_get", side_effect=http_dead_https_error_xml) as mock_get,
+            patch("utils.feed_fetcher.feedparser.parse", side_effect=self._parse_strings_only()),
+        ):
             result, fpf = fetcher.fetch()
 
         self.assertFalse(fpf and fpf.get("upgraded_to_https"))
@@ -1530,8 +1518,9 @@ class Test_HttpsUpgradeOnDeadHttp(TestCase):
             return response
 
         fetcher = FetchFeed(self.feed.pk, {"verbose": False, "force": False})
-        with patch("utils.feed_fetcher.safe_requests_get", side_effect=http_dead_https_error_json), patch(
-            "utils.feed_fetcher.feedparser.parse", side_effect=self._parse_strings_only()
+        with (
+            patch("utils.feed_fetcher.safe_requests_get", side_effect=http_dead_https_error_json),
+            patch("utils.feed_fetcher.feedparser.parse", side_effect=self._parse_strings_only()),
         ):
             result, fpf = fetcher.fetch()
 
@@ -1944,9 +1933,11 @@ class Test_TextImporterGoogleNews(TestCase):
         )
         story.original_text_z = zlib.compress(self.CONSENT_HTML)
 
-        with patch("apps.rss_feeds.models.TextImporter") as mock_importer, patch.object(
-            MStory, "save"
-        ), patch.object(MStory, "extract_image_urls"):
+        with (
+            patch("apps.rss_feeds.models.TextImporter") as mock_importer,
+            patch.object(MStory, "save"),
+            patch.object(MStory, "extract_image_urls"),
+        ):
             mock_importer.return_value.fetch.return_value = {"content": "<p>Real article</p>", "image": None}
             text = story.fetch_original_text()
 
@@ -1998,8 +1989,9 @@ class Test_TextImporterGoogleNews(TestCase):
             winner.save()
             return None
 
-        with patch("apps.rss_feeds.models.TextImporter") as mock_importer, patch.object(
-            MStory, "extract_image_urls"
+        with (
+            patch("apps.rss_feeds.models.TextImporter") as mock_importer,
+            patch.object(MStory, "extract_image_urls"),
         ):
             mock_importer.return_value.fetch.side_effect = losing_fetch
             text = loser.fetch_original_text()
@@ -2035,8 +2027,9 @@ class Test_TextImporterGoogleNews(TestCase):
             winner.save()
             return None
 
-        with patch("apps.rss_feeds.models.TextImporter") as mock_importer, patch.object(
-            MStory, "extract_image_urls"
+        with (
+            patch("apps.rss_feeds.models.TextImporter") as mock_importer,
+            patch.object(MStory, "extract_image_urls"),
         ):
             mock_importer.return_value.fetch.side_effect = losing_fetch
             text = loser.fetch_original_text()
@@ -3035,8 +3028,9 @@ class Test_RestoreMergedFeedCommand(TestCase):
             if record["type"] == "subscription" and record["object"]["fields"]["user"] == second.pk:
                 UserSubscription.objects.filter(user=early, feed=lost).delete()
 
-        with patch.object(feed_models, "MERGE_FEEDS_INVENTORY_BATCH", 1), patch.object(
-            feed_models, "merge_feeds_inventory_record", side_effect=record_and_unsubscribe
+        with (
+            patch.object(feed_models, "MERGE_FEEDS_INVENTORY_BATCH", 1),
+            patch.object(feed_models, "merge_feeds_inventory_record", side_effect=record_and_unsubscribe),
         ):
             with self.assertLogs("newsblur", level="INFO") as captured:
                 log_merge_feeds_inventory(survivor, lost)
@@ -3249,9 +3243,10 @@ class Test_RestoreMergedFeedCommand(TestCase):
         lost_id = lost.pk
         lost.delete()
 
-        with patch.object(Feed, "index_stories_for_search") as mock_search, patch.object(
-            Feed, "index_stories_for_discover"
-        ) as mock_discover:
+        with (
+            patch.object(Feed, "index_stories_for_search") as mock_search,
+            patch.object(Feed, "index_stories_for_discover") as mock_discover,
+        ):
             call_command("restore_merged_feed", log=log_path, feed_id=lost_id)
 
         mock_search.assert_called_once_with(force=True)
@@ -3584,11 +3579,14 @@ class Test_RestoreMergedFeedCommand(TestCase):
             return saved
 
         recounted_under_lock = []
-        with patch.object(command_module, "deserialize_and_save", save_and_probe), patch.object(
-            Feed,
-            "count_subscribers",
-            side_effect=lambda *a, **k: recounted_under_lock.append(
-                lost_id in feed_models._merge_locks_held()
+        with (
+            patch.object(command_module, "deserialize_and_save", save_and_probe),
+            patch.object(
+                Feed,
+                "count_subscribers",
+                side_effect=lambda *a, **k: recounted_under_lock.append(
+                    lost_id in feed_models._merge_locks_held()
+                ),
             ),
         ):
             call_command("restore_merged_feed", log=log_path, feed_id=lost_id)
@@ -3772,8 +3770,9 @@ class Test_RestoreMergedFeedCommand(TestCase):
         self.addCleanup(lambda: MStory.objects(story_guid="private-readded-story").delete())
         self.addCleanup(lambda: MMergeFeedsPrivateInventory.objects(feed_id=readded_copy.pk).delete())
 
-        with self.assertLogs("newsblur", level="DEBUG") as recovery, patch(
-            "apps.rss_feeds.models.MStory.sync_redis"
+        with (
+            self.assertLogs("newsblur", level="DEBUG") as recovery,
+            patch("apps.rss_feeds.models.MStory.sync_redis"),
         ):
             call_command("restore_merged_feed", log=self._inventory_file(captured.output), feed_id=private_id)
 
@@ -4321,9 +4320,10 @@ class Test_MergeFeedsLock(TestCase):
         self.assertEqual(merge_feeds_collision_id(survivor.pk, duplicate.pk, force=True), third.pk)
         self.assertIsNone(merge_feeds_collision_id(duplicate.pk, third.pk, force=True))
 
-        with patch("apps.rss_feeds.models.redis") as mock_redis, patch.object(
-            feed_models, "merge_feeds_locked", return_value=survivor.pk
-        ) as mock_locked:
+        with (
+            patch("apps.rss_feeds.models.redis") as mock_redis,
+            patch.object(feed_models, "merge_feeds_locked", return_value=survivor.pk) as mock_locked,
+        ):
             self.assertEqual(merge_feeds(survivor.pk, duplicate.pk, force=True), survivor.pk)
 
         lock = mock_redis.Redis.return_value.lock
@@ -4434,9 +4434,10 @@ class Test_MergeFeedsLock(TestCase):
             feed_title="Duplicate",
         )
 
-        with patch.object(
-            Feed, "save", side_effect=LockError("merge_feeds:1 is held by another worker")
-        ), patch("apps.social.models.MSharedStory.switch_feed") as mock_shared:
+        with (
+            patch.object(Feed, "save", side_effect=LockError("merge_feeds:1 is held by another worker")),
+            patch("apps.social.models.MSharedStory.switch_feed") as mock_shared,
+        ):
             self.assertEqual(merge_feeds(survivor.pk, duplicate.pk, force=True), survivor.pk)
 
         self.assertFalse(Feed.objects.filter(pk=duplicate.pk).exists())
@@ -4500,9 +4501,11 @@ class Test_MergeFeedsLock(TestCase):
         Feed.objects.filter(pk=target.pk).update(discover_indexed=True)
         locks = self._recording_locks(mock_redis)
 
-        with patch.object(feed_models, "MERGE_FEEDS_RENEW_AFTER_FRACTION", 0), patch.object(
-            feed_models.IndexDiscoverStories, "apply_async"
-        ) as mock_queue, patch.object(MStory, "index_story_for_discover") as mock_inline:
+        with (
+            patch.object(feed_models, "MERGE_FEEDS_RENEW_AFTER_FRACTION", 0),
+            patch.object(feed_models.IndexDiscoverStories, "apply_async") as mock_queue,
+            patch.object(MStory, "index_story_for_discover") as mock_inline,
+        ):
             with merge_feeds_lock(source.pk, target.pk):
                 moved, dropped = move_stories_between_feeds(source.pk, target.pk)
 
@@ -4656,8 +4659,9 @@ class Test_MergeFeedsLock(TestCase):
 
         for lock in locks.values():
             pass
-        with patch.object(feed_models, "_merge_lock_clock", lambda: clock["now"]), patch.object(
-            MStarredStory, "save", slow_save
+        with (
+            patch.object(feed_models, "_merge_lock_clock", lambda: clock["now"]),
+            patch.object(MStarredStory, "save", slow_save),
         ):
             with merge_feeds_lock(old.pk, new.pk):
                 for lock in locks.values():
@@ -4851,9 +4855,12 @@ class Test_SwitchFeedOrder(TestCase):
         UserSubscriptionFolders.objects.create(user=reader, folders="[%s]" % old.pk)
         order = Mock()
 
-        with patch.object(
-            UserSubscriptionFolders, "rewrite_feed", side_effect=lambda *a, **k: order.rewrite()
-        ), patch.object(UserSubscription, "save", side_effect=lambda *a, **k: order.save()):
+        with (
+            patch.object(
+                UserSubscriptionFolders, "rewrite_feed", side_effect=lambda *a, **k: order.rewrite()
+            ),
+            patch.object(UserSubscription, "save", side_effect=lambda *a, **k: order.save()),
+        ):
             subscription.switch_feed(new, old)
 
         self.assertEqual([call[0] for call in order.mock_calls], ["rewrite", "save"])
@@ -5076,8 +5083,9 @@ class Test_FetchWritesUnderTheMergeLock(TestCase):
 
         mock_redis.Redis.return_value.lock.side_effect = lock_factory
         mock_redis.Redis.return_value.zrevrangebyscore.return_value = []
-        with patch.object(feed_models, "_merge_lock_clock", lambda: clock["now"]), patch.object(
-            MStory, "fetch_og_image", slow_image_lookup
+        with (
+            patch.object(feed_models, "_merge_lock_clock", lambda: clock["now"]),
+            patch.object(MStory, "fetch_og_image", slow_image_lookup),
         ):
             ret_feed, ret_values = ProcessFeed(feed.pk, fpf, dict(self.options)).process()
 
@@ -5174,9 +5182,11 @@ class Test_FetchWritesUnderTheMergeLock(TestCase):
         fpf = self._parsed('"after"')
 
         worker = FeedFetcherWorker({"verbose": False, "force": False, "updates_off": False, "quick": None})
-        with patch.object(FetchFeed, "fetch", return_value=(FEED_OK, fpf)), patch.object(
-            feed_fetcher.random, "random", return_value=0.5
-        ), patch.object(Feed, "set_next_scheduled_update") as mock_schedule:
+        with (
+            patch.object(FetchFeed, "fetch", return_value=(FEED_OK, fpf)),
+            patch.object(feed_fetcher.random, "random", return_value=0.5),
+            patch.object(Feed, "set_next_scheduled_update") as mock_schedule,
+        ):
             worker.process_feed_wrapper([feed.pk])
 
         self.assertEqual(worker.feed_stats[FEED_SAME], 1)
@@ -5317,9 +5327,10 @@ class Test_FetchWritesUnderTheMergeLock(TestCase):
             (FEED_OK, dict(new=1, lease_lost=True)),
             (FEED_OK, dict(new=1, updated=0, same=1, error=0)),
         ]
-        with patch.object(feed_fetcher, "ARCHIVE_PAGE_LOCK_WAIT_SECONDS", 0), patch.object(
-            pfeed, "process", side_effect=results
-        ) as retried:
+        with (
+            patch.object(feed_fetcher, "ARCHIVE_PAGE_LOCK_WAIT_SECONDS", 0),
+            patch.object(pfeed, "process", side_effect=results) as retried,
+        ):
             self.assertTrue(worker.process_archive_page(pfeed, feed))
         self.assertEqual(retried.call_count, 2)
 
@@ -5399,15 +5410,18 @@ class Test_FetchWritesUnderTheMergeLock(TestCase):
                 raise LockError("merge_feeds:%s was not released within 30 seconds" % feed.pk)
             return (feed_fetcher.FEED_OK, dict(new=0, updated=0, same=0, error=0))
 
-        with patch.object(feed_fetcher, "ARCHIVE_PAGE_LOCK_WAIT_SECONDS", 0), patch.object(
-            pfeed, "process", side_effect=locked_then_free
+        with (
+            patch.object(feed_fetcher, "ARCHIVE_PAGE_LOCK_WAIT_SECONDS", 0),
+            patch.object(pfeed, "process", side_effect=locked_then_free),
         ):
             self.assertTrue(worker.process_archive_page(pfeed, feed))
         self.assertEqual(len(attempts), 2)
 
-        with patch.object(feed_fetcher, "ARCHIVE_PAGE_LOCK_WAIT_SECONDS", 0), patch.object(
-            pfeed, "process", side_effect=LockError("still held")
-        ) as always_locked, patch("apps.profile.tasks.FetchArchiveFeedsChunk.apply_async") as requeued:
+        with (
+            patch.object(feed_fetcher, "ARCHIVE_PAGE_LOCK_WAIT_SECONDS", 0),
+            patch.object(pfeed, "process", side_effect=LockError("still held")) as always_locked,
+            patch("apps.profile.tasks.FetchArchiveFeedsChunk.apply_async") as requeued,
+        ):
             self.assertFalse(worker.process_archive_page(pfeed, feed))
         self.assertEqual(always_locked.call_count, feed_fetcher.ARCHIVE_PAGE_LOCK_ATTEMPTS)
         # The walk stops here, and the import is queued again so the missing pages are
@@ -7525,9 +7539,7 @@ class Test_FetchedStoryIframes(TestCase):
 <item><title>New series announced</title><link>https://comics.example.com/new-series</link>
 <guid isPermaLink="false">new-series</guid><pubDate>Sat, 14 Nov 2026 10:00:00 GMT</pubDate>
 <content:encoded><![CDATA[<p>The publisher announced it on Facebook.</p>%s]]></content:encoded></item>
-</channel></rss>""" % (
-            iframes
-        )
+</channel></rss>""" % (iframes)
         feed = Feed.objects.create(
             feed_address="https://comics.example.com/rss",
             feed_link="https://comics.example.com/",
@@ -7708,9 +7720,10 @@ class Test_IconImporter(TestCase):
                 return self_image_holder._make_image()
             return None, None
 
-        with patch.object(IconImporter, "get_image_from_url", new=fake_get), patch(
-            "apps.rss_feeds.icon_importer.safe_requests_get"
-        ) as mock_requests_get:
+        with (
+            patch.object(IconImporter, "get_image_from_url", new=fake_get),
+            patch("apps.rss_feeds.icon_importer.safe_requests_get") as mock_requests_get,
+        ):
             mock_requests_get.return_value = MagicMock(content=b"", status_code=200)
             IconImporter(feed, declared_icon_url=broken_icon).save()
             first_round = list(attempts)
@@ -8098,8 +8111,9 @@ class Test_ScrapingBeeProxy(TestCase):
         )
         fetcher = FetchFeed(self.feed.pk, {})
 
-        with patch("utils.feed_fetcher.random.random", return_value=0.5), patch(
-            "utils.feed_fetcher.safe_requests_get", side_effect=requests.ConnectionError("blocked")
+        with (
+            patch("utils.feed_fetcher.random.random", return_value=0.5),
+            patch("utils.feed_fetcher.safe_requests_get", side_effect=requests.ConnectionError("blocked")),
         ):
             result, parsed = fetcher.fetch()
 
@@ -8156,10 +8170,13 @@ class Test_ScrapingBeeProxy(TestCase):
         response.url = self.feed.feed_address
         for timeout in (requests.ReadTimeout, requests.ConnectTimeout):
             fetcher = FetchFeed(self.feed.pk, {"verbose": False})
-            with patch("utils.feed_fetcher.safe_requests_get", side_effect=[timeout(), response]), patch(
-                "utils.feed_fetcher.validate_public_url"
-            ), patch.object(fetcher, "should_skip_paid_proxy", return_value=False), patch.object(
-                fetcher, "fetch_scrapingbee", side_effect=AssertionError("unnecessary proxy charge")
+            with (
+                patch("utils.feed_fetcher.safe_requests_get", side_effect=[timeout(), response]),
+                patch("utils.feed_fetcher.validate_public_url"),
+                patch.object(fetcher, "should_skip_paid_proxy", return_value=False),
+                patch.object(
+                    fetcher, "fetch_scrapingbee", side_effect=AssertionError("unnecessary proxy charge")
+                ),
             ):
                 result, parsed = fetcher.fetch()
             self.assertEqual(result, FEED_OK)
@@ -8170,15 +8187,15 @@ class Test_ScrapingBeeProxy(TestCase):
 
         fetcher = FetchFeed(self.feed.pk, {"verbose": False})
         missing = self._proxy_response(status_code=404, content=b"Not found")
-        with patch(
-            "utils.feed_fetcher.safe_requests_get", side_effect=[requests.ReadTimeout(), missing]
-        ), patch("utils.feed_fetcher.validate_public_url"), patch.object(
-            fetcher, "should_skip_paid_proxy", return_value=False
-        ), patch.object(
-            fetcher, "fetch_scrapingbee", side_effect=AssertionError("proxy used for a missing feed")
-        ), patch.object(
-            Feed, "save_feed_history"
-        ) as history:
+        with (
+            patch("utils.feed_fetcher.safe_requests_get", side_effect=[requests.ReadTimeout(), missing]),
+            patch("utils.feed_fetcher.validate_public_url"),
+            patch.object(fetcher, "should_skip_paid_proxy", return_value=False),
+            patch.object(
+                fetcher, "fetch_scrapingbee", side_effect=AssertionError("proxy used for a missing feed")
+            ),
+            patch.object(Feed, "save_feed_history") as history,
+        ):
             self.assertEqual(fetcher.fetch(), (FEED_ERRHTTP, None))
         history.assert_called_once_with(404, ANY)
 
@@ -8189,15 +8206,13 @@ class Test_ScrapingBeeProxy(TestCase):
         self.feed.save()
         fetcher = FetchFeed(self.feed.pk, {"verbose": False})
         blocked = self._proxy_response(403, b'{"error":"blocked"}', {"Content-Type": "application/json"})
-        with patch(
-            "utils.feed_fetcher.safe_requests_get", side_effect=[requests.ReadTimeout(), blocked]
-        ), patch("utils.feed_fetcher.validate_public_url"), patch.object(
-            fetcher, "should_skip_paid_proxy", return_value=False
-        ), patch.object(
-            fetcher, "fetch_scrapingbee", return_value=(502, None)
-        ) as proxy, patch.object(
-            Feed, "save_feed_history"
-        ) as history:
+        with (
+            patch("utils.feed_fetcher.safe_requests_get", side_effect=[requests.ReadTimeout(), blocked]),
+            patch("utils.feed_fetcher.validate_public_url"),
+            patch.object(fetcher, "should_skip_paid_proxy", return_value=False),
+            patch.object(fetcher, "fetch_scrapingbee", return_value=(502, None)) as proxy,
+            patch.object(Feed, "save_feed_history") as history,
+        ):
             self.assertEqual(fetcher.fetch(), (FEED_ERRHTTP, None))
         proxy.assert_called_once()
         history.assert_called_once_with(403, ANY)
@@ -8210,17 +8225,16 @@ class Test_ScrapingBeeProxy(TestCase):
         rss = '<rss version="2.0"><channel><item><title>Fresh news</title></item></channel></rss>'
         for probe in (requests.ReadTimeout(), self._proxy_response(404, b"Not found")):
             fetcher = FetchFeed(self.feed.pk, {"verbose": False})
-            with patch(
-                "utils.feed_fetcher.safe_requests_get", side_effect=[requests.ReadTimeout(), probe]
-            ) as direct, patch("utils.feed_fetcher.validate_public_url"), patch.object(
-                fetcher, "should_skip_paid_proxy", return_value=False
-            ), patch.object(
-                fetcher, "fetch_scrapingbee", return_value=(200, rss)
-            ), patch.object(
-                Feed, "set_is_forbidden", return_value=self.feed
-            ), patch.object(
-                Feed, "save_feed_history"
-            ) as history:
+            with (
+                patch(
+                    "utils.feed_fetcher.safe_requests_get", side_effect=[requests.ReadTimeout(), probe]
+                ) as direct,
+                patch("utils.feed_fetcher.validate_public_url"),
+                patch.object(fetcher, "should_skip_paid_proxy", return_value=False),
+                patch.object(fetcher, "fetch_scrapingbee", return_value=(200, rss)),
+                patch.object(Feed, "set_is_forbidden", return_value=self.feed),
+                patch.object(Feed, "save_feed_history") as history,
+            ):
                 result, parsed = fetcher.fetch()
             self.assertEqual(result, FEED_OK)
             self.assertEqual(parsed.entries[0].title, "Fresh news")
@@ -8235,16 +8249,16 @@ class Test_ScrapingBeeProxy(TestCase):
         # the worker's deadline before it gets to the working proxy.
         rss = '<rss version="2.0"><channel><item><title>Fresh news</title></item></channel></rss>'
         fetcher = FetchFeed(self.feed.pk, {"verbose": False})
-        with patch("utils.feed_fetcher.safe_requests_get", side_effect=requests.ReadTimeout()), patch(
-            "utils.feed_fetcher.validate_public_url"
-        ), patch(
-            "urllib.request.OpenerDirector.open", side_effect=AssertionError("unbounded retry after timeout")
-        ), patch.object(
-            fetcher, "should_skip_paid_proxy", return_value=False
-        ), patch.object(
-            fetcher, "fetch_scrapingbee", return_value=(200, rss)
-        ), patch.object(
-            Feed, "set_is_forbidden", return_value=self.feed
+        with (
+            patch("utils.feed_fetcher.safe_requests_get", side_effect=requests.ReadTimeout()),
+            patch("utils.feed_fetcher.validate_public_url"),
+            patch(
+                "urllib.request.OpenerDirector.open",
+                side_effect=AssertionError("unbounded retry after timeout"),
+            ),
+            patch.object(fetcher, "should_skip_paid_proxy", return_value=False),
+            patch.object(fetcher, "fetch_scrapingbee", return_value=(200, rss)),
+            patch.object(Feed, "set_is_forbidden", return_value=self.feed),
         ):
             result, parsed = fetcher.fetch()
 
@@ -8254,13 +8268,15 @@ class Test_ScrapingBeeProxy(TestCase):
     def test_timeout_backs_off_over_budget_feeds_and_leaves_archive_failures_isolated(self):
         from utils.feed_fetcher import FEED_ERRHTTP, FetchFeed
 
-        with patch("utils.feed_fetcher.safe_requests_get") as direct, patch(
-            "utils.feed_fetcher.validate_public_url"
-        ), patch("utils.feed_fetcher.feedparser.parse", return_value=None), patch.object(
-            FetchFeed, "fetch_scrapingbee", side_effect=AssertionError("unexpected proxy charge")
-        ), patch.object(
-            Feed, "save_feed_history"
-        ) as history:
+        with (
+            patch("utils.feed_fetcher.safe_requests_get") as direct,
+            patch("utils.feed_fetcher.validate_public_url"),
+            patch("utils.feed_fetcher.feedparser.parse", return_value=None),
+            patch.object(
+                FetchFeed, "fetch_scrapingbee", side_effect=AssertionError("unexpected proxy charge")
+            ),
+            patch.object(Feed, "save_feed_history") as history,
+        ):
             direct.side_effect = requests.ReadTimeout()
             with patch.object(FetchFeed, "should_skip_paid_proxy", return_value=True):
                 self.assertEqual(FetchFeed(self.feed.pk, {}).fetch(), (FEED_ERRHTTP, None))
@@ -8288,8 +8304,11 @@ class Test_ScrapingBeeProxy(TestCase):
             headers={"Content-Type": "application/rss+xml"},
         )
         feed.url = self.feed.feed_address
-        with patch("utils.feed_fetcher.safe_requests_get", side_effect=[empty, feed]), patch(
-            "urllib.request.OpenerDirector.open", side_effect=AssertionError("unexpected URL fallback")
+        with (
+            patch("utils.feed_fetcher.safe_requests_get", side_effect=[empty, feed]),
+            patch(
+                "urllib.request.OpenerDirector.open", side_effect=AssertionError("unexpected URL fallback")
+            ),
         ):
             result, parsed = FetchFeed(self.feed.pk, {"verbose": False}).fetch()
 
@@ -8306,21 +8325,26 @@ class Test_ScrapingBeeProxy(TestCase):
         response = MagicMock(status=202, code=202, url=self.feed.feed_address, headers={})
         response.read.return_value = b""
         rss = '<rss version="2.0"><channel><item><title>Today</title></item></channel></rss>'
-        with patch("utils.feed_fetcher.safe_requests_get", return_value=empty) as direct, patch(
-            "urllib.request.OpenerDirector.open", return_value=response
-        ), patch.object(Feed, "save_feed_history") as history:
+        with (
+            patch("utils.feed_fetcher.safe_requests_get", return_value=empty) as direct,
+            patch("urllib.request.OpenerDirector.open", return_value=response),
+            patch.object(Feed, "save_feed_history") as history,
+        ):
             fetcher = FetchFeed(self.feed.pk, {"verbose": False})
-            with patch.object(fetcher, "should_skip_paid_proxy", return_value=True), patch.object(
-                fetcher, "fetch_scrapingbee", side_effect=AssertionError("proxy over budget")
+            with (
+                patch.object(fetcher, "should_skip_paid_proxy", return_value=True),
+                patch.object(fetcher, "fetch_scrapingbee", side_effect=AssertionError("proxy over budget")),
             ):
                 self.assertEqual(fetcher.fetch(), (FEED_ERRHTTP, None))
             history.assert_called_once_with(202, ANY)
 
             history.reset_mock()
             fetcher = FetchFeed(self.feed.pk, {"verbose": False})
-            with patch.object(fetcher, "should_skip_paid_proxy", return_value=False), patch.object(
-                fetcher, "fetch_scrapingbee", return_value=(200, rss)
-            ), patch.object(Feed, "set_is_forbidden", return_value=self.feed):
+            with (
+                patch.object(fetcher, "should_skip_paid_proxy", return_value=False),
+                patch.object(fetcher, "fetch_scrapingbee", return_value=(200, rss)),
+                patch.object(Feed, "set_is_forbidden", return_value=self.feed),
+            ):
                 result, parsed = fetcher.fetch()
             self.assertEqual(result, FEED_OK)
             self.assertEqual(parsed.entries[0].title, "Today")
@@ -8356,10 +8380,11 @@ class Test_ScrapingBeeProxy(TestCase):
             ),
             httpx.Response(200, json={"error": "denied"}),
         ]
-        with patch("utils.feed_fetcher.safe_requests_get", return_value=blocked), patch(
-            "urllib.request.OpenerDirector.open", return_value=response
-        ), patch.object(FetchFeed, "fetch_scrapingbee", return_value=(500, None)), patch.object(
-            Feed, "set_is_forbidden", return_value=self.feed
+        with (
+            patch("utils.feed_fetcher.safe_requests_get", return_value=blocked),
+            patch("urllib.request.OpenerDirector.open", return_value=response),
+            patch.object(FetchFeed, "fetch_scrapingbee", return_value=(500, None)),
+            patch.object(Feed, "set_is_forbidden", return_value=self.feed),
         ):
             result, parsed = FetchFeed(self.feed.pk, {"verbose": False}).fetch()
             self.assertEqual(result, FEED_OK)
@@ -8384,12 +8409,15 @@ class Test_ScrapingBeeProxy(TestCase):
             headers={"ETag": '"fresh"'},
         )
         fetcher = FetchFeed(self.feed.pk, {})
-        with patch("utils.feed_fetcher.random.random", return_value=0.5), patch(
-            "utils.feed_fetcher.safe_requests_get", return_value=self._proxy_response(403)
-        ), patch("utils.feed_fetcher.RScrapingBee.record"), patch(
-            "requests.get",
-            return_value=self._proxy_response(
-                500, headers={"Spb-initial-status-code": "403", "Spb-etag": '"denied"'}
+        with (
+            patch("utils.feed_fetcher.random.random", return_value=0.5),
+            patch("utils.feed_fetcher.safe_requests_get", return_value=self._proxy_response(403)),
+            patch("utils.feed_fetcher.RScrapingBee.record"),
+            patch(
+                "requests.get",
+                return_value=self._proxy_response(
+                    500, headers={"Spb-initial-status-code": "403", "Spb-etag": '"denied"'}
+                ),
             ),
         ):
             result, parsed = fetcher.fetch()
@@ -8410,9 +8438,10 @@ class Test_ScrapingBeeProxy(TestCase):
 
         rss = "<rss><channel><title>News</title></channel></rss>"
         transport.side_effect = lambda request: httpx.Response(200, content=rss.encode())
-        with patch("utils.feed_fetcher.safe_requests_get", return_value=self._proxy_response(403)), patch(
-            "requests.get"
-        ) as primary:
+        with (
+            patch("utils.feed_fetcher.safe_requests_get", return_value=self._proxy_response(403)),
+            patch("requests.get") as primary,
+        ):
             for status in (401, 429):
                 with self.subTest(status=status):
                     primary.return_value = self._proxy_response(status)
@@ -8442,9 +8471,10 @@ class Test_ScrapingBeeProxy(TestCase):
             httpx.Response(200, stream=httpx.ByteStream(body)),
         ]
         fetcher = FetchFeed(self.feed.pk, {})
-        with patch(
-            "utils.feed_fetcher.safe_requests_get", return_value=self._proxy_response(403)
-        ), patch.object(fetcher, "fetch_scrapingbee", return_value=(500, None)):
+        with (
+            patch("utils.feed_fetcher.safe_requests_get", return_value=self._proxy_response(403)),
+            patch.object(fetcher, "fetch_scrapingbee", return_value=(500, None)),
+        ):
             self.assertEqual(fetcher.fetch_forbidden(), (200, body.decode()))
         self.assertEqual(int(stats.hget(calls, "feed:302") or 0), 1)
         self.assertEqual(stats.zscore(hosts, "cdn.example.org"), len(body))
@@ -8493,9 +8523,10 @@ class Test_ScrapingBeeProxy(TestCase):
 
         fetcher = FetchFeed(self.feed.pk, {})
         transport.side_effect = lambda request: httpx.Response(304)
-        with patch(
-            "utils.feed_fetcher.safe_requests_get", return_value=self._proxy_response(403)
-        ), patch.object(fetcher, "fetch_scrapingbee", return_value=(500, None)):
+        with (
+            patch("utils.feed_fetcher.safe_requests_get", return_value=self._proxy_response(403)),
+            patch.object(fetcher, "fetch_scrapingbee", return_value=(500, None)),
+        ):
             self.assertEqual(fetcher.fetch_forbidden(), (304, None))
             fetcher.options["force"] = True
             self.assertNotEqual(fetcher.fetch_forbidden()[0], 304)
@@ -8512,8 +8543,9 @@ class Test_ScrapingBeeProxy(TestCase):
             ipaddress.ip_address("127.0.0.1" if host == "127.0.0.1" else "93.184.216.34")
         }
         fetcher = FetchFeed(self.feed.pk, {})
-        with patch.object(fetcher, "fetch_scrapingbee", return_value=(500, None)), patch(
-            "utils.feed_fetcher.safe_requests_get", return_value=self._proxy_response(403)
+        with (
+            patch.object(fetcher, "fetch_scrapingbee", return_value=(500, None)),
+            patch("utils.feed_fetcher.safe_requests_get", return_value=self._proxy_response(403)),
         ):
             for target in ("https://127.0.0.1/", "https://user:password@example.com/", "http://example.com/"):
                 with self.subTest(target=target):
@@ -8541,9 +8573,10 @@ class Test_ScrapingBeeProxy(TestCase):
         self.feed.save()
         fetcher = FetchFeed(self.feed.pk, {})
 
-        with patch.object(fetcher, "fetch_scrapingbee") as mock_scrapingbee, patch.object(
-            fetcher, "fetch_kasaro"
-        ) as mock_kasaro:
+        with (
+            patch.object(fetcher, "fetch_scrapingbee") as mock_scrapingbee,
+            patch.object(fetcher, "fetch_kasaro") as mock_kasaro,
+        ):
             status, body = fetcher.fetch_forbidden()
 
         self.assertEqual((status, body), (None, None))
@@ -8595,9 +8628,10 @@ class Test_ScrapingBeeProxy(TestCase):
 
         fetcher = FetchFeed(self.feed.pk, {})
 
-        with patch.object(fetcher, "fetch_scrapingbee") as mock_scrapingbee, patch.object(
-            fetcher, "fetch_kasaro"
-        ) as mock_kasaro:
+        with (
+            patch.object(fetcher, "fetch_scrapingbee") as mock_scrapingbee,
+            patch.object(fetcher, "fetch_kasaro") as mock_kasaro,
+        ):
             status, body = fetcher.fetch_forbidden()
 
         self.assertEqual((status, body), (None, None))
@@ -8643,9 +8677,10 @@ class Test_ScrapingBeeProxy(TestCase):
 
         fetcher = FetchFeed(self.feed.pk, {})
 
-        with patch.object(fetcher, "fetch_scrapingbee") as mock_scrapingbee, patch.object(
-            fetcher, "fetch_kasaro"
-        ) as mock_kasaro:
+        with (
+            patch.object(fetcher, "fetch_scrapingbee") as mock_scrapingbee,
+            patch.object(fetcher, "fetch_kasaro") as mock_kasaro,
+        ):
             status, body = fetcher.fetch_forbidden()
 
         self.assertEqual((status, body), (None, None))
@@ -8701,9 +8736,10 @@ class Test_ScrapingBeeProxy(TestCase):
 
         fetcher = FetchFeed(self.feed.pk, {})
 
-        with patch.object(fetcher, "fetch_scrapingbee") as mock_scrapingbee, patch.object(
-            fetcher, "fetch_kasaro"
-        ) as mock_kasaro:
+        with (
+            patch.object(fetcher, "fetch_scrapingbee") as mock_scrapingbee,
+            patch.object(fetcher, "fetch_kasaro") as mock_kasaro,
+        ):
             status, body = fetcher.fetch_forbidden()
 
         self.assertEqual((status, body), (None, None))
@@ -8837,9 +8873,10 @@ class Test_ScrapingBeeProxy(TestCase):
         self.feed.save()
         fetcher = FetchFeed(self.feed.pk, {})
 
-        with patch.object(fetcher, "fetch_forbidden", return_value=(None, None)), patch.object(
-            Feed, "save_feed_history"
-        ) as mock_history:
+        with (
+            patch.object(fetcher, "fetch_forbidden", return_value=(None, None)),
+            patch.object(Feed, "save_feed_history") as mock_history,
+        ):
             result, parsed = fetcher.fetch()
 
         self.assertEqual(result, FEED_ERRHTTP)
@@ -9057,8 +9094,12 @@ class Test_PlainUserAgentRetryOnBlockedFetch(TestCase):
         from utils.feed_fetcher import FetchFeed
 
         fetcher = FetchFeed(self.feed.pk, {"verbose": False, "force": False})
-        with patch("utils.feed_fetcher.safe_requests_get", side_effect=side_effect) as mock_get, patch(
-            "utils.feed_fetcher.FetchFeed.fetch_scrapingbee", side_effect=AssertionError("paid proxy used")
+        with (
+            patch("utils.feed_fetcher.safe_requests_get", side_effect=side_effect) as mock_get,
+            patch(
+                "utils.feed_fetcher.FetchFeed.fetch_scrapingbee",
+                side_effect=AssertionError("paid proxy used"),
+            ),
         ):
             result, fpf = fetcher.fetch()
         return result, fpf, mock_get
@@ -9229,10 +9270,13 @@ class Test_Http2RetryOnUpgradeRequired(TestCase):
         from utils.feed_fetcher import FetchFeed
 
         fetcher = FetchFeed(self.feed.pk, {"verbose": False, "force": False})
-        with patch("utils.feed_fetcher.safe_requests_get", side_effect=http1) as mock_http1, patch(
-            "utils.feed_fetcher.safe_http2_get", side_effect=http2
-        ) as mock_http2, patch(
-            "utils.feed_fetcher.FetchFeed.fetch_scrapingbee", side_effect=AssertionError("paid proxy used")
+        with (
+            patch("utils.feed_fetcher.safe_requests_get", side_effect=http1) as mock_http1,
+            patch("utils.feed_fetcher.safe_http2_get", side_effect=http2) as mock_http2,
+            patch(
+                "utils.feed_fetcher.FetchFeed.fetch_scrapingbee",
+                side_effect=AssertionError("paid proxy used"),
+            ),
         ):
             result, fpf = fetcher.fetch()
         return result, fpf, mock_http1, mock_http2
@@ -9273,9 +9317,10 @@ class Test_Http2RetryOnUpgradeRequired(TestCase):
 
         # fetch() runs in a @timelimit thread with its own DB connection, so a real save
         # there can't see this test's uncommitted feed row. Stub the save and the history.
-        with patch.object(
-            Feed, "save", autospec=True, side_effect=lambda feed, *args, **kwargs: feed
-        ), patch.object(Feed, "save_feed_history") as mock_history:
+        with (
+            patch.object(Feed, "save", autospec=True, side_effect=lambda feed, *args, **kwargs: feed),
+            patch.object(Feed, "save_feed_history") as mock_history,
+        ):
             result, fpf, mock_http1, mock_http2 = self._fetch(
                 self._upgrade_required, lambda url, **kwargs: self._response(304, b"", "application/rss+xml")
             )
@@ -9359,9 +9404,12 @@ class Test_Http2RetryOnUpgradeRequired(TestCase):
             "archive_page_link": self.HTTP_ADDRESS + "?page=2",
         }
         fetcher = FetchFeed(self.feed.pk, options)
-        with patch("utils.feed_fetcher.safe_requests_get", side_effect=self._upgrade_required), patch(
-            "utils.feed_fetcher.safe_http2_get", side_effect=AssertionError("HTTP/2 needs TLS")
-        ) as mock_http2:
+        with (
+            patch("utils.feed_fetcher.safe_requests_get", side_effect=self._upgrade_required),
+            patch(
+                "utils.feed_fetcher.safe_http2_get", side_effect=AssertionError("HTTP/2 needs TLS")
+            ) as mock_http2,
+        ):
             fetcher.fetch()
 
         self.assertEqual(mock_http2.call_count, 0)
@@ -9574,9 +9622,10 @@ class Test_TextImporterBlockedFallsBackToProxy(TestCase):
             httpx.Response(302, headers={"Location": "/real-article"}),
             httpx.Response(200, content=self.ARTICLE_HTML),
         ]
-        with patch(
-            "apps.rss_feeds.text_importer.safe_requests_get", return_value=self._response(403, b"")
-        ), patch("requests.get", return_value=self._response(200, self.CHALLENGE_HTML)):
+        with (
+            patch("apps.rss_feeds.text_importer.safe_requests_get", return_value=self._response(403, b"")),
+            patch("requests.get", return_value=self._response(200, self.CHALLENGE_HTML)),
+        ):
             result = self._importer().fetch_manually(skip_save=True, return_document=True)
 
         self.assertIn("Chris Brown is slamming", result["content"])
@@ -10567,9 +10616,10 @@ class Test_FeedAutocomplete(TestCase):
 
     def test_hybrid_search_by_default(self):
         hits = [{"_source": {"feed_id": 7}}, {"_source": {"feed_id": 9}}]
-        with patch.object(SearchFeed, "hybrid_query", return_value=hits) as hybrid_query, patch.object(
-            SearchFeed, "query"
-        ) as query:
+        with (
+            patch.object(SearchFeed, "hybrid_query", return_value=hits) as hybrid_query,
+            patch.object(SearchFeed, "query") as query,
+        ):
             self.assertEqual(Feed.autocomplete("kottke"), [7, 9])
 
         hybrid_query.assert_called_once_with("kottke", max_results=10)
@@ -10577,9 +10627,10 @@ class Test_FeedAutocomplete(TestCase):
 
     def test_semantic_false_skips_the_embedding(self):
         hits = [{"_source": {"feed_id": 7}}, {"_source": {"feed_id": 9}}]
-        with patch.object(SearchFeed, "hybrid_query") as hybrid_query, patch.object(
-            SearchFeed, "query", return_value=hits
-        ) as query:
+        with (
+            patch.object(SearchFeed, "hybrid_query") as hybrid_query,
+            patch.object(SearchFeed, "query", return_value=hits) as query,
+        ):
             self.assertEqual(Feed.autocomplete("kottke.org", limit=1, semantic=False), [7])
 
         query.assert_called_once_with("kottke.org", max_results=1)

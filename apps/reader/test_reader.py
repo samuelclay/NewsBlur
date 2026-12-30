@@ -22,7 +22,7 @@ from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
 from utils import json_functions as json
 
 
-class Test_Reader(TestCase):
+class Test_Reader(TransactionTestCase):
     fixtures = [
         "apps/rss_feeds/fixtures/initial_data.json",
         "apps/rss_feeds/fixtures/rss_feeds.json",
@@ -314,9 +314,10 @@ class Test_Reader(TestCase):
         usersub.save(update_fields=["feed_opens", "needs_unread_recalc"])
 
         url = reverse("load-single-feed", kwargs=dict(feed_id=1))
-        with patch("apps.reader.views.MAnalyticsLoader.add") as mock_loader_add, patch(
-            "apps.reader.views.RStats.add"
-        ) as mock_rstats_add:
+        with (
+            patch("apps.reader.views.MAnalyticsLoader.add") as mock_loader_add,
+            patch("apps.reader.views.RStats.add") as mock_rstats_add,
+        ):
             response = self.client.get(url, {"dashboard": "true"})
             self.assertEqual(response.status_code, 200)
             usersub.refresh_from_db()
@@ -911,11 +912,11 @@ class Test_StoryReadStatus(SimpleTestCase):
             request.user = self.user
             return json.decode(view(request).content)["read_status"]
 
-        with self.settings(
-            REDIS_STORY_HASH_POOL=self.r.connection_pool, DAYS_OF_UNREAD_FREE=14
-        ), patch.object(UserSubscription.objects, "get", return_value=subscription), patch.object(
-            MStory, "objects"
-        ) as stories:
+        with (
+            self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool, DAYS_OF_UNREAD_FREE=14),
+            patch.object(UserSubscription.objects, "get", return_value=subscription),
+            patch.object(MStory, "objects") as stories,
+        ):
             stories.return_value.only.return_value.first.return_value = None
             self.assertEqual(read_status(), 1)
             self.assertEqual(read_status(read_context="single_feed"), 1)
@@ -947,17 +948,13 @@ class Test_StoryReadStatus(SimpleTestCase):
             request.user = self.user
             return json.decode(resolve(url).func(request).content)["read_status"]
 
-        with self.settings(
-            REDIS_STORY_HASH_POOL=self.r.connection_pool, DAYS_OF_UNREAD_FREE=14
-        ), patch.object(
-            UserSubscription.objects, "get", side_effect=UserSubscription.DoesNotExist
-        ), patch.object(
-            MSocialSubscription, "objects"
-        ) as socialsubs, patch.object(
-            MSharedStory, "objects"
-        ) as shares, patch.object(
-            MSocialProfile, "objects"
-        ) as profiles:
+        with (
+            self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool, DAYS_OF_UNREAD_FREE=14),
+            patch.object(UserSubscription.objects, "get", side_effect=UserSubscription.DoesNotExist),
+            patch.object(MSocialSubscription, "objects") as socialsubs,
+            patch.object(MSharedStory, "objects") as shares,
+            patch.object(MSocialProfile, "objects") as profiles,
+        ):
             socialsubs.get.return_value = socialsub
             profile = MSocialProfile(user_id=sharer)
             profiles.return_value.only.return_value.first.return_value = profile
@@ -1028,14 +1025,13 @@ class Test_StoryReadStatus(SimpleTestCase):
         mark_url = reverse("mark-story-hashes-as-read")
         request = RequestFactory().post(mark_url, {"story_hash": hashes})
         request.user = self.user
-        with self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool), patch.object(
-            UserSubscription.objects, "filter", return_value=[writer]
-        ), patch.object(UserSubscription.objects, "get", return_value=reader), patch.object(
-            writer, "save", side_effect=save_subscription
-        ), patch.object(
-            MStory, "objects"
-        ) as stories, patch.object(
-            redis.Redis, "publish", publish_and_observe
+        with (
+            self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool),
+            patch.object(UserSubscription.objects, "filter", return_value=[writer]),
+            patch.object(UserSubscription.objects, "get", return_value=reader),
+            patch.object(writer, "save", side_effect=save_subscription),
+            patch.object(MStory, "objects") as stories,
+            patch.object(redis.Redis, "publish", publish_and_observe),
         ):
             stories.return_value.only.return_value.first.return_value = None
             self.assertEqual(read_status(), 0)
@@ -1067,8 +1063,9 @@ class Test_StoryReadStatus(SimpleTestCase):
         clear_manual_unreads = RUserUnreadStory.mark_read
 
         def write_batch(user_id, story_hashes, username):
-            with patch.object(self.r, "pipeline", return_value=markers), patch.object(
-                markers, "execute", side_effect=overlap_then_commit
+            with (
+                patch.object(self.r, "pipeline", return_value=markers),
+                patch.object(markers, "execute", side_effect=overlap_then_commit),
             ):
                 return write_read_marks(user_id, story_hashes, username, r=self.r, s=self.r)
 
@@ -1080,10 +1077,11 @@ class Test_StoryReadStatus(SimpleTestCase):
         url = reverse("mark-story-hashes-as-read")
         request = RequestFactory().post(url, {"story_hash": hashes})
         request.user = self.user
-        with self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool), patch.object(
-            RUserStory, "mark_story_hashes_read", side_effect=write_batch
-        ), patch.object(RUserUnreadStory, "mark_read", side_effect=clear_archive_marks), patch.object(
-            UserSubscription.objects, "filter", return_value=[MagicMock()]
+        with (
+            self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool),
+            patch.object(RUserStory, "mark_story_hashes_read", side_effect=write_batch),
+            patch.object(RUserUnreadStory, "mark_read", side_effect=clear_archive_marks),
+            patch.object(UserSubscription.objects, "filter", return_value=[MagicMock()]),
         ):
             self.assertEqual(json.decode(resolve(url).func(request).content)["code"], 1)
         self.assertEqual(subscriber.get_message(timeout=1)["data"], "feed:1")

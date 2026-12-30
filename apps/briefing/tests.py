@@ -1109,9 +1109,12 @@ class Test_BriefingIcons(BriefingTestCase):
         ) % (lead.story_hash, lead.story_title)
         scored = [{"story_hash": lead.story_hash, "category": "widely_covered"}]
 
-        with patch("apps.clustering.models.get_cluster_for_story", return_value="cluster-1"), patch(
-            "apps.clustering.models.get_cluster_members",
-            return_value=[lead.story_hash, source_a.story_hash, source_b.story_hash],
+        with (
+            patch("apps.clustering.models.get_cluster_for_story", return_value="cluster-1"),
+            patch(
+                "apps.clustering.models.get_cluster_members",
+                return_value=[lead.story_hash, source_a.story_hash, source_b.story_hash],
+            ),
         ):
             injected, extras = inject_widely_covered_clusters(summary_html, scored, self.user.pk)
         result = embed_briefing_icons(injected, scored + extras)
@@ -1648,8 +1651,9 @@ class Test_Scoring(BriefingTestCase):
 
         mock_user_search = MagicMock()
         mock_user_search.subscriptions_indexed = True
-        with patch.object(MUserSearch, "get_user", return_value=mock_user_search), patch.object(
-            SearchStory, "query_briefing_custom", return_value=[self.stories[4].story_hash]
+        with (
+            patch.object(MUserSearch, "get_user", return_value=mock_user_search),
+            patch.object(SearchStory, "query_briefing_custom", return_value=[self.stories[4].story_hash]),
         ):
             result = select_briefing_stories(
                 self.user.pk,
@@ -1726,8 +1730,9 @@ class Test_Scoring(BriefingTestCase):
 
         mock_user_search = MagicMock()
         mock_user_search.subscriptions_indexed = True
-        with patch.object(MUserSearch, "get_user", return_value=mock_user_search), patch.object(
-            SearchStory, "query_briefing_custom", return_value=[self.stories[0].story_hash]
+        with (
+            patch.object(MUserSearch, "get_user", return_value=mock_user_search),
+            patch.object(SearchStory, "query_briefing_custom", return_value=[self.stories[0].story_hash]),
         ):
             result = select_briefing_stories(
                 self.user.pk,
@@ -1858,8 +1863,16 @@ class Test_GlobalSections(BriefingTestCase):
         self.assertIn(f'title="{self.feed.feed_title}"', embedded)
 
     def test_non_staff_saved_timeless_reads_pref_is_excluded_from_briefing(self):
+        import redis
+        from django.conf import settings
+
         from apps.briefing.models import MBriefingPreferences
         from apps.briefing.tasks import GenerateUserBriefing
+
+        # Clear any lingering distributed lock from earlier scheduled-briefing tests that shared this user PK.
+        redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL).delete(
+            "briefing:generate_user:%s" % self.user.pk
+        )
 
         prefs = MBriefingPreferences.get_or_create(self.user.pk)
         prefs.enabled = True

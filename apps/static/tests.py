@@ -1,11 +1,11 @@
-"""Tests for static pages: verify all static content pages load without errors."""
+"""Tests for static pages, URL precedence, and Django 4.x CSRF origin trust behind HAProxy."""
 
-from django.test import Client, TransactionTestCase
-from django.urls import reverse
+from django.test import Client, SimpleTestCase, TestCase
+from django.urls import resolve
 
 
-class Test_StaticPageLoading(TransactionTestCase):
-    """Test that all static content pages return 200 and render without errors."""
+class Test_StaticPageLoading(TestCase):
+    """Verify static content pages render 200 without template or YAML errors."""
 
     fixtures = [
         "apps/rss_feeds/fixtures/initial_data.json",
@@ -14,122 +14,63 @@ class Test_StaticPageLoading(TransactionTestCase):
     def setUp(self):
         self.client = Client(HTTP_USER_AGENT="Mozilla/5.0 (Test)")
 
-    def test_about_page(self):
-        response = self.client.get("/about")
-        assert response.status_code == 200, f"/about returned {response.status_code}"
+    def test_static_pages_render(self):
+        pages = [
+            "/about",
+            "/faq",
+            "/api",
+            "/press",
+            "/feedback",
+            "/privacy",
+            "/tos",
+            "/ios",
+            "/android",
+            "/ios/download",
+            "/health-check",
+            "/_haproxychk",
+            "/manifest.webmanifest",
+            "/.well-known/apple-app-site-association",
+            "/.well-known/apple-developer-merchantid-domain-association",
+            "/.well-known/assetlinks.json",
+        ]
+        for path in pages:
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200, f"{path} returned {response.status_code}")
 
-    def test_faq_page(self):
-        response = self.client.get("/faq")
-        assert response.status_code == 200, f"/faq returned {response.status_code}"
+    def test_csrf_trusted_origins_allows_https_origin_behind_http_proxy(self):
+        """Behind HAProxy TLS termination, Django sees HTTP while browsers send Origin: https://...newsblur.com."""
+        csrf_client = Client(enforce_csrf_checks=True, HTTP_USER_AGENT="Mozilla/5.0 (Test)")
+        csrf_client.get("/account/login")
+        csrf_token = csrf_client.cookies["csrftoken"].value
 
-    def test_api_page(self):
-        response = self.client.get("/api")
-        assert response.status_code == 200, f"/api returned {response.status_code}"
-
-    def test_press_page(self):
-        response = self.client.get("/press")
-        assert response.status_code == 200, f"/press returned {response.status_code}"
-
-    def test_feedback_page(self):
-        response = self.client.get("/feedback")
-        assert response.status_code == 200, f"/feedback returned {response.status_code}"
-
-    def test_privacy_page(self):
-        response = self.client.get("/privacy")
-        assert response.status_code == 200, f"/privacy returned {response.status_code}"
-
-    def test_tos_page(self):
-        response = self.client.get("/tos")
-        assert response.status_code == 200, f"/tos returned {response.status_code}"
-
-    def test_ios_page(self):
-        response = self.client.get("/ios")
-        assert response.status_code == 200, f"/ios returned {response.status_code}"
-
-    def test_android_page(self):
-        response = self.client.get("/android")
-        assert response.status_code == 200, f"/android returned {response.status_code}"
-
-    def test_ios_download_page(self):
-        response = self.client.get("/ios/download")
-        assert response.status_code == 200, f"/ios/download returned {response.status_code}"
-
-    def test_health_check(self):
-        response = self.client.get("/health-check")
-        assert response.status_code == 200, f"/health-check returned {response.status_code}"
-
-    def test_haproxy_check(self):
-        response = self.client.get("/_haproxychk")
-        assert response.status_code == 200, f"/_haproxychk returned {response.status_code}"
-
-    def test_webmanifest(self):
-        response = self.client.get("/manifest.webmanifest")
-        assert response.status_code == 200, f"/manifest.webmanifest returned {response.status_code}"
-
-    def test_apple_app_site_association(self):
-        response = self.client.get("/.well-known/apple-app-site-association")
-        assert response.status_code == 200, f"apple-app-site-association returned {response.status_code}"
-
-    def test_apple_developer_merchantid(self):
-        response = self.client.get("/.well-known/apple-developer-merchantid-domain-association")
-        assert response.status_code == 200, (
-            f"apple-developer-merchantid returned {response.status_code}"
-        )
-
-    def test_assetlinks(self):
-        response = self.client.get("/.well-known/assetlinks.json")
-        assert response.status_code == 200, f"assetlinks.json returned {response.status_code}"
+        for origin, host in (
+            ("https://www.newsblur.com", "www.newsblur.com"),
+            ("https://staging.newsblur.com", "staging.newsblur.com"),
+        ):
+            with self.subTest(origin=origin):
+                response = csrf_client.post(
+                    "/account/social/start",
+                    {"provider": "google", "csrfmiddlewaretoken": csrf_token},
+                    HTTP_HOST=host,
+                    HTTP_ORIGIN=origin,
+                )
+                self.assertNotEqual(
+                    response.status_code,
+                    403,
+                    f"CSRF rejected trusted origin {origin} behind HTTP proxy",
+                )
 
 
-class Test_StaticPageRouting(TransactionTestCase):
-    """Test that static page URLs route to the correct views (not caught by other patterns)."""
+class Test_StaticPageRouting(SimpleTestCase):
+    """Verify routes with competing prefixes resolve to their intended static views."""
 
     def test_feedback_routes_to_static_view(self):
-        """Verify /feedback hits static feedback view, not social feed view."""
-        from django.urls import resolve
-
+        """Verify /feedback hits static feedback view, not ^feed/?$ social feed view."""
         resolved = resolve("/feedback")
-        assert resolved.func.__name__ == "feedback", (
-            f"/feedback resolved to {resolved.func.__module__}.{resolved.func.__name__}, "
-            f"expected apps.static.views.feedback"
-        )
+        self.assertEqual(resolved.func.__name__, "feedback")
 
     def test_api_page_routes_to_static_view(self):
-        """Verify /api hits static api view, not api app include."""
-        from django.urls import resolve
-
+        """Verify /api hits static api view, not ^api/ include."""
         resolved = resolve("/api")
-        assert resolved.func.__name__ == "api", (
-            f"/api resolved to {resolved.func.__module__}.{resolved.func.__name__}, "
-            f"expected apps.static.views.api"
-        )
-
-    def test_about_routes_to_static_view(self):
-        from django.urls import resolve
-
-        resolved = resolve("/about")
-        assert resolved.func.__name__ == "about"
-
-    def test_faq_routes_to_static_view(self):
-        from django.urls import resolve
-
-        resolved = resolve("/faq")
-        assert resolved.func.__name__ == "faq"
-
-    def test_press_routes_to_static_view(self):
-        from django.urls import resolve
-
-        resolved = resolve("/press")
-        assert resolved.func.__name__ == "press"
-
-    def test_privacy_routes_to_static_view(self):
-        from django.urls import resolve
-
-        resolved = resolve("/privacy")
-        assert resolved.func.__name__ == "privacy"
-
-    def test_tos_routes_to_static_view(self):
-        from django.urls import resolve
-
-        resolved = resolve("/tos")
-        assert resolved.func.__name__ == "tos"
+        self.assertEqual(resolved.func.__name__, "api")

@@ -131,7 +131,8 @@ def describe_unsafe(operation, app_label, state, created_here=()):
 def unsafe_migrations():
     """[(app_label, migration name, [reasons])] for project migrations the previous release can't survive."""
     loader = MigrationLoader(None, ignore_no_migrations=True)
-    state = ProjectState(real_apps=list(loader.unmigrated_apps))
+    # apps/test_migration_safety.py: Django 4.2 asserts ProjectState(real_apps=...) is a set.
+    state = ProjectState(real_apps=set(loader.unmigrated_apps))
     found = []
     for app_label, name in project_migration_nodes(loader):
         migration = loader.graph.nodes[(app_label, name)]

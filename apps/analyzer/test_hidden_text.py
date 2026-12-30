@@ -218,10 +218,13 @@ class Test_HiddenTextRemoval(SimpleTestCase):
             for n in range(3)
         ]
 
-        with patch(
-            "apps.analyzer.hidden_text.compile_hidden_text_pattern",
-            side_effect=lambda text, is_regex: compiled[text],
-        ), patch("apps.analyzer.hidden_text.time.monotonic", side_effect=lambda: now[0]):
+        with (
+            patch(
+                "apps.analyzer.hidden_text.compile_hidden_text_pattern",
+                side_effect=lambda text, is_regex: compiled[text],
+            ),
+            patch("apps.analyzer.hidden_text.time.monotonic", side_effect=lambda: now[0]),
+        ):
             filters.apply_to_stories(stories)
 
         self.assertIn("Sponsored", stories[0]["story_content"])
@@ -275,17 +278,21 @@ class Test_HiddenTextRemoval(SimpleTestCase):
         pattern = compile_hidden_text_pattern("Sponsored by *", is_regex=False)
         clock = itertools.count(0, STORY_TIME_BUDGET_SECONDS * 0.6)
 
-        with patch("apps.analyzer.hidden_text.time.monotonic", side_effect=clock), patch(
-            "apps.analyzer.hidden_text.BeautifulSoup", wraps=BeautifulSoup
-        ) as soup:
+        with (
+            patch("apps.analyzer.hidden_text.time.monotonic", side_effect=clock),
+            patch("apps.analyzer.hidden_text.BeautifulSoup", wraps=BeautifulSoup) as soup,
+        ):
             remove_hidden_text("<p>Body</p>", [pattern])
 
         soup.assert_called_once()
 
     def test_a_story_too_deeply_nested_to_write_back_loads_unchanged(self):
+        # BeautifulSoup 4.14 serializes iteratively so 1,200 nested tags no longer overflow the
+        # stack, but if serialization raises RecursionError the story must still load unchanged.
         original = "<div>" * 1200 + "<p>Body</p><p>Sponsored by Acme.</p>"
 
-        html, removed = hide(original, "Sponsored by *")
+        with patch.object(BeautifulSoup, "__str__", side_effect=RecursionError("maximum recursion depth")):
+            html, removed = hide(original, "Sponsored by *")
 
         self.assertFalse(removed)
         self.assertEqual(html, original)

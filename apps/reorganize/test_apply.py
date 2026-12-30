@@ -196,7 +196,7 @@ class Test_ApplyProposal(TestCase):
         connection.run_on_commit as (savepoint ids, function)."""
         start = len(connection.run_on_commit)
         action()
-        callbacks = [callback for _, callback in connection.run_on_commit[start:]]
+        callbacks = [callback for _, callback, *_ in connection.run_on_commit[start:]]
         del connection.run_on_commit[start:]
         return callbacks
 
@@ -226,7 +226,7 @@ class Test_ApplyProposal(TestCase):
             finally:
                 depth.pop()
             if outermost:
-                callbacks = [callback for _, callback in connection.run_on_commit[start:]]
+                callbacks = [callback for _, callback, *_ in connection.run_on_commit[start:]]
                 del connection.run_on_commit[start:]
                 for callback in callbacks:
                     callback()

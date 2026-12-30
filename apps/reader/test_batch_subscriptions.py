@@ -61,9 +61,10 @@ class Test_BatchSubscriptions(TestCase):
         return json.loads(self.folders.folders)
 
     def test_batch_creates_subscriptions_and_preserves_folder_on_retry(self):
-        with patch.object(
-            Feed, "get_feed_from_url", side_effect=AssertionError("No URL discovery")
-        ), patch.object(Feed, "update", side_effect=AssertionError("No synchronous fetch")):
+        with (
+            patch.object(Feed, "get_feed_from_url", side_effect=AssertionError("No URL discovery")),
+            patch.object(Feed, "update", side_effect=AssertionError("No synchronous fetch")),
+        ):
             result = self.post(
                 [self.first.pk, self.second.pk, self.first.pk],
                 folder_path='["Interests"]',
@@ -323,9 +324,9 @@ class Test_BatchSubscriptions(TestCase):
             self.maintenance.assert_not_called()
         callbacks = connection.run_on_commit[callback_start:]
         self.assertEqual(2, len(callbacks))
-        # test_batch_subscriptions.py executes Django 3.1's captured callbacks; TestCase never commits its outer transaction.
+        # test_batch_subscriptions.py executes captured on_commit callbacks; TestCase never commits its outer transaction.
         with patch("apps.reader.subscription_batch.redis.Redis"):
-            for _, callback in callbacks:
+            for _, callback, *_ in callbacks:
                 callback()
         self.maintenance.assert_called_once_with(self.user.pk, [(self.first.pk, True)], [self.first.pk])
 
@@ -337,9 +338,11 @@ class Test_BatchSubscriptions(TestCase):
         self.assertFalse(UserSubscription.objects.filter(user=self.user, feed=self.second).exists())
 
     def test_worker_maintains_changed_feeds_and_only_records_new_subscriptions(self):
-        with patch.object(Feed, "setup_feed_for_premium_subscribers") as setup, patch(
-            "apps.search.models.MUserSearch.schedule_index_feeds_for_search"
-        ) as index, patch("apps.reader.tasks.redis.Redis") as redis_client:
+        with (
+            patch.object(Feed, "setup_feed_for_premium_subscribers") as setup,
+            patch("apps.search.models.MUserSearch.schedule_index_feeds_for_search") as index,
+            patch("apps.reader.tasks.redis.Redis") as redis_client,
+        ):
             MaintainFeedSubscriptions.run(
                 self.user.pk,
                 [(self.first.pk, True), (self.second.pk, False)],
@@ -368,20 +371,17 @@ class Test_BatchSubscriptions(TestCase):
             self.assertEqual(1, feed.archive_subscribers)
 
         # test_batch_subscriptions.py exercises the real setup/count methods, isolating external services.
-        with patch.object(Feed, "setup_feed_for_premium_subscribers", self.setup_premium), patch.object(
-            Feed, "count_subscribers", self.count_subscribers
-        ), patch.object(
-            Feed, "counts_converted_to_redis", new_callable=PropertyMock, return_value=False
-        ), patch.object(
-            Profile, "count_feed_subscribers"
-        ), patch.object(
-            Feed, "count_similar_feeds"
-        ), patch.object(
-            Feed, "set_next_scheduled_update", autospec=True, side_effect=assert_current_counts
-        ) as schedule, patch.object(
-            Feed, "sync_redis", autospec=True, side_effect=assert_current_counts
-        ) as sync, patch(
-            "apps.reader.tasks.redis.Redis"
+        with (
+            patch.object(Feed, "setup_feed_for_premium_subscribers", self.setup_premium),
+            patch.object(Feed, "count_subscribers", self.count_subscribers),
+            patch.object(Feed, "counts_converted_to_redis", new_callable=PropertyMock, return_value=False),
+            patch.object(Profile, "count_feed_subscribers"),
+            patch.object(Feed, "count_similar_feeds"),
+            patch.object(
+                Feed, "set_next_scheduled_update", autospec=True, side_effect=assert_current_counts
+            ) as schedule,
+            patch.object(Feed, "sync_redis", autospec=True, side_effect=assert_current_counts) as sync,
+            patch("apps.reader.tasks.redis.Redis"),
         ):
             MaintainFeedSubscriptions.run(self.user.pk, [(self.first.pk, True)], [self.first.pk])
         schedule.assert_called_once()
@@ -414,14 +414,17 @@ class Test_BatchSubscriptions(TestCase):
             self.user.profile.is_usage_billing = True
             self.user.profile.stripe_id = "cus_batch_x"
             self.user.profile.save()
-            with CaptureQueriesContext(connection) as queries, patch(
-                "apps.reader.subscription_batch.transaction.on_commit", side_effect=lambda fn: fn()
-            ), patch("apps.reader.subscription_batch.mark_x_feed_enabled") as mark_enabled, patch(
-                "apps.reader.subscription_batch.twitter_error_for",
-                wraps=__import__(
-                    "apps.reader.subscription_batch", fromlist=["twitter_error_for"]
-                ).twitter_error_for,
-            ) as check_before_lock:
+            with (
+                CaptureQueriesContext(connection) as queries,
+                patch("apps.reader.subscription_batch.transaction.on_commit", side_effect=lambda fn: fn()),
+                patch("apps.reader.subscription_batch.mark_x_feed_enabled") as mark_enabled,
+                patch(
+                    "apps.reader.subscription_batch.twitter_error_for",
+                    wraps=__import__(
+                        "apps.reader.subscription_batch", fromlist=["twitter_error_for"]
+                    ).twitter_error_for,
+                ) as check_before_lock,
+            ):
 
                 def assert_unlocked(*args, **kwargs):
                     self.assertFalse(any("FOR UPDATE" in q["sql"] for q in queries.captured_queries))

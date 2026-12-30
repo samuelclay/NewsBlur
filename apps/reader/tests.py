@@ -960,8 +960,9 @@ class Test_VerifyFeedsScheduled(TestCase):
         fake_redis.sadd("queued_feeds", queued_feed.pk)
         fake_redis.zadd("tasked_feeds", {tasked_feed.pk: time.time()})
 
-        with patch("apps.reader.models.redis.Redis", return_value=fake_redis), patch(
-            "apps.rss_feeds.models.redis.Redis", return_value=fake_redis
+        with (
+            patch("apps.reader.models.redis.Redis", return_value=fake_redis),
+            patch("apps.rss_feeds.models.redis.Redis", return_value=fake_redis),
         ):
             UserSubscription.verify_feeds_scheduled(self.user.pk)
 

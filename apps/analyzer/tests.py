@@ -2486,22 +2486,20 @@ class Test_AIPromptClassifierCoverage(TransactionTestCase):
         worker.options = {"verbose": 0, "compute_scores": True}
 
         classified = []
-        with patch.object(
-            FeedFetcherWorker, "calculate_feed_scores_with_stories", side_effect=FetcherTimeoutError()
-        ), patch.object(
-            FeedFetcherWorker,
-            "classify_stories_for_subscribers",
-            side_effect=lambda *a, **kw: classified.append(True),
-        ), patch(
-            "utils.feed_fetcher.UserSubscription"
-        ) as mock_us, patch(
-            "utils.feed_fetcher.MStory"
-        ), patch(
-            "utils.feed_fetcher.Feed"
-        ) as mock_feed, patch(
-            "utils.feed_fetcher.cache"
-        ), patch(
-            "utils.feed_fetcher.redis"
+        with (
+            patch.object(
+                FeedFetcherWorker, "calculate_feed_scores_with_stories", side_effect=FetcherTimeoutError()
+            ),
+            patch.object(
+                FeedFetcherWorker,
+                "classify_stories_for_subscribers",
+                side_effect=lambda *a, **kw: classified.append(True),
+            ),
+            patch("utils.feed_fetcher.UserSubscription") as mock_us,
+            patch("utils.feed_fetcher.MStory"),
+            patch("utils.feed_fetcher.Feed") as mock_feed,
+            patch("utils.feed_fetcher.cache"),
+            patch("utils.feed_fetcher.redis"),
         ):
             mock_us.objects.filter.return_value.order_by.return_value.count.return_value = 1
             mock_feed.format_stories.return_value = []
