@@ -70,9 +70,19 @@ def _subscribed(request, feed):
     return request.user.is_authenticated and request.user.subscriptions.filter(feed=feed).exists()
 
 
-def _feed_details(feed, subscribed, full=False):
+def _published_recommendation(feed):
+    # Match apps/recommendations/views.py's publication date. The Add button in reader.js needs the URL.
+    return (
+        not feed.is_private_branch
+        and not feed.is_newsletter
+        and feed.feed_address.startswith(("http://", "https://"))
+        and feed.recommendations.filter(is_public=True, approved_date__lte=datetime.date.today()).exists()
+    )
+
+
+def _feed_details(feed, show_address, full=False):
     details = feed.canonical(full=full)
-    if not subscribed:
+    if not show_address:
         # apps/rss_feeds/models.py can also use the submitted URL as the site link.
         details["feed_address"] = ""
         if feed.is_private_branch:
@@ -89,7 +99,8 @@ def load_single_feed(request, feed_id):
     feed = _reader_feed(request, feed_id)
     classifiers = get_classifiers_for_user(user, feed_id=feed.pk)
 
-    payload = _feed_details(feed, _subscribed(request, feed), full=True)
+    show_address = _subscribed(request, feed) or _published_recommendation(feed)
+    payload = _feed_details(feed, show_address, full=True)
     payload["classifiers"] = classifiers
 
     return payload

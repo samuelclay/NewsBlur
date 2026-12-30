@@ -1,5 +1,6 @@
 import ipaddress
 import json
+from datetime import timedelta
 from unittest.mock import patch
 
 import requests
@@ -395,6 +396,22 @@ class Test_FeedAuth(TransactionTestCase):
                 result = self.add(feed_auth_type="header", feed_auth_header=name, feed_auth_secret=value)
                 self.assertEqual(result["code"], -1)
         self.send.assert_not_called()
+
+    def test_add_site_can_use_the_address_of_a_published_recommendation(self):
+        feed = Feed.objects.create(feed_address=self.collection, feed_title="Weekly")
+        recommendation = feed.recommendations.create(user=User.objects.create_user("editor"))
+        details = f"/rss_feeds/feed/{feed.pk}"
+        self.assertNotContains(self.client.get(details), self.collection)
+        recommendation.is_public = True
+        recommendation.approved_date = timezone.now().date() + timedelta(days=1)
+        recommendation.save()
+        self.assertNotContains(self.client.get(details), self.collection)
+        recommendation.approved_date = timezone.now().date()
+        recommendation.save()
+        self.assertEqual(json.loads(self.client.get(details).content)["feed_address"], self.collection)
+        feed.branch_from_feed = Feed.objects.create(feed_address="https://example.org/feed")
+        feed.save()
+        self.assertNotContains(self.client.get(details), self.collection)
 
     @override_settings(HOMEPAGE_USERNAME="martian")
     def test_only_subscribers_see_the_feed_address(self):
