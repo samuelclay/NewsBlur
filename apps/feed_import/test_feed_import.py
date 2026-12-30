@@ -265,6 +265,22 @@ class Test_Import(TransactionTestCase):
         self.assertEqual(UserSubscription.objects.filter(user=self.user, feed=feed).count(), 1)
         self.assertEqual(folders, [{"bsky": [feed.pk]}])
 
+    def test_opml_import_discards_non_web_page_links(self):
+        opml_xml = """
+            <opml version="1.0">
+                <body>
+                    <outline title="Path" xmlUrl="https://example.org/path.xml" htmlUrl="/example/page" />
+                    <outline title="File" xmlUrl="https://example.org/file.xml" htmlURL="file:///example" />
+                    <outline title="Web" xmlUrl="https://example.org/web.xml" htmlUrl="HTTPS://EXAMPLE.ORG/" />
+                </body>
+            </opml>
+        """
+        OPMLImporter(opml_xml, self.user).process()
+        links = dict(self.user.subscriptions.values_list("feed__feed_title", "feed__feed_link"))
+        self.assertFalse(links["Path"])
+        self.assertFalse(links["File"])
+        self.assertEqual(links["Web"], "https://example.org/")
+
     def test_opml_import_skips_internal_addresses(self):
         """Newsletter/webfeed internal addresses reuse existing subs, never mint duplicate feeds.
 
