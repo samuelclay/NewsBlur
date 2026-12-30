@@ -6556,6 +6556,11 @@ msgstr "NewsBlur connesso ad altri servizi"
 msgid "NewsBlur detected %(language)s from your browser."
 msgstr "NewsBlur ha rilevato %(language)s nel tuo browser."
 
+msgid "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available."
+msgstr ""
+"NewsBlur cifra e salva le tue credenziali per recuperare questo feed. Se possibile, usa una password "
+"specifica per il feed."
+
 msgid "NewsBlur is down right now. <br> Try again soon."
 msgstr "NewsBlur al momento non è raggiungibile. <br> Riprova tra poco."
 

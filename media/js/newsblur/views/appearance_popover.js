@@ -1427,6 +1427,12 @@ NEWSBLUR.Appearance = {
         return area_name == 'split' || area_name == 'titles';
     },
 
+    is_single_feed: function () {
+        var reader = NEWSBLUR.reader;
+        var flags = (reader && reader.flags) || {};
+        return !!reader && /^\d+$/.test(reader.active_feed) && !flags.river_view && !flags.social_view;
+    },
+
     is_titles_area: function (area_name) {
         return area_name == 'split' || area_name == 'titles' || area_name == 'magazine' || area_name == 'grid';
     },
@@ -2049,6 +2055,7 @@ NEWSBLUR.Appearance = {
         _.each(this.settings(linear_area), function (setting) {
             if (!setting.own) return;
             var current = self.value_for_override(setting, linear_area, override);
+            if (setting.key == 'siteicon' && options && options.hide_site_icon) current = 'off';
             _.each(setting.values, function (value) {
                 $target.toggleClass('NB-st-' + setting.key + '-' + value, value == current);
             });
@@ -2127,11 +2134,15 @@ NEWSBLUR.Appearance = {
                 });
             });
         });
-        this.apply_linear_classes($body, linear_area, linear_override);
+        // appearance_popover.js: a single feed already has its icon in the header. Keep
+        // the saved icon preference for folders and independent Dashboard modules.
+        var layout = NEWSBLUR.reader && NEWSBLUR.reader.story_layout;
+        var linear_options = { hide_site_icon: (layout == 'split' || layout == 'list') && this.is_single_feed() };
+        this.apply_linear_classes($body, linear_area, linear_override, linear_options);
         var $layout_scope = $('.NB-layout');
         if ($layout_scope && $layout_scope.length) {
             $layout_scope.addClass('NB-st-scope');
-            this.apply_linear_classes($layout_scope, linear_area, linear_override);
+            this.apply_linear_classes($layout_scope, linear_area, linear_override, linear_options);
         }
         this.apply_dashboard_rivers();
         var sd_bar = this.effective_pref('sd_bar', 'detail');
@@ -3117,9 +3128,8 @@ NEWSBLUR.Appearance = {
         var scope = this.active_scope(area_name);
         var has_style_override = !!this.active_style_override(area_name);
         var reader = NEWSBLUR.reader;
-        var flags = (reader && reader.flags) || {};
         var layout = reader && reader.story_layout;
-        var site_name = !reader || !reader.active_feed || flags.river_view || flags.social_view;
+        var site_name = !this.is_single_feed();
 
         var fixed_titles_image = this.is_linear_area(area_name) && (
             _.contains(['timeline', 'cover', 'duplex'], style.name) ||
@@ -3216,8 +3226,9 @@ NEWSBLUR.Appearance = {
                     if (hide_split && String(expected) == 'split') is_def = true;
                 }
             }
-            if (pref == 'ss_site' || pref == 'st_site' || pref == 'sg_site' || pref == 'sm_site') {
-                $option.toggle(!!site_name);
+            if (pref == 'ss_site' || pref == 'st_site' || pref == 'sg_site' || pref == 'sm_site' ||
+                pref == 'ss_siteicon' || pref == 'st_siteicon') {
+                $option.toggle(site_name);
             }
             if (pref == 'sd_bar' && choice == 'scroll') {
                 $option.toggle(style.name != 'standard');
@@ -3272,7 +3283,7 @@ NEWSBLUR.Appearance = {
             $root.find('.NB-appearance-control-feed_font').toggle(style.name != 'terminal');
         } else if (area_name == 'split') {
             var split_single = values.ss_list_style == 'single' && !$('body').hasClass('NB-mobile');
-            var split_has_site = values.ss_siteicon == 'on' || (site_name && values.ss_site == 'on');
+            var split_has_site = site_name && (values.ss_siteicon == 'on' || values.ss_site == 'on');
             var split_has_byline = style.name == 'wire' ?
                 split_has_site :
                 (split_has_site || values.ss_author == 'on' || values.ss_time == 'on');
@@ -3299,7 +3310,7 @@ NEWSBLUR.Appearance = {
             $root.find('.NB-appearance-control-ss_column').toggle(split_column_visible);
         } else if (area_name == 'titles') {
             var titles_single = values.list_style == 'single' && !$('body').hasClass('NB-mobile');
-            var titles_has_site = values.st_siteicon == 'on' || (site_name && values.st_site == 'on');
+            var titles_has_site = site_name && (values.st_siteicon == 'on' || values.st_site == 'on');
             var titles_has_byline = style.name == 'wire' ?
                 titles_has_site :
                 (titles_has_site || values.st_author == 'on' || values.st_time == 'on');

@@ -6280,6 +6280,9 @@ msgstr "다른 서비스와 연동된 NewsBlur"
 msgid "NewsBlur detected %(language)s from your browser."
 msgstr "NewsBlur에서 브라우저 언어를 %(language)s로 감지했습니다."
 
+msgid "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available."
+msgstr "NewsBlur는 이 피드를 가져오기 위해 로그인 정보를 암호화하여 저장합니다. 가능하면 피드 전용 비밀번호를 사용하세요."
+
 msgid "NewsBlur is down right now. <br> Try again soon."
 msgstr "NewsBlur가 현재 다운되었습니다. <br>잠시 후 다시 시도하세요."
 

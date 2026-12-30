@@ -10,6 +10,7 @@ services:
     environment:
       - DOCKERBUILD=True
       - RUNWITHMAKEBUILD=${RUNWITHMAKEBUILD:-True}
+      - MERCURY_PARSER_API_KEY
       - NEWSBLUR_WORKTREE={{ workspace_name }}
     stdin_open: true
     tty: true
@@ -34,6 +35,7 @@ services:
     user: "${CURRENT_UID:-1000}:${CURRENT_GID:-1000}"
     environment:
       - NODE_ENV=docker
+      - MERCURY_PARSER_API_KEY
       - MONGODB_PORT=29019
     command: node newsblur.js
     restart: "no"
@@ -126,6 +128,7 @@ services:
       - ${PWD}:/srv/newsblur
     environment:
       - DOCKERBUILD=True
+      - MERCURY_PARSER_API_KEY
       - NEWSBLUR_WORKTREE={{ workspace_name }}
     networks:
       - default

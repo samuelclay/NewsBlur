@@ -1,4 +1,5 @@
 import Combine
+import CoreText
 import SwiftUI
 import WebKit
 import XCTest
@@ -44,6 +45,34 @@ final class Test_ReaderAppearance: XCTestCase {
 
         XCTAssertEqual(ReaderAppearance.value("st_title"), "medium")
         XCTAssertEqual(ReaderAppearance.value("st_size"), "xl")
+    }
+
+    func test_storyTitleWeightChangesTheJapaneseGlyphsAlongsideLatinText() throws {
+        let previousArea = ReaderAppearance.activeTitlesAreaOverride
+        defer { ReaderAppearance.activeTitlesAreaOverride = previousArea }
+        ReaderAppearance.activeTitlesAreaOverride = .titles
+
+        func japaneseWeight(_ choice: String) throws -> Double {
+            ReaderAppearance.set(choice, for: "st_title")
+            let title = ReaderAppearance.titleFont(size: 17, read: false, layoutActive: false)
+            let text = NSAttributedString(string: "ユーザーとPixel Watch", attributes: [
+                .font: title, NSAttributedString.Key(kCTLanguageAttributeName as String): "ja"
+            ])
+            let runs = CTLineGetGlyphRuns(CTLineCreateWithAttributedString(text)) as! [CTRun]
+            func font(_ run: CTRun) -> CTFont {
+                (CTRunGetAttributes(run) as NSDictionary)[kCTFontAttributeName] as! CTFont
+            }
+            let latin = font(try XCTUnwrap(runs.last))
+            XCTAssertEqual(CTFontCopyPostScriptName(latin) as String, ReaderAppearance.fontName("st_title"))
+            let japanese = font(try XCTUnwrap(runs.first))
+            return try XCTUnwrap((CTFontCopyTraits(japanese) as NSDictionary)[kCTFontWeightTrait] as? Double)
+        }
+
+        let regular = try japaneseWeight("regular")
+        let medium = try japaneseWeight("medium")
+        let bold = try japaneseWeight("bold")
+        XCTAssertLessThan(regular, medium)
+        XCTAssertLessThan(medium, bold)
     }
 
     func test_aSizeChosenSinceIsNotReplacedByTheOldLargerTitle() {

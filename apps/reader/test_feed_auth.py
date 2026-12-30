@@ -1,5 +1,6 @@
 import ipaddress
 import json
+from datetime import timedelta
 from unittest.mock import patch
 
 import requests
@@ -411,6 +412,59 @@ class Test_FeedAuth(TransactionTestCase):
                 result = self.add(feed_auth_type="header", feed_auth_header=name, feed_auth_secret=value)
                 self.assertEqual(result["code"], -1)
         self.send.assert_not_called()
+
+    def test_add_site_can_use_the_address_of_a_published_recommendation(self):
+        feed = Feed.objects.create(feed_address=self.collection, feed_title="Weekly")
+        recommendation = feed.recommendations.create(user=User.objects.create_user("editor"))
+        details = f"/rss_feeds/feed/{feed.pk}"
+        self.assertNotContains(self.client.get(details), self.collection)
+        recommendation.is_public = True
+        recommendation.approved_date = timezone.now().date() + timedelta(days=1)
+        recommendation.save()
+        self.assertNotContains(self.client.get(details), self.collection)
+        recommendation.approved_date = timezone.now().date()
+        recommendation.save()
+        self.assertEqual(json.loads(self.client.get(details).content)["feed_address"], self.collection)
+        feed.branch_from_feed = Feed.objects.create(feed_address="https://example.org/feed")
+        feed.save()
+        self.assertNotContains(self.client.get(details), self.collection)
+
+    @override_settings(HOMEPAGE_USERNAME="martian")
+    def test_only_subscribers_see_the_feed_address(self):
+        address = "https://example.org/rss?token=personal-key"
+        feed = Feed.objects.create(feed_address=address, feed_link=address, feed_title="Weekly")
+        UserSubscription.objects.create(user=self.user, feed=feed)
+        details = f"/rss_feeds/feed/{feed.pk}"
+        self.assertEqual(json.loads(self.client.get(details).content)["feed_address"], address)
+
+        self.client.logout()
+        for reader in (None, User.objects.create_user("neptune")):
+            if reader:
+                self.client.force_login(reader)
+            with patch("apps.rss_feeds.views.assemble_statistics", return_value={}):
+                for url in (details, f"/rss_feeds/statistics_embedded/{feed.pk}"):
+                    with self.subTest(reader=reader, url=url):
+                        response = self.client.get(url)
+                        self.assertContains(response, "Weekly")
+                        self.assertNotContains(response, "personal-key")
+
+    def test_feed_settings_keep_old_feed_addresses_private(self):
+        feed = Feed.objects.create(feed_address=self.collection)
+        UserSubscription.objects.create(user=self.user, feed=feed)
+        previous = "https://example.org/subscriber/old-key/weekly.xml"
+        feed.duplicate_addresses.create(duplicate_address=previous)
+        settings = f"/rss_feeds/feed_settings/{feed.pk}"
+        history = {
+            "feed_fetch_history": [{"message": "Timeout fetching https://example.org/rss/fetch-key"}],
+            "page_fetch_history": [],
+            "push_history": [],
+        }
+        with patch.object(MFetchHistory, "feed", return_value=history):
+            self.assertContains(self.client.get(settings), previous)
+            self.client.force_login(User.objects.create_user("neptune"))
+            response = self.client.get(settings)
+            self.assertNotContains(response, "old-key")
+            self.assertNotContains(response, "fetch-key")
 
     def test_other_accounts_cannot_read_private_feed_details_or_trigger_a_refresh(self):
         self.add(feed_auth_type="basic", feed_auth_username=self.email)

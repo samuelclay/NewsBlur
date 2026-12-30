@@ -1,8 +1,11 @@
 // reader_add_feed.js and reader_feed_exception.js use the same write-only login fields.
 NEWSBLUR.FeedLogin = {
-    privacy_notice: function () {
-        return $.make('div', { className: 'NB-private-feed-notice' },
-            gettext("This feed is private. Other readers can’t find it in search or subscribe to it."));
+    privacy_notice: function (show_login_help) {
+        var notice = gettext("This feed is private. Other readers can’t find it in search or subscribe to it.");
+        if (show_login_help) {
+            notice += ' ' + gettext('NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available.');
+        }
+        return $.make('div', { className: 'NB-private-feed-notice' }, notice);
     },
 
     fields: function (cancel) {
@@ -30,7 +33,7 @@ NEWSBLUR.FeedLogin = {
                 'aria-describedby': cancel ? 'NB-add-error-message' : 'NB-login-error'
             }),
             cancel && $.make('button', { type: 'button', className: 'NB-feed-auth-cancel' }, gettext('Cancel')),
-            this.privacy_notice()
+            this.privacy_notice(true)
         ]);
     },
 

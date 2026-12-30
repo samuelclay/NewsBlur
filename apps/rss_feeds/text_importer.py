@@ -603,7 +603,9 @@ class TextImporter:
             return
 
         if use_mercury:
-            mercury_api_key = getattr(settings, "MERCURY_PARSER_API_KEY", "abc123")
+            mercury_api_key = getattr(settings, "MERCURY_PARSER_API_KEY", "")
+            if not mercury_api_key:
+                return
             headers["content-type"] = "application/json"
             headers["x-api-key"] = mercury_api_key
             domain = Site.objects.get_current().domain
@@ -613,11 +615,15 @@ class TextImporter:
             if settings.DOCKERBUILD:
                 domain = "haproxy"
                 protocol = "http"
-            url = f"{protocol}://{domain}/rss_feeds/original_text_fetcher?url={url}"
+            service_url = f"{protocol}://{domain}/rss_feeds/original_text_fetcher"
 
         try:
-            request_get = requests.get if use_mercury else safe_requests_get
-            r = request_get(url, headers=headers, timeout=15)
+            if use_mercury:
+                r = requests.get(
+                    service_url, params={"url": url}, headers=headers, timeout=15, allow_redirects=False
+                )
+            else:
+                r = safe_requests_get(url, headers=headers, timeout=15)
             if getattr(r, "connection", None):
                 r.connection.close()
         except (

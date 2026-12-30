@@ -23,6 +23,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Test original text fetching
+        run: node --test node/tests/original_text.test.js
+
       - name: Test account settings request ordering
         run: node --test node/tests/account_settings_save.test.js
 
