@@ -1372,6 +1372,26 @@ test('Split and List have completely disjoint preferences, independent global St
     assert.equal(fresh.Appearance.effective_pref('ss_font', 'split'), 'whitney');
 });
 
+test('Opening a single feed suppresses repeated icons without changing folder preferences', () => {
+    for (const [layout, pref] of [['split', 'ss_siteicon'], ['list', 'st_siteicon']]) {
+        const env = load_appearance_env({
+            reader: { story_layout: layout, active_feed: '42', flags: {} },
+            preferences: { [pref]: 'on' },
+        });
+        env.Appearance.apply();
+        assert.ok(env.body_classes.has('NB-st-siteicon-off'), layout + ' repeats the feed icon');
+        assert.equal(env.preferences[pref], 'on');
+
+        env.reader.active_feed = 'river:Tech';
+        env.reader.flags.river_view = true;
+        env.Appearance.apply();
+        assert.ok(env.body_classes.has('NB-st-siteicon-on'), layout + ' lost folder icons');
+        env.Appearance.change(layout === 'split' ? 'split' : 'titles', pref, 'off');
+        env.Appearance.apply();
+        assert.ok(env.body_classes.has('NB-st-siteicon-off'), layout + ' ignored the folder preference');
+    }
+});
+
 test('Split and List per-feed/folder overrides (sp/spv vs st/stv), clear, and promote are completely independent', () => {
     const env = load_appearance_env({
         preferences: {
