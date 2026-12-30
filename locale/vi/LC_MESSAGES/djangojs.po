@@ -6369,6 +6369,11 @@ msgstr "NewsBlur kết nối với các dịch vụ khác"
 msgid "NewsBlur detected %(language)s from your browser."
 msgstr "NewsBlur phát hiện trình duyệt của bạn đang dùng %(language)s."
 
+msgid "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available."
+msgstr ""
+"NewsBlur mã hóa và lưu thông tin đăng nhập của bạn để tải nguồn cấp này. Nếu có thể, hãy dùng mật khẩu "
+"riêng cho nguồn cấp này."
+
 msgid "NewsBlur is down right now. <br> Try again soon."
 msgstr "NewsBlur hiện không hoạt động. <br> Hãy thử lại sau."
 

@@ -7156,6 +7156,9 @@ msgstr "يتصل NewsBlur بخدمات أخرى"
 msgid "NewsBlur detected %(language)s from your browser."
 msgstr "اكتشف NewsBlur أن لغة متصفحك هي %(language)s."
 
+msgid "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available."
+msgstr "يشفّر NewsBlur بيانات تسجيل دخولك ويحفظها لجلب هذه الخلاصة. استخدم كلمة مرور خاصة بالخلاصة إن أمكن."
+
 msgid "NewsBlur is down right now. <br> Try again soon."
 msgstr "NewsBlur متوقف حاليًا. <br> حاول مرة أخرى قريبًا."
 

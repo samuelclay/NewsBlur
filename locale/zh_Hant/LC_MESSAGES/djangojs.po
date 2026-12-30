@@ -6272,6 +6272,9 @@ msgstr "NewsBlur 已連結至其他服務"
 msgid "NewsBlur detected %(language)s from your browser."
 msgstr "NewsBlur 從你的瀏覽器偵測到 %(language)s。"
 
+msgid "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available."
+msgstr "NewsBlur 會加密並儲存你的登入資訊，以便擷取此訂閱來源。若有提供訂閱來源專用密碼，請使用該密碼。"
+
 msgid "NewsBlur is down right now. <br> Try again soon."
 msgstr "NewsBlur 目前無法使用。<br> 請稍後再試。"
 

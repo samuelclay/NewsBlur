@@ -6548,6 +6548,11 @@ msgstr "NewsBlur terhubung ke layanan lain"
 msgid "NewsBlur detected %(language)s from your browser."
 msgstr "NewsBlur mendeteksi %(language)s dari browser Anda."
 
+msgid "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available."
+msgstr ""
+"NewsBlur mengenkripsi dan menyimpan informasi masuk Anda untuk mengambil feed ini. Jika tersedia, gunakan "
+"kata sandi khusus untuk feed ini."
+
 msgid "NewsBlur is down right now. <br> Try again soon."
 msgstr "NewsBlur sedang tidak berfungsi. <br> Coba lagi nanti."
 
