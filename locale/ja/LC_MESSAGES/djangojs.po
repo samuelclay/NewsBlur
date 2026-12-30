@@ -13031,6 +13031,9 @@ msgid ""
 "click unsubscribe link."
 msgstr "NewsBlurは通知を送信する前に、このアドレスに確認リンクをメールで送信します。すべての通知に、ワンクリックで配信停止できるリンクが含まれます。"
 
+msgid "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available."
+msgstr "NewsBlur はこのフィードを取得するためにログイン情報を暗号化して保存します。可能であれば、フィード専用のパスワードを使用してください。"
+
 msgid "NewsBlur is down right now. <br> Try again soon."
 msgstr "NewsBlurは現在ダウンしています。<br>しばらくしてからもう一度お試しください。"
 

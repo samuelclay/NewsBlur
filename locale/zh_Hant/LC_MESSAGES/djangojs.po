@@ -13027,6 +13027,9 @@ msgid ""
 "click unsubscribe link."
 msgstr "NewsBlur 會先將確認連結寄到此地址，之後才會發送任何提醒。每封提醒都會附上一鍵取消訂閱的連結。"
 
+msgid "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available."
+msgstr "NewsBlur 會加密並儲存你的登入資訊，以便擷取此訂閱來源。若有提供訂閱來源專用密碼，請使用該密碼。"
+
 msgid "NewsBlur is down right now. <br> Try again soon."
 msgstr "NewsBlur 目前無法使用。<br> 請稍後再試。"
 

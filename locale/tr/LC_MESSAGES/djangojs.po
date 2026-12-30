@@ -13409,6 +13409,9 @@ msgstr ""
 "NewsBlur, herhangi bir uyarı gönderilmeden önce bu adrese bir onay bağlantısı e-postalar. Her uyarıda tek "
 "tıklamayla abonelikten çıkma bağlantısı bulunur."
 
+msgid "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available."
+msgstr "NewsBlur bu akışı almak için giriş bilgilerinizi şifreleyip saklar. Mümkünse akışa özel bir parola kullanın."
+
 msgid "NewsBlur is down right now. <br> Try again soon."
 msgstr "NewsBlur şu anda çalışmıyor. <br> Lütfen biraz sonra tekrar deneyin."
 

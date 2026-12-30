@@ -36,7 +36,7 @@ test('the stored feed list leaves out secrets, the account and Listen state', fu
 function chooser_reader(cached) {
     const NEWSBLUR = {
         Globals: { is_authenticated: true, is_premium: true, max_feed_limit: 1024 },
-        Models: {}, Collections: {}, Modal: function () {},
+        Models: {}, Collections: {}, Views: {}, Modal: function () {},
         ReaderLanguage: { should_show_dialog: () => false },
         SignupIntent: { handle_load: () => false }
     };
@@ -47,7 +47,7 @@ function chooser_reader(cached) {
     });
     for (const file of ['vendor/underscore-1.4.3.js', 'vendor/backbone-1.0.0.js',
         'newsblur/models/feeds.js', 'newsblur/common/assetmodel.js', 'newsblur/reader/reader.js',
-        'newsblur/reader/reader_feedchooser.js']) {
+        'newsblur/reader/reader_feedchooser.js', 'newsblur/views/feed_badge_view.js']) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, '../../media/js', file), 'utf8'), context);
     }
     const feeds = new NEWSBLUR.Collections.Feeds(cached.feeds);
@@ -61,8 +61,23 @@ function chooser_reader(cached) {
     const chooser = Object.assign(Object.create(NEWSBLUR.ReaderFeedchooser.prototype), {
         model: NEWSBLUR.assets, feed_count: feeds.length
     });
-    return { reader: NEWSBLUR.reader, chooser, feeds, requests };
+    return { reader: NEWSBLUR.reader, chooser, feeds, requests, FeedBadge: NEWSBLUR.Views.FeedBadge };
 }
+
+test('opening Statistics before Add keeps the feed address already on the badge', () => {
+    const { reader, feeds, FeedBadge } = chooser_reader(response());
+    const address = 'https://example.org/feed.xml';
+    const badge = Object.create(FeedBadge.prototype);
+    badge.model = feeds.get(1).set({ temp: true, feed_address: address });
+    reader.model.classifiers = {};
+    reader.model.make_request = (url, params, done) => done({ id: 1, feed_address: '', classifiers: {} });
+    reader.open_feed_statistics_modal = () => {};
+    let added;
+    reader.open_add_feed_modal = options => { added = options.url; };
+    badge.open_stats();
+    badge.add_feed();
+    assert.equal(added, address);
+});
 
 test('loading a cached list with no active sites after renewal never saves a feed selection', () => {
     const cached = response();

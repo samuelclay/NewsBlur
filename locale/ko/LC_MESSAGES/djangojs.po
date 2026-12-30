@@ -13057,6 +13057,9 @@ msgid ""
 "click unsubscribe link."
 msgstr "NewsBlur에서 알림을 보내기 전에 이 주소로 확인 링크를 이메일로 보냅니다. 모든 알림에는 한 번의 클릭으로 구독을 취소할 수 있는 링크가 포함됩니다."
 
+msgid "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available."
+msgstr "NewsBlur는 이 피드를 가져오기 위해 로그인 정보를 암호화하여 저장합니다. 가능하면 피드 전용 비밀번호를 사용하세요."
+
 msgid "NewsBlur is down right now. <br> Try again soon."
 msgstr "NewsBlur가 현재 다운되었습니다. <br>잠시 후 다시 시도하세요."
 

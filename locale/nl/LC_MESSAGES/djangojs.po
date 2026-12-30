@@ -13810,6 +13810,11 @@ msgstr ""
 "NewsBlur stuurt een bevestigingslink naar dit e-mailadres voordat er meldingen worden verzonden. Elke "
 "melding bevat een link om je met één klik uit te schrijven."
 
+msgid "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available."
+msgstr ""
+"NewsBlur versleutelt en bewaart je inloggegevens om deze feed op te halen. Gebruik indien mogelijk een "
+"apart wachtwoord voor de feed."
+
 msgid "NewsBlur is down right now. <br> Try again soon."
 msgstr "NewsBlur is momenteel niet beschikbaar. <br> Probeer het straks opnieuw."
 

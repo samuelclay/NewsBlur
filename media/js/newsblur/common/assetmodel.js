@@ -1196,7 +1196,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         var pre_callback = _.bind(function (data) {
             var feed = this.feeds.get(data.id);
             if (feed) {
-                feed.set(data);
+                // Statistics can omit the URL that feed_badge_view.js already has for Add.
+                feed.set(data.feed_address ? data : _.omit(data, 'feed_address'));
             } else {
                 this.feeds.add(data);
             }

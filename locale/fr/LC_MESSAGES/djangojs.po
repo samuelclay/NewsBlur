@@ -13928,6 +13928,11 @@ msgstr ""
 "NewsBlur envoie un lien de confirmation à cette adresse avant l’envoi des alertes. Chaque alerte comprend "
 "un lien de désinscription en un clic."
 
+msgid "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available."
+msgstr ""
+"NewsBlur chiffre et enregistre vos identifiants pour récupérer ce flux. Si possible, utilisez un mot de "
+"passe propre au flux."
+
 msgid "NewsBlur is down right now. <br> Try again soon."
 msgstr "NewsBlur est actuellement indisponible. <br> Réessayez bientôt."
 

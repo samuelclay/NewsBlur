@@ -31,7 +31,7 @@ from apps.discover.views import IGNORE_AUTOCOMPLETE, TRENDING_CATEGORIES
 from apps.push.models import PushSubscription
 from apps.reader import feed_auth
 from apps.reader.models import FeedCredential, UserSubscription
-from apps.rss_feeds.models import Feed, MFeedIcon, MFetchHistory, MStory, merge_feeds
+from apps.rss_feeds.models import Feed, MFeedIcon, MFetchHistory, MStory, empty_fetch_history, merge_feeds
 from apps.search.models import MUserSearch
 from apps.statistics.rdiscover_usage import RDiscoverUsage
 from apps.statistics.rtrending_subscriptions import RTrendingSubscription
@@ -72,13 +72,51 @@ def _reader_feed(request, feed_id):
     return feed
 
 
+def _subscribed(request, feed):
+    # utils/user_functions.py returns the homepage reader for guests. Only the actual reader counts,
+    # or a teammate viewing a non-private team site (apps/team/accounts.py site_accounts).
+    if not request.user.is_authenticated:
+        return False
+    if request.user.subscriptions.filter(feed=feed).exists():
+        return True
+    if not feed.is_authenticated_feed and not feed.is_private_branch:
+        from apps.team.accounts import site_accounts
+
+        return site_accounts(request.user).is_team_site(feed.pk)
+    return False
+
+
+def _published_recommendation(feed):
+    # Match apps/recommendations/views.py's publication date. The Add button in reader.js needs the URL.
+    return (
+        not feed.is_private_branch
+        and not feed.is_newsletter
+        and feed.feed_address.startswith(("http://", "https://"))
+        and feed.recommendations.filter(is_public=True, approved_date__lte=datetime.date.today()).exists()
+    )
+
+
+def _feed_details(feed, show_address, full=False):
+    details = feed.canonical(full=full)
+    if not show_address:
+        # apps/rss_feeds/models.py can also use the submitted URL as the site link.
+        details["feed_address"] = ""
+        if feed.is_private_branch:
+            details["feed_link"] = ""
+        for key in ("feed_link", "feed_title", "tagline", "favicon_url"):
+            if feed.feed_address and feed.feed_address in (details.get(key) or ""):
+                details[key] = ""
+    return details
+
+
 @json.json_view
 def load_single_feed(request, feed_id):
     user = get_user(request)
     feed = _reader_feed(request, feed_id)
     classifiers = get_classifiers_for_user(user, feed_id=feed.pk)
 
-    payload = feed.canonical(full=True)
+    show_address = _subscribed(request, feed) or _published_recommendation(feed)
+    payload = _feed_details(feed, show_address, full=True)
     payload["classifiers"] = classifiers
 
     return payload
@@ -203,7 +241,7 @@ def feed_autocomplete(request):
 def load_feed_statistics(request, feed_id):
     user = get_user(request)
     feed = _reader_feed(request, feed_id)
-    stats = assemble_statistics(user, feed)
+    stats = assemble_statistics(user, feed, _subscribed(request, feed))
 
     logging.user(request, "~FBStatistics: ~SB%s" % (feed))
 
@@ -213,7 +251,8 @@ def load_feed_statistics(request, feed_id):
 def load_feed_statistics_embedded(request, feed_id):
     user = get_user(request)
     feed = _reader_feed(request, feed_id)
-    stats = assemble_statistics(user, feed)
+    subscribed = _subscribed(request, feed)
+    stats = assemble_statistics(user, feed, subscribed)
 
     logging.user(request, "~FBStatistics (~FCembedded~FB): ~SB%s" % (feed))
 
@@ -222,13 +261,13 @@ def load_feed_statistics_embedded(request, feed_id):
         "rss_feeds/statistics.xhtml",
         {
             "stats": json.json_encode(stats),
-            "feed_js": json.json_encode(feed.canonical()),
+            "feed_js": json.json_encode(_feed_details(feed, subscribed)),
             "feed": feed,
         },
     )
 
 
-def assemble_statistics(user, feed):
+def assemble_statistics(user, feed, subscribed):
     user_timezone = user.profile.timezone
     stats = dict()
     feed.update_all_statistics()
@@ -302,27 +341,28 @@ def assemble_statistics(user, feed):
     # Classifier counts
     stats["classifier_counts"] = json.decode(feed.data.feed_classifier_counts)
 
-    # Fetch histories
-    fetch_history = MFetchHistory.feed(feed.pk, timezone=user_timezone)
-    stats["feed_fetch_history"] = fetch_history["feed_fetch_history"]
-    stats["page_fetch_history"] = fetch_history["page_fetch_history"]
-    stats["feed_push_history"] = fetch_history["push_history"]
+    stats.update(_fetch_history(feed, user_timezone, subscribed))
 
     return stats
 
 
+def _fetch_history(feed, timezone, subscribed):
+    # utils/feed_fetcher.py records error messages that can include the URL being fetched.
+    history = MFetchHistory.feed(feed.pk, timezone=timezone) if subscribed else empty_fetch_history()
+    return {
+        "feed_fetch_history": history["feed_fetch_history"],
+        "page_fetch_history": history["page_fetch_history"],
+        "feed_push_history": history["push_history"],
+    }
+
+
 @json.json_view
 def load_feed_settings(request, feed_id):
-    stats = dict()
     user = get_user(request)
     feed = _reader_feed(request, feed_id)
-    timezone = user.profile.timezone
-
-    fetch_history = MFetchHistory.feed(feed_id, timezone=timezone)
-    stats["feed_fetch_history"] = fetch_history["feed_fetch_history"]
-    stats["page_fetch_history"] = fetch_history["page_fetch_history"]
-    stats["feed_push_history"] = fetch_history["push_history"]
-    stats["duplicate_addresses"] = feed.duplicate_addresses.all()
+    subscribed = _subscribed(request, feed)
+    stats = _fetch_history(feed, user.profile.timezone, subscribed)
+    stats["duplicate_addresses"] = feed.duplicate_addresses.all() if subscribed else []
     if feed.is_authenticated_feed:
         access = (
             FeedCredential.objects.select_related("subscription")

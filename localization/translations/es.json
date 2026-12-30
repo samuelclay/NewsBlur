@@ -28153,6 +28153,7 @@
   "e9e2cab049b3633ecbaff09f": "La barra espaciadora y Mayús + barra espaciadora recorren un artículo y pasan al siguiente o al anterior sin leer; n y p abren el siguiente o el anterior artículo sin leer, e y inicia Escuchar. Comando + W oculta la ventana mientras NewsBlur sigue ejecutándose, y Comando + Mayús + N abre la configuración de notificaciones.",
   "e9e3b451a4a6a9bfd653a41d": "Qué puedes seguir y cómo importar tus sitios desde otro lector.",
   "e9e45f4a2e32b051e21f4aaf": "Un equipo puede tener hasta 25 resúmenes. Elimina uno para añadir otro.",
+  "e9e4fd5a022a740827b4876f": "NewsBlur cifra y guarda tus datos de acceso para obtener este feed. Si es posible, usa una contraseña específica para el feed.",
   "e9e61586d80c0348fa06bf3e": "el sitio %(site)s",
   "e9e642d640adca6eac6db916": "%@ artículos",
   "e9ea5026e2da9acb4fc477e3": "Sin límite",

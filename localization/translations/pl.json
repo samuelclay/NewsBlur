@@ -29373,6 +29373,7 @@
   "e9e2cab049b3633ecbaff09f": "Spacja i Shift+Spacja przewijają artykuł i przechodzą do następnego lub poprzedniego nieprzeczytanego artykułu, n i p otwierają następny lub poprzedni nieprzeczytany artykuł, a y uruchamia funkcję Słuchaj. Command+W ukrywa okno, gdy NewsBlur nadal działa, a Command+Shift+N otwiera ustawienia powiadomień.",
   "e9e3b451a4a6a9bfd653a41d": "Co możesz obserwować i jak przenieść witryny z innego czytnika.",
   "e9e45f4a2e32b051e21f4aaf": "Zespół może mieć maksymalnie 25 zestawień. Usuń jedno, aby dodać kolejne.",
+  "e9e4fd5a022a740827b4876f": "NewsBlur szyfruje i zapisuje Twoje dane logowania, aby pobierać ten kanał. Jeśli to możliwe, użyj osobnego hasła do tego kanału.",
   "e9e61586d80c0348fa06bf3e": "witryna %(site)s",
   "e9e642d640adca6eac6db916": "%@ artykułów",
   "e9ea5026e2da9acb4fc477e3": "Bez limitu",

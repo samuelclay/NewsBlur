@@ -26816,6 +26816,7 @@
   "e9e2cab049b3633ecbaff09f": "Boşluk ve Shift+Boşluk, bir haberde ilerleyip sonraki veya önceki okunmamış habere geçer; n ve p sonraki veya önceki okunmamış haberi açar, y ise Dinle'yi başlatır. Command+W pencereyi gizlerken NewsBlur çalışmaya devam eder; Command+Shift+N bildirim ayarlarınızı açar.",
   "e9e3b451a4a6a9bfd653a41d": "Neleri takip edebileceğinizi ve sitelerinizi başka bir okuyucudan nasıl aktarabileceğinizi öğrenin.",
   "e9e45f4a2e32b051e21f4aaf": "Bir ekipte en fazla 25 özet olabilir. Yenisi için birini kaldırın.",
+  "e9e4fd5a022a740827b4876f": "NewsBlur bu akışı almak için giriş bilgilerinizi şifreleyip saklar. Mümkünse akışa özel bir parola kullanın.",
   "e9e61586d80c0348fa06bf3e": "%(site)s sitesi",
   "e9ea5026e2da9acb4fc477e3": "Sınır yok",
   "e9ec98227677d2cd7939a5d7": "NewsBlur Saluki yavrusu haberini okurken iPhone uygulaması",

@@ -13740,6 +13740,11 @@ msgstr ""
 "कोई भी अलर्ट भेजने से पहले NewsBlur इस पते पर पुष्टि लिंक वाला ईमेल भेजता है। हर अलर्ट में एक क्लिक से "
 "सदस्यता समाप्त करने का लिंक होता है।"
 
+msgid "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available."
+msgstr ""
+"NewsBlur इस फ़ीड को लाने के लिए आपकी लॉगिन जानकारी एन्क्रिप्ट करके सहेजता है। अगर संभव हो, तो इस फ़ीड के "
+"लिए अलग पासवर्ड इस्तेमाल करें।"
+
 msgid "NewsBlur is down right now. <br> Try again soon."
 msgstr "NewsBlur अभी काम नहीं कर रहा है। <br> थोड़ी देर बाद फिर कोशिश करें।"
 
