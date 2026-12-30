@@ -11,6 +11,7 @@ Invoke with a range such as `$support-inbox September 1 through October 20` or `
 
 - Run scoped, read-only production checks and save verified replies as unsent drafts without asking first. Show Sam the recipient, subject and full proposed reply for each thread in chat, including any existing draft you recommend sending.
 - Ask before any production change, including refunds, account changes and deletions. Explain what you verified, the proposed action and its effect. Verify the result before claiming it in a reply.
+- For account deletion requests, use Sam’s previous Sent replies as the template. Direct the reader to sign in on the web and choose Manage > Account > Delete my account so they can verify ownership. Offer help with sign-in if needed. Do not delete an account based on an email request.
 - Before starting each fix, ask Sam to approve the work and opening its PR. Once approved, get the PR mergeable and ready for review, and prepare the reply alongside it. Show Sam the PR link, check results, release steps and exact draft together.
 - Wait for separate approval on that thread to merge, deploy and send. Sam can approve all three together or only some of them. Carry out just the approved actions. If the reply depends on a release, verify it is live before sending. Hold the reply if the release fails or the customer writes back.
 - Apply requested edits to the saved draft and show the revision for approval. Before sending, recheck the thread, recipient and approved wording. Verify the reply in Sent Mail and report the outcome.
