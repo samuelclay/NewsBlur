@@ -92,7 +92,10 @@ PASSWORD_HASHERS = [
 
 # Avoid 258-file Pipeline globbing and uncached template reparsing on every HTML response.
 DEBUG_ASSETS = False
-STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"
+STORAGES = {
+    **STORAGES,
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 PIPELINE = {
     **PIPELINE,
     "PIPELINE_ENABLED": True,

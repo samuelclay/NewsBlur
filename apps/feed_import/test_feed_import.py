@@ -161,18 +161,33 @@ class Test_Import(TestCase):
 
         # Only reset sequence if the table exists (to avoid errors on first test)
         with connection.cursor() as cursor:
-            cursor.execute(
-                """
+            cursor.execute("""
                 SELECT EXISTS (
                     SELECT FROM information_schema.tables
                     WHERE table_schema = 'public'
                     AND table_name = 'feeds'
                 )
-            """
-            )
+            """)
             table_exists = cursor.fetchone()[0]
 
             if table_exists:
+                # Save the sequence high-water mark so rewinding to 1 for this OPML assertion
+                # does not cause later tests to recycle Feed PKs that already have MStory rows
+                # in MongoDB. (apps/feed_import/test_feed_import.py)
+                cursor.execute("SELECT last_value, is_called FROM feeds_id_seq")
+                prev_last_value, prev_is_called = cursor.fetchone()
+
+                def restore_feed_sequence(prev_val=prev_last_value, prev_called=prev_is_called):
+                    with connection.cursor() as restore_cursor:
+                        restore_cursor.execute("SELECT last_value, is_called FROM feeds_id_seq")
+                        cur_val, cur_called = restore_cursor.fetchone()
+                        if prev_called and prev_val >= cur_val:
+                            restore_cursor.execute(
+                                "SELECT setval(pg_get_serial_sequence('feeds', 'id'), %s, true)",
+                                [prev_val],
+                            )
+
+                self.addCleanup(restore_feed_sequence)
                 # Reset the Feed ID sequence to 1 so OPML import creates feeds with predictable IDs
                 cursor.execute("SELECT setval(pg_get_serial_sequence('feeds', 'id'), 1, false)")
 
@@ -281,8 +296,7 @@ class Test_Import(TestCase):
         UserSubscription.objects.create(feed=newsletter_feed, user=self.user)
         feeds_before = Feed.objects.count()
 
-        opml_xml = (
-            """
+        opml_xml = """
             <opml version="1.0">
                 <body>
                     <outline text="Newsletters">
@@ -297,9 +311,7 @@ class Test_Import(TestCase):
                     </outline>
                 </body>
             </opml>
-        """
-            % newsletter_address
-        )
+        """ % newsletter_address
 
         folders = OPMLImporter(opml_xml, self.user).process()
 
