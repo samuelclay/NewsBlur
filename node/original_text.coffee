@@ -48,6 +48,23 @@ request_page = (url, signal) ->
     new Promise (resolve, reject) ->
         transport.get(url, options, resolve).once 'error', reject
 
+article_charset = (content_type, body) ->
+    parameter = /;\s*charset\s*=\s*["']?([\w.-]+)/i
+    header = parameter.exec(content_type)?[1]
+    return header if header or !/^(text\/html|application\/xhtml\+xml)\b/i.test(content_type)
+
+    # original_text.coffee: HTML declares its encoding within the first 1024 bytes.
+    html_start = body.toString('latin1', 0, 1024).replace(/<!--[\s\S]*?-->/g, '')
+    for tag in html_start.match(/<meta\s+[^>]*>/gi) or []
+        attrs = Object.create(null)
+        for match from tag.matchAll(/\s+([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)
+            attrs[match[1].toLowerCase()] = match[2] ? match[3] ? match[4]
+        return attrs.charset if attrs.charset
+        if attrs['http-equiv']?.toLowerCase() == 'content-type'
+            charset = parameter.exec(attrs.content)?[1]
+            return charset if charset
+    undefined
+
 parse_article = (input) ->
     throw new Error 'Invalid article URL' unless typeof input == 'string'
     url = new URL(input)
@@ -69,8 +86,14 @@ parse_article = (input) ->
             size += chunk.length
             throw new Error 'Article too large' if size > 5 * 1024 * 1024
             chunks.push chunk
-        charset = /charset\s*=\s*["']?([\w-]+)/i.exec(content_type)?[1]
-        html = new TextDecoder(charset).decode(Buffer.concat(chunks))
+        body = Buffer.concat(chunks)
+        charset = article_charset(content_type, body)
+        try
+            decoder = new TextDecoder(charset)
+        catch error
+            throw error unless error.code == 'ERR_ENCODING_NOT_SUPPORTED'
+            decoder = new TextDecoder('utf-8')
+        html = decoder.decode(body)
         # Mercury would fetch again for empty HTML or a next-page link. original_text.coffee
         throw new Error 'Empty article' unless html.trim()
         return Mercury.parse(url.href, {html, fetchAllPages: false})

@@ -17,7 +17,7 @@ function text_service({ key = 'test-only', addresses = {}, pages = [] } = {}) {
             assert.ok(page, 'unexpected HTTP request');
             const response = Readable.from([Buffer.from(page.body || '')]);
             response.statusCode = page.location ? 302 : 200;
-            response.headers = { 'content-type': 'text/html', location: page.location };
+            response.headers = { 'content-type': page.type || 'text/html', location: page.location };
             callback(response);
             return new EventEmitter();
         },
@@ -105,6 +105,27 @@ test('pin each connection to the checked addresses and parse only the downloaded
     assert.equal(parsed[0].url, 'https://www.example/story?a=1&b=2');
     assert.equal(parsed[0].options.html, html);
     assert.equal(parsed[0].options.fetchAllPages, false);
+});
+
+test('read article text as UTF-8 when a publisher sends an unknown charset', async () => {
+    const html = '<article>Über den Wolken</article>';
+    const { read, parsed } = text_service({
+        addresses: { 'news.example': ['93.184.216.34'] },
+        pages: [{ body: html, type: 'text/html; charset=none' }],
+    });
+    const result = JSON.parse(await read({ url: 'https://news.example/story' }));
+    assert.equal(result.content, 'Extracted article');
+    assert.equal(parsed[0].options.html, html);
+});
+
+test('use the HTML charset when no encoding was sent in HTTP headers', async () => {
+    const html = '<meta charset="windows-1252"><article>Café</article>';
+    const { read, parsed } = text_service({
+        addresses: { 'news.example': ['93.184.216.34'] },
+        pages: [{ body: Buffer.from(html, 'latin1') }],
+    });
+    await read({ url: 'https://news.example/story' });
+    assert.equal(parsed[0].options.html, html);
 });
 
 test('empty responses cannot make Mercury fall back to its own downloader', async () => {
