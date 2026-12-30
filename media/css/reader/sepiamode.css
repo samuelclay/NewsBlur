@@ -1597,12 +1597,16 @@ body:where(.NB-sepia) {
     background-color: var(--nb-sepia-0);
 }
 
-:where(.NB-sepia) .NB-add-input-row .NB-add-url {
+:where(.NB-sepia) .NB-add-input-row input {
     color: var(--nb-sepia-900);
 }
 
-:where(.NB-sepia) .NB-add-input-row .NB-add-url::placeholder {
+:where(.NB-sepia) .NB-add-input-row input::placeholder {
     color: var(--nb-sepia-500);
+}
+
+.NB-sepia .NB-feed-auth input::placeholder {
+    color: var(--nb-sepia-700);
 }
 
 :where(.NB-sepia) .NB-add-folder-label {
@@ -3834,43 +3838,43 @@ body:where(.NB-sepia) {
     background-color: var(--nb-sepia-150);
 }
 
-:where(.NB-sepia) .NB-filter-popover .NB-date-filter-container::before {
-    color: var(--nb-sepia-500);
+:where(.NB-sepia) .NB-module-river .NB-feedbar-options .NB-feedbar-options-date {
+    color: #3d6299;
 }
 
-:where(.NB-sepia) .NB-filter-popover .NB-date-filter-label {
-    color: var(--nb-sepia-700);
-}
-
-:where(.NB-sepia) .NB-filter-popover .NB-date-input {
-    border-color: var(--nb-sepia-400);
-}
-
-:where(.NB-sepia) .NB-filter-popover .NB-filter-popover-manage-button:hover {
-    background-color: var(--nb-sepia-300);
-}
-
-:where(.NB-sepia) .NB-feedbar-options-stat .NB-stat {
-    color: var(--nb-sepia-600);
-}
-
-:where(.NB-sepia) .NB-filter-popover .NB-auto-mark-read-slider {
-    background-color: var(--nb-sepia-250);
-}
-
-:where(.NB-sepia) .NB-filter-popover .NB-auto-mark-read-slider-value {
-    color: var(--nb-sepia-700);
-}
-
-:where(.NB-sepia) .NB-filter-popover .NB-auto-mark-read-slider-value b {
-    color: #4a90d9;
-}
-
-:where(.NB-sepia) .NB-filter-popover .NB-auto-mark-read-upgrade-notice,
-:where(.NB-sepia) .NB-filter-popover .NB-date-filter-upgrade-notice,
-:where(.NB-sepia) .NB-menu-manage-clustering-mode .NB-clustering-mode-plus,
-:where(.NB-sepia) .NB-filter-popover .NB-clustering-read-label {
-    color: var(--nb-sepia-600);
+:where(.NB-sepia) .NB-filter-popover {
+    --fp-bg: var(--nb-sepia-0);
+    --fp-surface: #fcf8f1;
+    --fp-subtle: rgba(74, 52, 26, 0.045);
+    --fp-well: var(--nb-sepia-150);
+    --fp-hover: var(--nb-sepia-200);
+    --fp-active: var(--nb-sepia-250);
+    --fp-border: rgba(74, 52, 26, 0.16);
+    --fp-border-strong: rgba(74, 52, 26, 0.28);
+    --fp-rule: rgba(74, 52, 26, 0.10);
+    --fp-text: var(--nb-sepia-900);
+    --fp-muted: var(--nb-sepia-700);
+    --fp-faint: var(--nb-sepia-600);
+    --fp-track: rgba(74, 52, 26, 0.085);
+    --fp-thumb: #fcf8f1;
+    --fp-thumb-text: var(--nb-sepia-900);
+    --fp-thumb-shadow: 0 1px 2px rgba(60, 44, 22, 0.16), 0 0 0 0.5px rgba(74, 52, 26, 0.08);
+    --fp-accent: #3d6299;
+    --fp-accent-soft: rgba(61, 98, 153, 0.13);
+    --fp-green: #2c6b42;
+    --fp-green-bg: rgba(44, 107, 66, 0.14);
+    --fp-red: #a73c3c;
+    --fp-red-bg: rgba(167, 60, 60, 0.12);
+    --fp-red-border: rgba(167, 60, 60, 0.35);
+    --fp-purple: #7657b8;
+    --fp-purple-bg: rgba(118, 87, 184, 0.14);
+    --fp-slider-rest: var(--nb-sepia-250);
+    --fp-slider-never-soft: #d7cce2;
+    --fp-archive-bg: linear-gradient(135deg, rgba(99, 102, 241, 0.075) 0%, rgba(139, 92, 246, 0.095) 100%);
+    --fp-archive-hover: linear-gradient(135deg, rgba(99, 102, 241, 0.13) 0%, rgba(139, 92, 246, 0.15) 100%);
+    --fp-archive-border: rgba(99, 102, 241, 0.26);
+    --fp-archive-ink: #5a50bd;
+    --fp-archive-flash-ring: rgba(99, 102, 241, 0.45);
 }
 
 :where(.NB-sepia) .NB-popover {
@@ -3889,27 +3893,12 @@ body:where(.NB-sepia) {
     color: var(--nb-sepia-500);
 }
 
-:where(.NB-sepia) .NB-filter-popover .NB-filter-popover-appearance-row {
-    background: var(--nb-sepia-0);
-    border-color: rgba(88, 66, 36, 0.14);
+:where(.NB-sepia) .NB-filter-popover .NB-fp-row-label .NB-popover-section-title {
+    color: inherit;
 }
 
-:where(.NB-sepia) .NB-filter-popover .NB-filter-popover-appearance-row:hover {
-    border-color: #3d6ca8;
-}
-
-:where(.NB-sepia) .NB-filter-popover .NB-filter-popover-appearance-chip {
-    background: rgba(88, 66, 36, 0.08);
-    color: var(--nb-sepia-900);
-}
-
-:where(.NB-sepia) .NB-filter-popover .NB-filter-popover-appearance-chip.NB-is-override {
-    background: rgba(45, 128, 76, 0.14);
-    color: #21633a;
-}
-
-:where(.NB-sepia) .NB-filter-popover .NB-filter-popover-appearance-link {
-    color: #3d6ca8;
+:where(.NB-sepia) .NB-filter-popover .NB-fp-inspector .NB-popover-section-global-label {
+    color: var(--fp-faint);
 }
 
 :where(.NB-sepia) .popover {

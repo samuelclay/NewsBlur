@@ -334,6 +334,7 @@
 "Back to review" = "Back to review";
 "Back to story titles" = "Back to story titles";
 "Based on your interests" = "Based on your interests";
+"Bearer token" = "Bearer token";
 "Below" = "Below";
 "Bento Tile" = "Bento Tile";
 "Bike touring and long-distance cycling trip reports" = "Bike touring and long-distance cycling trip reports";
@@ -375,6 +376,7 @@
 "Centered serif" = "Centered serif";
 "Change Story List" = "Change Story List";
 "Change limit" = "Change limit";
+"Check the feed URL and login details." = "Check the feed URL and login details.";
 "Checking for dead sites" = "Checking for dead sites";
 "Checking your folder locks and latest proposal..." = "Checking your folder locks and latest proposal...";
 "Chip" = "Chip";
@@ -455,6 +457,7 @@
 "Content Classifier" = "Content Classifier";
 "Continue" = "Continue";
 "Control how much is included and how it is written" = "Control how much is included and how it is written";
+"Cookie" = "Cookie";
 "Cooking" = "Cooking";
 "Copied" = "Copied";
 "Copied URL" = "Copied URL";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "Custom Search Query";
 "Custom [listen delivery]" = "Custom";
 "Custom feed title" = "Custom feed title";
+"Custom header" = "Custom header";
 "Custom server" = "Custom server";
 "Customize" = "Customize";
 "Customize Header" = "Customize Header";
@@ -650,6 +654,7 @@
 "Extra small" = "Extra small";
 "Faded" = "Faded";
 "Failed" = "Failed";
+"Failed to add site" = "Failed to add site";
 "Failing to fetch" = "Failing to fetch";
 "Failing to fetch %@" = "Failing to fetch %@";
 "Faster" = "Faster";
@@ -662,6 +667,7 @@
 "Feed bar" = "Feed bar";
 "Feed list" = "Feed list";
 "Feed list order" = "Feed list order";
+"Feed login" = "Feed login";
 "Feed name" = "Feed name";
 "Feed source" = "Feed source";
 "Feeds" = "Feeds";
@@ -785,8 +791,11 @@
 "Grid Columns" = "Grid Columns";
 "Grid Height" = "Grid Height";
 "Grid styles" = "Grid styles";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Hairline rule";
+"Header name" = "Header name";
 "Header pad" = "Header pad";
+"Header value" = "Header value";
 "Headlines" = "Headlines";
 "Health & Medicine" = "Health & Medicine";
 "Height" = "Height";
@@ -1270,6 +1279,7 @@
 "Paper band" = "Paper band";
 "Paper texture" = "Paper texture";
 "Password" = "Password";
+"Password (optional)" = "Password (optional)";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "Past your plan's credits, classifiers keep running at %@¢ a credit.";
 "Paste a story title from the page" = "Paste a story title from the page";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "Paste any URL and NewsBlur creates a feed from the page, even without RSS.";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "Remove quote";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph.";
 "Remove the folder %@" = "Remove the folder %@";
+"Remove the login from the URL and use Feed login instead." = "Remove the login from the URL and use Feed login instead.";
 "Removed from Up Next" = "Removed from Up Next";
 "Rename" = "Rename";
 "Rename \"%@\"" = "Rename \"%@\"";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "Save This Story";
 "Save failed" = "Save failed";
 "Save limit" = "Save limit";
+"Save login" = "Save login";
 "Save reply" = "Save reply";
 "Save search" = "Save search";
 "Save stories with searchable tags" = "Save stories with searchable tags";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "Subscribe";
 "Subscribe to Google News Feed" = "Subscribe to Google News Feed";
 "Subscribe to Web Feed" = "Subscribe to Web Feed";
+"Subscribe to feeds that require a login" = "Subscribe to feeds that require a login";
 "Subscribe to recommended sites:" = "Subscribe to recommended sites:";
 "Subscribed" = "Subscribed";
 "Subscribed to %@ new sites" = "Subscribed to %@ new sites";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "This change doesn't fit with your other choices.";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "This deletes the folder and unsubscribes from sites that are not in another folder.";
 "This feature requires iOS 15 or later." = "This feature requires iOS 15 or later.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "This feed is private. Other readers can’t find it in search or subscribe to it.";
 "This might take a minute.\nFeel free to continue..." = "This might take a minute.\nFeel free to continue...";
 "This month" = "This month";
 "This proposal can't be changed right now." = "This proposal can't be changed right now.";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "Upcoming";
 "Update" = "Update";
 "Update card on Stripe" = "Update card on Stripe";
+"Update login" = "Update login";
 "Updated %@ days ago" = "Updated %@ days ago";
 "Updated %@ months ago" = "Updated %@ months ago";
 "Updated %@ weeks ago" = "Updated %@ weeks ago";
@@ -2074,6 +2089,7 @@
 "User info" = "User info";
 "Username" = "Username";
 "Username or Email" = "Username or Email";
+"Username or email" = "Username or email";
 "Valid" = "Valid";
 "Variant" = "Variant";
 "Variant %@" = "Variant %@";

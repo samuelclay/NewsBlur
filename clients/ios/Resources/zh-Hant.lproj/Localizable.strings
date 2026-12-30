@@ -334,6 +334,7 @@
 "Back to review" = "返回檢視";
 "Back to story titles" = "返回文章標題";
 "Based on your interests" = "根據你的興趣";
+"Bearer token" = "Bearer 權杖";
 "Below" = "下方";
 "Bento Tile" = "便當盒方塊";
 "Bike touring and long-distance cycling trip reports" = "單車旅行與長途騎乘遊記";
@@ -375,6 +376,7 @@
 "Centered serif" = "置中襯線字體";
 "Change Story List" = "變更文章清單";
 "Change limit" = "變更上限";
+"Check the feed URL and login details." = "請檢查訂閱來源網址和登入資訊。";
 "Checking for dead sites" = "正在檢查失效網站";
 "Checking your folder locks and latest proposal..." = "正在檢查資料夾鎖定狀態和最新提案…";
 "Chip" = "標籤";
@@ -455,6 +457,7 @@
 "Content Classifier" = "內容分類器";
 "Continue" = "繼續";
 "Control how much is included and how it is written" = "控制包含的內容及其撰寫方式";
+"Cookie" = "Cookie";
 "Cooking" = "烹飪";
 "Copied" = "已複製";
 "Copied URL" = "已複製網址";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "自訂搜尋查詢";
 "Custom [listen delivery]" = "自訂";
 "Custom feed title" = "自訂訂閱來源標題";
+"Custom header" = "自訂標頭";
 "Custom server" = "自訂伺服器";
 "Customize" = "自訂";
 "Customize Header" = "自訂標題";
@@ -650,6 +654,7 @@
 "Extra small" = "特小";
 "Faded" = "淡化";
 "Failed" = "失敗";
+"Failed to add site" = "新增網站失敗";
 "Failing to fetch" = "擷取失敗";
 "Failing to fetch %@" = "無法擷取 %@";
 "Faster" = "更快";
@@ -662,6 +667,7 @@
 "Feed bar" = "訂閱來源列";
 "Feed list" = "訂閱來源清單";
 "Feed list order" = "訂閱來源清單排序";
+"Feed login" = "登入訂閱來源";
 "Feed name" = "訂閱來源名稱";
 "Feed source" = "訂閱來源";
 "Feeds" = "訂閱來源";
@@ -785,8 +791,11 @@
 "Grid Columns" = "格狀欄數";
 "Grid Height" = "格狀檢視高度";
 "Grid styles" = "格狀樣式";
+"HTTP Basic" = "HTTP Basic 驗證";
 "Hairline rule" = "細線";
+"Header name" = "標頭名稱";
 "Header pad" = "標題留白";
+"Header value" = "標頭值";
 "Headlines" = "標題";
 "Health & Medicine" = "健康與醫療";
 "Height" = "高度";
@@ -1270,6 +1279,7 @@
 "Paper band" = "紙帶";
 "Paper texture" = "紙張紋理";
 "Password" = "密碼";
+"Password (optional)" = "密碼（選填）";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "超出方案點數後，分類器仍會繼續執行，每點收取 %@¢。";
 "Paste a story title from the page" = "貼上頁面中的文章標題";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "貼上任何網址，NewsBlur 就會從頁面建立訂閱來源，即使沒有 RSS 也可以。";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "移除引言";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "移除文章內文中的重複文字，但不隱藏文章。使用 * 比對段落中的任意文字。";
 "Remove the folder %@" = "移除資料夾 %@";
+"Remove the login from the URL and use Feed login instead." = "請從網址中移除登入資訊，改用「訂閱來源登入」。";
 "Removed from Up Next" = "已從接下來播放中移除";
 "Rename" = "重新命名";
 "Rename \"%@\"" = "重新命名「%@」";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "儲存這篇文章";
 "Save failed" = "儲存失敗";
 "Save limit" = "儲存上限";
+"Save login" = "儲存登入資訊";
 "Save reply" = "儲存回覆";
 "Save search" = "儲存搜尋";
 "Save stories with searchable tags" = "使用可搜尋的標籤儲存文章";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "訂閱";
 "Subscribe to Google News Feed" = "訂閱 Google 新聞動態";
 "Subscribe to Web Feed" = "新增網頁訂閱來源";
+"Subscribe to feeds that require a login" = "訂閱需要登入的訂閱來源";
 "Subscribe to recommended sites:" = "訂閱推薦網站：";
 "Subscribed" = "已訂閱";
 "Subscribed to %@ new sites" = "已訂閱 %@ 個新網站";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "這項變更與你的其他選擇不相容。";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "這會刪除此資料夾，並取消訂閱未放在其他資料夾中的網站。";
 "This feature requires iOS 15 or later." = "此功能需要 iOS 15 或更新版本。";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "這是私人訂閱來源。其他讀者無法透過搜尋找到它，也無法訂閱。";
 "This might take a minute.\nFeel free to continue..." = "這可能需要一分鐘。\n請隨時繼續操作……";
 "This month" = "本月";
 "This proposal can't be changed right now." = "目前無法變更這項提案。";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "即將推出";
 "Update" = "更新";
 "Update card on Stripe" = "在 Stripe 更新信用卡";
+"Update login" = "更新登入資訊";
 "Updated %@ days ago" = "%@ 天前更新";
 "Updated %@ months ago" = "%@ 個月前更新";
 "Updated %@ weeks ago" = "%@ 週前更新";
@@ -2074,6 +2089,7 @@
 "User info" = "使用者資訊";
 "Username" = "使用者名稱";
 "Username or Email" = "使用者名稱或電子郵件";
+"Username or email" = "使用者名稱或電子郵件";
 "Valid" = "有效";
 "Variant" = "變體";
 "Variant %@" = "變體 %@";

@@ -32,8 +32,6 @@ public class AddFeedExternal extends NbActivity implements AddFeedFragment.AddFe
         Intent intent = getIntent();
         Uri uri = intent.getData();
 
-        com.newsblur.util.Log.d(this, "intent filter caught feed-like URI: " + uri);
-
         if (uri != null) {
             DialogFragment addFeedFragment = AddFeedFragment.newInstance(uri.toString(), uri.toString());
             addFeedFragment.show(getSupportFragmentManager(), "dialog");

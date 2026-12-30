@@ -575,6 +575,9 @@ function x_billing_dom() {
             hasClass: function (cls) {
                 return arr.some(function (n) { return n.classes.has(cls); });
             },
+            toggleClass: function (cls, show) {
+                return show ? obj.addClass(cls) : obj.removeClass(cls);
+            },
             empty: function () {
                 arr.forEach(function (n) { n.children = []; n.text_value = ''; });
                 return obj;
@@ -850,6 +853,143 @@ test('save_add_url preserves X billing denial fields so the Add Site popover sta
     const $cta = $err.find('.NB-add-open-usage-credits');
     assert.equal($cta.length, 1, 'Expected Open Usage credits button inside .NB-error-message');
     assert.equal($cta.text(), 'Open Usage credits');
+});
+
+test('Add Site handles a Basic challenge for a publisher other than Standard Ebooks', function () {
+    const requests = [];
+    const sb = load_x_billing_sandbox(function (url, params) {
+        requests.push(params);
+        return { code: -1, requires_feed_auth: true, feed_auth_allowed: true };
+    });
+    const popover = new sb.context.NEWSBLUR.ReaderAddFeed({ url: 'https://publisher.example.org/member.xml' });
+    popover.save_add_url();
+    popover.$('.NB-feed-auth-username').val('reader');
+    popover.$('.NB-feed-auth-secret').val('password');
+    popover.save_add_url();
+    assert.equal(requests[1].feed_auth_type, 'basic');
+    assert.equal(requests[1].feed_auth_username, 'reader');
+    assert.equal(requests[1].feed_auth_secret, 'password');
+});
+
+test('a login challenge upgrades an address without a scheme to explicit HTTPS', function () {
+    const sb = load_x_billing_sandbox({ code: -1, requires_feed_auth: true, feed_auth_allowed: true });
+    const popover = new sb.context.NEWSBLUR.ReaderAddFeed({ url: 'publisher.example/feed' });
+    popover.save_add_url();
+    assert.equal(popover.$('.NB-add-url').val(), 'https://publisher.example/feed');
+});
+
+test('a Standard Ebooks email works with a blank password and stays scoped to one URL', function () {
+    const requests = [];
+    const sb = load_x_billing_sandbox(function (url, params) {
+        requests.push(params);
+        return { code: -1, requires_feed_auth: true, feed_auth_allowed: true };
+    });
+    const url = 'https://standardebooks.org/feeds/atom/collections/martian';
+    const popover = new sb.context.NEWSBLUR.ReaderAddFeed({ url: url });
+    popover.save_add_url();
+    assert.equal(sb.opened_add_sites.length, 0);
+    assert.notEqual(popover._closed, true);
+    const $email = popover.$('.NB-feed-auth-username');
+    $email.val('reader@example.org');
+    popover.save_add_url();
+    assert.equal(requests[1].url, url);
+    assert.equal(requests[1].feed_auth_username, 'reader@example.org');
+    assert.equal(requests[1].feed_auth_secret, '');
+
+    const select = popover.$('.NB-add-url')._nodes[0].autocomplete_opts.select;
+    select({}, { item: { value: 'https://other.example/feed' } });
+    assert.equal($email.val(), '');
+    popover.save_add_url();
+    assert.equal(requests[2].feed_auth_username, undefined);
+    assert.equal(requests[2].feed_auth_type, undefined);
+    assert.equal(sb.opened_add_sites.length, 0);
+});
+
+test('a late challenge cannot collect credentials for a different URL', function () {
+    const sb = load_x_billing_sandbox();
+    const popover = new sb.context.NEWSBLUR.ReaderAddFeed({ url: 'https://standardebooks.org/feeds/atom/all' });
+    let reject;
+    sb.assets.make_request = function (url, params, callback, error_callback) { reject = error_callback; };
+    popover.save_add_url();
+    popover.$('.NB-add-url').val('https://other.example/feed');
+    reject({ code: -1, requires_feed_auth: true, feed_auth_allowed: true });
+    assert.equal(popover.$('.NB-feed-auth').hasClass('NB-hidden'), true);
+    assert.equal(sb.opened_add_sites.length, 0);
+});
+
+test('Archive and Pro can supply header credentials without a challenge and never carry them across methods', function () {
+    for (const tier of ['is_archive', 'is_pro']) {
+        const requests = [];
+        const sb = load_x_billing_sandbox(function (url, params) {
+            requests.push(params);
+            return { code: -1, requires_feed_auth: true, feed_auth_allowed: true };
+        });
+        sb.context.NEWSBLUR.Globals[tier] = true;
+        const popover = new sb.context.NEWSBLUR.ReaderAddFeed({ url: 'https://example.org/members' });
+        assert.equal(popover.$('.NB-feed-auth-toggle').hasClass('NB-hidden'), false);
+        popover.toggle_feed_auth();
+        popover.$('.NB-feed-auth-username').val('reader');
+        for (const method of ['header', 'cookie', 'bearer']) {
+            popover.$('.NB-feed-auth-secret').val('old password');
+            popover.$('.NB-feed-auth-type').val(method);
+            popover.change_feed_auth_type();
+            assert.equal(popover.$('.NB-feed-auth-secret').val(), '');
+            if (method === 'header') popover.$('.NB-feed-auth-header').val('X-Key');
+            popover.$('.NB-feed-auth-secret').val('private');
+            popover.save_add_url();
+            const params = requests.pop();
+            assert.equal(params.feed_auth_type, method);
+            assert.equal(params.feed_auth_secret, 'private');
+            assert.equal(params.feed_auth_username, undefined);
+            assert.equal(params.feed_auth_header, method === 'header' ? 'X-Key' : undefined);
+        }
+        assert.equal(sb.opened_add_sites.length, 0);
+    }
+});
+
+test('Add Site strips rejected URL credentials and only offers an upgrade for a plan denial', function () {
+    for (const upgrade of [true, false]) {
+        let request;
+        const sb = load_x_billing_sandbox(function (url, params) {
+            request = params;
+            return { code: -1, requires_feed_auth: true, feed_auth_allowed: false, feed_auth_upgrade: upgrade };
+        });
+        const popover = new sb.context.NEWSBLUR.ReaderAddFeed({ url: 'https://name:private@publisher.example/rss' });
+        popover.save_add_url();
+        assert.equal(popover.$('.NB-add-url').val(), 'https://publisher.example/rss');
+        popover.toggle_feed_auth();
+        popover.$('.NB-feed-auth-secret').val('private');
+        popover.save_add_url();
+        assert.equal(request.feed_auth_secret, undefined);
+        assert.equal(popover.$('.NB-feed-auth-upgrade').length, upgrade ? 1 : 0);
+        assert.equal(sb.opened_add_sites.length, 0);
+    }
+});
+
+test('Add Site keeps URLs containing credentials out of autocomplete and Web Feed fallback', function () {
+    const sb = load_x_billing_sandbox({ _network_error: true, xhr: { readyState: 4, status: 504 } });
+    const popover = new sb.context.NEWSBLUR.ReaderAddFeed({ url: '' });
+    const $url = popover.$('.NB-add-url');
+    const lookups = [];
+    sb.dom.$.getJSON = function (url, params) {
+        lookups.push(params.term);
+        return { done() { return this; }, fail() { return this; }, always() {} };
+    };
+    const search = $url._nodes[0].autocomplete_opts.source;
+    for (const url of [
+        'https://reader@example.org@standardebooks.org/feeds/atom/collections/martian',
+        'https://reader%40example.org:@standardebooks.org/feeds/atom/collections/martian',
+        'https://subscriber:private password@publisher.example/rss',
+        'https://publisher.example/rss?section=news&access_token=private'
+    ]) {
+        $url.val(url);
+        search({ term: $url.val() }, function () {});
+        popover.save_add_url();
+    }
+    search({ term: '@reader@social.example' }, function () {});
+    search({ term: 'https://social.example/@reader' }, function () {});
+    assert.deepEqual(lookups, ['@reader@social.example', 'https://social.example/@reader']);
+    assert.equal(sb.opened_add_sites.length, 0);
 });
 
 test('selecting an X profile from Add Site autocomplete displays the X pricing hint', function () {

@@ -57,6 +57,7 @@ from io import StringIO
 import sgmllib
 from lxml import etree
 
+from utils.feedfinder_forman import FeedAuthenticationRequired, check_feed_auth
 from utils.url_safety import safe_requests_get
 
 # XML-RPC support allows feedfinder to query Syndic8 for possible matches.
@@ -117,13 +118,15 @@ class URLGatekeeper:
     def get(self, url, check=False):
         if check and not self.can_fetch(url):
             return ""
-        try:
-            r = safe_requests_get(url, headers=dict(self.urlopener.addheaders))
-            if r.status_code in [403, 204, 202] or not r.text.strip():
-                r = safe_requests_get(url, headers={"User-Agent": None})
-            return r.text
-        except:
-            return ""
+        for headers in (dict(self.urlopener.addheaders), {"User-Agent": None}):
+            try:
+                r = safe_requests_get(url, headers=headers, timeout=10)
+            except Exception:
+                return ""
+            check_feed_auth(r)
+            if r.status_code not in [403, 204, 202] and r.text.strip():
+                break
+        return r.text
 
 
 _gatekeeper = URLGatekeeper()
@@ -284,7 +287,7 @@ def isFeed(uri):
         return 0
     try:
         data = _gatekeeper.get(uri, check=False)
-    except (KeyError, UnicodeDecodeError, ValueError):
+    except (FeedAuthenticationRequired, KeyError, UnicodeDecodeError, ValueError):
         return False
     count = couldBeFeedData(data)
     return count
@@ -316,10 +319,7 @@ def feeds(uri, all=False, querySyndic8=False, _recurs=None):
     if _recurs is None:
         _recurs = [uri]
     fulluri = makeFullURI(uri)
-    try:
-        data = _gatekeeper.get(fulluri, check=False)
-    except:
-        return []
+    data = _gatekeeper.get(fulluri, check=False)
     # is this already a feed?
     if couldBeFeedData(data):
         return [fulluri]

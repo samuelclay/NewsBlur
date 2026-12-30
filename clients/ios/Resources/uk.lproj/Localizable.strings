@@ -334,6 +334,7 @@
 "Back to review" = "Назад до перегляду";
 "Back to story titles" = "Назад до заголовків статей";
 "Based on your interests" = "На основі ваших інтересів";
+"Bearer token" = "Токен Bearer";
 "Below" = "Нижче";
 "Bento Tile" = "Плитка Bento";
 "Bike touring and long-distance cycling trip reports" = "Веломандрівки та звіти про далекі велосипедні подорожі";
@@ -375,6 +376,7 @@
 "Centered serif" = "Із зарубками по центру";
 "Change Story List" = "Змінити список статей";
 "Change limit" = "Змінити ліміт";
+"Check the feed URL and login details." = "Перевірте URL стрічки та дані для входу.";
 "Checking for dead sites" = "Перевірка сайтів, що не працюють";
 "Checking your folder locks and latest proposal..." = "Перевіряємо блокування папок і останню пропозицію…";
 "Chip" = "Плашка";
@@ -455,6 +457,7 @@
 "Content Classifier" = "Класифікатор вмісту";
 "Continue" = "Продовжити";
 "Control how much is included and how it is written" = "Налаштуйте обсяг включеного вмісту та стиль його викладу";
+"Cookie" = "Файл cookie";
 "Cooking" = "Кулінарія";
 "Copied" = "Скопійовано";
 "Copied URL" = "URL скопійовано";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "Власний пошуковий запит";
 "Custom [listen delivery]" = "Власний";
 "Custom feed title" = "Власна назва стрічки";
+"Custom header" = "Власний заголовок";
 "Custom server" = "Власний сервер";
 "Customize" = "Налаштувати";
 "Customize Header" = "Налаштувати заголовок";
@@ -650,6 +654,7 @@
 "Extra small" = "Дуже малий";
 "Faded" = "Приглушений";
 "Failed" = "Не вдалося";
+"Failed to add site" = "Не вдалося додати сайт";
 "Failing to fetch" = "Не вдалося отримати";
 "Failing to fetch %@" = "Не вдалося отримати %@";
 "Faster" = "Швидше";
@@ -662,6 +667,7 @@
 "Feed bar" = "Панель стрічок";
 "Feed list" = "Список стрічок";
 "Feed list order" = "Порядок стрічок";
+"Feed login" = "Вхід у стрічку";
 "Feed name" = "Назва стрічки";
 "Feed source" = "Джерело стрічки";
 "Feeds" = "Стрічки";
@@ -785,8 +791,11 @@
 "Grid Columns" = "Стовпці сітки";
 "Grid Height" = "Висота сітки";
 "Grid styles" = "Стилі сітки";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Тонка лінія";
+"Header name" = "Назва заголовка";
 "Header pad" = "Відступ заголовка";
+"Header value" = "Значення заголовка";
 "Headlines" = "Заголовки";
 "Health & Medicine" = "Здоров’я й медицина";
 "Height" = "Висота";
@@ -1270,6 +1279,7 @@
 "Paper band" = "Паперова смуга";
 "Paper texture" = "Текстура паперу";
 "Password" = "Пароль";
+"Password (optional)" = "Пароль (необов’язково)";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "Після вичерпання кредитів за планом класифікатори продовжують працювати за тарифом %@¢ за кредит.";
 "Paste a story title from the page" = "Вставте заголовок статті зі сторінки";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "Вставте будь-яку URL-адресу, і NewsBlur створить стрічку зі сторінки, навіть без RSS.";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "Видалити цитату";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Видаляйте повторюваний текст із тіл статей, не приховуючи самі статті. Використовуйте *, щоб зіставити будь-який текст у межах абзацу.";
 "Remove the folder %@" = "Видалити папку %@";
+"Remove the login from the URL and use Feed login instead." = "Видаліть дані для входу з URL і скористайтеся розділом «Вхід у стрічку».";
 "Removed from Up Next" = "Видалено з черги «Далі»";
 "Rename" = "Перейменувати";
 "Rename \"%@\"" = "Перейменувати «%@»";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "Зберегти цю статтю";
 "Save failed" = "Не вдалося зберегти";
 "Save limit" = "Ліміт збереження";
+"Save login" = "Зберегти дані для входу";
 "Save reply" = "Зберегти відповідь";
 "Save search" = "Зберегти пошук";
 "Save stories with searchable tags" = "Зберігайте статті з тегами, доступними для пошуку";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "Підписатися";
 "Subscribe to Google News Feed" = "Підписатися на стрічку Google News";
 "Subscribe to Web Feed" = "Підписатися на вебстрічку";
+"Subscribe to feeds that require a login" = "Підписатися на стрічки, для яких потрібен вхід";
 "Subscribe to recommended sites:" = "Підписатися на рекомендовані сайти:";
 "Subscribed" = "Підписано";
 "Subscribed to %@ new sites" = "Ви підписалися на %@ нових сайтів";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "Ця зміна не узгоджується з іншими вашими рішеннями.";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "Це видалить папку й скасує підписку на сайти, які не містяться в інших папках.";
 "This feature requires iOS 15 or later." = "Для цієї функції потрібна iOS 15 або новіша версія.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Ця стрічка приватна. Інші читачі не можуть знайти її в пошуку чи підписатися на неї.";
 "This might take a minute.\nFeel free to continue..." = "Це може зайняти хвилину.\nМожете поки продовжити…";
 "This month" = "Цього місяця";
 "This proposal can't be changed right now." = "Цю пропозицію зараз не можна змінити.";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "Незабаром";
 "Update" = "Оновити";
 "Update card on Stripe" = "Оновити картку в Stripe";
+"Update login" = "Оновити дані для входу";
 "Updated %@ days ago" = "Оновлено %@ днів тому";
 "Updated %@ months ago" = "Оновлено %@ місяців тому";
 "Updated %@ weeks ago" = "Оновлено %@ тижнів тому";
@@ -2074,6 +2089,7 @@
 "User info" = "Інформація про користувача";
 "Username" = "Ім’я користувача";
 "Username or Email" = "Ім’я користувача або електронна пошта";
+"Username or email" = "Ім’я користувача або електронна пошта";
 "Valid" = "Дійсний";
 "Variant" = "Варіант";
 "Variant %@" = "Варіант %@";

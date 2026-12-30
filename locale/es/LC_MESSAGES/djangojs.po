@@ -2305,6 +2305,9 @@ msgstr "Solo dígitos"
 msgid "Based on your interests"
 msgstr "Según tus intereses"
 
+msgid "Bearer token"
+msgstr "Token Bearer"
+
 msgid "Begin Training"
 msgstr "Comenzar entrenamiento"
 
@@ -3087,6 +3090,9 @@ msgstr ""
 "Controla qué sitios web se archivan. Los sitios bloqueados no se guardarán mediante la extensión del "
 "navegador."
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Copied"
 msgstr "Copiado"
 
@@ -3278,6 +3284,9 @@ msgstr "URL personalizadas"
 
 msgid "Custom date range"
 msgstr "Rango de fechas personalizado"
+
+msgid "Custom header"
+msgstr "Cabecera personalizada"
 
 msgid "Custom icon"
 msgstr "Icono personalizado"
@@ -4218,6 +4227,9 @@ msgstr "Push del feed"
 msgid "Feed bar"
 msgstr "Barra de feeds"
 
+msgid "Feed login"
+msgstr "Iniciar sesión en el canal"
+
 msgid "Feed opens:"
 msgstr "Aperturas del feed:"
 
@@ -5019,6 +5031,9 @@ msgstr "Agrupado"
 msgid "Groups similar stories from different feeds"
 msgstr "Agrupa artículos similares de distintos feeds"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "Guías de línea fina"
 
@@ -5034,8 +5049,14 @@ msgstr "Selección de contenido compartido de NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Espera un momento, indexando..."
 
+msgid "Header name"
+msgstr "Nombre de la cabecera"
+
 msgid "Header pad"
 msgstr "Relleno del encabezado"
+
+msgid "Header value"
+msgstr "Valor de la cabecera"
 
 msgid "Headlines"
 msgstr "Titulares"
@@ -7450,6 +7471,9 @@ msgstr "Analizando..."
 msgid "Part of a story URL"
 msgstr "Parte de la URL de un artículo"
 
+msgid "Password (optional)"
+msgstr "Contraseña (opcional)"
+
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "Una vez agotados los créditos del plan, los clasificadores siguen funcionando por %(cents)s¢ cada crédito."
@@ -8598,6 +8622,9 @@ msgstr "Guardar comentarios / enviar correo electrónico"
 
 msgid "Save limit"
 msgstr "Guardar límite"
+
+msgid "Save login"
+msgstr "Guardar credenciales"
 
 msgid "Save my profile"
 msgstr "Guardar mi perfil"
@@ -10033,6 +10060,9 @@ msgstr ""
 "Suscríbete a cualquier sitio web como un feed, incluso sin RSS. Pásate a Premium Archive para desbloquear "
 "los feeds web."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Suscribirse a feeds que requieren inicio de sesión"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Suscríbete a boletines de Substack, Medium, Ghost, Buttondown y más."
 
@@ -10671,6 +10701,9 @@ msgid ""
 msgstr ""
 "Este ejemplo solicita acceso de lectura. Genera un valor de estado nuevo para cada inicio de sesión y "
 "verifícalo cuando el lector regrese."
+
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "Este canal es privado. Otros lectores no pueden encontrarlo en las búsquedas ni suscribirse a él."
 
 msgid "This is just the demo."
 msgstr "Esto es solo la demo."
@@ -11349,6 +11382,9 @@ msgstr "Historial de Actualizaciones"
 
 msgid "Update card on Stripe"
 msgstr "Actualizar tarjeta en Stripe"
+
+msgid "Update login"
+msgstr "Actualizar credenciales"
 
 msgid "Updated"
 msgstr "Actualizado"

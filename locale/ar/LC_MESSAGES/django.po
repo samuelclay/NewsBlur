@@ -1609,6 +1609,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "أضف مهارة الذكاء الاصطناعي"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "أضف الرابط الجديد كخلاصة خاصة منفصلة."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "أضف إلى <code>%(path)s</code> ضمن <code>%(key)s</code>:"
@@ -1616,6 +1619,9 @@ msgstr "أضف إلى <code>%(path)s</code> ضمن <code>%(key)s</code>:"
 #, python-format
 msgid "Add to <code>%(path)s</code>:"
 msgstr "أضف إلى <code>%(path)s</code>:"
+
+msgid "Adding a Standard Ebooks feed with HTTP Basic and an optional password"
+msgstr "إضافة خلاصة Standard Ebooks باستخدام HTTP Basic وكلمة مرور اختيارية"
 
 msgid ""
 "Adding a story to Up Next on an iPhone, Now Playing with the Up Next list on Android, and the web's player "
@@ -1828,6 +1834,9 @@ msgstr ""
 
 msgid "Already have a NewsBlur account?"
 msgstr "هل لديك حساب NewsBlur بالفعل؟"
+
+msgid "Already subscribed? Open <b>Site Settings</b> to add or update your login."
+msgstr "هل أنت مشترك بالفعل؟ افتح <b>إعدادات الموقع</b> لإضافة بيانات تسجيل الدخول أو تحديثها."
 
 msgid "Also adds, renames, merges, nests and removes folders"
 msgstr "كما يضيف المجلدات ويعيد تسميتها ويدمجها ويضمّنها ويزيلها"
@@ -2387,6 +2396,9 @@ msgstr "رابط مرفق صوتي فقط"
 
 msgid "Audit your feeds"
 msgstr "راجع خلاصاتك"
+
+msgid "Authenticated feeds"
+msgstr "الخلاصات التي تتطلب تسجيل الدخول"
 
 msgid "Authentication and OAuth applications"
 msgstr "المصادقة وتطبيقات OAuth"
@@ -2979,6 +2991,9 @@ msgstr "التحقق من حالة القراءة فقط الحالية"
 msgid "Check the FAQ"
 msgstr "راجع الأسئلة الشائعة"
 
+msgid "Check the feed URL and login details."
+msgstr "تحقق من رابط الخلاصة وبيانات الدخول."
+
 msgid "Check the final preview and apply"
 msgstr "تحقّق من المعاينة النهائية وطبّقها"
 
@@ -3549,6 +3564,9 @@ msgstr "تعذّر العثور على القصة لحفظها."
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "تعذّر العثور على القصة الأصلية ولم يُعثر على أي نسخ منها."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "تعذّر تحميل الخلاصة. تحقق من الرابط وحاول مجددًا."
 
 msgid "Could not parse YouTube results."
 msgstr "تعذّر تحليل نتائج YouTube."
@@ -4319,6 +4337,9 @@ msgstr "أدخل عنوان موقع يبدأ بـ HTTP أو HTTPS."
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "أدخل عنوان بريدك الإلكتروني وسنرسل إليك رابطًا لتعيين كلمة مرور جديدة."
 
+msgid "Enter your login details for this feed."
+msgstr "أدخل بيانات الدخول لهذه الخلاصة."
+
 msgid "Enterprise market reports only"
 msgstr "تقارير السوق للمؤسسات فقط"
 
@@ -4777,6 +4798,12 @@ msgid ""
 "Feed fetching on Celery, Node.js services for text and images, and PostgreSQL, MongoDB, Redis and "
 "Elasticsearch."
 msgstr "جلب الخلاصات عبر Celery، وخدمات Node.js للنصوص والصور، وPostgreSQL وMongoDB وRedis وElasticsearch."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "يتطلب تسجيل الدخول إلى الخلاصة اشتراك Premium Archive أو Premium Pro."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "يتطلب تسجيل الدخول إلى الخلاصة رابط HTTPS."
 
 msgid "Feed metadata and stats"
 msgstr "بيانات الخلاصة الوصفية وإحصاءاتها"
@@ -10561,6 +10588,14 @@ msgstr ""
 "لكل منها، لتختار منها. اطّلع على <a href=\"%(web_feeds_url)s\">خلاصات الويب</a>."
 
 msgid ""
+"Paste the HTTPS feed address into <b>Add site</b> and choose <b>Feed login</b>. NewsBlur signs in with HTTP"
+" Basic, a bearer token, a cookie or a custom header every time it checks for new stories."
+msgstr ""
+"الصق عنوان الخلاصة HTTPS في <b>إضافة موقع</b>، ثم اختر <b>تسجيل الدخول إلى الخلاصة</b>. يسجّل NewsBlur "
+"الدخول باستخدام HTTP Basic أو رمز حامل أو ملف تعريف ارتباط أو ترويسة مخصصة في كل مرة يتحقق فيها من القصص "
+"الجديدة."
+
+msgid ""
 "Paste the channel's address, like youtube.com/@name or youtube.com/channel/ and its ID, into Add Site. Each"
 " new video then arrives as a story. YouTube's own feed address works too."
 msgstr ""
@@ -10892,10 +10927,11 @@ msgstr ""
 
 msgid ""
 "Premium Archive has everything in Premium, plus 4,096 sites, every story archived forever, Ask AI, Daily "
-"Briefing, Listen, Web Feeds and 100 credits a month."
+"Briefing, Listen, Web Feeds, authenticated feeds and 100 credits a month."
 msgstr ""
-"تضم خطة Premium Archive كل ما في Premium، بالإضافة إلى 4,096 موقعًا، وأرشفة كل قصة إلى الأبد، و«اسأل الذكاء"
-" الاصطناعي»، والموجز اليومي، وListen، وخلاصات الويب، و100 رصيد شهريًا."
+"تتضمن خطة Premium Archive كل ما في Premium، بالإضافة إلى 4,096 موقعًا، وأرشفة كل قصة إلى الأبد، و«اسأل "
+"الذكاء الاصطناعي»، والموجز اليومي، والاستماع، وخلاصات الويب، والخلاصات التي تتطلب تسجيل الدخول، و100 رصيد "
+"شهريًا."
 
 msgid ""
 "Premium Archive is $99 a year for 4,096 sites, and Inoreader Pro is $90 a year for 2,500 feeds. Premium "
@@ -13392,6 +13428,9 @@ msgstr "اشتراك أو إعادة توجيه"
 
 msgid "Subscribe to World, Business, Sports and more in one click."
 msgstr "اشترك في خلاصات World وBusiness وSports وغيرها بنقرة واحدة."
+
+msgid "Subscribe to feeds that require a login"
+msgstr "اشترك في الخلاصات التي تتطلب تسجيل الدخول"
 
 msgid "Subscribe with it, or forward to it"
 msgstr "اشترك به أو أعد توجيه الرسائل إليه"
@@ -16923,14 +16962,15 @@ msgstr ""
 
 msgid ""
 "Yes. Premium Archive includes every Premium feature plus 4,096 sites, permanent story archiving and back-"
-"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, Describe Feeds, "
-"Reorganize with AI, Story Clustering across all your feeds, full text, folder and global training, the MCP "
-"server and CLI, and 100 credits a month."
+"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, authenticated "
+"feeds, Describe Feeds, Reorganize with AI, Story Clustering across all your feeds, full text, folder and "
+"global training, the MCP server and CLI, and 100 credits a month."
 msgstr ""
-"نعم. تشمل خطة Premium Archive كل ميزات Premium، بالإضافة إلى 4,096 موقعًا، وأرشفة دائمة للقصص وملء الأرشيف "
-"بالقصص السابقة، و«اسأل الذكاء الاصطناعي» (100 سؤال يوميًا)، والموجز اليومي، وListen (ساعة واحدة شهريًا)، "
-"وخلاصات الويب، ووصف الخلاصات، وإعادة التنظيم بالذكاء الاصطناعي، وتجميع القصص عبر كل خلاصاتك، والنص الكامل، "
-"والتدريب على مستوى المجلدات وعالميًا، وخادم MCP وواجهة سطر الأوامر، و100 رصيد شهريًا."
+"نعم. تتضمن خطة Premium Archive كل ميزات Premium، بالإضافة إلى 4,096 موقعًا، وأرشفة القصص الدائمة واسترجاع "
+"القصص السابقة، و«اسأل الذكاء الاصطناعي» (100 سؤال يوميًا)، والموجز اليومي، والاستماع (ساعة واحدة شهريًا)، "
+"وخلاصات الويب، والخلاصات التي تتطلب تسجيل الدخول، ووصف الخلاصات، وإعادة التنظيم بالذكاء الاصطناعي، وتجميع "
+"القصص عبر جميع خلاصاتك، والنص الكامل، والتدريب على مستوى المجلدات وعالميًا، وخادم MCP وواجهة CLI، و100 رصيد"
+" شهريًا."
 
 msgid ""
 "Yes. Premium Archive includes up to 100 Ask AI questions a day, with Claude Sonnet 5.6, GPT-6 Luna, Gemini "

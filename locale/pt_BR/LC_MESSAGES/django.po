@@ -1528,6 +1528,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "Adicionar a habilidade de IA"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "Adicione a nova URL como um feed privado separado."
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "Adicionar a <code>%(path)s</code> em <code>%(key)s</code>:"
@@ -1535,6 +1538,9 @@ msgstr "Adicionar a <code>%(path)s</code> em <code>%(key)s</code>:"
 #, python-format
 msgid "Add to <code>%(path)s</code>:"
 msgstr "Adicionar a <code>%(path)s</code>:"
+
+msgid "Adding a Standard Ebooks feed with HTTP Basic and an optional password"
+msgstr "Adicionando um feed do Standard Ebooks com autenticação básica HTTP e senha opcional"
 
 msgid ""
 "Adding a story to Up Next on an iPhone, Now Playing with the Up Next list on Android, and the web's player "
@@ -1749,6 +1755,9 @@ msgstr ""
 
 msgid "Already have a NewsBlur account?"
 msgstr "Já tem uma conta do NewsBlur?"
+
+msgid "Already subscribed? Open <b>Site Settings</b> to add or update your login."
+msgstr "Já assina? Abra <b>Configurações do site</b> para adicionar ou atualizar seu login."
 
 msgid "Also adds, renames, merges, nests and removes folders"
 msgstr "Também adiciona, renomeia, mescla, aninha e remove pastas"
@@ -2304,6 +2313,9 @@ msgstr "Somente link de anexo de áudio"
 
 msgid "Audit your feeds"
 msgstr "Audite seus feeds"
+
+msgid "Authenticated feeds"
+msgstr "Feeds autenticados"
 
 msgid "Authentication and OAuth applications"
 msgstr "Aplicativos de autenticação e OAuth"
@@ -2904,6 +2916,9 @@ msgstr "Verificar o status atual de somente leitura"
 msgid "Check the FAQ"
 msgstr "Consulte as perguntas frequentes"
 
+msgid "Check the feed URL and login details."
+msgstr "Confira a URL do feed e os dados de acesso."
+
 msgid "Check the final preview and apply"
 msgstr "Confira a prévia final e aplique"
 
@@ -3487,6 +3502,9 @@ msgstr "Não foi possível encontrar o artigo para salvar."
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "Não foi possível encontrar o artigo original nem cópias dele."
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "Não foi possível carregar o feed. Confira a URL e tente de novo."
 
 msgid "Could not parse YouTube results."
 msgstr "Não foi possível analisar os resultados do YouTube."
@@ -4272,6 +4290,9 @@ msgstr "Digite o endereço de um site HTTP ou HTTPS."
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "Digite seu endereço de e-mail e enviaremos um link para definir uma nova senha."
 
+msgid "Enter your login details for this feed."
+msgstr "Digite os dados de acesso a este feed."
+
 msgid "Enterprise market reports only"
 msgstr "Somente relatórios de mercado para empresas"
 
@@ -4742,6 +4763,12 @@ msgid ""
 msgstr ""
 "Busca de feeds com Celery, serviços Node.js para texto e imagens e PostgreSQL, MongoDB, Redis e "
 "Elasticsearch."
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "O login no feed requer Premium Archive ou Premium Pro."
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "O login no feed requer uma URL HTTPS."
 
 msgid "Feed metadata and stats"
 msgstr "Metadados e estatísticas do feed"
@@ -10630,6 +10657,14 @@ msgstr ""
 "um com exemplos, para você escolher. Veja <a href=\"%(web_feeds_url)s\">Feeds da web</a>."
 
 msgid ""
+"Paste the HTTPS feed address into <b>Add site</b> and choose <b>Feed login</b>. NewsBlur signs in with HTTP"
+" Basic, a bearer token, a cookie or a custom header every time it checks for new stories."
+msgstr ""
+"Cole o endereço HTTPS do feed em <b>Adicionar site</b> e escolha <b>Login do feed</b>. NewsBlur fará a "
+"autenticação com HTTP Basic, um token bearer, um cookie ou um cabeçalho personalizado sempre que verificar "
+"se há artigos novos."
+
+msgid ""
 "Paste the channel's address, like youtube.com/@name or youtube.com/channel/ and its ID, into Add Site. Each"
 " new video then arrives as a story. YouTube's own feed address works too."
 msgstr ""
@@ -10969,10 +11004,10 @@ msgstr ""
 
 msgid ""
 "Premium Archive has everything in Premium, plus 4,096 sites, every story archived forever, Ask AI, Daily "
-"Briefing, Listen, Web Feeds and 100 credits a month."
+"Briefing, Listen, Web Feeds, authenticated feeds and 100 credits a month."
 msgstr ""
-"O Premium Archive inclui tudo o que há no Premium, além de 4.096 sites, todos os artigos arquivados para "
-"sempre, Perguntar à IA, Resumo diário, Ouvir, Feeds da web e 100 créditos por mês."
+"O Premium Archive inclui tudo do Premium, além de 4.096 sites, todos os artigos arquivados para sempre, "
+"Perguntar à IA, resumo diário, Ouvir, feeds da web, feeds autenticados e 100 créditos por mês."
 
 msgid ""
 "Premium Archive is $99 a year for 4,096 sites, and Inoreader Pro is $90 a year for 2,500 feeds. Premium "
@@ -13520,6 +13555,9 @@ msgstr "Assinar ou encaminhar"
 
 msgid "Subscribe to World, Business, Sports and more in one click."
 msgstr "Assine World, Business, Sports e muito mais com um clique."
+
+msgid "Subscribe to feeds that require a login"
+msgstr "Assinar feeds que exigem login"
 
 msgid "Subscribe with it, or forward to it"
 msgstr "Assine com ele ou encaminhe para ele"
@@ -17153,14 +17191,15 @@ msgstr ""
 
 msgid ""
 "Yes. Premium Archive includes every Premium feature plus 4,096 sites, permanent story archiving and back-"
-"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, Describe Feeds, "
-"Reorganize with AI, Story Clustering across all your feeds, full text, folder and global training, the MCP "
-"server and CLI, and 100 credits a month."
+"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, authenticated "
+"feeds, Describe Feeds, Reorganize with AI, Story Clustering across all your feeds, full text, folder and "
+"global training, the MCP server and CLI, and 100 credits a month."
 msgstr ""
-"Sim. O Premium Archive inclui todos os recursos Premium, além de 4.096 sites, arquivamento permanente de "
-"artigos e preenchimento retroativo, Perguntar à IA (100 perguntas por dia), Resumo diário, Ouvir (1 hora "
-"por mês), Feeds da web, Descrever feeds, Reorganizar com IA, agrupamento de artigos em todos os seus feeds,"
-" texto completo, treinamento de pastas e global, servidor MCP e CLI, além de 100 créditos por mês."
+"Sim. O Premium Archive inclui todos os recursos do Premium, além de 4.096 sites, arquivamento permanente de"
+" artigos e preenchimento retroativo, Perguntar à IA (100 perguntas por dia), resumo diário, Ouvir (1 hora "
+"por mês), feeds da web, feeds autenticados, Descrever feeds, Reorganizar com IA, agrupamento de artigos em "
+"todos os seus feeds, texto completo, treinamento de pastas e global, o servidor MCP e a CLI, e 100 créditos"
+" por mês."
 
 msgid ""
 "Yes. Premium Archive includes up to 100 Ask AI questions a day, with Claude Sonnet 5.6, GPT-6 Luna, Gemini "

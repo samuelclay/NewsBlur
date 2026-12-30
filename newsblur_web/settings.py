@@ -45,6 +45,7 @@ from sentry_sdk.integrations.logging import ignore_logger
 from sentry_sdk.integrations.redis import RedisIntegration
 
 from utils.mongo_command_monitor import MongoCommandLogger
+from utils.sentry_filters import scrub_feed_credentials
 
 # ===================
 # = Server Settings =
@@ -1016,6 +1017,8 @@ if not DEBUG:
         # If you wish to associate users to errors (assuming you are using
         # django.contrib.auth) you may enable sending PII data.
         send_default_pii=True,
+        before_send=scrub_feed_credentials,
+        before_send_transaction=scrub_feed_credentials,
         # UnreadablePostError is a client hanging up in the middle of a POST and
         # RequestDataTooBig is a bot posting an oversized body, mostly at the /push/
         # callbacks. Both come from the outside world, so there is nothing to fix.

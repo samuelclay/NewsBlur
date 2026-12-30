@@ -23,6 +23,7 @@ import com.newsblur.service.TryFeedRefreshStatus
 import com.newsblur.util.CustomIconRenderer
 import com.newsblur.util.FeedExt.isAndroidNotifyFocus
 import com.newsblur.util.FeedExt.isAndroidNotifyUnread
+import com.newsblur.util.FeedExt.supportsFeedLogin
 import com.newsblur.util.FeedSet
 import com.newsblur.util.Session
 import com.newsblur.util.TimelessReadsState
@@ -276,6 +277,7 @@ sealed class StoryListKind {
             list: ItemsList,
             feed: com.newsblur.domain.Feed,
         ) {
+            list.binding.itemlistFeedLoginNotice.visibility = if (feed.isAuthenticatedFeed) View.VISIBLE else View.GONE
             val customIcon = BlurDatabaseHelper.getFeedIcon(feed.feedId)
             if (customIcon != null) {
                 val iconBitmap = CustomIconRenderer.renderIcon(list, customIcon, UIUtils.dp2px(list, 24))
@@ -300,6 +302,7 @@ sealed class StoryListKind {
             menu.findItem(R.id.menu_mute_feed).isVisible = !isTryFeed && !list.fs.isFilterSaved && feed.active
             menu.findItem(R.id.menu_unmute_feed).isVisible = !isTryFeed && !list.fs.isFilterSaved && !feed.active
             menu.findItem(R.id.menu_choose_folders).isVisible = !isTryFeed && !list.fs.isFilterSaved
+            menu.findItem(R.id.menu_feed_login).isVisible = !isTryFeed && !list.fs.isFilterSaved && feed.supportsFeedLogin()
             val notifyUnread = feed.isAndroidNotifyUnread()
             val notifyFocus = !notifyUnread && feed.isAndroidNotifyFocus()
             menu.findItem(R.id.menu_notifications_disable).isChecked = !notifyUnread && !notifyFocus
@@ -317,6 +320,8 @@ sealed class StoryListKind {
                 R.id.menu_choose_folders -> {
                     ChooseFoldersFragment.newInstance(feed).show(list.supportFragmentManager, "choose-folders")
                 }
+
+                R.id.menu_feed_login -> AddFeedFragment.editLogin(feed).show(list.supportFragmentManager, "feed-login")
 
                 R.id.menu_mute_feed -> {
                     list.feedUtils.muteFeeds(list, setOf(feed.feedId))

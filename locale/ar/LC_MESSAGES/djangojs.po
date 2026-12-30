@@ -2850,6 +2850,9 @@ msgstr "أرقام فقط"
 msgid "Based on your interests"
 msgstr "بناءً على اهتماماتك"
 
+msgid "Bearer token"
+msgstr "رمز Bearer"
+
 msgid "Begin Training"
 msgstr "بدء التدريب"
 
@@ -3638,6 +3641,9 @@ msgstr "تحكّم في توقيت الانتقال إلى القصة التال
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "تحكّم في المواقع المؤرشفة. لن تحفظ إضافة المتصفح المواقع المحظورة."
 
+msgid "Cookie"
+msgstr "ملف تعريف الارتباط"
+
 msgid "Copied"
 msgstr "تم النسخ"
 
@@ -3829,6 +3835,9 @@ msgstr "عناوين URL مخصصة"
 
 msgid "Custom date range"
 msgstr "نطاق زمني مخصص"
+
+msgid "Custom header"
+msgstr "ترويسة مخصصة"
 
 msgid "Custom icon"
 msgstr "أيقونة مخصصة"
@@ -4769,6 +4778,9 @@ msgstr "دفع الخلاصات"
 msgid "Feed bar"
 msgstr "شريط الخلاصات"
 
+msgid "Feed login"
+msgstr "الدخول إلى الخلاصة"
+
 msgid "Feed opens:"
 msgstr "مرات فتح الخلاصة:"
 
@@ -5576,6 +5588,9 @@ msgstr "مجمّع"
 msgid "Groups similar stories from different feeds"
 msgstr "يجمع القصص المتشابهة من خلاصات مختلفة"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "خطوط إرشادية رفيعة جدًا"
 
@@ -5591,8 +5606,14 @@ msgstr "مشاركات مختارة بعناية من مختلف أنحاء News
 msgid "Hang tight, indexing..."
 msgstr "انتظر قليلًا، جارٍ الفهرسة..."
 
+msgid "Header name"
+msgstr "اسم الترويسة"
+
 msgid "Header pad"
 msgstr "حشوة الرأس"
+
+msgid "Header value"
+msgstr "قيمة الترويسة"
 
 msgid "Headlines"
 msgstr "العناوين"
@@ -8074,6 +8095,9 @@ msgstr "جارٍ التحليل..."
 msgid "Part of a story URL"
 msgstr "جزء من رابط القصة"
 
+msgid "Password (optional)"
+msgstr "كلمة المرور (اختيارية)"
+
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "بعد نفاد أرصدة خطتك، تواصل المصنّفات العمل بتكلفة %(cents)s¢ لكل رصيد."
@@ -9251,6 +9275,9 @@ msgstr "حفظ التعليقات / إرسال البريد الإلكتروني
 
 msgid "Save limit"
 msgstr "حد الإنفاق"
+
+msgid "Save login"
+msgstr "حفظ بيانات الدخول"
 
 msgid "Save my profile"
 msgstr "حفظ ملفي الشخصي"
@@ -10713,6 +10740,9 @@ msgstr "اشترك لإضافة هذه الخلاصة إلى NewsBlur الخاص
 msgid "Subscribe to any website as a feed, even without RSS. Upgrade to Premium Archive to unlock Web Feeds."
 msgstr "اشترك في أي موقع إلكتروني كخلاصة، حتى من دون RSS. رقِّ إلى Premium Archive لفتح خلاصات الويب."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "اشترك في الخلاصات التي تتطلب تسجيل الدخول"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "اشترك في النشرات البريدية من Substack وMedium وGhost وButtondown وغيرها."
 
@@ -11352,6 +11382,9 @@ msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr "يطلب هذا المثال صلاحية القراءة. أنشئ قيمة state جديدة لكل عملية تسجيل دخول، وتحقق منها عند عودة القارئ."
+
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "هذه الخلاصة خاصة. لا يمكن للقرّاء الآخرين العثور عليها في البحث أو الاشتراك فيها."
 
 msgid "This is just the demo."
 msgstr "هذا مجرد عرض تجريبي."
@@ -12036,6 +12069,9 @@ msgstr "سجل التحديثات"
 
 msgid "Update card on Stripe"
 msgstr "تحديث البطاقة على Stripe"
+
+msgid "Update login"
+msgstr "تحديث بيانات الدخول"
 
 msgid "Updated"
 msgstr "آخر تحديث"

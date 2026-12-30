@@ -802,10 +802,12 @@ def api_save_new_subscription(request):
         user=user, feed_address=url, folder=folder, bookmarklet=True
     )
 
-    logging.user(request, "~FRAdding URL from ~FC~SBIFTTT~SN~FR: ~SB%s (in %s)" % (url, folder))
+    logging.user(request, "~FRAdding feed from ~FC~SBIFTTT~SN~FR (in %s)" % folder)
 
     if us and us.feed:
         url = us.feed.feed_address
+    elif code == UserSubscription.FEED_AUTH_REQUIRED:
+        return {"errors": [{"message": message}]}
 
     return {
         "data": [

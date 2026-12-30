@@ -2447,6 +2447,9 @@ msgstr "Same cyfry"
 msgid "Based on your interests"
 msgstr "Na podstawie Twoich zainteresowań"
 
+msgid "Bearer token"
+msgstr "Token Bearer"
+
 msgid "Begin Training"
 msgstr "Rozpocznij trenowanie"
 
@@ -3231,6 +3234,9 @@ msgstr ""
 "Określ, które witryny mają być archiwizowane. Zablokowane witryny nie będą zapisywane przez rozszerzenie "
 "przeglądarki."
 
+msgid "Cookie"
+msgstr "Plik cookie"
+
 msgid "Copied"
 msgstr "Skopiowano"
 
@@ -3422,6 +3428,9 @@ msgstr "Własne adresy URL"
 
 msgid "Custom date range"
 msgstr "Niestandardowy zakres dat"
+
+msgid "Custom header"
+msgstr "Własny nagłówek"
 
 msgid "Custom icon"
 msgstr "Własna ikona"
@@ -4368,6 +4377,9 @@ msgstr "Push kanału"
 msgid "Feed bar"
 msgstr "Pasek kanałów"
 
+msgid "Feed login"
+msgstr "Logowanie do kanału"
+
 msgid "Feed opens:"
 msgstr "Otwarcia kanałów:"
 
@@ -5178,6 +5190,9 @@ msgstr "Pogrupowane"
 msgid "Groups similar stories from different feeds"
 msgstr "Grupuje podobne artykuły z różnych kanałów"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "Cienkie linie pomocnicze"
 
@@ -5193,8 +5208,14 @@ msgstr "Wybrane propozycje z całego NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Proszę czekać, trwa indeksowanie..."
 
+msgid "Header name"
+msgstr "Nazwa nagłówka"
+
 msgid "Header pad"
 msgstr "Odstęp nagłówka"
+
+msgid "Header value"
+msgstr "Wartość nagłówka"
 
 msgid "Headlines"
 msgstr "Nagłówki"
@@ -7629,6 +7650,9 @@ msgstr "Analizowanie..."
 msgid "Part of a story URL"
 msgstr "Część adresu URL artykułu"
 
+msgid "Password (optional)"
+msgstr "Hasło (opcjonalne)"
+
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "Po wykorzystaniu kredytów w planie klasyfikatory nadal działają, a każdy kredyt kosztuje %(cents)s¢."
@@ -8789,6 +8813,9 @@ msgstr "Zapisz komentarze / wyślij e-mail"
 
 msgid "Save limit"
 msgstr "Zapisz limit"
+
+msgid "Save login"
+msgstr "Zapisz dane logowania"
 
 msgid "Save my profile"
 msgstr "Zapisz mój profil"
@@ -10231,6 +10258,9 @@ msgstr ""
 "Subskrybuj dowolną witrynę jako kanał, nawet bez RSS. Przejdź na Premium Archive, aby odblokować kanały "
 "internetowe."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Subskrybuj kanały wymagające logowania"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Subskrybuj newslettery z Substack, Medium, Ghost, Buttondown i innych serwisów."
 
@@ -10868,6 +10898,9 @@ msgid ""
 msgstr ""
 "Ten przykład prosi o dostęp do odczytu. Wygeneruj nową wartość state przy każdym logowaniu i zweryfikuj ją "
 "po powrocie czytelnika."
+
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "Ten kanał jest prywatny. Inni czytelnicy nie mogą go znaleźć w wyszukiwarce ani go subskrybować."
 
 msgid "This is just the demo."
 msgstr "To tylko wersja demonstracyjna."
@@ -11549,6 +11582,9 @@ msgstr "Historia aktualizacji"
 
 msgid "Update card on Stripe"
 msgstr "Zaktualizuj kartę w Stripe"
+
+msgid "Update login"
+msgstr "Zaktualizuj dane logowania"
 
 msgid "Updated"
 msgstr "Zaktualizowano"

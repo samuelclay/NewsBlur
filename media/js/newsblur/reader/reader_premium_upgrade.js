@@ -154,6 +154,10 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                             $.make('div', { className: 'NB-premium-bullet-image' }),
                             gettext('Web Feeds from any website, even without RSS')
                         ]),
+                        $.make('li', { className: 'NB-feature-feed-login' }, [
+                            $.make('div', { className: 'NB-premium-bullet-image' }),
+                            gettext('Subscribe to feeds that require a login')
+                        ]),
                         $.make('li', { className: 'NB-21 NB-feature-describe' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
                             gettext('Find feeds by describing them')

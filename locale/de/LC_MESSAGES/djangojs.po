@@ -2325,6 +2325,9 @@ msgstr "Nur Ziffern"
 msgid "Based on your interests"
 msgstr "Basierend auf deinen Interessen"
 
+msgid "Bearer token"
+msgstr "Bearer-Token"
+
 msgid "Begin Training"
 msgstr "Training starten"
 
@@ -3109,6 +3112,9 @@ msgstr ""
 "Lege fest, welche Websites archiviert werden. Blockierte Websites werden nicht von der Browsererweiterung "
 "gespeichert."
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Copied"
 msgstr "Kopiert"
 
@@ -3300,6 +3306,9 @@ msgstr "Benutzerdefinierte URLs"
 
 msgid "Custom date range"
 msgstr "Benutzerdefinierter Zeitraum"
+
+msgid "Custom header"
+msgstr "Eigener Header"
 
 msgid "Custom icon"
 msgstr "Eigenes Symbol"
@@ -4243,6 +4252,9 @@ msgstr "Feed-Push"
 msgid "Feed bar"
 msgstr "Feed-Leiste"
 
+msgid "Feed login"
+msgstr "Feed-Anmeldung"
+
 msgid "Feed opens:"
 msgstr "Feed-Aufrufe:"
 
@@ -5040,6 +5052,9 @@ msgstr "Gruppiert"
 msgid "Groups similar stories from different feeds"
 msgstr "Gruppiert ähnliche Artikel aus verschiedenen Feeds"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "Haarlinien-Hilfslinien"
 
@@ -5055,8 +5070,14 @@ msgstr "Handverlesene Empfehlungen aus ganz NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Bitte warten, Indexierung läuft …"
 
+msgid "Header name"
+msgstr "Header-Name"
+
 msgid "Header pad"
 msgstr "Abstand im Kopfbereich"
+
+msgid "Header value"
+msgstr "Header-Wert"
 
 msgid "Headlines"
 msgstr "Schlagzeilen"
@@ -7482,6 +7503,9 @@ msgstr "Wird verarbeitet …"
 msgid "Part of a story URL"
 msgstr "Teil einer Artikel-URL"
 
+msgid "Password (optional)"
+msgstr "Passwort (optional)"
+
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "Nach Ausschöpfung der Credits deines Tarifs laufen die Klassifikatoren weiter – für %(cents)s¢ pro Credit."
@@ -8633,6 +8657,9 @@ msgstr "Kommentare speichern / E-Mail senden"
 
 msgid "Save limit"
 msgstr "Limit speichern"
+
+msgid "Save login"
+msgstr "Anmeldedaten speichern"
 
 msgid "Save my profile"
 msgstr "Profil speichern"
@@ -10064,6 +10091,9 @@ msgstr "Abonnieren, um diesen Feed zu deinem NewsBlur hinzuzufügen"
 msgid "Subscribe to any website as a feed, even without RSS. Upgrade to Premium Archive to unlock Web Feeds."
 msgstr "Abonniere jede Website als Feed, auch ohne RSS. Wechsle zu Premium Archive, um Web-Feeds freizuschalten."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Feeds abonnieren, für die eine Anmeldung erforderlich ist"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Abonniere Newsletter von Substack, Medium, Ghost, Buttondown und mehr."
 
@@ -10699,6 +10729,9 @@ msgid ""
 msgstr ""
 "Dieses Beispiel fordert Lesezugriff an. Erzeuge für jede Anmeldung einen neuen Statuswert und überprüfe "
 "ihn, wenn der Leser zurückkehrt."
+
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "Dieser Feed ist privat. Andere Leser können ihn weder in der Suche finden noch abonnieren."
 
 msgid "This is just the demo."
 msgstr "Das ist nur die Demo."
@@ -11381,6 +11414,9 @@ msgstr "Änderungsverlauf"
 
 msgid "Update card on Stripe"
 msgstr "Karte bei Stripe aktualisieren"
+
+msgid "Update login"
+msgstr "Anmeldedaten ändern"
 
 msgid "Updated"
 msgstr "Aktualisiert"

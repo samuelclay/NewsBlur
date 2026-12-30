@@ -334,6 +334,7 @@
 "Back to review" = "İncelemeye dön";
 "Back to story titles" = "Haber başlıklarına dön";
 "Based on your interests" = "İlgi alanlarınıza göre";
+"Bearer token" = "Bearer belirteci";
 "Below" = "Altta";
 "Bento Tile" = "Bento kutucuğu";
 "Bike touring and long-distance cycling trip reports" = "Bisiklet turları ve uzun mesafeli bisiklet gezisi günlükleri";
@@ -375,6 +376,7 @@
 "Centered serif" = "Ortalanmış serif yazı tipi";
 "Change Story List" = "Haber listesini değiştir";
 "Change limit" = "Sınırı değiştir";
+"Check the feed URL and login details." = "Akış URL’sini ve giriş bilgilerini kontrol edin.";
 "Checking for dead sites" = "Çalışmayan siteler kontrol ediliyor";
 "Checking your folder locks and latest proposal..." = "Klasör kilitleriniz ve en son öneri kontrol ediliyor...";
 "Chip" = "Çip";
@@ -455,6 +457,7 @@
 "Content Classifier" = "İçerik Sınıflandırıcısı";
 "Continue" = "Devam et";
 "Control how much is included and how it is written" = "Nelerin ne kadar dahil edileceğini ve nasıl yazılacağını kontrol edin";
+"Cookie" = "Çerez";
 "Cooking" = "Yemek pişirme";
 "Copied" = "Kopyalandı";
 "Copied URL" = "URL kopyalandı";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "Özel arama sorgusu";
 "Custom [listen delivery]" = "Özel";
 "Custom feed title" = "Özel akış başlığı";
+"Custom header" = "Özel üst bilgi";
 "Custom server" = "Özel sunucu";
 "Customize" = "Özelleştir";
 "Customize Header" = "Üstbilgiyi Özelleştir";
@@ -650,6 +654,7 @@
 "Extra small" = "Çok küçük";
 "Faded" = "Soluk";
 "Failed" = "Başarısız";
+"Failed to add site" = "Site eklenemedi";
 "Failing to fetch" = "Alınamadı";
 "Failing to fetch %@" = "%@ alınamadı";
 "Faster" = "Daha hızlı";
@@ -662,6 +667,7 @@
 "Feed bar" = "Akış çubuğu";
 "Feed list" = "Akış listesi";
 "Feed list order" = "Akış listesi sıralaması";
+"Feed login" = "Akışa giriş";
 "Feed name" = "Akış adı";
 "Feed source" = "Akış kaynağı";
 "Feeds" = "Akışlar";
@@ -785,8 +791,11 @@
 "Grid Columns" = "Izgara Sütunları";
 "Grid Height" = "Izgara yüksekliği";
 "Grid styles" = "Izgara stilleri";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "İnce çizgi";
+"Header name" = "Üst bilgi adı";
 "Header pad" = "Üstbilgi boşluğu";
+"Header value" = "Üst bilgi değeri";
 "Headlines" = "Başlıklar";
 "Health & Medicine" = "Sağlık ve Tıp";
 "Height" = "Yükseklik";
@@ -1270,6 +1279,7 @@
 "Paper band" = "Kâğıt şerit";
 "Paper texture" = "Kâğıt dokusu";
 "Password" = "Şifre";
+"Password (optional)" = "Parola (isteğe bağlı)";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "Planınızdaki krediler tükendikten sonra sınıflandırıcılar kredi başına %@¢ ücretle çalışmaya devam eder.";
 "Paste a story title from the page" = "Sayfadaki bir haberin başlığını yapıştırın";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "Herhangi bir URL yapıştırın; NewsBlur, RSS olmasa bile sayfadan bir akış oluşturur.";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "Alıntıyı kaldır";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Haberi gizlemeden haber metinlerindeki tekrarlanan metni kaldırın. Bir paragraftaki herhangi bir metni eşleştirmek için * kullanın.";
 "Remove the folder %@" = "%@ klasörünü kaldır";
+"Remove the login from the URL and use Feed login instead." = "Giriş bilgilerini URL'den kaldırıp bunun yerine Akış girişi'ni kullanın.";
 "Removed from Up Next" = "Sıradan çıkarıldı";
 "Rename" = "Yeniden adlandır";
 "Rename \"%@\"" = "\"%@\" adını değiştir";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "Bu Haberi Kaydet";
 "Save failed" = "Kaydetme başarısız";
 "Save limit" = "Kaydetme sınırı";
+"Save login" = "Giriş bilgilerini kaydet";
 "Save reply" = "Yanıtı kaydet";
 "Save search" = "Aramayı kaydet";
 "Save stories with searchable tags" = "Haberleri aranabilir etiketlerle kaydedin";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "Abone ol";
 "Subscribe to Google News Feed" = "Google Haberler akışına abone ol";
 "Subscribe to Web Feed" = "Web Akışına Abone Ol";
+"Subscribe to feeds that require a login" = "Giriş gerektiren akışlara abone olun";
 "Subscribe to recommended sites:" = "Önerilen sitelere abone ol:";
 "Subscribed" = "Abone olundu";
 "Subscribed to %@ new sites" = "%@ yeni siteye abone olundu";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "Bu değişiklik diğer seçimlerinizle uyumlu değil.";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "Bu işlem klasörü siler ve başka bir klasörde bulunmayan sitelerin aboneliğini iptal eder.";
 "This feature requires iOS 15 or later." = "Bu özellik için iOS 15 veya üzeri gerekir.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Bu akış gizli. Diğer okuyucular bu akışı aramada bulamaz veya bu akışa abone olamaz.";
 "This might take a minute.\nFeel free to continue..." = "Bu işlem bir dakika sürebilir.\nBu sırada devam edebilirsiniz...";
 "This month" = "Bu ay";
 "This proposal can't be changed right now." = "Bu öneri şu anda değiştirilemiyor.";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "Yaklaşan";
 "Update" = "Güncelle";
 "Update card on Stripe" = "Kartı Stripe üzerinden güncelle";
+"Update login" = "Giriş bilgilerini güncelle";
 "Updated %@ days ago" = "%@ gün önce güncellendi";
 "Updated %@ months ago" = "%@ ay önce güncellendi";
 "Updated %@ weeks ago" = "%@ hafta önce güncellendi";
@@ -2074,6 +2089,7 @@
 "User info" = "Kullanıcı bilgileri";
 "Username" = "Kullanıcı adı";
 "Username or Email" = "Kullanıcı adı veya e-posta";
+"Username or email" = "Kullanıcı adı veya e-posta";
 "Valid" = "Geçerli";
 "Variant" = "Varyant";
 "Variant %@" = "Varyant %@";

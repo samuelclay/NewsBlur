@@ -334,6 +334,7 @@
 "Back to review" = "Terug naar controleren";
 "Back to story titles" = "Terug naar de artikeltitels";
 "Based on your interests" = "Op basis van je interesses";
+"Bearer token" = "Bearer-token";
 "Below" = "Onder";
 "Bento Tile" = "Bento-tegel";
 "Bike touring and long-distance cycling trip reports" = "Fietstochten en reisverslagen van langeafstandsritten";
@@ -375,6 +376,7 @@
 "Centered serif" = "Gecentreerd schreeflettertype";
 "Change Story List" = "Artikellijst wijzigen";
 "Change limit" = "Limiet wijzigen";
+"Check the feed URL and login details." = "Controleer de feed-URL en je inloggegevens.";
 "Checking for dead sites" = "Controleren op inactieve sites";
 "Checking your folder locks and latest proposal..." = "Je mapvergrendelingen en het nieuwste voorstel controleren...";
 "Chip" = "Chip";
@@ -455,6 +457,7 @@
 "Content Classifier" = "Inhoudsclassifier";
 "Continue" = "Doorgaan";
 "Control how much is included and how it is written" = "Bepaal hoeveel er wordt opgenomen en hoe het wordt geschreven";
+"Cookie" = "Cookie";
 "Cooking" = "Koken";
 "Copied" = "Gekopieerd";
 "Copied URL" = "URL gekopieerd";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "Aangepaste zoekopdracht";
 "Custom [listen delivery]" = "Aangepast";
 "Custom feed title" = "Aangepaste feedtitel";
+"Custom header" = "Aangepaste header";
 "Custom server" = "Aangepaste server";
 "Customize" = "Aanpassen";
 "Customize Header" = "Kop aanpassen";
@@ -650,6 +654,7 @@
 "Extra small" = "Extra klein";
 "Faded" = "Vervaagd";
 "Failed" = "Mislukt";
+"Failed to add site" = "Site toevoegen mislukt";
 "Failing to fetch" = "Ophalen mislukt";
 "Failing to fetch %@" = "Ophalen van %@ mislukt";
 "Faster" = "Sneller";
@@ -662,6 +667,7 @@
 "Feed bar" = "Feedbalk";
 "Feed list" = "Feedlijst";
 "Feed list order" = "Volgorde van de feedlijst";
+"Feed login" = "Inloggen op feed";
 "Feed name" = "Feednaam";
 "Feed source" = "Feedbron";
 "Feeds" = "Feeds";
@@ -785,8 +791,11 @@
 "Grid Columns" = "Rasterkolommen";
 "Grid Height" = "Rasterhoogte";
 "Grid styles" = "Rasterstijlen";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Dunne lijn";
+"Header name" = "Headernaam";
 "Header pad" = "Ruimte boven de kop";
+"Header value" = "Headerwaarde";
 "Headlines" = "Koppen";
 "Health & Medicine" = "Gezondheid en geneeskunde";
 "Height" = "Hoogte";
@@ -1270,6 +1279,7 @@
 "Paper band" = "Papieren band";
 "Paper texture" = "Papierstructuur";
 "Password" = "Wachtwoord";
+"Password (optional)" = "Wachtwoord (optioneel)";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "Boven het aantal credits van je abonnement blijven classifiers draaien voor %@¢ per credit.";
 "Paste a story title from the page" = "Plak een artikeltitel van de pagina";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "Plak een URL en NewsBlur maakt een feed van de pagina, zelfs zonder RSS.";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "Citaat verwijderen";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Verwijder herhaalde tekst uit artikelteksten zonder het artikel te verbergen. Gebruik * om tekst binnen een alinea te matchen.";
 "Remove the folder %@" = "Verwijder de map %@";
+"Remove the login from the URL and use Feed login instead." = "Verwijder de inloggegevens uit de URL en gebruik in plaats daarvan Feedlogin.";
 "Removed from Up Next" = "Verwijderd uit Hierna afspelen";
 "Rename" = "Hernoemen";
 "Rename \"%@\"" = "Hernoem \"%@\"";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "Dit artikel opslaan";
 "Save failed" = "Opslaan mislukt";
 "Save limit" = "Opslaglimiet";
+"Save login" = "Inloggegevens opslaan";
 "Save reply" = "Antwoord opslaan";
 "Save search" = "Zoekopdracht opslaan";
 "Save stories with searchable tags" = "Sla artikelen op met doorzoekbare tags";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "Abonneren";
 "Subscribe to Google News Feed" = "Abonneren op Google Nieuws-feed";
 "Subscribe to Web Feed" = "Abonneren op webfeed";
+"Subscribe to feeds that require a login" = "Abonneer je op feeds waarvoor je moet inloggen";
 "Subscribe to recommended sites:" = "Abonneer je op aanbevolen sites:";
 "Subscribed" = "Geabonneerd";
 "Subscribed to %@ new sites" = "Geabonneerd op %@ nieuwe sites";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "Deze wijziging past niet bij je andere keuzes.";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "Hiermee verwijder je de map en zeg je het abonnement op van sites die niet in een andere map staan.";
 "This feature requires iOS 15 or later." = "Voor deze functie is iOS 15 of hoger vereist.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Deze feed is privé. Andere lezers kunnen hem niet vinden via de zoekfunctie en kunnen zich er niet op abonneren.";
 "This might take a minute.\nFeel free to continue..." = "Dit kan een minuut duren.\nGa gerust verder...";
 "This month" = "Deze maand";
 "This proposal can't be changed right now." = "Dit voorstel kan nu niet worden gewijzigd.";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "Binnenkort";
 "Update" = "Bijwerken";
 "Update card on Stripe" = "Kaart bijwerken op Stripe";
+"Update login" = "Inloggegevens bijwerken";
 "Updated %@ days ago" = "%@ dagen geleden bijgewerkt";
 "Updated %@ months ago" = "%@ maanden geleden bijgewerkt";
 "Updated %@ weeks ago" = "%@ weken geleden bijgewerkt";
@@ -2074,6 +2089,7 @@
 "User info" = "Gebruikersgegevens";
 "Username" = "Gebruikersnaam";
 "Username or Email" = "Gebruikersnaam of e-mailadres";
+"Username or email" = "Gebruikersnaam of e-mailadres";
 "Valid" = "Geldig";
 "Variant" = "Variant";
 "Variant %@" = "Variant %@";

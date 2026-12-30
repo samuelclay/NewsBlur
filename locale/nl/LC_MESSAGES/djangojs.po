@@ -2301,6 +2301,9 @@ msgstr "Losse cijfers"
 msgid "Based on your interests"
 msgstr "Op basis van je interesses"
 
+msgid "Bearer token"
+msgstr "Bearer-token"
+
 msgid "Begin Training"
 msgstr "Training starten"
 
@@ -3083,6 +3086,9 @@ msgstr ""
 "Bepaal welke websites worden gearchiveerd. Geblokkeerde sites worden niet opgeslagen door de "
 "browserextensie."
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Copied"
 msgstr "Gekopieerd"
 
@@ -3274,6 +3280,9 @@ msgstr "Aangepaste URL's"
 
 msgid "Custom date range"
 msgstr "Aangepast datumbereik"
+
+msgid "Custom header"
+msgstr "Aangepaste header"
 
 msgid "Custom icon"
 msgstr "Aangepast pictogram"
@@ -4207,6 +4216,9 @@ msgstr "Feed Push"
 msgid "Feed bar"
 msgstr "Feedbalk"
 
+msgid "Feed login"
+msgstr "Inloggen op feed"
+
 msgid "Feed opens:"
 msgstr "Keer geopend:"
 
@@ -5002,6 +5014,9 @@ msgstr "Gegroepeerd"
 msgid "Groups similar stories from different feeds"
 msgstr "Groepeert vergelijkbare artikelen uit verschillende feeds"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "Fijne hulplijnen"
 
@@ -5017,8 +5032,14 @@ msgstr "Met zorg geselecteerde gedeelde artikelen uit heel NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Even geduld, bezig met indexeren..."
 
+msgid "Header name"
+msgstr "Headernaam"
+
 msgid "Header pad"
 msgstr "Ruimte in koptekst"
+
+msgid "Header value"
+msgstr "Headerwaarde"
 
 msgid "Headlines"
 msgstr "Koppen"
@@ -7431,6 +7452,9 @@ msgstr "Bezig met verwerken..."
 msgid "Part of a story URL"
 msgstr "Deel van een artikel-URL"
 
+msgid "Password (optional)"
+msgstr "Wachtwoord (optioneel)"
+
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "Als je de credits van je abonnement overschrijdt, blijven classifiers actief voor %(cents)s¢ per credit."
@@ -8582,6 +8606,9 @@ msgstr "Reacties opslaan / e-mail versturen"
 
 msgid "Save limit"
 msgstr "Limiet opslaan"
+
+msgid "Save login"
+msgstr "Inloggegevens opslaan"
 
 msgid "Save my profile"
 msgstr "Mijn profiel opslaan"
@@ -10012,6 +10039,9 @@ msgstr ""
 "Abonneer je op elke website als feed, ook zonder RSS. Upgrade naar Premium Archive om webfeeds te "
 "ontgrendelen."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Abonneer je op feeds waarvoor je moet inloggen"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Abonneer je op nieuwsbrieven van Substack, Medium, Ghost, Buttondown en meer."
 
@@ -10642,6 +10672,11 @@ msgid ""
 msgstr ""
 "In dit voorbeeld wordt leestoegang aangevraagd. Genereer voor elke keer dat iemand inlogt een nieuwe state-"
 "waarde en controleer die wanneer de lezer terugkeert."
+
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Deze feed is privé. Andere lezers kunnen hem niet vinden via de zoekfunctie en kunnen zich er niet op "
+"abonneren."
 
 msgid "This is just the demo."
 msgstr "Dit is alleen de demo."
@@ -11317,6 +11352,9 @@ msgstr "Updategeschiedenis"
 
 msgid "Update card on Stripe"
 msgstr "Kaart bijwerken op Stripe"
+
+msgid "Update login"
+msgstr "Inloggegevens bijwerken"
 
 msgid "Updated"
 msgstr "Bijgewerkt"

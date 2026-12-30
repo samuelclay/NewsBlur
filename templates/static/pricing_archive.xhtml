@@ -11,7 +11,7 @@
 {% block manual_title %}{% trans "NewsBlur Premium Archive: every story kept forever, plus Ask AI, for $99 a year" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-Premium Archive has everything in Premium, plus 4,096 sites, every story archived forever, Ask AI, Daily Briefing, Listen, Web Feeds and 100 credits a month.
+Premium Archive has everything in Premium, plus 4,096 sites, every story archived forever, Ask AI, Daily Briefing, Listen, Web Feeds, authenticated feeds and 100 credits a month.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_lede_wrap %}{{ block.super }}
@@ -124,6 +124,7 @@ Premium Archive has everything in Premium, plus 4,096 sites, every story archive
                 <img src="{{ MEDIA_URL }}img/features/web-feeds-patterns.webp" width="1480" height="912" loading="lazy" alt="{% trans "Two of the four story patterns found on edf.org, each with three sample stories" %}">
             </div>
         </div>
+        {% include "static/_authenticated_feeds.xhtml" %}
         <div class="NB-manual-step">
             <div class="NB-manual-step-text">
                 <h3>{% trans "Describe Feeds" %}</h3>
@@ -272,6 +273,7 @@ Premium Archive has everything in Premium, plus 4,096 sites, every story archive
                     <td>{% trans "1 hour a month, or 10 hours a month with Archive Extra" %}</td>
                     <td>{% trans "10 hours a week" %}</td>
                 </tr>
+                {% include "static/_authenticated_feeds_plan_row.xhtml" %}
                 <tr>
                     <th scope="row">{% blocktrans trimmed %}<a href="{{ web_feeds_url }}">Web Feeds</a> and <a href="{{ discover_url }}">Describe Feeds</a>{% endblocktrans %}</th>
                     <td>{% manual_not_included %}</td>

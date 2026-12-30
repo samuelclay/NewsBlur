@@ -2454,6 +2454,9 @@ msgstr "Только цифры"
 msgid "Based on your interests"
 msgstr "На основе ваших интересов"
 
+msgid "Bearer token"
+msgstr "Токен Bearer"
+
 msgid "Begin Training"
 msgstr "Начать обучение"
 
@@ -3244,6 +3247,9 @@ msgstr "Настройте, когда при прокрутке вниз отк
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "Управляйте тем, какие сайты архивировать. Заблокированные сайты не будут сохраняться расширением браузера."
 
+msgid "Cookie"
+msgstr "Файл cookie"
+
 msgid "Copied"
 msgstr "Скопировано"
 
@@ -3435,6 +3441,9 @@ msgstr "Пользовательские URL"
 
 msgid "Custom date range"
 msgstr "Произвольный диапазон дат"
+
+msgid "Custom header"
+msgstr "Свой заголовок"
 
 msgid "Custom icon"
 msgstr "Свой значок"
@@ -4377,6 +4386,9 @@ msgstr "Push-обновления ленты"
 msgid "Feed bar"
 msgstr "Панель лент"
 
+msgid "Feed login"
+msgstr "Вход в ленту"
+
 msgid "Feed opens:"
 msgstr "Открытий лент:"
 
@@ -5176,6 +5188,9 @@ msgstr "Сгруппировано"
 msgid "Groups similar stories from different feeds"
 msgstr "Группирует похожие статьи из разных лент"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "Тонкие линии-разделители"
 
@@ -5191,8 +5206,14 @@ msgstr "Подборка избранных материалов со всего
 msgid "Hang tight, indexing..."
 msgstr "Подождите, идёт индексация..."
 
+msgid "Header name"
+msgstr "Имя заголовка"
+
 msgid "Header pad"
 msgstr "Отступ заголовка"
+
+msgid "Header value"
+msgstr "Значение заголовка"
 
 msgid "Headlines"
 msgstr "Заголовки"
@@ -7627,6 +7648,9 @@ msgstr "Обработка..."
 msgid "Part of a story URL"
 msgstr "Часть URL статьи"
 
+msgid "Password (optional)"
+msgstr "Пароль (необязательно)"
+
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "После исчерпания кредитов тарифа классификаторы продолжат работу по цене %(cents)s¢ за кредит."
@@ -8787,6 +8811,9 @@ msgstr "Сохранить комментарии / отправить пись�
 
 msgid "Save limit"
 msgstr "Сохранить лимит"
+
+msgid "Save login"
+msgstr "Сохранить данные для входа"
 
 msgid "Save my profile"
 msgstr "Сохранить профиль"
@@ -10229,6 +10256,9 @@ msgstr ""
 "Подпишитесь на любой сайт как на ленту, даже если у него нет RSS. Перейдите на Premium Archive, чтобы "
 "подключить веб-ленты."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Подписаться на ленты, для которых требуется вход"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Подписывайтесь на рассылки в Substack, Medium, Ghost, Buttondown и других сервисах."
 
@@ -10869,6 +10899,9 @@ msgid ""
 msgstr ""
 "В этом примере запрашивается доступ на чтение. Создавайте новое значение state при каждом входе и "
 "проверяйте его, когда читатель возвращается."
+
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "Эта лента приватная. Другие читатели не смогут найти её в поиске или подписаться на неё."
 
 msgid "This is just the demo."
 msgstr "Это всего лишь демонстрация."
@@ -11549,6 +11582,9 @@ msgstr "История обновлений"
 
 msgid "Update card on Stripe"
 msgstr "Обновить карту в Stripe"
+
+msgid "Update login"
+msgstr "Обновить данные для входа"
 
 msgid "Updated"
 msgstr "Обновлено"

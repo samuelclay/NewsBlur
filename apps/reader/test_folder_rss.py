@@ -6,14 +6,14 @@ from xml.etree import ElementTree
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.test import RequestFactory, TestCase
 from django.test.client import Client
 
 from apps.reader import views
 from apps.reader.models import UserSubscriptionFolders
 
 
-class Test_FolderRssFeed(SimpleTestCase):
+class Test_FolderRssFeed(TestCase):
     def test_link_free_story_uses_internal_story_permalink(self):
         request = RequestFactory().get("/reader/folder_rss/1/token/unread/folder/")
         profile = SimpleNamespace(
@@ -39,7 +39,7 @@ class Test_FolderRssFeed(SimpleTestCase):
             "story_title": "Version 1.2.3",
         }
         story_query = MagicMock()
-        story_query.order_by.return_value = [MagicMock()]
+        story_query.order_by.return_value = [story]
         subscription = SimpleNamespace(user_title="")
 
         classifier_functions = [

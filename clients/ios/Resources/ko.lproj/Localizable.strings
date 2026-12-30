@@ -334,6 +334,7 @@
 "Back to review" = "검토로 돌아가기";
 "Back to story titles" = "스토리 제목으로 돌아가기";
 "Based on your interests" = "관심사 기반";
+"Bearer token" = "Bearer 토큰";
 "Below" = "아래";
 "Bento Tile" = "벤토 타일";
 "Bike touring and long-distance cycling trip reports" = "자전거 여행과 장거리 라이딩 여행기";
@@ -375,6 +376,7 @@
 "Centered serif" = "세리프체 가운데 정렬";
 "Change Story List" = "스토리 목록 변경";
 "Change limit" = "한도 변경";
+"Check the feed URL and login details." = "피드 URL과 로그인 정보를 확인하세요.";
 "Checking for dead sites" = "비활성 사이트 확인 중";
 "Checking your folder locks and latest proposal..." = "폴더 잠금과 최신 제안을 확인하고 있습니다...";
 "Chip" = "칩";
@@ -455,6 +457,7 @@
 "Content Classifier" = "콘텐츠 분류기";
 "Continue" = "계속";
 "Control how much is included and how it is written" = "포함할 내용의 양과 작성 방식을 조정하세요";
+"Cookie" = "쿠키";
 "Cooking" = "요리";
 "Copied" = "복사됨";
 "Copied URL" = "URL 복사 완료";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "맞춤 검색어";
 "Custom [listen delivery]" = "사용자 지정";
 "Custom feed title" = "맞춤 피드 제목";
+"Custom header" = "사용자 지정 헤더";
 "Custom server" = "사용자 지정 서버";
 "Customize" = "맞춤 설정";
 "Customize Header" = "헤더 맞춤 설정";
@@ -650,6 +654,7 @@
 "Extra small" = "아주 작게";
 "Faded" = "흐리게";
 "Failed" = "실패했습니다";
+"Failed to add site" = "사이트 추가에 실패했습니다";
 "Failing to fetch" = "가져오기에 실패했습니다";
 "Failing to fetch %@" = "%@을(를) 가져오지 못했습니다";
 "Faster" = "더 빠르게";
@@ -662,6 +667,7 @@
 "Feed bar" = "피드 바";
 "Feed list" = "피드 목록";
 "Feed list order" = "피드 목록 순서";
+"Feed login" = "피드 로그인";
 "Feed name" = "피드 이름";
 "Feed source" = "피드 출처";
 "Feeds" = "피드";
@@ -785,8 +791,11 @@
 "Grid Columns" = "그리드 열";
 "Grid Height" = "그리드 높이";
 "Grid styles" = "그리드 스타일";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "가는 구분선";
+"Header name" = "헤더 이름";
 "Header pad" = "헤더 여백";
+"Header value" = "헤더 값";
 "Headlines" = "헤드라인";
 "Health & Medicine" = "건강 및 의학";
 "Height" = "높이";
@@ -1270,6 +1279,7 @@
 "Paper band" = "종이 띠";
 "Paper texture" = "종이 질감";
 "Password" = "비밀번호";
+"Password (optional)" = "비밀번호(선택)";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "요금제 크레딧을 초과하면 분류기는 크레딧당 %@¢의 비용으로 계속 실행됩니다.";
 "Paste a story title from the page" = "페이지에서 스토리 제목을 붙여넣으세요";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "URL을 붙여넣으면 RSS가 없어도 NewsBlur가 해당 페이지에서 피드를 만듭니다.";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "인용 삭제";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "스토리를 숨기지 않고 본문에서 반복되는 텍스트를 제거합니다. 문단 안의 모든 텍스트와 일치시키려면 *를 사용하세요.";
 "Remove the folder %@" = "폴더 %@ 삭제";
+"Remove the login from the URL and use Feed login instead." = "URL에서 로그인 정보를 삭제하고 대신 피드 로그인을 사용하세요.";
 "Removed from Up Next" = "다음 재생 목록에서 삭제됨";
 "Rename" = "이름 변경";
 "Rename \"%@\"" = "\"%@\" 이름 변경";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "이 스토리 저장";
 "Save failed" = "저장 실패";
 "Save limit" = "저장 한도";
+"Save login" = "로그인 정보 저장";
 "Save reply" = "답글 저장";
 "Save search" = "검색 저장";
 "Save stories with searchable tags" = "검색 가능한 태그로 스토리 저장";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "구독";
 "Subscribe to Google News Feed" = "Google 뉴스 피드 구독";
 "Subscribe to Web Feed" = "웹 피드 구독";
+"Subscribe to feeds that require a login" = "로그인이 필요한 피드 구독";
 "Subscribe to recommended sites:" = "추천 사이트 구독:";
 "Subscribed" = "구독 중";
 "Subscribed to %@ new sites" = "새 사이트 %@개를 구독했습니다";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "이 변경사항은 다른 선택사항과 맞지 않습니다.";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "이 작업을 수행하면 폴더가 삭제되고 다른 폴더에 없는 사이트의 구독이 취소됩니다.";
 "This feature requires iOS 15 or later." = "이 기능을 사용하려면 iOS 15 이상이 필요합니다.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "이 피드는 비공개입니다. 다른 독자는 검색으로 찾거나 구독할 수 없습니다.";
 "This might take a minute.\nFeel free to continue..." = "1분 정도 걸릴 수 있습니다.\n계속 이용하셔도 됩니다...";
 "This month" = "이번 달";
 "This proposal can't be changed right now." = "이 제안은 지금 변경할 수 없습니다.";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "예정";
 "Update" = "업데이트";
 "Update card on Stripe" = "Stripe에서 카드 업데이트";
+"Update login" = "로그인 정보 업데이트";
 "Updated %@ days ago" = "%@일 전에 업데이트됨";
 "Updated %@ months ago" = "%@개월 전에 업데이트됨";
 "Updated %@ weeks ago" = "%@주 전에 업데이트됨";
@@ -2074,6 +2089,7 @@
 "User info" = "사용자 정보";
 "Username" = "사용자 이름";
 "Username or Email" = "사용자 이름 또는 이메일";
+"Username or email" = "사용자 이름 또는 이메일";
 "Valid" = "유효함";
 "Variant" = "변형";
 "Variant %@" = "변형 %@";

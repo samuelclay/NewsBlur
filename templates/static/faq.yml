@@ -17,7 +17,7 @@ tiers:
     name: "Premium Archive"
     price: "$99/year"
     href: "/pricing/archive"
-    description: "Everything in Premium, plus 4,096 sites, forever story archive with backfill, auto-mark-read timers, full-text & global/folder training, Ask AI (100/day), Daily Briefing, Listen (1 hr/mo, or 10 hrs/mo with Archive Extra at $159/yr), Web Feeds, Describe Feeds, Reorganize with AI, Story Clustering, MCP & CLI, and 100 monthly usage credits."
+    description: "Everything in Premium, plus 4,096 sites, forever story archive with backfill, auto-mark-read timers, full-text & global/folder training, Ask AI (100/day), Daily Briefing, Listen (1 hr/mo, or 10 hrs/mo with Archive Extra at $159/yr), Web Feeds, authenticated feeds, Describe Feeds, Reorganize with AI, Story Clustering, MCP & CLI, and 100 monthly usage credits."
   - id: pro
     name: "Premium Pro"
     price: "$29/month"
@@ -60,6 +60,12 @@ sections:
         question: "How do I subscribe to a site?"
         answer: |
           <p>Click the <code>+</code> (Add Site) button at the bottom of the feed list and paste in any URL. NewsBlur automatically finds the RSS or Atom feed for any website. You can paste a blog URL, a direct RSS/Atom feed URL, a YouTube channel, a Reddit link, or even a website without RSS. On Premium Archive and Pro, <a href="/features/web-feeds">Web Feeds</a> uses AI to generate 3 to 5 feed variants from the page automatically.</p>
+
+      - id: feed-login
+        question: "Can I subscribe to a feed that requires a login?"
+        answer: |
+          <p>Yes. With Premium Archive or Pro, paste the HTTPS feed address into <strong>Add site</strong> and choose <strong>Feed login</strong>. Select HTTP Basic, a bearer token, a cookie or a custom header. For HTTP Basic, leave the password blank if the publisher only asks for your email.</p>
+          <p>For a feed you already follow, open <strong>Site Settings</strong> and choose <strong>Feed login</strong>. NewsBlur uses the login to fetch the feed. You may still need to sign in on the publisher’s website to read the full article.</p>
 
       - id: discover-sites
         question: "How do I discover new feeds and community sites?"

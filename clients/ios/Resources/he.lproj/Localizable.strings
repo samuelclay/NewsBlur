@@ -334,6 +334,7 @@
 "Back to review" = "חזרה לסקירה";
 "Back to story titles" = "חזרה לכותרות הכתבות";
 "Based on your interests" = "על סמך תחומי העניין שלך";
+"Bearer token" = "אסימון Bearer";
 "Below" = "מתחת";
 "Bento Tile" = "אריח בנטו";
 "Bike touring and long-distance cycling trip reports" = "יומני מסעות מטיולי אופניים ומרכיבות למרחקים ארוכים";
@@ -375,6 +376,7 @@
 "Centered serif" = "גופן סריפי ממורכז";
 "Change Story List" = "שינוי רשימת הכתבות";
 "Change limit" = "שינוי המגבלה";
+"Check the feed URL and login details." = "כדאי לבדוק את כתובת הפיד ואת פרטי הכניסה.";
 "Checking for dead sites" = "בדיקת אתרים שאינם פעילים";
 "Checking your folder locks and latest proposal..." = "בודקים את נעילות התיקיות שלך ואת ההצעה האחרונה...";
 "Chip" = "שבב";
@@ -455,6 +457,7 @@
 "Content Classifier" = "מסווג תוכן";
 "Continue" = "המשך";
 "Control how much is included and how it is written" = "שליטה בכמות התוכן שנכללת ובאופן כתיבתו";
+"Cookie" = "עוגייה";
 "Cooking" = "בישול";
 "Copied" = "הועתק";
 "Copied URL" = "כתובת URL הועתקה";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "שאילתת חיפוש מותאמת אישית";
 "Custom [listen delivery]" = "מותאם אישית";
 "Custom feed title" = "כותרת פיד מותאמת אישית";
+"Custom header" = "כותרת מותאמת אישית";
 "Custom server" = "שרת מותאם אישית";
 "Customize" = "התאמה אישית";
 "Customize Header" = "התאמה אישית של הכותרת";
@@ -650,6 +654,7 @@
 "Extra small" = "קטן במיוחד";
 "Faded" = "דהוי";
 "Failed" = "נכשל";
+"Failed to add site" = "הוספת האתר נכשלה";
 "Failing to fetch" = "אחזור הנתונים נכשל";
 "Failing to fetch %@" = "השליפה של %@ נכשלה";
 "Faster" = "מהיר יותר";
@@ -662,6 +667,7 @@
 "Feed bar" = "סרגל הפידים";
 "Feed list" = "רשימת פידים";
 "Feed list order" = "סדר רשימת הפידים";
+"Feed login" = "כניסה לפיד";
 "Feed name" = "שם הפיד";
 "Feed source" = "מקור הפיד";
 "Feeds" = "פידים";
@@ -785,8 +791,11 @@
 "Grid Columns" = "עמודות רשת";
 "Grid Height" = "גובה הרשת";
 "Grid styles" = "סגנונות רשת";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "קו דקיק";
+"Header name" = "שם הכותרת";
 "Header pad" = "ריווח הכותרת";
+"Header value" = "ערך הכותרת";
 "Headlines" = "כותרות";
 "Health & Medicine" = "בריאות ורפואה";
 "Height" = "גובה";
@@ -1270,6 +1279,7 @@
 "Paper band" = "פס נייר";
 "Paper texture" = "מרקם נייר";
 "Password" = "סיסמה";
+"Password (optional)" = "סיסמה (לא חובה)";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "לאחר ניצול הקרדיטים שכלולים בתוכנית שלך, המסווגים ימשיכו לפעול בעלות של %@¢ לקרדיט.";
 "Paste a story title from the page" = "הדביקו כותרת של כתבה מהעמוד";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "הדביקו כתובת URL כלשהי ו-NewsBlur ייצור פיד מהדף, גם ללא RSS.";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "הסרת ציטוט";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "הסרת טקסט חוזר מגוף הכתבות בלי להסתיר את הכתבה. השתמשו ב־* כדי להתאים לכל טקסט בתוך פסקה.";
 "Remove the folder %@" = "הסרת התיקייה %@";
+"Remove the login from the URL and use Feed login instead." = "הסירו את פרטי ההתחברות מכתובת ה-URL והשתמשו במקום זאת ב״התחברות לפיד״.";
 "Removed from Up Next" = "הוסר מהתור הבא";
 "Rename" = "שינוי שם";
 "Rename \"%@\"" = "שינוי השם של \"%@\"";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "שמירת הכתבה";
 "Save failed" = "שמירת השינויים נכשלה";
 "Save limit" = "מגבלת שמירה";
+"Save login" = "שמירת פרטי הכניסה";
 "Save reply" = "שמירת התשובה";
 "Save search" = "שמירת חיפוש";
 "Save stories with searchable tags" = "שמירת כתבות עם תגיות שניתן לחפש";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "הירשם";
 "Subscribe to Google News Feed" = "הרשמה לפיד Google News";
 "Subscribe to Web Feed" = "הירשם לפיד אינטרנט";
+"Subscribe to feeds that require a login" = "הרשמה לפידים שדורשים התחברות";
 "Subscribe to recommended sites:" = "הירשמו לאתרים מומלצים:";
 "Subscribed" = "רשומים";
 "Subscribed to %@ new sites" = "נרשמת ל־%@ אתרים חדשים";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "השינוי הזה לא מתאים לבחירות האחרות שלך.";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "מחיקת התיקייה תבטל את המינוי לאתרים שאינם נמצאים בתיקייה אחרת.";
 "This feature requires iOS 15 or later." = "התכונה הזו דורשת iOS 15 ואילך.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "הפיד הזה פרטי. קוראים אחרים לא יכולים למצוא אותו בחיפוש או להירשם אליו.";
 "This might take a minute.\nFeel free to continue..." = "זה עשוי לקחת דקה.\nאפשר להמשיך בינתיים...";
 "This month" = "החודש";
 "This proposal can't be changed right now." = "אי אפשר לשנות את ההצעה הזאת כרגע.";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "בקרוב";
 "Update" = "עדכון";
 "Update card on Stripe" = "עדכון הכרטיס ב־Stripe";
+"Update login" = "עדכון פרטי הכניסה";
 "Updated %@ days ago" = "עודכן לפני %@ ימים";
 "Updated %@ months ago" = "עודכן לפני %@ חודשים";
 "Updated %@ weeks ago" = "עודכן לפני %@ שבועות";
@@ -2074,6 +2089,7 @@
 "User info" = "פרטי משתמש";
 "Username" = "שם משתמש";
 "Username or Email" = "שם משתמש או כתובת אימייל";
+"Username or email" = "שם משתמש או כתובת דוא״ל";
 "Valid" = "תקין";
 "Variant" = "גרסה";
 "Variant %@" = "גרסה %@";

@@ -15,10 +15,15 @@ IGNORE_PATHS = [
 RECORD_SLOW_REQUESTS_ABOVE_SECONDS = 10
 
 
+def loggable_post(request):
+    # request_introspection_middleware.py: add_url can carry credentials in the URL or a separate field.
+    return {} if request.path.startswith("/reader/add_url") else request.POST
+
+
 class DumpRequestMiddleware:
     def process_request(self, request):
         if settings.DEBUG and request.path not in IGNORE_PATHS:
-            request_data = request.POST or request.GET
+            request_data = loggable_post(request) or request.GET
             request_items = dict(request_data).items()
             if request_items:
                 request_items_str = f"{dict(request_items)}"
@@ -87,7 +92,7 @@ class DumpRequestMiddleware:
             if request.method == "GET":
                 data_string = " ".join([f"{key}={value}" for key, value in request.GET.items()])
             elif request.method == "POST":
-                data_string = " ".join([f"{key}={value}" for key, value in request.POST.items()])
+                data_string = " ".join([f"{key}={value}" for key, value in loggable_post(request).items()])
             data = {
                 "user_id": user_id,
                 "time": round(seconds, 2),

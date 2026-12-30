@@ -1375,6 +1375,9 @@ msgstr ""
 msgid "Add the AI skill"
 msgstr "AIスキルを追加"
 
+msgid "Add the new URL as a separate private feed."
+msgstr "新しいURLを別の非公開フィードとして追加してください。"
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "<code>%(path)s</code>の<code>%(key)s</code>に追加:"
@@ -1382,6 +1385,9 @@ msgstr "<code>%(path)s</code>の<code>%(key)s</code>に追加:"
 #, python-format
 msgid "Add to <code>%(path)s</code>:"
 msgstr "<code>%(path)s</code>に追加:"
+
+msgid "Adding a Standard Ebooks feed with HTTP Basic and an optional password"
+msgstr "HTTP Basicと任意のパスワードを使ってStandard Ebooksのフィードを追加する"
 
 msgid ""
 "Adding a story to Up Next on an iPhone, Now Playing with the Up Next list on Android, and the web's player "
@@ -1570,6 +1576,9 @@ msgstr "ほとんどのRSSリーダーでは、購読情報をOPMLとして保�
 
 msgid "Already have a NewsBlur account?"
 msgstr "すでにNewsBlurアカウントをお持ちですか？"
+
+msgid "Already subscribed? Open <b>Site Settings</b> to add or update your login."
+msgstr "すでに購読中ですか？<b>サイト設定</b>を開いて、ログイン情報を追加または更新してください。"
 
 msgid "Also adds, renames, merges, nests and removes folders"
 msgstr "フォルダーの追加、名前変更、統合、入れ子化、削除にも対応"
@@ -2047,6 +2056,9 @@ msgstr "音声エンクロージャーリンクのみ"
 
 msgid "Audit your feeds"
 msgstr "フィードをチェック"
+
+msgid "Authenticated feeds"
+msgstr "認証が必要なフィード"
 
 msgid "Authentication and OAuth applications"
 msgstr "認証とOAuthアプリケーション"
@@ -2621,6 +2633,9 @@ msgstr "現在の読み取り専用状態を確認"
 msgid "Check the FAQ"
 msgstr "よくある質問を見る"
 
+msgid "Check the feed URL and login details."
+msgstr "フィードのURLとログイン情報を確認してください。"
+
 msgid "Check the final preview and apply"
 msgstr "最終プレビューを確認して適用"
 
@@ -3139,6 +3154,9 @@ msgstr "保存する記事が見つかりませんでした。"
 
 msgid "Could not find the original story and no copies could be found."
 msgstr "元の記事もコピーも見つかりませんでした。"
+
+msgid "Could not load this feed. Check the URL and try again."
+msgstr "フィードを読み込めませんでした。URLを確認してもう一度お試しください。"
 
 msgid "Could not parse YouTube results."
 msgstr "YouTubeの検索結果を解析できませんでした。"
@@ -3865,6 +3883,9 @@ msgstr "HTTPまたはHTTPSのウェブサイトアドレスを入力してくだ
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "メールアドレスを入力してください。新しいパスワードを設定するためのリンクをお送りします。"
 
+msgid "Enter your login details for this feed."
+msgstr "このフィードのログイン情報を入力してください。"
+
 msgid "Enterprise market reports only"
 msgstr "企業向け市場レポートのみ"
 
@@ -4284,6 +4305,12 @@ msgid ""
 "Feed fetching on Celery, Node.js services for text and images, and PostgreSQL, MongoDB, Redis and "
 "Elasticsearch."
 msgstr "Celeryでのフィード取得、テキストと画像にはNode.jsサービス、PostgreSQL、MongoDB、Redis、Elasticsearchを使用しています。"
+
+msgid "Feed login requires Premium Archive or Premium Pro."
+msgstr "フィードへのログインにはPremium ArchiveまたはPremium Proが必要です。"
+
+msgid "Feed login requires an HTTPS URL."
+msgstr "フィードへのログインにはHTTPSのURLが必要です。"
 
 msgid "Feed metadata and stats"
 msgstr "フィードのメタデータと統計"
@@ -9543,6 +9570,13 @@ msgstr ""
 "href=\"%(web_feeds_url)s\">ウェブフィード</a>をご覧ください。"
 
 msgid ""
+"Paste the HTTPS feed address into <b>Add site</b> and choose <b>Feed login</b>. NewsBlur signs in with HTTP"
+" Basic, a bearer token, a cookie or a custom header every time it checks for new stories."
+msgstr ""
+"HTTPSフィードのアドレスを<b>サイトを追加</b>に貼り付け、<b>フィードログイン</b>を選択してください。NewsBlurは新着記事を確認するたびに、HTTP "
+"Basic、ベアラートークン、Cookie、またはカスタムヘッダーを使ってログインします。"
+
+msgid ""
 "Paste the channel's address, like youtube.com/@name or youtube.com/channel/ and its ID, into Add Site. Each"
 " new video then arrives as a story. YouTube's own feed address works too."
 msgstr "チャンネルのアドレス（youtube.com/@name、またはyoutube.com/channel/とそのIDなど）をコピーして、「サイトを追加」に貼り付けます。新しい動画は記事として届きます。YouTube独自のフィードアドレスも使用できます。"
@@ -9840,8 +9874,8 @@ msgstr "プレミアムアーカイブでは最大4,096サイトをフォロー�
 
 msgid ""
 "Premium Archive has everything in Premium, plus 4,096 sites, every story archived forever, Ask AI, Daily "
-"Briefing, Listen, Web Feeds and 100 credits a month."
-msgstr "プレミアムアーカイブには、プレミアムの全機能に加え、4,096サイト、記事の永久保存、AIに質問、デイリーブリーフィング、Listen、ウェブフィード、月100クレジットが含まれます。"
+"Briefing, Listen, Web Feeds, authenticated feeds and 100 credits a month."
+msgstr "プレミアムアーカイブには、プレミアムのすべての機能に加えて、4,096サイト、すべての記事の永久アーカイブ、AIに質問、デイリーブリーフィング、聴く、ウェブフィード、認証が必要なフィード、毎月100クレジットが含まれます。"
 
 msgid ""
 "Premium Archive is $99 a year for 4,096 sites, and Inoreader Pro is $90 a year for 2,500 feeds. Premium "
@@ -12152,6 +12186,9 @@ msgstr "購読または転送"
 
 msgid "Subscribe to World, Business, Sports and more in one click."
 msgstr "ワールド、ビジネス、スポーツなどをワンクリックで購読できます。"
+
+msgid "Subscribe to feeds that require a login"
+msgstr "ログインが必要なフィードを購読"
 
 msgid "Subscribe with it, or forward to it"
 msgstr "これを使って購読するか、これに転送"
@@ -15320,10 +15357,10 @@ msgstr "はい。ポッドキャストのエピソードはNewsBlurのプレー�
 
 msgid ""
 "Yes. Premium Archive includes every Premium feature plus 4,096 sites, permanent story archiving and back-"
-"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, Describe Feeds, "
-"Reorganize with AI, Story Clustering across all your feeds, full text, folder and global training, the MCP "
-"server and CLI, and 100 credits a month."
-msgstr "はい。プレミアムアーカイブには、プレミアムの全機能に加え、4,096サイト、記事の永久保存と過去記事の補完、AIに質問（1日100問）、デイリーブリーフィング、Listen（月1時間）、ウェブフィード、フィードの説明、AIによる再編成、すべてのフィードを対象にした記事のクラスタリング、全文検索、フォルダーと全体の学習、MCPサーバーとCLI、月100クレジットが含まれます。"
+"fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web Feeds, authenticated "
+"feeds, Describe Feeds, Reorganize with AI, Story Clustering across all your feeds, full text, folder and "
+"global training, the MCP server and CLI, and 100 credits a month."
+msgstr "はい。プレミアムアーカイブには、プレミアムのすべての機能に加えて、4,096サイト、記事の永久アーカイブと過去記事の取り込み、AIに質問（1日100件）、デイリーブリーフィング、聴く（毎月1時間）、ウェブフィード、認証が必要なフィード、フィードの説明、AIで再編成、すべてのフィードを対象とした記事のクラスタリング、全文表示、フォルダー単位と全体での学習、MCPサーバーとCLI、毎月100クレジットが含まれます。"
 
 msgid ""
 "Yes. Premium Archive includes up to 100 Ask AI questions a day, with Claude Sonnet 5.6, GPT-6 Luna, Gemini "

@@ -55,7 +55,10 @@ class StoryTitlesHeaderBar: NSObject {
 
     private let contentTopGuide = UILayoutGuide()
     private let contentBottomGuide = UILayoutGuide()
-    var contentTopAnchor: NSLayoutYAxisAnchor { contentTopGuide.topAnchor }
+    private let privacyNotice = UILabel()
+    private let privacyBanner = UIStackView()
+    private lazy var collapsedPrivacyBanner = privacyBanner.heightAnchor.constraint(equalToConstant: 0)
+    var contentTopAnchor: NSLayoutYAxisAnchor { privacyBanner.bottomAnchor }
     var contentBottomAnchor: NSLayoutYAxisAnchor { contentBottomGuide.topAnchor }
     private var positionConstraints: [NSLayoutConstraint] = []
     private var pillLayoutConstraints: [NSLayoutConstraint] = []
@@ -66,6 +69,20 @@ class StoryTitlesHeaderBar: NSObject {
     private var groupPaddingConstraints: [NSLayoutConstraint] = []
     private var minimumPillWidths: [NSLayoutConstraint] = []
     private var optionsMinimumWidthConstraint: NSLayoutConstraint?
+
+    // StoryTitlesHeaderBar.swift shares this inset between Classic and SwiftUI layouts.
+    func setPrivateFeed(_ isPrivate: Bool) {
+        guard privacyNotice.isHidden == isPrivate else { return }
+        collapsedPrivacyBanner.isActive = !isPrivate
+        privacyNotice.isHidden = !isPrivate
+        privacyBanner.directionalLayoutMargins = isPrivate
+            ? NSDirectionalEdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14)
+            : .zero
+        if usesSystemVerticalBar, let parent = headerContainer.superview {
+            NSLayoutConstraint.deactivate(positionConstraints)
+            configurePosition(in: parent)
+        }
+    }
 
     func setSourceControlsHidden(_ hidden: Bool) {
         guard sourceIsUnselected != hidden else { return }
@@ -132,7 +149,7 @@ class StoryTitlesHeaderBar: NSObject {
         if usesSystemVerticalBar {
             positionConstraints = [
                 headerContainer.bottomAnchor.constraint(equalTo: parent.keyboardLayoutGuide.topAnchor),
-                contentTopGuide.topAnchor.constraint(equalTo: parent.topAnchor),
+                contentTopGuide.topAnchor.constraint(equalTo: privacyNotice.isHidden ? parent.topAnchor : parent.safeAreaLayoutGuide.topAnchor),
                 contentBottomGuide.topAnchor.constraint(equalTo: isSearchActive ? headerContainer.topAnchor : parent.safeAreaLayoutGuide.bottomAnchor)
             ]
             NSLayoutConstraint.activate(positionConstraints)
@@ -403,6 +420,28 @@ class StoryTitlesHeaderBar: NSObject {
         parentView.addSubview(headerContainer)
         parentView.addLayoutGuide(contentTopGuide)
         parentView.addLayoutGuide(contentBottomGuide)
+
+        privacyNotice.text = FeedLogin.privacyNotice
+        privacyNotice.font = .preferredFont(forTextStyle: .footnote)
+        privacyNotice.adjustsFontForContentSizeCategory = true
+        privacyNotice.numberOfLines = 0
+        // StoryTitlesHeaderBar.swift keeps a short SwiftUI grid from giving its extra height
+        // to the notice, even when the stack has no visible views.
+        privacyNotice.setContentHuggingPriority(.required, for: .vertical)
+        privacyNotice.isHidden = true
+        privacyBanner.axis = .vertical
+        privacyBanner.isLayoutMarginsRelativeArrangement = true
+        privacyBanner.insetsLayoutMarginsFromSafeArea = false
+        privacyBanner.directionalLayoutMargins = .zero
+        privacyBanner.translatesAutoresizingMaskIntoConstraints = false
+        privacyBanner.addArrangedSubview(privacyNotice)
+        parentView.addSubview(privacyBanner)
+        NSLayoutConstraint.activate([
+            collapsedPrivacyBanner,
+            privacyBanner.topAnchor.constraint(equalTo: contentTopGuide.topAnchor),
+            privacyBanner.leadingAnchor.constraint(equalTo: parentView.safeAreaLayoutGuide.leadingAnchor),
+            privacyBanner.trailingAnchor.constraint(equalTo: parentView.safeAreaLayoutGuide.trailingAnchor)
+        ])
 
         headerContainer.onBoundsChange = { [weak self] in
             self?.relayoutPills()
@@ -782,6 +821,8 @@ class StoryTitlesHeaderBar: NSObject {
         headerContainer.overrideUserInterfaceStyle = usesFloatingBottomBar ? (tm.isDarkTheme ? .dark : .light) : .unspecified
 
         let barBg = tm.color(fromLightRGB: 0xE3E6E0, sepiaRGB: 0xF3E2CB, mediumRGB: 0x333333, darkRGB: 0x222222)
+        privacyBanner.backgroundColor = barBg
+        privacyNotice.textColor = toolbarForegroundColor
         searchContainer.layer.cornerRadius = usesFloatingBottomBar ? 18 : 0
         markReadContainer.layer.borderWidth = usesFloatingBottomBar ? 0 : 1 / UIScreen.main.scale
         markReadContainer.layer.cornerRadius = usesFloatingBottomBar ? 22 : 14

@@ -334,6 +334,7 @@
 "Back to review" = "Quay lại xem xét";
 "Back to story titles" = "Quay lại tiêu đề bài viết";
 "Based on your interests" = "Dựa trên sở thích của bạn";
+"Bearer token" = "Mã Bearer";
 "Below" = "Phía dưới";
 "Bento Tile" = "Ô Bento";
 "Bike touring and long-distance cycling trip reports" = "Du lịch bằng xe đạp và ký sự những chuyến đạp xe đường dài";
@@ -375,6 +376,7 @@
 "Centered serif" = "Chữ chân có chân căn giữa";
 "Change Story List" = "Thay đổi danh sách bài viết";
 "Change limit" = "Thay đổi giới hạn";
+"Check the feed URL and login details." = "Kiểm tra URL nguồn cấp và thông tin đăng nhập.";
 "Checking for dead sites" = "Đang kiểm tra các trang web không còn hoạt động";
 "Checking your folder locks and latest proposal..." = "Đang kiểm tra các thư mục đã khóa và đề xuất mới nhất...";
 "Chip" = "Nhãn";
@@ -455,6 +457,7 @@
 "Content Classifier" = "Bộ phân loại nội dung";
 "Continue" = "Tiếp tục";
 "Control how much is included and how it is written" = "Kiểm soát nội dung được đưa vào và cách trình bày";
+"Cookie" = "Cookie";
 "Cooking" = "Nấu ăn";
 "Copied" = "Đã sao chép";
 "Copied URL" = "Đã sao chép URL";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "Truy vấn tìm kiếm tùy chỉnh";
 "Custom [listen delivery]" = "Tùy chỉnh";
 "Custom feed title" = "Tiêu đề nguồn cấp tùy chỉnh";
+"Custom header" = "Tiêu đề tùy chỉnh";
 "Custom server" = "Máy chủ tùy chỉnh";
 "Customize" = "Tùy chỉnh";
 "Customize Header" = "Tùy chỉnh tiêu đề";
@@ -650,6 +654,7 @@
 "Extra small" = "Cực nhỏ";
 "Faded" = "Mờ";
 "Failed" = "Thất bại";
+"Failed to add site" = "Không thể thêm trang web";
 "Failing to fetch" = "Lỗi khi tải dữ liệu";
 "Failing to fetch %@" = "Lỗi khi tải dữ liệu từ %@";
 "Faster" = "Nhanh hơn";
@@ -662,6 +667,7 @@
 "Feed bar" = "Thanh nguồn cấp";
 "Feed list" = "Danh sách nguồn cấp";
 "Feed list order" = "Thứ tự danh sách nguồn cấp";
+"Feed login" = "Đăng nhập nguồn cấp";
 "Feed name" = "Tên nguồn cấp";
 "Feed source" = "Nguồn cấp dữ liệu";
 "Feeds" = "Nguồn cấp";
@@ -785,8 +791,11 @@
 "Grid Columns" = "Số cột lưới";
 "Grid Height" = "Chiều cao lưới";
 "Grid styles" = "Kiểu lưới";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Đường kẻ mảnh";
+"Header name" = "Tên tiêu đề";
 "Header pad" = "Đệm đầu trang";
+"Header value" = "Giá trị tiêu đề";
 "Headlines" = "Tiêu đề";
 "Health & Medicine" = "Sức khỏe & y học";
 "Height" = "Chiều cao";
@@ -1270,6 +1279,7 @@
 "Paper band" = "Dải giấy";
 "Paper texture" = "Vân giấy";
 "Password" = "Mật khẩu";
+"Password (optional)" = "Mật khẩu (không bắt buộc)";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "Khi dùng hết tín dụng trong gói, bộ phân loại vẫn tiếp tục chạy với mức phí %@¢ mỗi tín dụng.";
 "Paste a story title from the page" = "Dán tiêu đề bài viết trên trang";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "Dán bất kỳ URL nào, NewsBlur sẽ tạo nguồn cấp dữ liệu từ trang đó, ngay cả khi không có RSS.";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "Xóa trích dẫn";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Xóa văn bản lặp lại trong nội dung bài viết mà không ẩn bài viết. Dùng * để khớp với bất kỳ văn bản nào trong một đoạn.";
 "Remove the folder %@" = "Xóa thư mục %@";
+"Remove the login from the URL and use Feed login instead." = "Xóa thông tin đăng nhập khỏi URL và dùng mục Đăng nhập nguồn cấp thay thế.";
 "Removed from Up Next" = "Đã xóa khỏi danh sách phát tiếp theo";
 "Rename" = "Đổi tên";
 "Rename \"%@\"" = "Đổi tên \"%@\"";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "Lưu bài viết này";
 "Save failed" = "Lưu thất bại";
 "Save limit" = "Lưu giới hạn";
+"Save login" = "Lưu thông tin đăng nhập";
 "Save reply" = "Lưu câu trả lời";
 "Save search" = "Lưu tìm kiếm";
 "Save stories with searchable tags" = "Lưu bài viết với thẻ có thể tìm kiếm";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "Đăng ký";
 "Subscribe to Google News Feed" = "Đăng ký nguồn cấp Google News";
 "Subscribe to Web Feed" = "Đăng ký nguồn cấp dữ liệu web";
+"Subscribe to feeds that require a login" = "Đăng ký nguồn cấp cần đăng nhập";
 "Subscribe to recommended sites:" = "Đăng ký các trang web được đề xuất:";
 "Subscribed" = "Đã đăng ký";
 "Subscribed to %@ new sites" = "Đã đăng ký theo dõi %@ trang web mới";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "Thay đổi này không phù hợp với các lựa chọn khác của bạn.";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "Thao tác này sẽ xóa thư mục và hủy đăng ký các trang web không nằm trong thư mục nào khác.";
 "This feature requires iOS 15 or later." = "Tính năng này yêu cầu iOS 15 trở lên.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Nguồn cấp này là riêng tư. Người đọc khác không thể tìm thấy nguồn cấp này khi tìm kiếm hoặc đăng ký theo dõi.";
 "This might take a minute.\nFeel free to continue..." = "Việc này có thể mất một phút.\nBạn cứ tiếp tục nhé...";
 "This month" = "Tháng này";
 "This proposal can't be changed right now." = "Hiện không thể thay đổi đề xuất này.";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "Sắp tới";
 "Update" = "Cập nhật";
 "Update card on Stripe" = "Cập nhật thẻ trên Stripe";
+"Update login" = "Cập nhật thông tin đăng nhập";
 "Updated %@ days ago" = "Cập nhật %@ ngày trước";
 "Updated %@ months ago" = "Cập nhật %@ tháng trước";
 "Updated %@ weeks ago" = "Cập nhật %@ tuần trước";
@@ -2074,6 +2089,7 @@
 "User info" = "Thông tin người dùng";
 "Username" = "Tên người dùng";
 "Username or Email" = "Tên người dùng hoặc email";
+"Username or email" = "Tên người dùng hoặc email";
 "Valid" = "Hợp lệ";
 "Variant" = "Biến thể";
 "Variant %@" = "Biến thể %@";

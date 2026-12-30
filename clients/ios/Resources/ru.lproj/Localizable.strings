@@ -334,6 +334,7 @@
 "Back to review" = "Вернуться к проверке";
 "Back to story titles" = "Вернуться к заголовкам статей";
 "Based on your interests" = "На основе ваших интересов";
+"Bearer token" = "Токен Bearer";
 "Below" = "Снизу";
 "Bento Tile" = "Плитка Bento";
 "Bike touring and long-distance cycling trip reports" = "Велопутешествия и отчёты о дальних поездках на велосипеде";
@@ -375,6 +376,7 @@
 "Centered serif" = "Засечённый шрифт по центру";
 "Change Story List" = "Изменить список статей";
 "Change limit" = "Изменить лимит";
+"Check the feed URL and login details." = "Проверьте URL ленты и данные для входа.";
 "Checking for dead sites" = "Проверка неработающих сайтов";
 "Checking your folder locks and latest proposal..." = "Проверка блокировок папок и последнего предложения...";
 "Chip" = "Чип";
@@ -455,6 +457,7 @@
 "Content Classifier" = "Классификатор содержимого";
 "Continue" = "Продолжить";
 "Control how much is included and how it is written" = "Настройте объём включаемого материала и стиль его изложения";
+"Cookie" = "Файл cookie";
 "Cooking" = "Кулинария";
 "Copied" = "Скопировано";
 "Copied URL" = "URL скопирован";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "Пользовательский поисковый запрос";
 "Custom [listen delivery]" = "Настраиваемый";
 "Custom feed title" = "Своё название ленты";
+"Custom header" = "Свой заголовок";
 "Custom server" = "Пользовательский сервер";
 "Customize" = "Настроить";
 "Customize Header" = "Настроить заголовок";
@@ -650,6 +654,7 @@
 "Extra small" = "Очень мелкий";
 "Faded" = "Бледный";
 "Failed" = "Не удалось";
+"Failed to add site" = "Не удалось добавить сайт";
 "Failing to fetch" = "Не удалось получить данные";
 "Failing to fetch %@" = "Не удалось получить данные: %@";
 "Faster" = "Быстрее";
@@ -662,6 +667,7 @@
 "Feed bar" = "Панель лент";
 "Feed list" = "Список лент";
 "Feed list order" = "Порядок лент";
+"Feed login" = "Вход в ленту";
 "Feed name" = "Название ленты";
 "Feed source" = "Источник ленты";
 "Feeds" = "Ленты";
@@ -785,8 +791,11 @@
 "Grid Columns" = "Количество столбцов сетки";
 "Grid Height" = "Высота сетки";
 "Grid styles" = "Стили сетки";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Тонкая линия";
+"Header name" = "Имя заголовка";
 "Header pad" = "Отступ заголовка";
+"Header value" = "Значение заголовка";
 "Headlines" = "Заголовки";
 "Health & Medicine" = "Здоровье и медицина";
 "Height" = "Высота";
@@ -1270,6 +1279,7 @@
 "Paper band" = "Бумажная полоса";
 "Paper texture" = "Текстура бумаги";
 "Password" = "Пароль";
+"Password (optional)" = "Пароль (необязательно)";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "После исчерпания кредитов тарифа классификаторы продолжат работать по цене %@¢ за кредит.";
 "Paste a story title from the page" = "Вставьте заголовок статьи со страницы";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "Вставьте любой URL, и NewsBlur создаст ленту из этой страницы, даже если на ней нет RSS.";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "Удалить цитату";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Удаляйте повторяющийся текст из содержимого статей, не скрывая сами статьи. Используйте *, чтобы подставить любой текст внутри абзаца.";
 "Remove the folder %@" = "Удалить папку %@";
+"Remove the login from the URL and use Feed login instead." = "Удалите данные для входа из URL и вместо этого используйте раздел «Вход в ленту».";
 "Removed from Up Next" = "Убрано из очереди «Далее»";
 "Rename" = "Переименовать";
 "Rename \"%@\"" = "Переименовать «%@»";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "Сохранить эту статью";
 "Save failed" = "Не удалось сохранить";
 "Save limit" = "Лимит сохранения";
+"Save login" = "Сохранить данные для входа";
 "Save reply" = "Сохранить ответ";
 "Save search" = "Сохранить поиск";
 "Save stories with searchable tags" = "Сохраняйте статьи с тегами для поиска";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "Подписаться";
 "Subscribe to Google News Feed" = "Подписаться на ленту Google Новостей";
 "Subscribe to Web Feed" = "Подписаться на веб-ленту";
+"Subscribe to feeds that require a login" = "Подписаться на ленты, для которых требуется вход";
 "Subscribe to recommended sites:" = "Подпишитесь на рекомендованные сайты:";
 "Subscribed" = "Вы подписаны";
 "Subscribed to %@ new sites" = "Вы подписались на новые сайты: %@";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "Это изменение не сочетается с другими выбранными вами вариантами.";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "Папка будет удалена, а подписки на сайты, которые не входят в другие папки, будут отменены.";
 "This feature requires iOS 15 or later." = "Для этой функции требуется iOS 15 или новее.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Эта лента приватная. Другие читатели не смогут найти её в поиске или подписаться на неё.";
 "This might take a minute.\nFeel free to continue..." = "Это может занять минуту.\nМожете пока продолжить…";
 "This month" = "В этом месяце";
 "This proposal can't be changed right now." = "Сейчас это предложение нельзя изменить.";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "Предстоящие";
 "Update" = "Обновить";
 "Update card on Stripe" = "Обновить карту в Stripe";
+"Update login" = "Обновить данные для входа";
 "Updated %@ days ago" = "Обновлено %@ дней назад";
 "Updated %@ months ago" = "Обновлено %@ месяцев назад";
 "Updated %@ weeks ago" = "Обновлено %@ недель назад";
@@ -2074,6 +2089,7 @@
 "User info" = "Информация о пользователе";
 "Username" = "Имя пользователя";
 "Username or Email" = "Имя пользователя или адрес электронной почты";
+"Username or email" = "Имя пользователя или эл. почта";
 "Valid" = "Допустимо";
 "Variant" = "Вариант";
 "Variant %@" = "Вариант %@";

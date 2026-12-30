@@ -12,9 +12,23 @@ import Combine
 protocol AddSiteViewModelAppEnvironment: AnyObject {
     var url: String? { get }
     var dictFoldersArray: Any? { get }
+    var allowsFeedLogin: Bool { get }
+    var account: String? { get }
+}
+
+extension AddSiteViewModelAppEnvironment {
+    var allowsFeedLogin: Bool { false }
+    var account: String? { nil }
 }
 
 final class DefaultAddSiteViewModelAppEnvironment: AddSiteViewModelAppEnvironment {
+    var allowsFeedLogin: Bool {
+        guard let app = NewsBlurAppDelegate.shared() else { return false }
+        return app.isPremiumArchive || app.isPremiumPro
+    }
+
+    var account: String? { NewsBlurAppDelegate.shared()?.activeUsername }
+
     var url: String? {
         NewsBlurAppDelegate.shared()?.url
     }
@@ -56,11 +70,16 @@ class AddSiteViewModel: ObservableObject {
     @Published var isAdding: Bool = false
     @Published var errorMessage: String?
     @Published var addedSuccess: Bool = false
+    @Published var loginTarget: FeedLoginTarget?
+    private(set) var updatedFeedID: Int?
 
     var onResultsAppeared: (() -> Void)?
     var onResultsCleared: (() -> Void)?
+    var onAdded: (() -> Void)?
 
     private let appEnvironment: AddSiteViewModelAppEnvironment
+    private let originalAccount: String?
+    private let originalServer: String?
     private let session: URLSession
     private let cookieStorage: HTTPCookieStorage
     private var searchCache: [String: [AutocompleteResult]] = [:]
@@ -72,8 +91,38 @@ class AddSiteViewModel: ObservableObject {
         cookieStorage: HTTPCookieStorage = .shared
     ) {
         self.appEnvironment = appEnvironment
+        originalAccount = appEnvironment.account
+        originalServer = appEnvironment.url
         self.session = session
         self.cookieStorage = cookieStorage
+    }
+
+    var isCurrentAccount: Bool {
+        originalAccount == appEnvironment.account && originalServer == appEnvironment.url
+    }
+
+    var allowsFeedLogin: Bool { appEnvironment.allowsFeedLogin }
+
+    var proposedLogin: FeedLoginTarget? {
+        FeedLoginTarget(address: searchText.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    func showLogin(_ target: FeedLoginTarget) {
+        debounceTimer?.invalidate()
+        autocompleteResults = []
+        errorMessage = nil
+        loginTarget = target
+        onResultsAppeared?()
+    }
+
+    func savedLoginMethod() async -> FeedLogin.Method? {
+        guard let target = loginTarget, target.isPrivate, let id = target.feedID,
+              let server = originalServer, FeedLoginTarget.isSecure(server),
+              let url = URL(string: "\(server)/rss_feeds/feed_settings/\(id)"),
+              let (data, _) = try? await session.data(from: url), isCurrentAccount,
+              let settings = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let type = settings["feed_auth_type"] as? String else { return nil }
+        return FeedLogin.Method(rawValue: type)
     }
 
     var displayFolder: String {
@@ -108,8 +157,9 @@ class AddSiteViewModel: ObservableObject {
         debounceTimer?.invalidate()
         errorMessage = nil
 
-        if searchText.isEmpty {
+        if searchText.isEmpty || FeedLoginTarget.hasUserInfo(searchText) || proposedLogin != nil {
             let hadResults = !autocompleteResults.isEmpty
+            isSearching = false
             autocompleteResults = []
             if hadResults {
                 onResultsCleared?()
@@ -146,10 +196,12 @@ class AddSiteViewModel: ObservableObject {
     }
 
     var describePrompt: String? {
-        Self.describePrompt(for: searchText)
+        FeedLoginTarget.hasUserInfo(searchText) ? nil : Self.describePrompt(for: searchText)
     }
 
     func reset() {
+        loginTarget = nil
+        updatedFeedID = nil
         searchText = ""
         autocompleteResults = []
         selectedFolder = ""
@@ -164,7 +216,7 @@ class AddSiteViewModel: ObservableObject {
 
     private func checkSiteAddress() {
         let term = searchText
-        guard !term.isEmpty else { return }
+        guard !term.isEmpty, !FeedLoginTarget.hasUserInfo(term), proposedLogin == nil, loginTarget == nil else { return }
 
         isSearching = true
 
@@ -199,7 +251,7 @@ class AddSiteViewModel: ObservableObject {
 
                 self.searchCache[queryTerm] = results
 
-                if self.searchText == queryTerm {
+                if self.searchText == queryTerm && self.loginTarget == nil {
                     let hadNoResults = self.autocompleteResults.isEmpty
                     self.autocompleteResults = results
                     if hadNoResults && results.count > 1 {
@@ -210,18 +262,34 @@ class AddSiteViewModel: ObservableObject {
         }.resume()
     }
 
-    func addSite() {
-        let urlText = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !urlText.isEmpty else { return }
+    func addSite(login: FeedLogin? = nil) {
+        guard !isAdding, isCurrentAccount, (login != nil) == (loginTarget != nil) else {
+            errorMessage = NBLocalization.text("Check the feed URL and login details.")
+            return
+        }
+        let urlText = loginTarget?.address ?? searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !urlText.isEmpty || loginTarget?.isPrivate == true else { return }
+        guard !FeedLoginTarget.hasUserInfo(urlText) else {
+            errorMessage = NBLocalization.text("Remove the login from the URL and use Feed login instead.")
+            return
+        }
 
+        let baseURL = appEnvironment.url ?? "https://www.newsblur.com"
+        if let login {
+            guard allowsFeedLogin, login.isComplete, FeedLoginTarget.isSecure(baseURL) else {
+                errorMessage = NBLocalization.text("Check the feed URL and login details.")
+                return
+            }
+        }
+
+        debounceTimer?.invalidate()
         isAdding = true
         errorMessage = nil
         autocompleteResults = []
 
-        let baseURL = appEnvironment.url ?? "https://www.newsblur.com"
         guard let url = URL(string: "\(baseURL)/reader/add_url") else {
             isAdding = false
-            errorMessage = "Invalid URL"
+            errorMessage = NBLocalization.text("Failed to add site")
             return
         }
 
@@ -238,14 +306,20 @@ class AddSiteViewModel: ObservableObject {
             parentFolder = selectedFolder
         }
 
-        var bodyParts = [
-            "folder=\(parentFolder.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")",
-            "url=\(urlText.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")"
-        ]
-        if showAddFolder && !newFolderName.isEmpty {
-            bodyParts.append("new_folder=\(newFolderName.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")")
+        let updatingID = loginTarget?.feedID
+        var fields = login?.parameters ?? [:]
+        fields["url"] = urlText
+        if let updatingID {
+            fields["feed_auth_feed_id"] = String(updatingID)
+        } else {
+            fields["folder"] = parentFolder
+            if showAddFolder && !newFolderName.isEmpty { fields["new_folder"] = newFolderName }
         }
-        request.httpBody = bodyParts.joined(separator: "&").data(using: .utf8)
+        // AddSiteViewModel.swift: form encoding must escape +, & and = in tokens and feed URLs.
+        let body = fields.map { key, value in
+            key + "=" + (value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
+        }.joined(separator: "&")
+        request.httpBody = Data(body.utf8)
 
         if let cookies = cookieStorage.cookies(for: url) {
             let cookieHeaders = HTTPCookie.requestHeaderFields(with: cookies)
@@ -254,29 +328,59 @@ class AddSiteViewModel: ObservableObject {
             }
         }
 
-        session.dataTask(with: request) { [weak self] data, response, error in
+        let savingLogin = login != nil
+        let task = session.dataTask(with: request) { [weak self] data, response, error in
             Task { @MainActor [weak self] in
                 guard let self = self else { return }
                 self.isAdding = false
+                guard self.isCurrentAccount else { return }
 
                 if let error = error {
-                    self.errorMessage = error.localizedDescription
+                    self.errorMessage = savingLogin ? NBLocalization.text("Check the feed URL and login details.") : error.localizedDescription
                     return
                 }
 
                 guard let data = data,
                       let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                    self.errorMessage = "Failed to add site"
+                    self.errorMessage = NBLocalization.text("Failed to add site")
                     return
                 }
 
-                let code = json["code"] as? Int ?? 0
-                if code == -1 {
-                    self.errorMessage = json["message"] as? String ?? "Failed to add site"
-                } else {
-                    self.addedSuccess = true
+                if !savingLogin, json["requires_feed_auth"] as? Bool == true,
+                   json["feed_auth_allowed"] as? Bool == true, self.allowsFeedLogin,
+                   self.searchText.trimmingCharacters(in: .whitespacesAndNewlines) == urlText {
+                    let address = urlText.contains("://") ? urlText : "https://" + urlText
+                    if let target = FeedLoginTarget(address: address) {
+                        self.showLogin(target)
+                        return
+                    }
                 }
+                guard let code = json["code"] as? Int, code > 0 else {
+                    self.errorMessage = json["message"] as? String ?? NBLocalization.text("Failed to add site")
+                    return
+                }
+                if updatingID != nil {
+                    guard let newID = json["new_feed_id"] as? Int, newID > 0 else {
+                        self.errorMessage = NBLocalization.text("Check the feed URL and login details.")
+                        return
+                    }
+                    self.updatedFeedID = newID
+                }
+                self.addedSuccess = true
+                self.onAdded?()
             }
-        }.resume()
+        }
+        if savingLogin { task.delegate = FeedLoginRequestDelegate.shared }
+        task.resume()
+    }
+}
+
+// AddSiteViewModel.swift: a 307/308 must never forward a login body to a different endpoint.
+private final class FeedLoginRequestDelegate: NSObject, URLSessionTaskDelegate {
+    static let shared = FeedLoginRequestDelegate()
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
     }
 }

@@ -334,6 +334,7 @@
 "Back to review" = "العودة إلى المراجعة";
 "Back to story titles" = "العودة إلى عناوين القصص";
 "Based on your interests" = "بناءً على اهتماماتك";
+"Bearer token" = "رمز Bearer";
 "Below" = "أسفل";
 "Bento Tile" = "مربع Bento";
 "Bike touring and long-distance cycling trip reports" = "تقارير عن جولات بالدراجات ورحلات طويلة المسافات";
@@ -375,6 +376,7 @@
 "Centered serif" = "خط عربي مزخرف بمحاذاة الوسط";
 "Change Story List" = "تغيير قائمة القصص";
 "Change limit" = "تغيير الحد";
+"Check the feed URL and login details." = "تحقق من رابط الخلاصة وبيانات الدخول.";
 "Checking for dead sites" = "جارٍ التحقق من المواقع المعطّلة";
 "Checking your folder locks and latest proposal..." = "جارٍ التحقق من أقفال مجلداتك وآخر اقتراح...";
 "Chip" = "شريحة";
@@ -455,6 +457,7 @@
 "Content Classifier" = "مصنّف المحتوى";
 "Continue" = "متابعة";
 "Control how much is included and how it is written" = "تحكّم في مقدار المحتوى وكيفية كتابته";
+"Cookie" = "ملف تعريف الارتباط";
 "Cooking" = "الطبخ";
 "Copied" = "تم النسخ";
 "Copied URL" = "تم نسخ عنوان URL";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "استعلام بحث مخصص";
 "Custom [listen delivery]" = "مخصص";
 "Custom feed title" = "عنوان خلاصة مخصّص";
+"Custom header" = "ترويسة مخصصة";
 "Custom server" = "خادم مخصص";
 "Customize" = "تخصيص";
 "Customize Header" = "تخصيص الترويسة";
@@ -650,6 +654,7 @@
 "Extra small" = "صغير جدًا";
 "Faded" = "باهت";
 "Failed" = "فشل";
+"Failed to add site" = "تعذرت إضافة الموقع";
 "Failing to fetch" = "تعذّر الجلب";
 "Failing to fetch %@" = "تعذّر جلب %@";
 "Faster" = "أسرع";
@@ -662,6 +667,7 @@
 "Feed bar" = "شريط الخلاصات";
 "Feed list" = "قائمة الخلاصات";
 "Feed list order" = "ترتيب قائمة الخلاصات";
+"Feed login" = "الدخول إلى الخلاصة";
 "Feed name" = "اسم الخلاصة";
 "Feed source" = "مصدر الخلاصة";
 "Feeds" = "الخلاصات";
@@ -785,8 +791,11 @@
 "Grid Columns" = "أعمدة الشبكة";
 "Grid Height" = "ارتفاع الشبكة";
 "Grid styles" = "أنماط الشبكة";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "خط رفيع جدًا";
+"Header name" = "اسم الترويسة";
 "Header pad" = "حشو الترويسة";
+"Header value" = "قيمة الترويسة";
 "Headlines" = "العناوين";
 "Health & Medicine" = "الصحة والطب";
 "Height" = "الارتفاع";
@@ -1270,6 +1279,7 @@
 "Paper band" = "شريط ورقي";
 "Paper texture" = "ملمس الورق";
 "Password" = "كلمة المرور";
+"Password (optional)" = "كلمة المرور (اختيارية)";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "بعد استنفاد أرصدة خطتك، تواصل المصنّفات العمل بسعر %@¢ لكل رصيد.";
 "Paste a story title from the page" = "الصق عنوان قصة من الصفحة";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "الصق أي رابط، وسيُنشئ NewsBlur خلاصة من الصفحة، حتى إن لم تتضمن RSS.";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "إزالة الاقتباس";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "أزل النص المتكرر من متن القصة من دون إخفاء القصة. استخدم * لمطابقة أي نص داخل فقرة.";
 "Remove the folder %@" = "إزالة المجلد %@";
+"Remove the login from the URL and use Feed login instead." = "أزل بيانات تسجيل الدخول من عنوان URL واستخدم «تسجيل الدخول إلى الخلاصة» بدلًا من ذلك.";
 "Removed from Up Next" = "أُزيلت من التالي";
 "Rename" = "إعادة التسمية";
 "Rename \"%@\"" = "إعادة تسمية \"%@\"";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "حفظ هذه القصة";
 "Save failed" = "فشل الحفظ";
 "Save limit" = "حد الحفظ";
+"Save login" = "حفظ بيانات الدخول";
 "Save reply" = "حفظ الرد";
 "Save search" = "حفظ البحث";
 "Save stories with searchable tags" = "احفظ القصص باستخدام وسوم قابلة للبحث";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "اشتراك";
 "Subscribe to Google News Feed" = "الاشتراك في خلاصة Google News";
 "Subscribe to Web Feed" = "الاشتراك في خلاصة ويب";
+"Subscribe to feeds that require a login" = "اشترك في الخلاصات التي تتطلب تسجيل الدخول";
 "Subscribe to recommended sites:" = "اشترك في المواقع الموصى بها:";
 "Subscribed" = "تم الاشتراك";
 "Subscribed to %@ new sites" = "اشتركت في %@ موقعًا جديدًا";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "هذا التغيير لا يتوافق مع اختياراتك الأخرى.";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "سيؤدي هذا إلى حذف المجلد وإلغاء الاشتراك في المواقع غير الموجودة في مجلد آخر.";
 "This feature requires iOS 15 or later." = "تتطلب هذه الميزة iOS 15 أو أحدث.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "هذه الخلاصة خاصة. لا يمكن للقرّاء الآخرين العثور عليها في البحث أو الاشتراك فيها.";
 "This might take a minute.\nFeel free to continue..." = "قد يستغرق هذا دقيقة.\nيمكنك المتابعة أثناء ذلك...";
 "This month" = "هذا الشهر";
 "This proposal can't be changed right now." = "لا يمكن تغيير هذا الاقتراح الآن.";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "القادم";
 "Update" = "تحديث";
 "Update card on Stripe" = "تحديث البطاقة على Stripe";
+"Update login" = "تحديث بيانات الدخول";
 "Updated %@ days ago" = "حُدّث قبل %@ يومًا";
 "Updated %@ months ago" = "تم التحديث قبل %@ شهر";
 "Updated %@ weeks ago" = "تم التحديث قبل %@ أسبوع";
@@ -2074,6 +2089,7 @@
 "User info" = "معلومات المستخدم";
 "Username" = "اسم المستخدم";
 "Username or Email" = "اسم المستخدم أو البريد الإلكتروني";
+"Username or email" = "اسم المستخدم أو البريد الإلكتروني";
 "Valid" = "صالح";
 "Variant" = "متغيّر";
 "Variant %@" = "النسخة %@";

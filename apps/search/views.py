@@ -1,6 +1,6 @@
 """Search views: full-text story search and feed discovery via Elasticsearch."""
 
-from apps.reader.models import UserSubscription
+from apps.reader.models import FeedCredential, UserSubscription
 from apps.rss_feeds.models import Feed, MStory
 from apps.search.models import SearchStory
 from utils import json_functions as json
@@ -25,7 +25,7 @@ def more_like_this(request):
     stories_db = MStory.objects(story_hash__in=story_ids).order_by(
         "-story_date" if order == "newest" else "story_date"
     )
-    stories = Feed.format_stories(stories_db)
+    stories = Feed.format_stories(FeedCredential.visible_stories(stories_db, request.user))
 
     return {
         "stories": stories,

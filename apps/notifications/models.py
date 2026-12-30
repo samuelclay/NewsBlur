@@ -217,6 +217,18 @@ class MUserAndroidTokens(mongo.Document):
         return True
 
 
+def _merge_notification_delivery(existing, notification):
+    existing.is_email = existing.is_email or notification.is_email
+    existing.is_web = existing.is_web or notification.is_web
+    existing.is_ios = existing.is_ios or notification.is_ios
+    existing.is_android = existing.is_android or notification.is_android
+    if notification.last_notification_date and (
+        not existing.last_notification_date
+        or notification.last_notification_date > existing.last_notification_date
+    ):
+        existing.last_notification_date = notification.last_notification_date
+
+
 class MUserFeedNotification(mongo.Document):
     """A user's notifications of a single feed."""
 
@@ -293,9 +305,11 @@ class MUserFeedNotification(mongo.Document):
         return notifications_by_feed
 
     @classmethod
-    def switch_feed(cls, original_feed_id, duplicate_feed_id):
-        """Migrate notification settings from duplicate feed to original feed."""
+    def switch_feed(cls, original_feed_id, duplicate_feed_id, user_id=None):
+        """Move one reader's notifications, or everyone's during a feed merge."""
         duplicate_notifications = cls.objects.filter(feed_id=duplicate_feed_id)
+        if user_id is not None:
+            duplicate_notifications = duplicate_notifications.filter(user_id=user_id)
         count = duplicate_notifications.count()
         if count:
             logging.info(
@@ -307,19 +321,10 @@ class MUserFeedNotification(mongo.Document):
                 # Check if user already has notifications for the original feed
                 try:
                     existing = cls.objects.get(user_id=notification.user_id, feed_id=original_feed_id)
-                    # Merge notification settings - keep any enabled setting
-                    existing.is_email = existing.is_email or notification.is_email
-                    existing.is_web = existing.is_web or notification.is_web
-                    existing.is_ios = existing.is_ios or notification.is_ios
-                    existing.is_android = existing.is_android or notification.is_android
+                    _merge_notification_delivery(existing, notification)
                     existing.is_focus = existing.is_focus or notification.is_focus
                     if notification.frequency and not existing.frequency:
                         existing.frequency = notification.frequency
-                    if notification.last_notification_date and (
-                        not existing.last_notification_date
-                        or notification.last_notification_date > existing.last_notification_date
-                    ):
-                        existing.last_notification_date = notification.last_notification_date
                     # Merge iOS tokens
                     if notification.ios_tokens:
                         existing_tokens = set(existing.ios_tokens or [])
@@ -894,6 +899,26 @@ class MUserClassifierNotification(mongo.Document):
     # ------------------------------------------------------------------
     # Lookup helpers
     # ------------------------------------------------------------------
+
+    @classmethod
+    def switch_feed(cls, original_feed_id, duplicate_feed_id, user_id):
+        """Move only this reader's feed-scoped alerts, merging identical rules."""
+        alerts = cls.objects(user_id=user_id, scope="feed")
+        for notification in alerts.filter(feed_id=duplicate_feed_id):
+            existing = alerts.filter(
+                feed_id=original_feed_id,
+                classifier_type=notification.classifier_type,
+                classifier_value=notification.classifier_value,
+                is_regex=notification.is_regex,
+                folder_name=notification.folder_name,
+            ).first()
+            if existing:
+                _merge_notification_delivery(existing, notification)
+                existing.save()
+                notification.delete()
+            else:
+                notification.feed_id = original_feed_id
+                notification.save()
 
     @classmethod
     def feed_has_users(cls, feed_id):

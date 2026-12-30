@@ -79,6 +79,11 @@ public class Feed implements Comparable<Feed>, Serializable {
     // not vended by API, but used locally for UI
     public boolean fetchPending;
 
+    // apps/reader/feed_auth.py persists this opaque address instead of the publisher's private URL.
+    public boolean isAuthenticatedFeed() {
+        return address != null && address.startsWith("privatefeed:");
+    }
+
 	public ContentValues getValues() {
 		ContentValues values = new ContentValues();
 		values.put(DatabaseConstants.FEED_ID, feedId);

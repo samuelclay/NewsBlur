@@ -334,6 +334,7 @@
 "Back to review" = "Zurück zur Überprüfung";
 "Back to story titles" = "Zurück zu den Artikeltiteln";
 "Based on your interests" = "Basierend auf deinen Interessen";
+"Bearer token" = "Bearer-Token";
 "Below" = "Unterhalb";
 "Bento Tile" = "Bento-Kachel";
 "Bike touring and long-distance cycling trip reports" = "Berichte über Radtouren und mehrtägige Fernradreisen";
@@ -375,6 +376,7 @@
 "Centered serif" = "Zentrierte Serifenschrift";
 "Change Story List" = "Artikelliste ändern";
 "Change limit" = "Limit ändern";
+"Check the feed URL and login details." = "Überprüfe die Feed-URL und die Anmeldedaten.";
 "Checking for dead sites" = "Suche nach inaktiven Websites";
 "Checking your folder locks and latest proposal..." = "Deine Ordnersperren und den neuesten Vorschlag werden überprüft…";
 "Chip" = "Chip";
@@ -455,6 +457,7 @@
 "Content Classifier" = "Inhaltsklassifikator";
 "Continue" = "Weiter";
 "Control how much is included and how it is written" = "Steuere, wie viel enthalten ist und wie es formuliert wird";
+"Cookie" = "Cookie";
 "Cooking" = "Kochen";
 "Copied" = "Kopiert";
 "Copied URL" = "URL kopiert";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "Benutzerdefinierte Suchanfrage";
 "Custom [listen delivery]" = "Benutzerdefiniert";
 "Custom feed title" = "Titel des benutzerdefinierten Feeds";
+"Custom header" = "Eigener Header";
 "Custom server" = "Benutzerdefinierter Server";
 "Customize" = "Anpassen";
 "Customize Header" = "Kopfzeile anpassen";
@@ -650,6 +654,7 @@
 "Extra small" = "Extra klein";
 "Faded" = "Verblasst";
 "Failed" = "Fehlgeschlagen";
+"Failed to add site" = "Website konnte nicht hinzugefügt werden";
 "Failing to fetch" = "Abruf fehlgeschlagen";
 "Failing to fetch %@" = "Abruf von %@ fehlgeschlagen";
 "Faster" = "Schneller";
@@ -662,6 +667,7 @@
 "Feed bar" = "Feed-Leiste";
 "Feed list" = "Feedliste";
 "Feed list order" = "Reihenfolge der Feedliste";
+"Feed login" = "Feed-Anmeldung";
 "Feed name" = "Feed-Name";
 "Feed source" = "Feed-Quelle";
 "Feeds" = "Feeds";
@@ -785,8 +791,11 @@
 "Grid Columns" = "Rasterspalten";
 "Grid Height" = "Rasterhöhe";
 "Grid styles" = "Rasterstile";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "Haarlinie";
+"Header name" = "Header-Name";
 "Header pad" = "Abstand im Kopfbereich";
+"Header value" = "Header-Wert";
 "Headlines" = "Schlagzeilen";
 "Health & Medicine" = "Gesundheit & Medizin";
 "Height" = "Höhe";
@@ -1270,6 +1279,7 @@
 "Paper band" = "Papierband";
 "Paper texture" = "Papierstruktur";
 "Password" = "Passwort";
+"Password (optional)" = "Passwort (optional)";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "Sind die Credits deines Tarifs aufgebraucht, laufen die Klassifikatoren zum Preis von %@¢ pro Credit weiter.";
 "Paste a story title from the page" = "Füge einen Artikeltitel von der Seite ein";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "Füge eine beliebige URL ein und NewsBlur erstellt einen Feed von der Seite, auch ohne RSS.";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "Zitat entfernen";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Entfernt wiederholten Text aus Artikeltexten, ohne den Artikel auszublenden. Verwende *, um beliebigen Text innerhalb eines Absatzes zu finden.";
 "Remove the folder %@" = "Den Ordner %@ entfernen";
+"Remove the login from the URL and use Feed login instead." = "Entferne die Anmeldedaten aus der URL und verwende stattdessen „Feed-Anmeldung“.";
 "Removed from Up Next" = "Aus der Wiedergabeliste entfernt";
 "Rename" = "Umbenennen";
 "Rename \"%@\"" = "„%@“ umbenennen";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "Diesen Artikel speichern";
 "Save failed" = "Speichern fehlgeschlagen";
 "Save limit" = "Speicherlimit";
+"Save login" = "Anmeldedaten speichern";
 "Save reply" = "Antwort speichern";
 "Save search" = "Suche speichern";
 "Save stories with searchable tags" = "Artikel mit durchsuchbaren Tags speichern";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "Abonnieren";
 "Subscribe to Google News Feed" = "Google-News-Feed abonnieren";
 "Subscribe to Web Feed" = "Web-Feed abonnieren";
+"Subscribe to feeds that require a login" = "Feeds abonnieren, für die eine Anmeldung erforderlich ist";
 "Subscribe to recommended sites:" = "Empfohlene Websites abonnieren:";
 "Subscribed" = "Abonniert";
 "Subscribed to %@ new sites" = "%@ neue Websites abonniert";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "Diese Änderung passt nicht zu deinen anderen Auswahlen.";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "Dadurch wird der Ordner gelöscht und du wirst von Websites abgemeldet, die sich nicht in einem anderen Ordner befinden.";
 "This feature requires iOS 15 or later." = "Diese Funktion erfordert iOS 15 oder neuer.";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "Dieser Feed ist privat. Andere Leser können ihn weder in der Suche finden noch abonnieren.";
 "This might take a minute.\nFeel free to continue..." = "Das kann eine Minute dauern.\nDu kannst gerne weitermachen …";
 "This month" = "Diesen Monat";
 "This proposal can't be changed right now." = "Dieser Vorschlag kann gerade nicht geändert werden.";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "Demnächst";
 "Update" = "Aktualisieren";
 "Update card on Stripe" = "Karte bei Stripe aktualisieren";
+"Update login" = "Anmeldedaten ändern";
 "Updated %@ days ago" = "Vor %@ Tagen aktualisiert";
 "Updated %@ months ago" = "Vor %@ Monaten aktualisiert";
 "Updated %@ weeks ago" = "Vor %@ Wochen aktualisiert";
@@ -2074,6 +2089,7 @@
 "User info" = "Benutzerinformationen";
 "Username" = "Benutzername";
 "Username or Email" = "Benutzername oder E-Mail-Adresse";
+"Username or email" = "Benutzername oder E-Mail-Adresse";
 "Valid" = "Gültig";
 "Variant" = "Variante";
 "Variant %@" = "Variante %@";

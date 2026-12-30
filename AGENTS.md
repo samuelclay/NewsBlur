@@ -171,12 +171,13 @@ Note: All docker commands must use `-t` instead of `-it` to avoid interactive mo
 
 ## Deployment Commands
 **Standard code deploys (use these):**
-- `make deploy` - Deploy to the web/app servers. Runs `ansible-playbook ansible/deploy.yml -l app`. This is the command for regular web code changes (views, models, settings served by web).
+- `make deploy_static` - Deploy web/app code **and** rebuild/copy JS/CSS static assets (`ansible-playbook ansible/deploy.yml -l app --tags static`). **Use this whenever a change touches any JS, CSS, or static asset** (it runs migrations, compiles/uploads `static_py3.tgz`, pulls app code, and rolls Group A/B app servers — you do not need to run `make deploy` separately). Use `make staging_static` for staging when JS/CSS changed.
+- `make deploy` - Deploy Python/template-only web code to the web/app servers (`ansible-playbook ansible/deploy.yml -l app`). Skips JS/CSS compilation and upload, so only use when no static files changed.
 - `make celery` - Deploy to the task/Celery servers. Runs `ansible-playbook ansible/deploy.yml -l task`. Required whenever the change touches code that runs inside a Celery task (tasks, models called by tasks, scoring, etc.).
-- A change spanning both web and task code needs **both** `make deploy` and `make celery`.
-- Both migrate the database first. `ansible/playbooks/deploy_migrate.yml` checks out the code being deployed into `/srv/newsblur_migrate` on one server, runs `manage.py migrate` from it in a throwaway container, and stops the whole deploy if that fails, all before any server pulls code or restarts. So `make deploy` and `make celery` are safe in either order, and no server ever runs models its database lacks. `make deploy_migrate` runs just that step. The catch: every migration must keep the previous release working (see Database Migrations below).
+- A change spanning both web and task code needs **both** `make deploy_static` (or `make deploy` if Python-only) and `make celery`.
+- All three migrate the database first. `ansible/playbooks/deploy_migrate.yml` checks out the code being deployed into `/srv/newsblur_migrate` on one server, runs `manage.py migrate` from it in a throwaway container, and stops the whole deploy if that fails, all before any server pulls code or restarts. So `make deploy` / `make deploy_static` and `make celery` are safe in either order, and no server ever runs models its database lacks. `make deploy_migrate` runs just that step. The catch: every migration must keep the previous release working (see Database Migrations below).
 
-**Do NOT run the full `apd`/`ansible-playbook ansible/deploy.yml` (no `-l`) for routine deploys.** A full apd can strand prod web servers in HAProxy MAINT if the hstaging disable step fails. Prefer the scoped `make deploy` / `make celery` targets above.
+**Do NOT run the full `apd`/`ansible-playbook ansible/deploy.yml` (no `-l`) for routine deploys.** A full apd can strand prod web servers in HAProxy MAINT if the hstaging disable step fails. Prefer the scoped `make deploy_static` / `make deploy` / `make celery` targets above.
 
 **Reference (rarely needed directly):**
 - `aps` - Alias for `ansible-playbook ansible/setup.yml` - Used only for setting up new servers or making global config changes (e.g., installing new packages).

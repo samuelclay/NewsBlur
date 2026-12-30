@@ -2169,6 +2169,9 @@ msgstr "Yalnızca rakamlar"
 msgid "Based on your interests"
 msgstr "İlgi alanlarınıza göre"
 
+msgid "Bearer token"
+msgstr "Bearer belirteci"
+
 msgid "Begin Training"
 msgstr "Eğitimi başlat"
 
@@ -2953,6 +2956,9 @@ msgstr ""
 "Hangi web sitelerinin arşivleneceğini kontrol edin. Engellenen siteler tarayıcı uzantısı tarafından "
 "kaydedilmez."
 
+msgid "Cookie"
+msgstr "Çerez"
+
 msgid "Copied"
 msgstr "Kopyalandı"
 
@@ -3144,6 +3150,9 @@ msgstr "Özel URL’ler"
 
 msgid "Custom date range"
 msgstr "Özel tarih aralığı"
+
+msgid "Custom header"
+msgstr "Özel üst bilgi"
 
 msgid "Custom icon"
 msgstr "Özel simge"
@@ -4081,6 +4090,9 @@ msgstr "Feed Push"
 msgid "Feed bar"
 msgstr "Akış çubuğu"
 
+msgid "Feed login"
+msgstr "Akışa giriş"
+
 msgid "Feed opens:"
 msgstr "Akış açılma sayısı:"
 
@@ -4874,6 +4886,9 @@ msgstr "Gruplanmış"
 msgid "Groups similar stories from different feeds"
 msgstr "Farklı akışlardaki benzer haberleri gruplandırır"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic"
+
 msgid "Hairline guides"
 msgstr "İnce çizgili kılavuzlar"
 
@@ -4889,8 +4904,14 @@ msgstr "NewsBlur genelinden özenle seçilmiş paylaşımlar"
 msgid "Hang tight, indexing..."
 msgstr "Biraz bekleyin, dizine ekleniyor..."
 
+msgid "Header name"
+msgstr "Üst bilgi adı"
+
 msgid "Header pad"
 msgstr "Üstbilgi dolgusu"
+
+msgid "Header value"
+msgstr "Üst bilgi değeri"
 
 msgid "Headlines"
 msgstr "Başlıklar"
@@ -7274,6 +7295,9 @@ msgstr "Ayrıştırılıyor..."
 msgid "Part of a story URL"
 msgstr "Haber URL'sinin bir bölümü"
 
+msgid "Password (optional)"
+msgstr "Parola (isteğe bağlı)"
+
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr ""
@@ -8414,6 +8438,9 @@ msgstr "Yorumları kaydet / e-posta gönder"
 
 msgid "Save limit"
 msgstr "Sınırı kaydet"
+
+msgid "Save login"
+msgstr "Giriş bilgilerini kaydet"
 
 msgid "Save my profile"
 msgstr "Profilimi kaydet"
@@ -9835,6 +9862,9 @@ msgstr ""
 "RSS olmasa bile tüm web sitelerine akış olarak abone olun. Web Akışlarının kilidini açmak için Premium "
 "Archive'a geçin."
 
+msgid "Subscribe to feeds that require a login"
+msgstr "Giriş gerektiren akışlara abone olun"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "Substack, Medium, Ghost, Buttondown ve diğerlerinden bültenlere abone olun."
 
@@ -10459,6 +10489,9 @@ msgid ""
 msgstr ""
 "Bu örnek, okuma erişimi ister. Her oturum açma işleminde yeni bir state değeri oluşturun ve okuyucu geri "
 "döndüğünde bunu doğrulayın."
+
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "Bu akış gizli. Diğer okuyucular bu akışı aramada bulamaz veya bu akışa abone olamaz."
 
 msgid "This is just the demo."
 msgstr "Bu yalnızca bir demo."
@@ -11121,6 +11154,9 @@ msgstr "Güncelleme Geçmişi"
 
 msgid "Update card on Stripe"
 msgstr "Stripe'taki kartı güncelleyin"
+
+msgid "Update login"
+msgstr "Giriş bilgilerini güncelle"
 
 msgid "Updated"
 msgstr "Son güncelleme"

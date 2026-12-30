@@ -143,6 +143,13 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     --st-wrap-x: 10px;
 }
 
+/* story_titles_rows.css: On Dashboard modules (.NB-module-item.NB-st-scope), Card and Duplex
+ * float directly on the Dashboard canvas without an inset ground slab, so align cards flush
+ * with the module header bar (keeping 1px clearance for the 1px outer ring shadow). */
+.NB-module-item.NB-st-scope:is(.NB-st-row-card, .NB-st-row-duplex) :is(#story_titles, .NB-story-titles) .NB-story-title-container:not(.NB-briefing-summary-story) > .NB-story-title-wrap:has(> .NB-story-title-split:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item)) {
+    --st-wrap-x: 1px;
+}
+
 :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
 
     /* ================================ NewsBlur: Wire ================================ */
@@ -1360,17 +1367,18 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     counter-reset: st-row;
 }
 
-/* Card & Duplex ground, under Split and List stacked rows only: Grid and Magazine own their canvases. */
-.NB-st-scope:is(.NB-st-row-card, .NB-st-row-duplex) :is(#story_titles, .NB-story-titles):not(.NB-layout-grid):not(.NB-layout-magazine):has(> .NB-story-title-container > .NB-story-title-wrap > :is(.NB-story-title-split, .NB-story-title-list)) {
+/* Card & Duplex ground, under Split and List stacked reader panes only: Grid, Magazine, and
+ * Dashboard modules (.NB-module-item) own their own canvases. */
+.NB-st-scope:not(.NB-module-item):is(.NB-st-row-card, .NB-st-row-duplex) :is(#story_titles, .NB-story-titles):not(.NB-layout-grid):not(.NB-layout-magazine):has(> .NB-story-title-container > .NB-story-title-wrap > :is(.NB-story-title-split, .NB-story-title-list)) {
     --st-ground: rgba(40, 36, 20, 0.07);
     background-image: linear-gradient(var(--st-ground), var(--st-ground));
 }
 
-.NB-dark .NB-st-scope:is(.NB-st-row-card, .NB-st-row-duplex) :is(#story_titles, .NB-story-titles):not(.NB-layout-grid):not(.NB-layout-magazine):has(> .NB-story-title-container > .NB-story-title-wrap > :is(.NB-story-title-split, .NB-story-title-list)) {
+.NB-dark .NB-st-scope:not(.NB-module-item):is(.NB-st-row-card, .NB-st-row-duplex) :is(#story_titles, .NB-story-titles):not(.NB-layout-grid):not(.NB-layout-magazine):has(> .NB-story-title-container > .NB-story-title-wrap > :is(.NB-story-title-split, .NB-story-title-list)) {
     --st-ground: rgba(0, 0, 0, 0.28);
 }
 
-.NB-sepia .NB-st-scope:is(.NB-st-row-card, .NB-st-row-duplex) :is(#story_titles, .NB-story-titles):not(.NB-layout-grid):not(.NB-layout-magazine):has(> .NB-story-title-container > .NB-story-title-wrap > :is(.NB-story-title-split, .NB-story-title-list)) {
+.NB-sepia .NB-st-scope:not(.NB-module-item):is(.NB-st-row-card, .NB-st-row-duplex) :is(#story_titles, .NB-story-titles):not(.NB-layout-grid):not(.NB-layout-magazine):has(> .NB-story-title-container > .NB-story-title-wrap > :is(.NB-story-title-split, .NB-story-title-list)) {
     --st-ground: rgba(90, 70, 40, 0.1);
 }
 

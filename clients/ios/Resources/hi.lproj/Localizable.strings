@@ -334,6 +334,7 @@
 "Back to review" = "समीक्षा पर वापस जाएँ";
 "Back to story titles" = "लेख शीर्षकों पर वापस जाएँ";
 "Based on your interests" = "आपकी रुचियों के आधार पर";
+"Bearer token" = "Bearer टोकन";
 "Below" = "नीचे";
 "Bento Tile" = "बेंटो टाइल";
 "Bike touring and long-distance cycling trip reports" = "बाइक से लंबी यात्राओं और लंबी दूरी की साइकिलिंग के यात्रा-वृत्तांत";
@@ -375,6 +376,7 @@
 "Centered serif" = "बीच में संरेखित सेरिफ़";
 "Change Story List" = "लेख सूची बदलें";
 "Change limit" = "सीमा बदलें";
+"Check the feed URL and login details." = "फ़ीड का URL और लॉगिन विवरण जाँचें।";
 "Checking for dead sites" = "निष्क्रिय साइटें जाँची जा रही हैं";
 "Checking your folder locks and latest proposal..." = "आपके फ़ोल्डर लॉक और नवीनतम प्रस्ताव जाँचे जा रहे हैं...";
 "Chip" = "चिप";
@@ -455,6 +457,7 @@
 "Content Classifier" = "कंटेंट क्लासिफ़ायर";
 "Continue" = "जारी रखें";
 "Control how much is included and how it is written" = "नियंत्रित करें कि कितना शामिल हो और उसे कैसे लिखा जाए";
+"Cookie" = "कुकी";
 "Cooking" = "खाना पकाना";
 "Copied" = "कॉपी किया गया";
 "Copied URL" = "URL कॉपी किया गया";
@@ -497,6 +500,7 @@
 "Custom Search Query" = "कस्टम खोज क्वेरी";
 "Custom [listen delivery]" = "कस्टम";
 "Custom feed title" = "कस्टम फ़ीड शीर्षक";
+"Custom header" = "कस्टम हेडर";
 "Custom server" = "कस्टम सर्वर";
 "Customize" = "अनुकूलित करें";
 "Customize Header" = "शीर्षलेख अनुकूलित करें";
@@ -650,6 +654,7 @@
 "Extra small" = "अतिरिक्त छोटा";
 "Faded" = "धुँधला";
 "Failed" = "विफल";
+"Failed to add site" = "साइट जोड़ने में विफल";
 "Failing to fetch" = "फ़ेच नहीं हो रहा";
 "Failing to fetch %@" = "%@ फ़ेच नहीं हो रहा";
 "Faster" = "तेज़";
@@ -662,6 +667,7 @@
 "Feed bar" = "फ़ीड बार";
 "Feed list" = "फ़ीड सूची";
 "Feed list order" = "फ़ीड सूची का क्रम";
+"Feed login" = "फ़ीड लॉगिन";
 "Feed name" = "फ़ीड का नाम";
 "Feed source" = "फ़ीड स्रोत";
 "Feeds" = "फ़ीड";
@@ -785,8 +791,11 @@
 "Grid Columns" = "ग्रिड के कॉलम";
 "Grid Height" = "ग्रिड की ऊँचाई";
 "Grid styles" = "ग्रिड शैलियाँ";
+"HTTP Basic" = "HTTP Basic";
 "Hairline rule" = "बारीक रेखा";
+"Header name" = "हेडर का नाम";
 "Header pad" = "हेडर का पैडिंग";
+"Header value" = "हेडर का मान";
 "Headlines" = "शीर्षक";
 "Health & Medicine" = "स्वास्थ्य और चिकित्सा";
 "Height" = "ऊँचाई";
@@ -1270,6 +1279,7 @@
 "Paper band" = "काग़ज़ी पट्टी";
 "Paper texture" = "काग़ज़ की बनावट";
 "Password" = "पासवर्ड";
+"Password (optional)" = "पासवर्ड (वैकल्पिक)";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "आपके प्लान के क्रेडिट खत्म होने के बाद भी क्लासिफ़ायर चलते रहेंगे; हर क्रेडिट के लिए %@¢ शुल्क लगेगा।";
 "Paste a story title from the page" = "पेज से किसी लेख का शीर्षक पेस्ट करें";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "कोई भी URL पेस्ट करें और NewsBlur उस पेज से फ़ीड बना देगा, भले ही उसमें RSS न हो।";
@@ -1430,6 +1440,7 @@
 "Remove quote" = "उद्धरण हटाएँ";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "लेख के मुख्य भागों से दोहराया गया टेक्स्ट हटाएँ, बिना लेख को छिपाए। किसी पैराग्राफ़ में कोई भी टेक्स्ट मिलाने के लिए * का उपयोग करें।";
 "Remove the folder %@" = "%@ फ़ोल्डर हटाएँ";
+"Remove the login from the URL and use Feed login instead." = "URL से लॉग इन हटाएँ और इसके बजाय फ़ीड लॉग इन का उपयोग करें।";
 "Removed from Up Next" = "अगला सुनें सूची से हटाया गया";
 "Rename" = "नाम बदलें";
 "Rename \"%@\"" = "\"%@\" का नाम बदलें";
@@ -1490,6 +1501,7 @@
 "Save This Story" = "यह लेख सहेजें";
 "Save failed" = "सहेजना विफल हुआ";
 "Save limit" = "सहेजने की सीमा";
+"Save login" = "लॉगिन जानकारी सहेजें";
 "Save reply" = "जवाब सहेजें";
 "Save search" = "खोज सहेजें";
 "Save stories with searchable tags" = "खोजे जा सकने वाले टैग के साथ लेख सहेजें";
@@ -1786,6 +1798,7 @@
 "Subscribe" = "सदस्यता लें";
 "Subscribe to Google News Feed" = "Google News फ़ीड की सदस्यता लें";
 "Subscribe to Web Feed" = "वेब फ़ीड की सदस्यता लें";
+"Subscribe to feeds that require a login" = "लॉग इन आवश्यक करने वाली फ़ीड की सदस्यता लें";
 "Subscribe to recommended sites:" = "अनुशंसित साइटों की सदस्यता लें:";
 "Subscribed" = "सदस्यता ली गई";
 "Subscribed to %@ new sites" = "%@ नई साइटों की सदस्यता ली गई";
@@ -1892,6 +1905,7 @@
 "This change doesn't fit with your other choices." = "यह बदलाव आपकी अन्य पसंदों के साथ मेल नहीं खाता।";
 "This deletes the folder and unsubscribes from sites that are not in another folder." = "इससे फ़ोल्डर हट जाएगा और उन साइटों की सदस्यता समाप्त हो जाएगी जो किसी अन्य फ़ोल्डर में नहीं हैं।";
 "This feature requires iOS 15 or later." = "इस फ़ीचर के लिए iOS 15 या उसके बाद का संस्करण आवश्यक है।";
+"This feed is private. Other readers can’t find it in search or subscribe to it." = "यह फ़ीड निजी है। दूसरे पाठक इसे खोज में नहीं ढूँढ सकते और न ही इसकी सदस्यता ले सकते हैं।";
 "This might take a minute.\nFeel free to continue..." = "इसमें एक मिनट लग सकता है।\nआप चाहें तो आगे काम जारी रख सकते हैं...";
 "This month" = "इस महीने";
 "This proposal can't be changed right now." = "यह प्रस्ताव अभी नहीं बदला जा सकता।";
@@ -2036,6 +2050,7 @@
 "Upcoming" = "आने वाले";
 "Update" = "अपडेट करें";
 "Update card on Stripe" = "Stripe पर कार्ड अपडेट करें";
+"Update login" = "लॉगिन जानकारी अपडेट करें";
 "Updated %@ days ago" = "%@ दिन पहले अपडेट किया गया";
 "Updated %@ months ago" = "%@ महीने पहले अपडेट किया गया";
 "Updated %@ weeks ago" = "%@ सप्ताह पहले अपडेट किया गया";
@@ -2074,6 +2089,7 @@
 "User info" = "उपयोगकर्ता जानकारी";
 "Username" = "उपयोगकर्ता नाम";
 "Username or Email" = "उपयोगकर्ता नाम या ईमेल";
+"Username or email" = "उपयोगकर्ता नाम या ईमेल";
 "Valid" = "मान्य";
 "Variant" = "वैरिएंट";
 "Variant %@" = "वेरिएंट %@";

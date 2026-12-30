@@ -2141,6 +2141,9 @@ msgstr "純數字"
 msgid "Based on your interests"
 msgstr "根據你的興趣"
 
+msgid "Bearer token"
+msgstr "Bearer 權杖"
+
 msgid "Begin Training"
 msgstr "開始訓練"
 
@@ -2895,6 +2898,9 @@ msgstr "控制向下翻頁時是否前往下一篇未讀文章"
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "控管要封存哪些網站。遭封鎖的網站不會由瀏覽器擴充功能儲存。"
 
+msgid "Cookie"
+msgstr "Cookie"
+
 msgid "Copied"
 msgstr "已複製"
 
@@ -3086,6 +3092,9 @@ msgstr "自訂網址"
 
 msgid "Custom date range"
 msgstr "自訂日期範圍"
+
+msgid "Custom header"
+msgstr "自訂標頭"
 
 msgid "Custom icon"
 msgstr "自訂圖示"
@@ -4001,6 +4010,9 @@ msgstr "訂閱來源推送"
 msgid "Feed bar"
 msgstr "訂閱來源列"
 
+msgid "Feed login"
+msgstr "登入訂閱來源"
+
 msgid "Feed opens:"
 msgstr "訂閱來源開啟次數："
 
@@ -4778,6 +4790,9 @@ msgstr "群組"
 msgid "Groups similar stories from different feeds"
 msgstr "將不同訂閱來源中的相似文章分群"
 
+msgid "HTTP Basic"
+msgstr "HTTP Basic 驗證"
+
 msgid "Hairline guides"
 msgstr "細線輔助線"
 
@@ -4793,8 +4808,14 @@ msgstr "來自 NewsBlur 各地的精選分享"
 msgid "Hang tight, indexing..."
 msgstr "請稍候，正在建立索引…"
 
+msgid "Header name"
+msgstr "標頭名稱"
+
 msgid "Header pad"
 msgstr "標頭留白"
+
+msgid "Header value"
+msgstr "標頭值"
 
 msgid "Headlines"
 msgstr "標題"
@@ -7134,6 +7155,9 @@ msgstr "解析中…"
 msgid "Part of a story URL"
 msgstr "文章網址的一部分"
 
+msgid "Password (optional)"
+msgstr "密碼（選填）"
+
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "方案點數用完後，分類器仍會繼續運作，每點數收取 %(cents)s¢。"
@@ -8254,6 +8278,9 @@ msgstr "儲存留言／傳送電子郵件"
 
 msgid "Save limit"
 msgstr "儲存上限"
+
+msgid "Save login"
+msgstr "儲存登入資訊"
 
 msgid "Save my profile"
 msgstr "儲存我的個人檔案"
@@ -9644,6 +9671,9 @@ msgstr "訂閱即可將此訂閱來源新增至你的 NewsBlur"
 msgid "Subscribe to any website as a feed, even without RSS. Upgrade to Premium Archive to unlock Web Feeds."
 msgstr "將任何網站當作訂閱來源訂閱，即使沒有 RSS 也可以。升級至 Premium Archive 即可使用網頁訂閱來源。"
 
+msgid "Subscribe to feeds that require a login"
+msgstr "訂閱需要登入的訂閱來源"
+
 msgid "Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more."
 msgstr "訂閱 Substack、Medium、Ghost、Buttondown 等電子報。"
 
@@ -10240,6 +10270,9 @@ msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr "此範例會要求讀取權限。每次登入都請產生新的 state 值，並在讀者返回時驗證該值。"
+
+msgid "This feed is private. Other readers can’t find it in search or subscribe to it."
+msgstr "這是私人訂閱來源。其他讀者無法透過搜尋找到它，也無法訂閱。"
 
 msgid "This is just the demo."
 msgstr "這只是示範。"
@@ -10880,6 +10913,9 @@ msgstr "更新記錄"
 
 msgid "Update card on Stripe"
 msgstr "在 Stripe 更新卡片"
+
+msgid "Update login"
+msgstr "更新登入資訊"
 
 msgid "Updated"
 msgstr "更新時間"

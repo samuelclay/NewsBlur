@@ -68,8 +68,11 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
         if (this.feed) {
             NEWSBLUR.Modal.prototype.initialize_feed.call(this, feed_id);
             $('input[name=feed_link]', this.$modal).val(this.feed.get('feed_link'));
-            $('input[name=feed_address]', this.$modal).val(this.feed.get('feed_address'));
-            $(".NB-exception-option-page", this.$modal).toggle(this.feed.is_feed() || this.feed.is_social());
+            var is_private = this.feed.get('is_authenticated_feed');
+            $('input[name=feed_address]', this.$modal).val(is_private ? '' : this.feed.get('feed_address'));
+            $(".NB-exception-option-feed", this.$modal).toggle(!is_private);
+            $(".NB-exception-option-page", this.$modal).toggle(!is_private && (this.feed.is_feed() || this.feed.is_social()));
+            this.setup_feed_login();
             $(".NB-view-setting-original", this.$modal).toggle(this.feed.is_feed() || this.feed.is_social());
         } else if (this.folder) {
             NEWSBLUR.Modal.prototype.initialize_folder.call(this, this.folder_title);
@@ -166,7 +169,10 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
 
         var settings_fn = this.options.social_feed ? this.model.get_social_settings :
             this.model.get_feed_settings;
-        settings_fn.call(this.model, this.feed_id, _.bind(this.populate_settings, this));
+        var feed_id = this.feed_id;
+        settings_fn.call(this.model, feed_id, _.bind(function (data) {
+            if (this.feed_id === feed_id) this.populate_settings(data);
+        }, this));
     },
 
     populate_settings: function (data) {
@@ -177,6 +183,12 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
 
         $feed_history.html(this.make_history(data, 'feed_fetch'));
         $page_history.html(this.make_history(data, 'page_fetch'));
+
+        var $fields = this.$modal.find('.NB-feed-auth');
+        if (data.feed_auth_type && !$fields.data('edited')) {
+            $fields.find('.NB-feed-auth-type').val(data.feed_auth_type);
+            NEWSBLUR.FeedLogin.change_method($fields);
+        }
 
         $loading.removeClass('NB-active');
         this.resize();
@@ -206,11 +218,13 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
             ])),
             (this.feed && !this.feed.is_starred() && !this.feed.is_social() && $.make('div', { className: 'NB-modal-tabs NB-modal-tabs-feed' }, [
                 $.make('div', { className: 'NB-modal-tab NB-active NB-modal-tab-settings' }, gettext('Settings')),
+                $.make('div', { className: 'NB-modal-tab NB-modal-tab-login' }, gettext('Feed login')),
                 $.make('div', { className: 'NB-modal-tab NB-modal-tab-feed-icon' }, gettext('Feed Icon'))
             ])),
             $.make('div', { className: 'NB-tab NB-tab-settings NB-active' }),
             $.make('div', { className: 'NB-tab NB-tab-folder-icon' }),
             $.make('div', { className: 'NB-tab NB-tab-feed-icon' }),
+            this.feed && $.make('div', { className: 'NB-tab NB-tab-login' }),
             $.make('div', { className: 'NB-fieldset NB-exception-option NB-exception-option-view NB-modal-submit NB-settings-only' }, [
                 $.make('h5', [
                     $.make('div', { className: 'NB-exception-option-status NB-right' }),
@@ -704,7 +718,7 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
             e.preventDefault();
 
             self.close(function () {
-                NEWSBLUR.reader.open_premium_upgrade_modal();
+                NEWSBLUR.reader.open_premium_upgrade_modal({ highlight_feature: 'feed-login' });
             });
         });
         $.targetIs(e, { tagSelector: '.NB-auto-mark-read-upgrade-notice' }, function ($t, $p) {
@@ -770,6 +784,9 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
         $.targetIs(e, { tagSelector: '.NB-modal-tab-feed-icon' }, function ($t, $p) {
             e.preventDefault();
             self.switch_tab('feed-icon');
+        });
+        $.targetIs(e, { tagSelector: '.NB-modal-tab-login' }, function () {
+            self.switch_tab('login');
         });
         // Icon selection handlers (work for both folder and feed)
         $.targetIs(e, { tagSelector: '.NB-folder-icon-preset' }, function ($t, $p) {
@@ -1012,6 +1029,71 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
         } else {
             $('.NB-folder-icon-color[data-color="#000000"]', this.$modal).addClass('NB-active');
         }
+    },
+
+    setup_feed_login: function () {
+        var self = this;
+        var feed = this.feed;
+        var is_private = feed.get('is_authenticated_feed');
+        var address = is_private ? '' : feed.get('feed_address');
+        var available = is_private || /^https:\/\/[^/?#@\s]+(?:[/?#]|$)/i.test(address);
+        var $tab = this.$modal.find('.NB-tab-login').empty();
+        this.$modal.find('.NB-modal-tab-login').toggle(!!available);
+        if (!available) {
+            if ($tab.hasClass('NB-active')) this.switch_tab('settings');
+            return;
+        }
+
+        var $destination = $.make('div', { className: 'NB-login-destination', dir: 'ltr' });
+        $destination.text(is_private ? feed.get('feed_link') : address);
+        $tab.append($destination);
+        if (!NEWSBLUR.Globals.is_archive && !NEWSBLUR.Globals.is_pro) {
+            $tab.append($.make('button', { type: 'button', className: 'NB-premium-archive-link' },
+                gettext('Upgrade to Premium Archive')));
+            return;
+        }
+        var $fields = NEWSBLUR.FeedLogin.fields(false);
+        var $message = $.make('div', { id: 'NB-login-error', role: 'alert' });
+        var $save = $.make('button', { type: 'submit', className: 'NB-modal-submit-button NB-modal-submit-green' },
+            is_private ? gettext('Update login') : gettext('Save login'));
+        var $form = $.make('form', { className: 'NB-settings-login', autocomplete: 'off' }, [
+            $fields, $message, $save
+        ]);
+        $tab.append($form);
+        NEWSBLUR.FeedLogin.change_method($fields);
+        $fields.on('input change', function () {
+            $fields.data('edited', true);
+            $message.empty();
+        }).on('change', '.NB-feed-auth-type', function () {
+            NEWSBLUR.FeedLogin.change_method($fields);
+        });
+        $form.on('submit', function (event) {
+            event.preventDefault();
+            if ($save.prop('disabled') || self.feed !== feed) return;
+            $save.prop('disabled', true);
+            var data = NEWSBLUR.FeedLogin.values($fields);
+            data.feed_auth_feed_id = feed.id;
+            data.url = address;
+            function complete(result) {
+                if (!$.contains(document, $form[0])) return;
+                $save.prop('disabled', false);
+                if (!result || result.code !== 1 || !result.new_feed_id) {
+                    $message.text((result && result.message) || gettext('There was a problem fetching the feed from this URL.'));
+                    return;
+                }
+                self.close(function () {
+                    NEWSBLUR.assets.load_feeds(function () {
+                        NEWSBLUR.reader.open_feed(result.new_feed_id);
+                    });
+                });
+            }
+            self.model.make_request('/reader/add_url/', data, complete, complete, { retry: false });
+        });
+        if (parseInt(feed.get('exception_code'), 10) === 401) this.switch_tab('login');
+    },
+
+    handle_modal_closed: function () {
+        this.$modal.find('.NB-tab-login').empty();
     },
 
     switch_tab: function (tab_name) {

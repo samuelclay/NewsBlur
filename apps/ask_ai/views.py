@@ -8,6 +8,7 @@ from django.conf import settings
 from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods
 
+from apps.reader.models import FeedCredential
 from apps.rss_feeds.models import MStory
 from utils import json_functions as json
 from utils import log as logging
@@ -88,11 +89,6 @@ def ask_ai_question(request):
         tracker.record_denied(question_id=question_id, story_hash=story_hash, request_id=request_id)
         return {"code": -1, "message": limit_message}
 
-    # Validate story exists
-    story, _ = MStory.find_story(story_hash=story_hash)
-    if not story:
-        return {"code": -1, "message": gettext("Story not found")}
-
     # Validate question id and custom question payload
     if question_id == "custom":
         if not custom_question and not conversation_history:
@@ -105,6 +101,10 @@ def ask_ai_question(request):
             }
     elif not get_prompt(question_id):
         return {"code": -1, "message": gettext("Unknown Ask AI question")}
+
+    story, _ = MStory.find_story(story_hash=story_hash)
+    if not FeedCredential.can_read_story(story, request.user):
+        return {"code": -1, "message": gettext("Story not found")}
 
     # Queue Celery task
     AskAIQuestion.apply_async(

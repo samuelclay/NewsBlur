@@ -1484,16 +1484,56 @@ NEWSBLUR.Appearance = {
         return { area: area_name, style: resolved.style, variant: resolved.variant };
     },
 
+    // appearance_popover.js: the bottom-right taskbar Style button always targets Story detail styles
+    // across every layout (Full, Split, List, Magazine, Grid); Story titles styles live in the header pill.
     taskbar_area: function () {
+        return 'detail';
+    },
+
+    // appearance_popover.js: true when a story body is currently visible so Story detail style
+    // changes can be previewed live.
+    has_open_story: function () {
         var reader = NEWSBLUR.reader;
-        var layout = reader && reader.story_layout;
-        if (!_.contains(['list', 'magazine', 'grid'], layout)) return 'detail';
-        var active_story = reader && reader.active_story;
-        var title_view = active_story && active_story.get && active_story.get('selected') && active_story.story_title_view;
-        if (title_view && (title_view.story_detail || title_view.text_view)) {
-            return 'detail';
+        if (!reader) return false;
+        if (reader.flags && reader.flags.splash_page_frontmost) return false;
+        var layout = reader.story_layout || 'split';
+        if (_.contains(['list', 'magazine', 'grid'], layout)) {
+            var active_story = reader.active_story;
+            var title_view = active_story && active_story.get && active_story.get('selected') && active_story.story_title_view;
+            return !!(title_view && (title_view.story_detail || title_view.text_view));
         }
-        return this.area_for_layout(layout);
+        if (!reader.active_feed) return false;
+        var stories = NEWSBLUR.assets && NEWSBLUR.assets.stories;
+        return !!(stories && stories.length > 0);
+    },
+
+    make_no_story_banner: function (popover) {
+        var self = this;
+        var layout = (NEWSBLUR.reader && NEWSBLUR.reader.story_layout) || 'split';
+        var show_titles_link = _.contains(['list', 'magazine', 'grid'], layout) &&
+            !(NEWSBLUR.reader && NEWSBLUR.reader.flags && NEWSBLUR.reader.flags.splash_page_frontmost);
+        var layout_label = this.layout_meta(layout).label;
+        var $action = null;
+        if (show_titles_link) {
+            $action = $.make('button', {
+                type: 'button',
+                className: 'NB-appearance-no-story-link'
+            }, interpolate(gettext('Style %(layout)s'), { layout: layout_label }, true) + ' \u2192');
+            $action.on('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (popover && popover.switch_area) {
+                    popover.switch_area(self.active_titles_area());
+                }
+            });
+        }
+        return $.make('div', { className: 'NB-appearance-no-story-banner', role: 'status' }, [
+            $.make('span', { className: 'NB-appearance-no-story-text' }, [
+                $(this.icon('site')),
+                $.make('span', gettext('Open a story to preview Story styles'))
+            ]),
+            $action
+        ]);
     },
 
     // appearance_popover.js: normalize legacy retired style names to their unified {style, variant}.
@@ -2874,6 +2914,9 @@ NEWSBLUR.Appearance = {
         var is_mobile = $('body').hasClass('NB-mobile');
         if (this.is_titles_area(area_name) || (area_name == 'detail' && !is_mobile)) {
             $root.append(this.make_view_switcher(area_name, popover));
+        }
+        if (area_name == 'detail' && !this.has_open_story()) {
+            $root.append(this.make_no_story_banner(popover));
         }
 
         // Fixed-height Styles heading row: left holds "<VIEW> STYLES", right holds inline Reset (zero height shift).
