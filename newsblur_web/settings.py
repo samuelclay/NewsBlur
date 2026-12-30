@@ -1146,6 +1146,9 @@ MONGO_ANALYTICS_TIMEOUTS = {
     "serverSelectionTimeoutMS": 2000,
     "connectTimeoutMS": 2000,
     "socketTimeoutMS": 5000,
+    # newsblur_web/settings.py: match MONGO_DB_DEFAULTS so PyMongo 4 does not spawn
+    # topology monitor threads before Gunicorn/Celery prefork workers fork.
+    "connect": False,
 }
 
 if "username" in MONGO_ANALYTICS_DB:
