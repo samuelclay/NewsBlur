@@ -268,7 +268,7 @@ class Test_BlurblogsAndGlobalSharedStories(OtherSurfacesTeamMixin, TestCase):
             story_hash=self.fair.story_hash,
             text="Team only: the fair is moving.",
             highlight="Harbor fair",
-            **{"mentions[]": [str(self.tomas.pk)]}
+            **{"mentions[]": [str(self.tomas.pk)]},
         )
         self.assertEqual(written["code"], 1, written)
         edited = self.post(
@@ -276,7 +276,7 @@ class Test_BlurblogsAndGlobalSharedStories(OtherSurfacesTeamMixin, TestCase):
             "stories/comment/edit",
             comment_id=written["comment"]["id"],
             text="Team only: the fair moved to Saturday.",
-            **{"mentions[]": [str(self.tomas.pk)]}
+            **{"mentions[]": [str(self.tomas.pk)]},
         )
         self.assertEqual(edited["code"], 1, edited)
         answer = self.post(
@@ -284,7 +284,7 @@ class Test_BlurblogsAndGlobalSharedStories(OtherSurfacesTeamMixin, TestCase):
             "stories/comment",
             story_hash=self.fair.story_hash,
             text="Team only: noted.",
-            **{"mentions[]": [str(self.rosa.pk)]}
+            **{"mentions[]": [str(self.rosa.pk)]},
         )
         self.assertEqual(answer["code"], 1, answer)
 
@@ -838,3 +838,85 @@ class Test_TeamArchiveAssistant(OtherSurfacesTeamMixin, TestCase):
                 self.assertEqual(len(non_seat), 1)
                 self.assertIn('FROM "reader_usersubscription"', non_seat[0])
                 self.assertNotIn('"team_', non_seat[0])
+
+
+class Test_TeamFeedDetails(OtherSurfacesTeamMixin, TestCase):
+    """apps/team/test_other_surfaces.py: apps/rss_feeds/views.py _subscribed lets a teammate with no personal
+    subscription see a visible team site's feed address and fetch history, while keeping private-branch feeds,
+    authenticated feeds, unseen team folders, and non-teammates private."""
+
+    def test_teammate_sees_team_site_details_and_fetch_history_but_not_private_or_unseen_sites(self):
+        from apps.reader import feed_auth
+        from apps.reader.models import FeedCredential
+        from apps.rss_feeds.models import MFetchHistory
+        from apps.team.models import TeamFeed
+
+        private_branch = Feed.objects.create(
+            feed_address="https://branch.example.test/rss?token=secret-branch-key",
+            feed_link="https://branch.example.test/rss?token=secret-branch-key",
+            feed_title="Owner private branch",
+            branch_from_feed=self.city,
+        )
+        auth_feed = Feed.objects.create(
+            feed_address=feed_auth.PREFIX + "team-private-feed",
+            feed_link="https://private.example.test",
+            feed_title="Owner authenticated feed",
+        )
+        UserSubscription.objects.create(user=self.owner, feed=private_branch)
+        auth_sub = UserSubscription.objects.create(user=self.owner, feed=auth_feed)
+        FeedCredential.objects.create(subscription=auth_sub, encrypted_credentials=b"encrypted")
+        private_folder = self.team_folder("Private Desk")
+        for feed in (private_branch, auth_feed):
+            TeamFeed.objects.create(
+                team=self.team, team_folder=private_folder, feed=feed, added_by=self.owner
+            )
+
+        sample_history = {
+            "feed_fetch_history": [{"status_code": 200, "fetch_date": "2026-12-30"}],
+            "page_fetch_history": [],
+            "push_history": [],
+        }
+
+        def fetch_details(user, feed):
+            client = self.client_for(user)
+            details = client.get(f"/rss_feeds/feed/{feed.pk}")
+            stats = client.get(f"/rss_feeds/statistics/{feed.pk}")
+            return details, stats
+
+        with patch.object(MFetchHistory, "feed", return_value=sample_history):
+            # Teammate with no personal subscription sees visible team site's address and fetch history.
+            self.assertFalse(UserSubscription.objects.filter(user=self.rosa, feed=self.city).exists())
+            details, stats = fetch_details(self.rosa, self.city)
+            self.assertEqual(details.status_code, 200)
+            self.assertEqual(json.decode(details.content)["feed_address"], self.city.feed_address)
+            self.assertEqual(stats.status_code, 200)
+            self.assertEqual(
+                json.decode(stats.content)["feed_fetch_history"], sample_history["feed_fetch_history"]
+            )
+
+            # Private-branch feed in a visible team folder stays blank for teammates, visible to subscriber.
+            details, stats = fetch_details(self.rosa, private_branch)
+            self.assertEqual(details.status_code, 200)
+            self.assertEqual(json.decode(details.content)["feed_address"], "")
+            self.assertEqual(stats.status_code, 200)
+            self.assertEqual(json.decode(stats.content)["feed_fetch_history"], [])
+
+            owner_details, owner_stats = fetch_details(self.owner, private_branch)
+            self.assertEqual(json.decode(owner_details.content)["feed_address"], private_branch.feed_address)
+            self.assertEqual(
+                json.decode(owner_stats.content)["feed_fetch_history"], sample_history["feed_fetch_history"]
+            )
+
+            # Authenticated feed in a visible team folder is blocked for teammates (404).
+            details, stats = fetch_details(self.rosa, auth_feed)
+            self.assertEqual(details.status_code, 404)
+            self.assertEqual(stats.status_code, 404)
+
+            # Non-teammate and teammate without folder access get blank feed_address and empty history.
+            for user, feed in ((self.solo, self.city), (self.rosa, self.rival)):
+                with self.subTest(user=user.username, feed=feed.feed_title):
+                    details, stats = fetch_details(user, feed)
+                    self.assertEqual(details.status_code, 200)
+                    self.assertEqual(json.decode(details.content)["feed_address"], "")
+                    self.assertEqual(stats.status_code, 200)
+                    self.assertEqual(json.decode(stats.content)["feed_fetch_history"], [])
