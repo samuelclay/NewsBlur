@@ -129,6 +129,19 @@ CIPHER_USERNAMES = False
 DEBUG_ASSETS = True
 HOMEPAGE_USERNAME = "popular"
 ALLOWED_HOSTS = ["*"]
+# newsblur_web/settings.py: Django 4.0+ checks the Origin header on @csrf_protect POSTs against
+# request.scheme://Host, which sees http:// behind HAProxy TLS termination.
+CSRF_TRUSTED_ORIGINS = [
+    "https://www.newsblur.com",
+    "https://newsblur.com",
+    "https://*.newsblur.com",
+    "http://www.newsblur.com",
+    "http://newsblur.com",
+    "https://localhost",
+    "http://localhost",
+    "https://127.0.0.1",
+    "http://127.0.0.1",
+]
 AUTO_PREMIUM_NEW_USERS = True
 AUTO_ENABLE_NEW_USERS = True
 ENFORCE_SIGNUP_CAPTCHA = False

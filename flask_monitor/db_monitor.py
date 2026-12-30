@@ -167,8 +167,8 @@ def db_check_mongo():
 
         return str(stories)
 
-    except pymongo.errors.NotMasterError:
-        abort(Response("Not Master", 504))
+    except pymongo.errors.NotPrimaryError:
+        abort(Response("Not Primary", 504))
     except pymongo.errors.ServerSelectionTimeoutError:
         abort(Response("Server selection timeout", 503))
     except pymongo.errors.OperationFailure as e:
@@ -197,8 +197,8 @@ def db_check_mongo_analytics():
 
         return str(fetches)
 
-    except (pymongo.errors.NotMasterError, pymongo.errors.ServerSelectionTimeoutError):
-        abort(Response("Not Master / Server selection timeout", 504))
+    except (pymongo.errors.NotPrimaryError, pymongo.errors.ServerSelectionTimeoutError):
+        abort(Response("Not Primary / Server selection timeout", 504))
     except pymongo.errors.OperationFailure as e:
         if "Authentication failed" in str(e):
             abort(Response("Auth failed", 505))

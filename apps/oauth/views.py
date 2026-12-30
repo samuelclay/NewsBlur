@@ -10,7 +10,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseForbidden, HttpResponseRedirect
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext
@@ -165,9 +165,9 @@ def api_user_info(request):
                 "is_archive_extra": bool(user.profile.is_archive_extra),
                 "is_pro": user.profile.is_pro,
                 "feed_count": feed_count,
-                "premium_expire": int(user.profile.premium_expire.strftime("%s"))
-                if user.profile.premium_expire
-                else 0,
+                "premium_expire": (
+                    int(user.profile.premium_expire.strftime("%s")) if user.profile.premium_expire else 0
+                ),
             }
         },
     )

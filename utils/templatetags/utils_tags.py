@@ -13,7 +13,12 @@ from django.utils import dateformat, formats, translation
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext
-from pipeline.templatetags.pipeline import JavascriptNode, StylesheetNode, javascript, stylesheet
+from pipeline.templatetags.pipeline import (
+    JavascriptNode,
+    StylesheetNode,
+    javascript,
+    stylesheet,
+)
 
 from apps.ask_ai.prompts import get_prompts_for_frontend
 from apps.ask_ai.providers import get_models_for_frontend
@@ -368,7 +373,8 @@ def organize_prompt_percent():
     """Today's share of readers, 0 to 100, that the growth prompt inviting them into Reorganize with
     AI reaches, as a bare number for NEWSBLUR.Globals in templates/base.html
     (apps/reorganize/rollout.py)."""
-    return rollout.page_percent()
+    # utils_tags.py: Django 4+ NodeList.render joins tag outputs directly, so simple_tag must return str.
+    return str(rollout.page_percent())
 
 
 @register.filter

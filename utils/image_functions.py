@@ -35,11 +35,9 @@ class ImageOps:
         image = cls.adjust_image_orientation(image)
 
         if not fit_to_size:
-            image.thumbnail(PROFILE_PICTURE_SIZES[size], Image.ANTIALIAS)
+            image.thumbnail(PROFILE_PICTURE_SIZES[size], Image.LANCZOS)
         else:
-            image = PILOps.fit(
-                image, PROFILE_PICTURE_SIZES[size], method=Image.ANTIALIAS, centering=(0.5, 0.5)
-            )
+            image = PILOps.fit(image, PROFILE_PICTURE_SIZES[size], method=Image.LANCZOS, centering=(0.5, 0.5))
 
         output = BytesIO()
         if format.lower() == "jpg":

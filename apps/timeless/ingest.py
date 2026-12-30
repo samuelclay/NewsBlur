@@ -1289,9 +1289,11 @@ def _generate_monogram_icon(site_title, domain):
     if font is None:
         font = ImageFont.load_default()
 
-    tw, th = draw.textsize(letter, font=font)
-    tx = (size - tw) // 2
-    ty = (size - th) // 2 - 2
+    bbox = draw.textbbox((0, 0), letter, font=font)
+    tw = bbox[2] - bbox[0]
+    th = bbox[3] - bbox[1]
+    tx = (size - tw) // 2 - bbox[0]
+    ty = (size - th) // 2 - bbox[1] - 2
     draw.text((tx, ty), letter, fill=(255, 255, 255, 255), font=font)
     return img.resize((32, 32), Image.LANCZOS), "{:02x}{:02x}{:02x}".format(*bg_rgb)
 

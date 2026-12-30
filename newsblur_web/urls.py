@@ -1,9 +1,9 @@
 from django.conf import settings
-from django.urls import include, re_path
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.auth.views import LogoutView
 from django.contrib.sitemaps.views import sitemap
+from django.urls import include, re_path
 from django.views.generic import RedirectView
 
 from apps.mcp import views as mcp_views
@@ -58,7 +58,7 @@ urlpatterns = [
     re_path(r"^user/.*?", reader_views.index),
     re_path(r"^null/.*?", reader_views.index),
     re_path(r"^story/.*?", reader_views.index),
-    re_path(r"^feed/?", social_views.shared_stories_rss_feed_noid),
+    re_path(r"^feed/?$", social_views.shared_stories_rss_feed_noid),
     re_path(r"^rss_feeds/", include("apps.rss_feeds.urls")),
     re_path(r"^discover/", include("apps.discover.urls")),
     re_path(r"^analyzer/", include("apps.analyzer.urls")),
@@ -200,7 +200,9 @@ urlpatterns = [
     re_path(r"zebra/", include("zebra.urls", namespace="zebra")),
     re_path(r"^login/?$", RedirectView.as_view(pattern_name="login", permanent=True)),
     re_path(r"^signup/?$", RedirectView.as_view(pattern_name="signup", permanent=True)),
-    re_path(r"^forgot-password/?$", RedirectView.as_view(pattern_name="profile-forgot-password", permanent=True)),
+    re_path(
+        r"^forgot-password/?$", RedirectView.as_view(pattern_name="profile-forgot-password", permanent=True)
+    ),
     re_path(r"^refer/(?P<username>[\w.]+)/?$", profile_views.referral_landing, name="referral-landing"),
     re_path(
         r"^gift/(?P<gift_tier>premium|archive|pro)/(?P<username>[\w.]+)/(?P<gift_code>[a-zA-Z0-9]+)/?$",
