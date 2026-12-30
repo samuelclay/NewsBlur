@@ -567,16 +567,16 @@
     "13927": {
       "title": "[Android] Opening a folder intermittently marks top ~6 stories as read",
       "url": "https://forum.newsblur.com/t/android-opening-a-folder-intermittently-marks-top-6-stories-as-read/13927",
-      "status": "tier2-pending",
-      "tier": 1,
-      "handled_at": "2026-11-11T16:25:00Z",
-      "last_posted_at": "2026-11-10T20:36:41.328Z",
+      "status": "reply-drafted",
+      "tier": 2,
+      "handled_at": "2026-12-30T16:59:36Z",
+      "last_posted_at": "2026-11-12T18:45:18.336Z",
       "pr": "https://github.com/samuelclay/NewsBlur/pull/2208",
       "branch": "forum-13927-android-mark-read-replay",
       "worktree": ".worktree/forum-13927-android-mark-read-replay",
-      "note": "PR #2208 merged 2026-11-11 bounds replayed mark-all-read, but an emulator repro on 2026-11-12 (pre-fix build, Slashdot marked read, new story arrived) showed the new story unread, and logging showed the followup is added, replayed and cleared within 7ms in the normal flow. The merged fix is a narrow hardening and probably NOT the cause of this report. Real cause still unknown. Do not post the earlier 'Found it' reply.",
-      "reply": "I haven't been able to reproduce this yet. A few things would help narrow it down: is the folder set to Unread or All stories, and newest or oldest first? Do you usually mark the folder as read when you finish, or read stories one at a time? And do you use the home screen widget, notifications, or Listen? If it happens again, the names of one or two of the stories that showed up read would let me check what the server thinks happened to them.",
-      "question": "Forum #13927: merged fix is probably not the cause (could not reproduce; followup clears in 7ms). Keep digging, or post a reply asking JeremyCouch for details?"
+      "note": "Sam already replied on Nov 12, and Jeremy thanked him. Hold this draft for a recurrence. Merged #2208 bounds bulk read replay but the original cause remains unconfirmed. A prior pre-fix replay cleared in 7 ms. With scroll marking off and All/Newest, 16 repeat opens across two folders showed no read state changes in matching stories, queued read actions or local overrides. Screenshots agreed with the database. All 74 related unit tests passed. No additional PR.",
+      "reply": "I tried opening two folders over and over with Mark as read on scroll turned off and couldn’t get any stories to flip to read. The fix I mentioned covered one case after marking a folder as read. I’m still not sure that’s what happened here.\n\nIf you see it again, before marking anything unread, could you check whether the same story shows up as read on the web? Let me know the story title and whether the folder was set to All or Unread.",
+      "question": null
     },
     "13982": {
       "title": "Hide certain text pattern from post body",
@@ -604,6 +604,48 @@
       "worktree": null,
       "note": "Not reproducible, no code change. leonick is on Gray with about 80 lines of custom CSS and no custom JS (read from prod). The Custom CSS field reads #d6d6d6 on #2b2b2b in Chromium and Firefox under: local CSS, today's prod bundle, this morning's unclosed Describe bundle (Gray falls back to Dark, text still visible), every CSS commit on main since Gray shipped Nov 25, and with leonick's own stylesheet applied. The screenshot's colors (#2f2f2f dialog, #272727 field, no field border) match no NewsBlur palette and it lacks the Credits tab prod serves, so it points at a stale page or an extension or userstyle recoloring the page. Reply asks for a hard refresh, a private window and the browser.",
       "reply": "I can't reproduce this one. I loaded your exact custom CSS into the Gray theme in both Chrome and Firefox and the text in those two fields shows up light gray on dark, and nothing in your stylesheet touches them. Your screenshot is also missing the Credits tab that sits between Payments and Emails now, so that page was running an older copy of the site. Can you do a hard refresh (Ctrl+Shift+R) and look again? If the text is still invisible, try a private window with extensions off, since the colors in your screenshot don't match the Gray theme and something like Dark Reader or a userstyle would explain that. If it still happens there, let me know which browser and OS you're on.",
+      "question": null
+    },
+    "14024": {
+      "title": "Restyle everything: feeds, story titles, and stories",
+      "url": "https://forum.newsblur.com/t/restyle-everything-feeds-story-titles-and-stories/14024",
+      "status": "pr-open",
+      "tier": 2,
+      "handled_at": "2026-12-30T16:41:53Z",
+      "last_posted_at": "2026-12-30T10:45:10.343Z",
+      "pr": "https://github.com/samuelclay/NewsBlur/pull/2461",
+      "branch": "forum-14024-single-feed-icons",
+      "worktree": ".worktree/forum-14024-single-feed-icons",
+      "note": "Sam approved hiding redundant web site icons automatically in single-feed List and Split while retaining folder preferences. Reproduced locally, new test failed before, all 46 related tests passed after. Verified six styles in an isolated browser with the real template and sample stories. Existing controls for Tinted contrast, Wire byline and image scale verified in public bundle. PR awaiting checks, no deployment.",
+      "reply": "@leonick I’ve got a change ready for the web. In List and Split, you’ll see the icon once at the top of a single feed. You’ll still see it next to each story in a folder if you have Site icon turned on.\n\n@njr I’d stick with Tinted and change Read stories from Dim to Muted or Full under Story titles → Customize. Full gives you the most contrast.\n\n@MikeC There’s an Image size setting now under Style → Story → Customize story. Try 50%.\n\n@djliss In Wire, turn on Site name and set Byline to Start. @hooper If Author still doesn’t show up, can you send me a link to an example story?",
+      "question": null
+    },
+    "14008": {
+      "title": "Option to adjust story title font weight in the iOS/Mac story list",
+      "url": "https://forum.newsblur.com/t/option-to-adjust-story-title-font-weight-in-the-ios-mac-story-list/14008",
+      "status": "pr-open",
+      "tier": 2,
+      "handled_at": "2026-12-30T16:50:45Z",
+      "last_posted_at": "2026-12-30T06:54:31.226Z",
+      "pr": "https://github.com/samuelclay/NewsBlur/pull/2463",
+      "branch": "forum-14008-japanese-title-weight",
+      "worktree": ".worktree/forum-14008-japanese-title-weight",
+      "note": "Sam approved the system font cascade at the selected weight for glyphs missing from Whitney. Reproduced unchanged Japanese weights on macOS and iOS. The new app-hosted test failed both comparisons before, passed after and preserved the Latin face. All 18 app appearance and layout cache tests passed. PR awaiting GitHub runners. Ships with an app update.",
+      "reply": "You called it. Whitney doesn’t have Japanese characters, so the story list was using the same Japanese font weight for Regular, Medium and Bold. That’s why “Pixel Watch” got bolder while the rest of the title stayed thin.\n\nI’ve got a fix ready for iOS and Mac. Whitney stays the same for the letters and numbers, and the Japanese characters now follow the weight you pick. I tested all three weights with part of the Pixel Watch headline. It’ll go out in an app update.",
+      "question": null
+    },
+    "14000": {
+      "title": "Support for authenticated feeds and issue with multiple feeds from the same host",
+      "url": "https://forum.newsblur.com/t/support-for-authenticated-feeds-and-issue-with-multiple-feeds-from-the-same-host/14000",
+      "status": "done",
+      "tier": 1,
+      "handled_at": "2026-12-30T16:50:59Z",
+      "last_posted_at": "2026-12-29T22:03:48.606Z",
+      "pr": "https://github.com/samuelclay/NewsBlur/pull/2457",
+      "branch": "forum-14000-explicit-feed-url",
+      "worktree": null,
+      "note": "Verified merged PR #2457 and coverage for the exact Standard Ebooks collection. Sam already provided the HTTP Basic steps and the blog walkthrough. Kyle confirmed on Dec 29 it works. No further reply needed.",
+      "reply": null,
       "question": null
     }
   }
