@@ -6344,6 +6344,9 @@ msgstr "บริการอื่นๆ ที่เชื่อมต่อ�
 msgid "NewsBlur detected %(language)s from your browser."
 msgstr "NewsBlur ตรวจพบ %(language)s จากเบราว์เซอร์ของคุณ"
 
+msgid "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available."
+msgstr "NewsBlur เข้ารหัสและบันทึกข้อมูลเข้าสู่ระบบของคุณเพื่อดึงฟีดนี้ หากทำได้ โปรดใช้รหัสผ่านเฉพาะสำหรับฟีด"
+
 msgid "NewsBlur is down right now. <br> Try again soon."
 msgstr "ขณะนี้ NewsBlur ใช้งานไม่ได้ <br> โปรดลองอีกครั้งในภายหลัง"
 

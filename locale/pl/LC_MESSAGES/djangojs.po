@@ -6723,6 +6723,11 @@ msgstr "NewsBlur połączony z innymi usługami"
 msgid "NewsBlur detected %(language)s from your browser."
 msgstr "NewsBlur wykrył język przeglądarki: %(language)s."
 
+msgid "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available."
+msgstr ""
+"NewsBlur szyfruje i zapisuje Twoje dane logowania, aby pobierać ten kanał. Jeśli to możliwe, użyj osobnego "
+"hasła do tego kanału."
+
 msgid "NewsBlur is down right now. <br> Try again soon."
 msgstr "NewsBlur jest teraz niedostępne. <br> Spróbuj ponownie za chwilę."
 
