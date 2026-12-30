@@ -1089,6 +1089,32 @@ class Test_PremiumSetupResyncPassthrough(TestCase):
 
 
 class Test_PageImporterOptOut(SimpleTestCase):
+    def test_non_web_feed_link_never_opens_a_local_file(self):
+        from apps.rss_feeds.page_importer import PageImporter
+
+        feed = MagicMock(feed_link="/example/publisher.html", log_title="Example")
+        with patch("apps.rss_feeds.page_importer.open", create=True) as local_file:
+            local_file.return_value.read.return_value = ""
+            PageImporter(feed).fetch_page()
+        local_file.assert_not_called()
+        self.assertFalse(feed.has_page)
+
+    @patch("apps.rss_feeds.page_importer.safe_requests_get")
+    def test_www_feed_link_is_fetched_over_http(self, get):
+        from apps.rss_feeds.page_importer import PageImporter
+
+        feed = MagicMock(feed_link="www.example.org/blog", log_title="Example")
+        get.return_value.content = b"<html><body>Weekly</body></html>"
+        get.return_value.encoding = "utf-8"
+        importer = PageImporter(feed)
+        with patch.object(importer, "save_page") as save, patch(
+            "apps.rss_feeds.page_importer.open", create=True
+        ) as local_file:
+            importer.fetch_page()
+        local_file.assert_not_called()
+        self.assertEqual(get.call_args.args[0], "http://www.example.org/blog")
+        self.assertIn('href="http://www.example.org/blog"', save.call_args.args[0])
+
     @patch("apps.rss_feeds.page_importer.safe_requests_get")
     def test_opt_out_skips_site_and_story_fetches_only_on_publisher_hosts(self, get):
         from apps.rss_feeds.page_importer import PageImporter
@@ -1201,6 +1227,19 @@ class Test_PageImporterEncoding(TestCase):
 
 class Test_TextImporterEncoding(TestCase):
     """Tests for encoding detection in TextImporter readability fallback."""
+
+    @override_settings(MERCURY_PARSER_API_KEY="test-service-key")
+    @patch("apps.rss_feeds.text_importer.validate_public_url")
+    @patch("apps.rss_feeds.text_importer.requests.get")
+    def test_mercury_keeps_the_whole_article_url_in_one_parameter(self, get, validate):
+        from urllib.parse import parse_qs, urlsplit
+
+        from apps.rss_feeds.text_importer import TextImporter
+
+        article = "https://example.org/article?id=4&section=Arts%20and%20Culture#part"
+        TextImporter(story_url=article).fetch_request()
+        target = requests.Request("GET", get.call_args.args[0], params=get.call_args.kwargs.get("params"))
+        self.assertEqual(parse_qs(urlsplit(target.prepare().url).query), {"url": [article]})
 
     def _make_mock_response(self, content_bytes, encoding):
         """Create a mock requests response with given raw bytes and encoding."""
@@ -9720,6 +9759,7 @@ class Test_TextImporterBlockedFallsBackToProxy(TestCase):
         self.assertIn("Just a moment after the governor spoke", result["content"])
         mock_scrapingbee_get.assert_not_called()
 
+    @override_settings(MERCURY_PARSER_API_KEY="test-service-key")
     @patch("apps.statistics.rscrapingbee.RScrapingBee.record_response")
     @patch("apps.statistics.rscrapingbee.RScrapingBee.host_over_budget", return_value=False)
     @patch("apps.rss_feeds.text_importer.requests.get")

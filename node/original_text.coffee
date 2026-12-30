@@ -1,40 +1,97 @@
 Mercury = require('@jocmp/mercury-parser')
-log    = require './log.js'
+dns = require 'node:dns/promises'
+http = require 'node:http'
+https = require 'node:https'
+net = require 'node:net'
+log = require './log.js'
+
+# original_text.coffee: match the public network boundary in utils/url_safety.py.
+reserved = new net.BlockList()
+for [network, prefix] in [
+    ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8]
+    ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24]
+    ['192.88.99.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24]
+    ['203.0.113.0', 24], ['224.0.0.0', 3]
+]
+    reserved.addSubnet network, prefix
+global_v6 = new net.BlockList()
+global_v6.addSubnet '2000::', 3, 'ipv6'
+for [network, prefix] in [['2001::', 23], ['2001:db8::', 32], ['2002::', 16], ['3fff::', 20]]
+    reserved.addSubnet network, prefix, 'ipv6'
+
+is_public = ({address, family}) ->
+    return false unless net.isIP(address) == family
+    return !reserved.check(address) if family == 4
+    family == 6 and global_v6.check(address, 'ipv6') and !reserved.check(address, 'ipv6')
+
+request_page = (url, signal) ->
+    unless url.protocol in ['http:', 'https:'] and !url.username and !url.password
+        throw new Error 'Invalid article URL'
+    hostname = url.hostname.replace(/^\[|\]$/g, '')
+    family = net.isIP hostname
+    addresses = if family then [{address: hostname, family}] else await dns.lookup hostname, all: true
+    unless addresses.length and addresses.every(is_public)
+        throw new Error 'Expected a public destination'
+
+    # Keep the host for TLS and the Host header but never resolve it twice. original_text.coffee
+    options =
+        agent: false
+        signal: signal
+        headers:
+            'User-Agent': 'NewsBlur Text Fetcher'
+            'Accept': 'text/html, application/xhtml+xml, text/plain'
+        lookup: (host, opts, callback) ->
+            return callback(null, addresses) if opts.all
+            callback null, addresses[0].address, addresses[0].family
+
+    transport = if url.protocol == 'https:' then https else http
+    new Promise (resolve, reject) ->
+        transport.get(url, options, resolve).once 'error', reject
+
+parse_article = (input) ->
+    throw new Error 'Invalid article URL' unless typeof input == 'string'
+    url = new URL(input)
+    signal = AbortSignal.timeout(9000)
+    for hop in [0..5]
+        response = await request_page(url, signal)
+        {statusCode, headers} = response
+        if statusCode in [301, 302, 303, 307, 308] and headers.location
+            response.destroy()
+            url = new URL(headers.location, url)
+            continue
+        content_type = headers['content-type'] or ''
+        unless statusCode == 200 and /^(text\/|application\/xhtml\+xml\b)/i.test(content_type)
+            response.destroy()
+            throw new Error 'Expected article text'
+        chunks = []
+        size = 0
+        for await chunk from response
+            size += chunk.length
+            throw new Error 'Article too large' if size > 5 * 1024 * 1024
+            chunks.push chunk
+        charset = /charset\s*=\s*["']?([\w-]+)/i.exec(content_type)?[1]
+        html = new TextDecoder(charset).decode(Buffer.concat(chunks))
+        # Mercury would fetch again for empty HTML or a next-page link. original_text.coffee
+        throw new Error 'Empty article' unless html.trim()
+        return Mercury.parse(url.href, {html, fetchAllPages: false})
+    throw new Error 'Too many redirects'
 
 original_text = (app) =>
-    DEV = process.env.NODE_ENV == 'development' or process.env.NODE_ENV == 'docker' or process.env.NODE_ENV == 'debug'
-
-    log.debug "Starting NewsBlur Original Text Fetcher / Mercury Parser..."
-    if !DEV and !process.env.NODE_ENV
-        log.debug "Specify NODE_ENV=<debug,development,docker,production>"
-        return
-    else if DEV
-        log.debug "Running as development server"
-    else
-        log.debug "Running as production server"
-
-    app.get /\/rss_feeds\/original_text_fetcher\/?/, (req, res) =>
+    app.get /^\/rss_feeds\/original_text_fetcher\/?$/, (req, res) =>
         res.setHeader 'Content-Type', 'application/json'
-        if req.query.test
-            return res.end "OK"
-        
-        url = req.query.url
-        if !url
-            log.debug "Missing url"
-            return res.end JSON.stringify error: "Missing `url` query parameter."
-        
-        api_key = req.header('x-api-key') or req.query.apikey
-        if not DEV and (!api_key or api_key.indexOf("djtXZrSIEfDa3Dex9FQ9AR") == -1)
-            log.debug "Mismatched API key: #{url} / #{api_key}"
-            return res.end JSON.stringify error: "Invalid API key. You need to set up your own Original Text server."
-            
-        Mercury.parse(url).then (result) => 
-            log.debug "Fetched: #{url}"
-            res.end JSON.stringify result
-        .catch (error) =>
-            log.debug "Failed to fetch: #{url}: #{error}"
-            # throw new Error("Failed to fetch: #{url}: #{error}")
-            return res.end JSON.stringify error: "Failed to fetch #{url}: #{error}"
+        return res.end "OK" if req.query.test
 
+        api_key = process.env.MERCURY_PARSER_API_KEY
+        unless api_key and req.header('x-api-key') == api_key
+            return res.end JSON.stringify error: "Invalid API key."
+        unless req.query.url
+            return res.end JSON.stringify error: "Missing `url` query parameter."
+
+        try
+            result = await parse_article(req.query.url)
+            res.end JSON.stringify result
+        catch error
+            log.debug "Failed to fetch original text"
+            res.end JSON.stringify error: "Failed to fetch original text."
 
 exports.original_text = original_text
