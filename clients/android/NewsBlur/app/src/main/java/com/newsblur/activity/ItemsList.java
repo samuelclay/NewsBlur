@@ -1638,7 +1638,8 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         itemSetFragment.scrollToTop();
         refreshStoryHeaderControls();
         loadAfterFeedListSlide(() -> {
-            feedUtils.prepareReadingSession(fs, false);
+            // A pick in FeedListDrawer.kt starts a fresh session even when reopening the same list.
+            feedUtils.prepareReadingSession(fs, true);
             triggerSync();
             scheduleInitialFetchingBanner();
             itemSetFragment.hasUpdated();
