@@ -689,6 +689,20 @@
       "note": "Image previews and column width were fixed earlier. Post 10 concerns the contrast of the preview on unread stories. Compared Standard List in Chrome with the pre-redesign template at 6f547d8a45 and the deployed CSS. The light theme preview went from #888785 to about #33322e. Switching Read stories between Dim and Full left unread rows unchanged in List and Split. Sam approved opening a PR for Preview color with unchanged defaults. Tested 40 cases locally, confirmed all five colors in List and Split across four themes, and verified the choice after reload. Draft assumes deployment. PR #2468 ready at e994b32e82. Added both labels to 20 locales. Tested 43 JavaScript and 21 Django language cases, and checked six menu languages including Arabic and Hebrew. Both reviews complete with no open threads and CI passed. Worktree stopped. Waiting for merge, static deploy, verification and reply approval. Sam approved merging, deploying and posting with both screenshots. Merged #2468 at 3cdb21912a. Django passed on that commit and main e6220eda83. Ran make deploy_static at e6220eda83, all 14 servers succeeded, all six web servers matched the deployed file and returned 200. The public bundle matched the build and passed the preview regression that failed before deployment. Confirmed German and Arabic catalogs. Posted the approved text to Guybrush as a direct reply to post 10, with both screenshots. Verified https://forum.newsblur.com/t/preview-change/14023/20.",
       "reply": "@Guybrush I misunderstood you. You were right, the preview on an unread story got quite a bit darker in the redesign. I added a Preview color setting under Style → Story titles → Customize. Try Light to get closer to the old look without changing the title.\n\n**Before**\n\n![before|690x271](upload://frsXp9u1m7VQ3ZFlOT3DpdeS2tf.png)\n\n**After**\n\n![after|690x271](upload://857rCdK1570aW10qVGbCu684lUW.png)",
       "question": null
+    },
+    "14025": {
+      "title": "Can't see difference between read/unread in my feed?",
+      "url": "https://forum.newsblur.com/t/cant-see-difference-between-read-unread-in-my-feed/14025",
+      "pr": null,
+      "branch": null,
+      "worktree": null,
+      "status": "tier2-pending",
+      "tier": 2,
+      "last_posted_at": "2026-12-27T12:37:58.681Z",
+      "handled_at": "2026-12-31T14:28:20Z",
+      "note": "Inspected nostrada’s screenshot in post 1. In the web reader, multiple full stories appear in Feed view. Reproduced with the production stylesheet common.0fafd42b9dc0.css, real StoryDetailView header and read transition in Chrome. The two backgrounds still respond to read state, but the title stays at 700 and the same color across all four themes. Before a272e85224 the light theme read title was normal weight and lighter. story_detail/header.css and _base.css now override reader.css. The list Read stories setting does not style full articles. Draft assumes deployment and is not posted.",
+      "reply": "You’re right, both headlines were bold. The first story in your screenshot is read. When I redesigned the story headers I gave read and unread stories the same title style. I’ve fixed it so when you’re scrolling through full stories in Feed view, the headlines on stories you’ve read are lighter again.",
+      "question": "Should I open a PR and bring you the before and after screenshots for review? Restore lighter, regular-weight read headlines in multi-story Feed view, add a Read stories control to Story style instead, or hold off."
     }
   }
 }
