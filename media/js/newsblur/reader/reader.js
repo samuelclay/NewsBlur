@@ -266,7 +266,6 @@
             this.setup_dashboard_graphs();
             this.setup_feedback_table();
             this.setup_howitworks_hovers();
-            this.setup_unfetched_feed_check();
             this.switch_story_layout();
             this.load_delayed_stylesheets();
             this.load_theme();
@@ -8046,21 +8045,43 @@
         // = Feed Refreshing =
         // ===================
 
+        instafetch_error_message: function (error) {
+            if (error && error.status === 429) {
+                return gettext('You’ve reached the Insta-fetch limit. Try again later.');
+            }
+            if (error && error.status === 403 && !NEWSBLUR.Globals.is_authenticated) {
+                return gettext('Sign in to Insta-fetch stories.');
+            }
+            return (error && error.message) || gettext('There was a problem fetching the feed from this URL.');
+        },
+
+        show_instafetch_error: function (error) {
+            NEWSBLUR.ReaderToast.show({
+                title: this.instafetch_error_message(error),
+                style: 'error',
+                auto_dismiss_ms: 5000
+            });
+        },
+
         force_instafetch_stories: function (feed_id) {
             var self = this;
             feed_id = feed_id || this.active_feed;
-            var feed = this.model.get_feed(feed_id);
-            if (!feed) return;
-            feed.set({
-                fetched_once: false,
-                has_exception: false
+            if (!this.model.get_feed(feed_id)) return;
+
+            // reader.js: exception_retry returns the updated feed. Polling here would start a second fetch.
+            var $indicator = $();
+            if (feed_id == this.active_feed) {
+                NEWSBLUR.app.story_titles.show_fetching_indicator();
+                $indicator = NEWSBLUR.app.story_titles.$('.NB-feed-fetching-indicator');
+            }
+
+            this.model.save_exception_retry(feed_id, function () {
+                $indicator.remove();
+                self.force_feed_refresh(feed_id);
+            }, function (error) {
+                $indicator.remove();
+                self.show_instafetch_error(error);
             });
-
-            NEWSBLUR.app.story_titles.show_fetching_indicator();
-            this.poll_for_fetch_completion(feed_id);
-
-            this.model.save_exception_retry(feed_id, _.bind(this.force_feed_refresh, this, feed_id),
-                NEWSBLUR.app.taskbar_info.show_stories_error);
         },
 
         setup_socket_realtime_unread_counts: function (force) {
@@ -9849,28 +9870,49 @@
         },
 
         poll_for_fetch_completion: function (feed_id) {
-            clearInterval(this.flags['fetch_poll_interval']);
+            clearInterval(this.flags.fetch_poll_interval);
             var self = this;
+            var $indicator = NEWSBLUR.app.story_titles.$('.NB-feed-fetching-indicator');
             var attempts = 0;
-            this.flags['fetch_poll_interval'] = setInterval(function () {
+            var pending = false;
+
+            // reader.js: a late response must not dismiss a newer poll or reopen a feed we left.
+            function stop_poll() {
+                clearInterval(poll);
+                $indicator.remove();
+                if (self.flags.fetch_poll_interval !== poll) return false;
+                delete self.flags.fetch_poll_interval;
+                return self.active_feed == feed_id;
+            }
+
+            var poll = setInterval(function () {
                 attempts += 1;
                 if (self.active_feed != feed_id || attempts > 30) {
-                    clearInterval(self.flags['fetch_poll_interval']);
+                    stop_poll();
                     return;
                 }
+                if (pending) return;
+                pending = true;
                 $.ajax({
                     url: '/reader/feed/' + feed_id,
                     data: { page: 1, include_hidden: true, insta_fetch: true },
                     type: 'GET',
                     success: function (data) {
-                        if (data && data.fetched_once) {
-                            clearInterval(self.flags['fetch_poll_interval']);
-                            NEWSBLUR.app.story_titles.hide_fetching_indicator();
+                        if (data && data.fetched_once && stop_poll()) {
                             self.force_feed_refresh(feed_id);
                         }
+                    },
+                    error: function (error) {
+                        if ((error.status === 403 || error.status === 429) && stop_poll()) {
+                            self.show_instafetch_error(error);
+                        }
+                    },
+                    complete: function () {
+                        pending = false;
                     }
                 });
             }, 2000);
+            this.flags.fetch_poll_interval = poll;
         },
 
         force_feed_refresh: function (feed_id, new_feed_id) {
@@ -10763,20 +10805,6 @@
             }, function () {
                 $module.removeClass('NB-loading');
             });
-        },
-
-        // ===================
-        // = Unfetched Feeds =
-        // ===================
-
-        setup_unfetched_feed_check: function () {
-            clearInterval(this.locks.unfetched_feed_check);
-            this.locks.unfetched_feed_check = setInterval(_.bind(function () {
-                var unfetched_feeds = NEWSBLUR.assets.unfetched_feeds();
-                if (unfetched_feeds.length) {
-                    this.force_instafetch_stories(unfetched_feeds[0].id);
-                }
-            }, this), 60 * 1 * 1000);
         },
 
         setup_read_time_tracker: function () {

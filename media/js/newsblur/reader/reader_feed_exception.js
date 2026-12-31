@@ -478,13 +478,18 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
         var $history;
 
         if (fetches && fetches.length) {
+            var reddit_messages = {
+                'Cached Reddit posts': gettext('Cached Reddit posts'),
+                'Cached Reddit posts (monthly limit reached)': gettext('Cached Reddit posts (monthly limit reached)'),
+                'Cached Reddit posts (live fetch failed)': gettext('Cached Reddit posts (live fetch failed)')
+            };
             $history = _.map(fetches, function (fetch) {
                 var feed_ok = _.contains([200, 304], fetch.status_code) || !fetch.status_code;
                 var status_class = feed_ok ? ' NB-ok ' : ' NB-errorcode ';
                 return $.make('div', { className: 'NB-history-fetch' + status_class, title: feed_ok ? '' : fetch.exception }, [
                     $.make('div', { className: 'NB-history-fetch-date' }, fetch.fetch_date || fetch.push_date),
                     $.make('div', { className: 'NB-history-fetch-message' }, [
-                        fetch.message,
+                        _.has(reddit_messages, fetch.message) ? reddit_messages[fetch.message] : fetch.message,
                         (fetch.status_code && $.make('div', { className: 'NB-history-fetch-code' }, ' (' + fetch.status_code + ')'))
                     ])
                 ]);
@@ -530,15 +535,23 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
     },
 
     save_retry_feed: function () {
+        var $submit = $('.NB-modal-submit-retry', this.$modal);
+        if ($submit.hasClass('NB-disabled')) return;
+        var $error = $submit.siblings('.NB-error');
         var $loading = $('.NB-modal-loading', this.$modal);
         $loading.addClass('NB-active');
         var feed_id = this.feed_id;
 
-        $('.NB-modal-submit-retry', this.$modal).addClass('NB-disabled').attr('value', gettext('Fetching...'));
+        $error.hide().empty();
+        $submit.addClass('NB-disabled').text(gettext('Fetching...'));
 
         this.model.save_exception_retry(feed_id, function () {
             NEWSBLUR.reader.force_feed_refresh(feed_id);
             $.modal.close();
+        }, function (error) {
+            $loading.removeClass('NB-active');
+            $submit.removeClass('NB-disabled').text(gettext('Retry fetching and parsing'));
+            $error.text(NEWSBLUR.reader.instafetch_error_message(error)).show();
         });
     },
 
@@ -1052,7 +1065,7 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
                 gettext('Upgrade to Premium Archive')));
             return;
         }
-        var $fields = NEWSBLUR.FeedLogin.fields(false);
+        var $fields = NEWSBLUR.FeedLogin.fields(false, is_private);
         var $message = $.make('div', { id: 'NB-login-error', role: 'alert' });
         var $save = $.make('button', { type: 'submit', className: 'NB-modal-submit-button NB-modal-submit-green' },
             is_private ? gettext('Update login') : gettext('Save login'));

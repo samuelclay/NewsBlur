@@ -2387,6 +2387,15 @@ msgstr "Công cụ CLI"
 msgid "CLI access requires Premium Archive or Premium Pro."
 msgstr "Cần có Premium Archive hoặc Premium Pro để truy cập CLI."
 
+msgid "Cached Reddit posts"
+msgstr "Bài đăng Reddit đã lưu vào bộ nhớ đệm"
+
+msgid "Cached Reddit posts (live fetch failed)"
+msgstr "Bài đăng Reddit đã lưu vào bộ nhớ đệm (không thể lấy dữ liệu trực tiếp)"
+
+msgid "Cached Reddit posts (monthly limit reached)"
+msgstr "Bài đăng Reddit đã lưu vào bộ nhớ đệm (đã đạt giới hạn hàng tháng)"
+
 msgid "Calm serif"
 msgstr "Chữ serif dịu mắt"
 
@@ -8482,6 +8491,11 @@ msgstr "Lượt lưu mỗi thư mục"
 msgid "Saves per view"
 msgstr "Số lần lưu trên mỗi lượt xem"
 
+msgid "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Lưu thông tin đăng nhập sẽ khiến nguồn cấp này ở chế độ riêng tư. Người đọc khác không thể tìm thấy nguồn "
+"cấp này khi tìm kiếm hoặc đăng ký theo dõi."
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr "Tính năng lưu bài viết có trong mọi gói. Thẻ và nguồn cấp RSS theo thẻ yêu cầu gói Premium trở lên."
 
@@ -9096,6 +9110,9 @@ msgstr "Bảng phụ"
 
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "Đăng nhập để đồng bộ tức thì các nguồn cấp, dữ liệu huấn luyện và bài viết đã lưu"
+
+msgid "Sign in to Insta-fetch stories."
+msgstr "Đăng nhập để tải bài viết ngay."
 
 msgid "Sign in to customize"
 msgstr "Đăng nhập để tùy chỉnh"
@@ -12125,6 +12142,9 @@ msgstr "Phí đăng ký của bạn sẽ được tính theo tỷ lệ"
 
 msgid "Your subscription will no longer automatically renew."
 msgstr "Gói đăng ký của bạn sẽ không còn tự động gia hạn."
+
+msgid "You’ve reached the Insta-fetch limit. Try again later."
+msgstr "Bạn đã đạt giới hạn tải bài viết ngay. Hãy thử lại sau."
 
 msgid "a folder"
 msgstr "một thư mục"

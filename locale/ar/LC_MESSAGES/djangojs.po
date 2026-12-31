@@ -3074,6 +3074,15 @@ msgstr "أداة سطر الأوامر"
 msgid "CLI access requires Premium Archive or Premium Pro."
 msgstr "يتطلب الوصول إلى CLI خطة Premium Archive أو Premium Pro."
 
+msgid "Cached Reddit posts"
+msgstr "منشورات Reddit المخزنة مؤقتًا"
+
+msgid "Cached Reddit posts (live fetch failed)"
+msgstr "منشورات Reddit المخزنة مؤقتًا (فشل جلب المحتوى مباشرةً)"
+
+msgid "Cached Reddit posts (monthly limit reached)"
+msgstr "منشورات Reddit المخزنة مؤقتًا (تم بلوغ الحد الشهري)"
+
 msgid "Calm serif"
 msgstr "هادئ بخط ذي نهايات"
 
@@ -9348,6 +9357,11 @@ msgstr "مرات الحفظ لكل مجلد"
 msgid "Saves per view"
 msgstr "مرات الحفظ لكل عرض"
 
+msgid "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"يؤدي حفظ بيانات تسجيل الدخول إلى جعل هذه الخلاصة خاصة. لن يتمكن القراء الآخرون من العثور عليها في البحث أو "
+"الاشتراك فيها."
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr "حفظ القصص متاح في جميع الخطط. تتطلب الوسوم وخلاصات RSS الخاصة بها اشتراك Premium أو أعلى."
 
@@ -9973,6 +9987,9 @@ msgstr "ملحق جانبي"
 
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "سجّل الدخول لمزامنة خلاصاتك وتدريبك والقصص المحفوظة فورًا"
+
+msgid "Sign in to Insta-fetch stories."
+msgstr "سجّل الدخول لجلب القصص فورًا."
 
 msgid "Sign in to customize"
 msgstr "سجّل الدخول للتخصيص"
@@ -13171,6 +13188,9 @@ msgstr "سيُحتسب اشتراكك بالتناسب مع المدة المت�
 
 msgid "Your subscription will no longer automatically renew."
 msgstr "لن يُجدَّد اشتراكك تلقائيًا بعد الآن."
+
+msgid "You’ve reached the Insta-fetch limit. Try again later."
+msgstr "لقد بلغت الحد الأقصى للجلب الفوري. حاول مرة أخرى لاحقًا."
 
 msgid "a folder"
 msgstr "مجلد"

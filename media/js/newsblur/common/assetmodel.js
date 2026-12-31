@@ -2961,10 +2961,10 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     save_exception_retry: function (feed_id, callback, error_callback) {
         var self = this;
         var feed = this.feeds.get(feed_id);
-        if (!feed) return;
+        if (!feed) return error_callback();
 
         var pre_callback = function (data) {
-            // NEWSBLUR.log(['refresh_feed pre_callback', data]);
+            if (!data || !data.feeds) return error_callback(data);
             self.post_refresh_feeds(data, callback);
         };
 
@@ -2972,7 +2972,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             'feed_id': feed_id,
             'reset_fetch': !!(feed.get('has_feed_exception') ||
                 feed.get('has_page_exception'))
-        }, pre_callback, error_callback);
+        }, pre_callback, error_callback, { retry: false, on_abandon: error_callback });
     },
 
     save_exception_change_feed_link: function (feed_id, feed_link, callback, error_callback) {

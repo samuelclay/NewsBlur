@@ -2531,6 +2531,15 @@ msgstr "Herramienta CLI"
 msgid "CLI access requires Premium Archive or Premium Pro."
 msgstr "El acceso a la CLI requiere Premium Archive o Premium Pro."
 
+msgid "Cached Reddit posts"
+msgstr "Publicaciones de Reddit en caché"
+
+msgid "Cached Reddit posts (live fetch failed)"
+msgstr "Publicaciones de Reddit en caché (falló la carga en directo)"
+
+msgid "Cached Reddit posts (monthly limit reached)"
+msgstr "Publicaciones de Reddit en caché (límite mensual alcanzado)"
+
 msgid "Calm serif"
 msgstr "Serif serena"
 
@@ -8701,6 +8710,11 @@ msgstr "Guardados por carpeta"
 msgid "Saves per view"
 msgstr "Guardados por vista"
 
+msgid "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Guardar un inicio de sesión hace que este feed sea privado. Otros lectores no pueden encontrarlo en las "
+"búsquedas ni suscribirse a él."
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr ""
 "Guardar artículos está disponible en todos los planes. Las etiquetas y sus feeds RSS requieren Premium o "
@@ -9323,6 +9337,9 @@ msgstr "Módulo lateral"
 
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "Inicia sesión y tus feeds, entrenamiento y artículos guardados se sincronizarán al instante"
+
+msgid "Sign in to Insta-fetch stories."
+msgstr "Inicia sesión para obtener artículos al instante."
 
 msgid "Sign in to customize"
 msgstr "Inicia sesión para personalizar"
@@ -12414,6 +12431,9 @@ msgstr "Tu suscripción se prorrateará"
 
 msgid "Your subscription will no longer automatically renew."
 msgstr "Tu suscripción ya no se renovará automáticamente."
+
+msgid "You’ve reached the Insta-fetch limit. Try again later."
+msgstr "Has alcanzado el límite de obtención instantánea. Inténtalo de nuevo más tarde."
 
 msgid "a folder"
 msgstr "una carpeta"

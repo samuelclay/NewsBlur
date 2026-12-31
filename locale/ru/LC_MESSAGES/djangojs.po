@@ -2684,6 +2684,15 @@ msgstr "Инструмент командной строки"
 msgid "CLI access requires Premium Archive or Premium Pro."
 msgstr "Для доступа через CLI нужен тариф Premium Archive или Premium Pro."
 
+msgid "Cached Reddit posts"
+msgstr "Кэшированные публикации Reddit"
+
+msgid "Cached Reddit posts (live fetch failed)"
+msgstr "Кэшированные публикации Reddit (не удалось получить свежие данные)"
+
+msgid "Cached Reddit posts (monthly limit reached)"
+msgstr "Кэшированные публикации Reddit (достигнут месячный лимит)"
+
 msgid "Calm serif"
 msgstr "Спокойный шрифт с засечками"
 
@@ -8888,6 +8897,11 @@ msgstr "Сохранения по папкам"
 msgid "Saves per view"
 msgstr "Сохранений за просмотр"
 
+msgid "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Сохранение логина сделает эту ленту приватной. Другие читатели не смогут найти её в поиске или подписаться "
+"на неё."
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr "Сохранять статьи можно на любом тарифе. Теги и RSS-ленты тегов доступны на тарифе Premium и выше."
 
@@ -9513,6 +9527,9 @@ msgstr "Сайдкар"
 
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "Войдите в аккаунт — ваши ленты, обучение и сохранённые статьи синхронизируются мгновенно"
+
+msgid "Sign in to Insta-fetch stories."
+msgstr "Войдите, чтобы загружать статьи напрямую."
 
 msgid "Sign in to customize"
 msgstr "Войдите, чтобы настроить"
@@ -12632,6 +12649,9 @@ msgstr "Стоимость подписки будет пересчитана п
 
 msgid "Your subscription will no longer automatically renew."
 msgstr "Ваша подписка больше не будет автоматически продлеваться."
+
+msgid "You’ve reached the Insta-fetch limit. Try again later."
+msgstr "Вы достигли лимита прямой загрузки. Попробуйте позже."
 
 msgid "a folder"
 msgstr "папка"

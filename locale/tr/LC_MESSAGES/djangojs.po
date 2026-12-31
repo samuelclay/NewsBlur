@@ -2395,6 +2395,15 @@ msgstr "CLI Aracı"
 msgid "CLI access requires Premium Archive or Premium Pro."
 msgstr "CLI erişimi için Premium Archive veya Premium Pro gerekir."
 
+msgid "Cached Reddit posts"
+msgstr "Önbelleğe alınmış Reddit gönderileri"
+
+msgid "Cached Reddit posts (live fetch failed)"
+msgstr "Önbelleğe alınmış Reddit gönderileri (canlı içerik alınamadı)"
+
+msgid "Cached Reddit posts (monthly limit reached)"
+msgstr "Önbelleğe alınmış Reddit gönderileri (aylık sınır doldu)"
+
 msgid "Calm serif"
 msgstr "Sakin serif"
 
@@ -8513,6 +8522,9 @@ msgstr "Klasör başına kaydetme"
 msgid "Saves per view"
 msgstr "Görüntüleme başına kayıt"
 
+msgid "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it."
+msgstr "Bir giriş bilgisi kaydetmek bu akışı gizli yapar. Diğer okuyucular aramada bulamaz veya abone olamaz."
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr ""
 "Haberleri kaydetme tüm planlarda kullanılabilir. Etiketler ve etiket RSS akışları için Premium veya üzeri "
@@ -9131,6 +9143,9 @@ msgstr "Yan panel"
 
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "Oturum açın; akışlarınız, eğitim verileriniz ve kaydedilen haberleriniz anında eşitlenir"
+
+msgid "Sign in to Insta-fetch stories."
+msgstr "Haberleri hemen getirmek için oturum açın."
 
 msgid "Sign in to customize"
 msgstr "Özelleştirmek için oturum açın"
@@ -12154,6 +12169,9 @@ msgstr "Aboneliğinizin ücreti orantılı olarak hesaplanacaktır"
 
 msgid "Your subscription will no longer automatically renew."
 msgstr "Aboneliğiniz artık otomatik olarak yenilenmeyecek."
+
+msgid "You’ve reached the Insta-fetch limit. Try again later."
+msgstr "Hemen getirme sınırına ulaştınız. Daha sonra tekrar deneyin."
 
 msgid "a folder"
 msgstr "bir klasör"

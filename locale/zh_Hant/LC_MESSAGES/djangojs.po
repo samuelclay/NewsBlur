@@ -2363,6 +2363,15 @@ msgstr "命令列工具"
 msgid "CLI access requires Premium Archive or Premium Pro."
 msgstr "CLI 存取需要 Premium Archive 或 Premium Pro。"
 
+msgid "Cached Reddit posts"
+msgstr "快取的 Reddit 貼文"
+
+msgid "Cached Reddit posts (live fetch failed)"
+msgstr "快取的 Reddit 貼文（即時擷取失敗）"
+
+msgid "Cached Reddit posts (monthly limit reached)"
+msgstr "快取的 Reddit 貼文（月度上限已達）"
+
 msgid "Calm serif"
 msgstr "沉靜襯線"
 
@@ -8351,6 +8360,9 @@ msgstr "每個資料夾的儲存數量"
 msgid "Saves per view"
 msgstr "每次檢視的儲存次數"
 
+msgid "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it."
+msgstr "儲存登入資訊後，此訂閱來源會變成私人訂閱來源。其他讀者無法在搜尋結果中找到它，也無法訂閱。"
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr "所有方案皆可儲存文章。標籤與標籤 RSS 訂閱來源需使用 Premium 或更高級方案。"
 
@@ -8944,6 +8956,9 @@ msgstr "側邊面板"
 
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "登入後，你的訂閱來源、訓練設定和已儲存文章會立即同步"
+
+msgid "Sign in to Insta-fetch stories."
+msgstr "登入以即時擷取文章。"
 
 msgid "Sign in to customize"
 msgstr "登入以自訂"
@@ -11873,6 +11888,9 @@ msgstr "你的訂閱費用將按比例計算"
 
 msgid "Your subscription will no longer automatically renew."
 msgstr "你的訂閱將不再自動續訂。"
+
+msgid "You’ve reached the Insta-fetch limit. Try again later."
+msgstr "你已達到即時擷取上限。請稍後再試。"
 
 msgid "a folder"
 msgstr "資料夾"
