@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from apps.discover.models import PopularFeed, VerifiedFeed
 from apps.rss_feeds.models import Feed
+from utils.sentry_filters import scrub_feed_credentials
 
 
 @override_settings(NEWSBLUR_URL="https://www.newsblur.com")
@@ -47,6 +48,25 @@ class Test_FeedDirectory(TestCase):
         self.assertNotIn("token", request.GET)
         for key in ("RAW_URI", "QUERY_STRING", "HTTP_REFERER"):
             self.assertNotIn(token, request.META.get(key, ""))
+
+    def test_sentry_cannot_recover_the_link_from_the_early_wsgi_snapshot(self):
+        link = self.issue()
+        token = parse_qs(urlsplit(link).query)["token"][0]
+        snapshot = {
+            "method": "GET",
+            "url": link,
+            "query_string": urlsplit(link).query,
+            "headers": {"Referer": link},
+            "env": {"RAW_URI": link},
+        }
+        frame = {"module": "apps.discover.feed_directory", "vars": {"next_url": link}}
+        error = {"type": "TimeoutError", "stacktrace": {"frames": [frame]}}
+        for event in ({"exception": {"values": [error]}}, {"type": "transaction"}):
+            report = scrub_feed_credentials(dict(event, request=snapshot.copy()), {})
+            self.assertNotIn(token, str(report))
+            self.assertIn(self.path, report["request"]["url"])
+            if "exception" in event:
+                self.assertEqual(report["exception"]["values"][0]["type"], "TimeoutError")
 
     def test_only_public_catalog_addresses_are_returned(self):
         public = "http://publisher.example.com/rss.xml"
