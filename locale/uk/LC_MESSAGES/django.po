@@ -7776,8 +7776,8 @@ msgstr "Увійти в інший обліковий запис"
 msgid "Login to your account"
 msgstr "Увійдіть у свій обліковий запис"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "Логотипи, знімки екрана, короткі факти й публікації в медіа."
+msgid "Logos and icons on GitHub"
+msgstr "Логотипи та піктограми на GitHub"
 
 msgid "Logout"
 msgstr "Вийти"

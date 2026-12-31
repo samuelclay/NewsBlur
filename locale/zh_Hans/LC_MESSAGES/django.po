@@ -6950,8 +6950,8 @@ msgstr "登录其他账户"
 msgid "Login to your account"
 msgstr "登录你的账户"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "标志、截图、简要事实和报道。"
+msgid "Logos and icons on GitHub"
+msgstr "GitHub 上的标志和图标"
 
 msgid "Logout"
 msgstr "退出登录"

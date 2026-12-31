@@ -7752,8 +7752,8 @@ msgstr "Iniciar sesión en una cuenta diferente"
 msgid "Login to your account"
 msgstr "Inicia sesión en tu cuenta"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "Logotipos, capturas de pantalla, datos rápidos y cobertura."
+msgid "Logos and icons on GitHub"
+msgstr "Logotipos e iconos en GitHub"
 
 msgid "Logout"
 msgstr "Cerrar sesión"

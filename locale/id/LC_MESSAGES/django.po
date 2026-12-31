@@ -7710,8 +7710,8 @@ msgstr "Masuk ke akun lain"
 msgid "Login to your account"
 msgstr "Masuk ke akun Anda"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "Logo, tangkapan layar, fakta singkat, dan cakupan."
+msgid "Logos and icons on GitHub"
+msgstr "Logo dan ikon di GitHub"
 
 msgid "Logout"
 msgstr "Keluar"

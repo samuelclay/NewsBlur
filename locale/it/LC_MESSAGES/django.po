@@ -7733,8 +7733,8 @@ msgstr "Accedi a un altro account"
 msgid "Login to your account"
 msgstr "Accedi al tuo account"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "Loghi, screenshot, dati essenziali e copertura."
+msgid "Logos and icons on GitHub"
+msgstr "Loghi e icone su GitHub"
 
 msgid "Logout"
 msgstr "Esci"

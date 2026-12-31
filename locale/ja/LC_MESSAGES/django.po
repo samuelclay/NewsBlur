@@ -6975,8 +6975,8 @@ msgstr "別のアカウントにログイン"
 msgid "Login to your account"
 msgstr "アカウントにログイン"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "ロゴ、スクリーンショット、基本情報、掲載実績。"
+msgid "Logos and icons on GitHub"
+msgstr "GitHub のロゴとアイコン"
 
 msgid "Logout"
 msgstr "ログアウト"

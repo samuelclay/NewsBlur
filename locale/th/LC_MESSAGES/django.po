@@ -7516,8 +7516,8 @@ msgstr "เข้าสู่ระบบด้วยบัญชีอื่น
 msgid "Login to your account"
 msgstr "เข้าสู่ระบบบัญชีของคุณ"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "โลโก้ ภาพหน้าจอ ข้อมูลสำคัญ และข่าวที่นำเสนอ"
+msgid "Logos and icons on GitHub"
+msgstr "โลโก้และไอคอนบน GitHub"
 
 msgid "Logout"
 msgstr "ออกจากระบบ"

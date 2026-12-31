@@ -7651,8 +7651,8 @@ msgstr "Başka bir hesaba giriş yap"
 msgid "Login to your account"
 msgstr "Hesabınıza giriş yapın"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "Logolar, ekran görüntüleri, kısa bilgiler ve basında yer alma."
+msgid "Logos and icons on GitHub"
+msgstr "GitHub’daki logolar ve simgeler"
 
 msgid "Logout"
 msgstr "Oturumu kapat"

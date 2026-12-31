@@ -7696,8 +7696,8 @@ msgstr "تسجيل الدخول إلى حساب آخر"
 msgid "Login to your account"
 msgstr "تسجيل الدخول إلى حسابك"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "الشعارات ولقطات الشاشة والمعلومات السريعة والتغطية."
+msgid "Logos and icons on GitHub"
+msgstr "الشعارات والأيقونات على GitHub"
 
 msgid "Logout"
 msgstr "تسجيل الخروج"

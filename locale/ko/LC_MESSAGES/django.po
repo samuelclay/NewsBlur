@@ -7127,8 +7127,8 @@ msgstr "다른 계정으로 로그인"
 msgid "Login to your account"
 msgstr "계정에 로그인"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "로고, 스크린샷, 주요 정보 및 보도 자료"
+msgid "Logos and icons on GitHub"
+msgstr "GitHub에서 로고 및 아이콘 보기"
 
 msgid "Logout"
 msgstr "로그아웃"
