@@ -654,11 +654,11 @@
       "pr": "https://github.com/samuelclay/NewsBlur/pull/2467",
       "branch": "forum-14028-feed-search-privacy",
       "worktree": ".worktree/forum-14028-feed-search-privacy",
-      "status": "pr-open",
+      "status": "done",
       "tier": 2,
-      "last_posted_at": "2026-12-30T17:28:38.507Z",
-      "handled_at": "2026-12-31T01:34:56Z",
-      "note": "Sam approved the suggestion fix. Five failing cases now pass, with all 57 related tests and two direct subscription checks green. The draft assumes successful deployment and corrects the earlier answer about HTTPS credentials.",
+      "last_posted_at": "2026-12-31T02:13:00.750Z",
+      "handled_at": "2026-12-31T02:13:11Z",
+      "note": "Sam approved the suggestion fix. Five failing cases now pass, with all 57 related tests and two direct subscription checks green. The draft assumes successful deployment and corrects the earlier answer about HTTPS credentials. Sam approved the merge, deploy, verification and text only. Merged #2467 at 0e793ce5db. All main checks passed. Deployed with make deploy to 14 hosts. All six web servers matched the reviewed file and returned HTTP 200. A public Add Site search returned 19 results with at least two subscribers each. Verified https://forum.newsblur.com/t/subscribe-to-feeds-that-require-a-login/14028/5.",
       "reply": "Yep, you remembered right. We leave feeds with just one subscriber out of the search index. I found a case where Add Site could still suggest them and fixed it. You can still subscribe if you have the feed address.\n\nI was wrong about the login in my last reply. If you add an HTTPS feed with a username and password in the URL now, NewsBlur treats it as Feed login. That gives you a private copy and requires Premium Archive or Premium Pro. Older subscriptions weren’t automatically converted. You can switch one over in Site Settings → Feed login.",
       "question": null
     }
