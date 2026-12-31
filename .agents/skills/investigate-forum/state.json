@@ -668,11 +668,11 @@
       "pr": null,
       "branch": null,
       "worktree": null,
-      "status": "reply-drafted",
+      "status": "done",
       "tier": 1,
-      "last_posted_at": "2026-12-27T20:54:06.782Z",
-      "handled_at": "2026-12-31T03:04:38Z",
-      "note": "All 25 recent feed requests failed for each author. Checked the production fetch histories and subscribed Forbes author feed paths, then both advertised URLs returned HTTP 403 with a JavaScript challenge. No working alternate found under those paths. Asked for the URL sy8224 uses in the draft. Sam approved this exact reply to greetingsearthling on post 1. Awaiting publication. The desktop could not reach the signed-in Edge window, and Discourse timed out rendering the draft. Verified that there was no new post. Recheck the thread before retrying.",
+      "last_posted_at": "2026-12-31T12:43:53.341Z",
+      "handled_at": "2026-12-31T12:44:13Z",
+      "note": "All 25 recent feed requests failed for each author. Checked the production fetch histories and subscribed Forbes author feed paths, then both advertised URLs returned HTTP 403 with a JavaScript challenge. No working alternate found under those paths. Asked for the URL sy8224 uses in the draft. Sam approved this exact reply to greetingsearthling on post 1. The desktop could not reach the signed-in Edge window, and Discourse timed out rendering the draft. Verified that there was no new post. Recheck the thread before retrying. Published the approved draft through Edge on December 31 after checking the thread for duplicates. Verified https://forum.newsblur.com/t/forbes-com-503/14027/3.",
       "reply": "I checked both feeds and Forbes is blocking NewsBlur’s requests for Paul Tassi and Jason Evangelho. I got a 403 on both with a page asking me to enable JavaScript. That explains why they can work in a browser and still fail in NewsBlur.\n\n@sy8224, are you seeing new stories in NewsBlur? If so, can you paste the feed address you’re using?",
       "question": null
     }
