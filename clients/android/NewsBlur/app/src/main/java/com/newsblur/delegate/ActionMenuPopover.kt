@@ -12,6 +12,8 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.ScrollView
+import androidx.core.view.children
+import androidx.core.view.doOnPreDraw
 import com.newsblur.R
 import com.newsblur.activity.NbActivity
 import com.newsblur.databinding.ViewMainMenuRowBinding
@@ -23,20 +25,13 @@ import com.newsblur.util.UIUtils
 
 /** ActionMenuPopover.kt presents the shared feed and story actions without replacing their scope or callbacks. */
 object ActionMenuPopover {
-    @JvmStatic fun show(
-        activity: NbActivity,
-        anchor: View,
-        menu: Menu,
-        theme: ThemeValue,
-        selected: MenuItem.OnMenuItemClickListener,
-    ): PopupWindow = show(activity, anchor, anchor, menu, theme, selected)
-
     fun show(
         activity: NbActivity,
         anchor: View,
-        highlightedRow: View,
         menu: Menu,
         theme: ThemeValue,
+        fromLongPress: Boolean,
+        highlightedRow: View = anchor,
         selected: MenuItem.OnMenuItemClickListener,
     ): PopupWindow {
         val originalForeground = highlightedRow.foreground
@@ -64,6 +59,19 @@ object ActionMenuPopover {
         }
         var width = PopupMenuTextScaler.scaledWidthPx(dp(304), activity.prefsRepo.getListTextSize())
         val popup = PopupWindow(scroll, width, LinearLayout.LayoutParams.WRAP_CONTENT, true)
+        fun position(current: Menu) {
+            scroll.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            )
+            val placement = AnchoredPopover.show(anchor, popup, width, scroll.measuredHeight, popup.isShowing)
+            if (fromLongPress && current === menu && placement.above) {
+                // ActionMenuPopover.kt keeps dividers between groups and the first action next to the pressed row.
+                rows.children.toList().asReversed().forEach(rows::bringChildToFront)
+                scroll.doOnPreDraw { scroll.scrollTo(0, rows.height) }
+            }
+        }
+
         fun render(current: Menu, heading: CharSequence? = null) {
             width = PopupMenuTextScaler.scaledWidthPx(dp(304), activity.prefsRepo.getListTextSize())
             rows.removeAllViews()
@@ -154,20 +162,13 @@ object ActionMenuPopover {
                 rows.addView(row.root)
             }
             PopupMenuTextScaler.apply(rows, activity.prefsRepo.getListTextSize())
-            if (popup.isShowing) {
-                scroll.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-                AnchoredPopover.show(anchor, popup, width, scroll.measuredHeight, true)
-            }
+            if (popup.isShowing) position(current)
         }
         render(menu)
         popup.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         popup.isOutsideTouchable = true
         popup.elevation = dp(12).toFloat()
         popup.inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
-        scroll.measure(
-            View.MeasureSpec.makeMeasureSpec(popup.width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-        )
         val detachListener = object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) = Unit
             override fun onViewDetachedFromWindow(view: View) {
@@ -187,7 +188,7 @@ object ActionMenuPopover {
         })
         // ActionMenuPopover.kt owns content teardown because ItemsList supplies its own popup dismiss listener.
         try {
-            AnchoredPopover.show(anchor, popup, popup.width, scroll.measuredHeight)
+            position(menu)
             highlightedRow.foreground = highlight
             highlightHeld = true
         } catch (error: RuntimeException) {

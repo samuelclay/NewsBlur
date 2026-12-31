@@ -70,10 +70,10 @@ class Test_ActionMenuHighlight {
                     every { anyConstructed<ScrollView>().addOnAttachStateChangeListener(capture(cleanup)) } just Runs
                     if (separateTitleAnchor) {
                         val title = mockk<View>(relaxed = true)
-                        ActionMenuPopover.show(activity, title, row, menu, theme) { true }
+                        ActionMenuPopover.show(activity, title, menu, theme, fromLongPress = true, highlightedRow = row) { true }
                         verify(exactly = 0) { title.setForeground(any()) }
                     } else {
-                        ActionMenuPopover.show(activity, row, menu, theme) { true }
+                        ActionMenuPopover.show(activity, row, menu, theme, fromLongPress = true) { true }
                     }
                     assertNotSame("The selected row must remain visibly highlighted in $theme", original, foreground)
                     verify(exactly = 0) { row.setBackground(any()) }

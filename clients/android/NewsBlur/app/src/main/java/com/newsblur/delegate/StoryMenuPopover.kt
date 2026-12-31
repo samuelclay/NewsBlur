@@ -21,10 +21,11 @@ object StoryMenuPopover {
         story: Story,
         order: StoryOrder,
         theme: ThemeValue,
+        fromLongPress: Boolean,
         selected: (MenuItem) -> Boolean,
     ): PopupWindow {
         val model = PopupMenu(activity, anchor)
         UIUtils.inflateStoryContextMenu(model.menu, model.menuInflater, feedSet, story, order)
-        return ActionMenuPopover.show(activity, anchor, highlightedRow, model.menu, theme, selected)
+        return ActionMenuPopover.show(activity, anchor, model.menu, theme, fromLongPress, highlightedRow, selected)
     }
 }
