@@ -7034,6 +7034,70 @@ class Test_YouTubeQuota(TestCase):
         mock_history.assert_called_once_with(404, "YouTube fetch failed")
 
 
+@override_settings(WEBFEED_HEAVY_USER_THRESHOLD=3)
+class Test_WebFeedScheduling(TestCase):
+    def setUp(self):
+        self.feed = self.make_feed("news")
+
+    def make_feed(self, name, web=True):
+        prefix = "webfeed:" if web else ""
+        return Feed.objects.create(
+            feed_address=f"{prefix}https://example.org/{name}",
+            active_subscribers=1,
+            active_premium_subscribers=1,
+            archive_subscribers=1,
+            stories_last_month=30,
+        )
+
+    def reader(self, username, pro, extra_feeds):
+        user = User.objects.create_user(username)
+        Profile.objects.filter(user=user).update(is_premium=True, is_archive=True, is_pro=pro)
+        UserSubscription.objects.create(user=user, feed=self.feed, active=True)
+        for i in range(extra_feeds):
+            extra = self.make_feed(f"{username}-{i}")
+            UserSubscription.objects.create(user=user, feed=extra, active=True)
+        return user
+
+    def interval(self, feed):
+        return feed.get_next_scheduled_update(force=True, verbose=False)
+
+    def test_only_active_web_feeds_count_toward_the_pro_threshold(self):
+        pro = self.reader("pro", pro=True, extra_feeds=1)
+        self.feed.pro_subscribers = 1
+        rss = self.make_feed("regular.xml", web=False)
+        rss.pro_subscribers = 1
+        UserSubscription.objects.create(user=pro, feed=rss, active=True)
+        muted = UserSubscription.objects.create(user=pro, feed=self.make_feed("muted"), active=False)
+        self.assertEqual(self.interval(self.feed), settings.PRO_MINUTES_BETWEEN_FETCHES)
+
+        muted.active = True
+        muted.save(update_fields=["active"])
+        self.assertEqual(self.interval(self.feed), 360)
+        self.assertEqual(self.interval(rss), settings.PRO_MINUTES_BETWEEN_FETCHES)
+
+    @patch("apps.rss_feeds.models.redis.Redis")
+    def test_fetch_deferrals_respect_the_archive_floor_and_keep_longer_backoff(self, redis_client):
+        self.reader("archive", pro=False, extra_feeds=2)
+        for requested, expected in [(30, 720), (1440, 1440)]:
+            with self.subTest(requested=requested):
+                earliest = datetime.datetime.utcnow() + datetime.timedelta(minutes=expected)
+                self.feed.set_next_scheduled_update(delay_fetch_sec=requested * 60)
+                self.feed.refresh_from_db()
+                self.assertEqual(self.feed.min_to_decay, expected)
+                self.assertGreaterEqual(self.feed.next_scheduled_update, earliest)
+
+    def test_shared_web_feed_preserves_the_fastest_eligible_readers_schedule(self):
+        self.reader("archive", pro=False, extra_feeds=2)
+        self.assertEqual(self.interval(self.feed), 720)
+        self.reader("pro", pro=True, extra_feeds=2)
+        self.feed.pro_subscribers = 1
+        self.feed.active_subscribers = 2
+        self.assertEqual(self.interval(self.feed), 360)
+        self.reader("small", pro=False, extra_feeds=0)
+        self.feed.active_subscribers = 3
+        self.assertEqual(self.interval(self.feed), settings.PRO_MINUTES_BETWEEN_FETCHES)
+
+
 class Test_MegaSubscriberThrottle(TestCase):
     """Solo YouTube feeds of mega subscribers are capped at 4 fetches/day.
 

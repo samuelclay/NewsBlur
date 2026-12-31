@@ -3710,6 +3710,28 @@ class Feed(models.Model):
         ).values_list("user_id", flat=True)[:2]
         return len(active_readers) > 1
 
+    def webfeed_fetch_floor_minutes(self):
+        """Slow scheduled Web Feed fetches only when every eligible reader is a heavy user."""
+        if not self.is_webfeed:
+            return 0
+
+        from apps.reader.models import UserSubscription
+
+        threshold = getattr(settings, "WEBFEED_HEAVY_USER_THRESHOLD", 100)
+        # apps/reader/models.py has one subscription per user and feed. Look for the Nth
+        # active Web Feed in the same query, without counting a reader's entire collection.
+        web_feeds = UserSubscription.objects.filter(
+            user_id=models.OuterRef("user_id"), active=True, feed__feed_address__startswith="webfeed:"
+        )
+        readers = (
+            self.subscribers.filter(active=True, user__profile__is_archive=True)
+            .annotate(heavy=models.Subquery(web_feeds.values("active")[threshold - 1 : threshold]))
+            .values_list("heavy", "user__profile__is_pro")
+        )
+        if not readers or not all(heavy for heavy, _ in readers):
+            return 0
+        return 60 * (6 if any(pro for _, pro in readers) else 12)
+
     def get_next_scheduled_update(self, force=False, verbose=True, premium_speed=False, pro_speed=False):
         if self.min_to_decay and not force and not premium_speed:
             if verbose:
@@ -3921,6 +3943,11 @@ class Feed(models.Model):
                     % (before_forbidden, total, hours, self.num_subscribers)
                 )
 
+        webfeed_floor = self.webfeed_fetch_floor_minutes()
+        if total < webfeed_floor:
+            adjustments.append("Web Feed minimum: %s min -> %s min" % (total, webfeed_floor))
+            total = webfeed_floor
+
         # Reddit feeds come from RedListen on a monthly budget (utils/reddit_fetcher.py).
         # Subreddit and user feeds read the hourly poller's cache, which schedules them as
         # soon as new posts land, so fetching them faster than the poll only re-reads it.
@@ -3990,6 +4017,8 @@ class Feed(models.Model):
         # Use Cache-Control max-age or Retry-After if provided
         if delay_fetch_sec is not None:
             minutes_until_next_fetch = delay_fetch_sec / 60
+            if self.is_webfeed:
+                minutes_until_next_fetch = max(minutes_until_next_fetch, self.webfeed_fetch_floor_minutes())
             base_total = minutes_until_next_fetch
             if verbose:
                 logging.debug(
