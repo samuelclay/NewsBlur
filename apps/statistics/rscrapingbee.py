@@ -274,13 +274,14 @@ class RScrapingBee:
         cls.record_skip(source, "capped", url=url)
 
     @classmethod
-    def record_response(cls, source, response, url=None):
+    def record_response(cls, source, response, url=None, user_ids=None):
         """Count a completed ScrapingBee request, charging whatever its Spb-cost header says."""
         cls.record(
             source,
             response.status_code,
             url=url,
             credits=cls.credits_for_response(response),
+            user_ids=user_ids,
         )
 
     @classmethod

@@ -54,8 +54,8 @@ class WebFeedFetcher:
         self.feed = feed
         self.url = feed.feed_address[len("webfeed:") :]
         self.config = MWebFeedConfig.get_config(feed.pk)
-        # Set by _fetch_html when a fetch is skipped without failing: a bot challenge on a
-        # site other servers still reach, or a host over its daily proxy credit cap.
+        # utils/webfeed_fetcher.py treats transient challenges and exhausted proxy budgets
+        # as skipped fetches so they cannot trigger XPath reanalysis.
         self.skip_reason = None
 
     def fetch(self):
@@ -165,7 +165,16 @@ class WebFeedFetcher:
             self.skip_reason = "host is over its daily proxy credit cap"
             return None
 
-        return fetch_proxied_html(self.url, headers, "webfeed", direct_status, feed=self.feed)
+        # As in utils/feed_fetcher.py, shared feeds still count toward each reader's usage.
+        user_ids = self.feed.proxy_budget_subscriber_ids()
+        if not self.feed.has_multiple_active_subscribers() and RScrapingBee.users_over_budget(user_ids):
+            RScrapingBee.record_skip("webfeed", "user_budget", url=self.url)
+            self.skip_reason = "subscribers have spent their proxy credits for this period"
+            return None
+
+        return fetch_proxied_html(
+            self.url, headers, "webfeed", direct_status, feed=self.feed, user_ids=user_ids
+        )
 
     def _recently_fetched_directly(self):
         """True when the site served this feed to a task server without a proxy recently."""
