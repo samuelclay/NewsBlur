@@ -4009,15 +4009,18 @@ class Feed(models.Model):
 
     def set_next_scheduled_update(self, verbose=False, skip_scheduling=False, delay_fetch_sec=None):
         r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        # utils/feed_fetcher.py repeats the lock retry delay explicitly after a partial write.
+        # Only a matching marker exempts that retry from the Web Feed interval.
+        lock_retry_sec = None
+        if delay_fetch_sec is None or self.is_webfeed:
+            lock_retry_sec = self.pending_fetch_deferral(r)
         if delay_fetch_sec is None:
-            # A fetch deferred for the feed's lock must stay deferred through every
-            # scheduling call that follows it in the same run (see defer_next_fetch).
-            delay_fetch_sec = self.pending_fetch_deferral(r)
+            delay_fetch_sec = lock_retry_sec
 
         # Use Cache-Control max-age or Retry-After if provided
         if delay_fetch_sec is not None:
             minutes_until_next_fetch = delay_fetch_sec / 60
-            if self.is_webfeed:
+            if self.is_webfeed and delay_fetch_sec != lock_retry_sec:
                 minutes_until_next_fetch = max(minutes_until_next_fetch, self.webfeed_fetch_floor_minutes())
             base_total = minutes_until_next_fetch
             if verbose:

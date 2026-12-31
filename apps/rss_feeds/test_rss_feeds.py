@@ -7086,6 +7086,24 @@ class Test_WebFeedScheduling(TestCase):
                 self.assertEqual(self.feed.min_to_decay, expected)
                 self.assertGreaterEqual(self.feed.next_scheduled_update, earliest)
 
+    @patch("apps.rss_feeds.models.redis.Redis")
+    def test_archive_web_feed_retries_a_lost_lock_before_its_normal_interval(self, redis_client):
+        from apps.rss_feeds.models import FETCH_LOCK_DEFERRAL_SECONDS
+
+        self.reader("archive", pro=False, extra_feeds=2)
+        # A lost lease triggers a deferral, then statistics and Feed.update reschedule the feed.
+        redis_client.return_value.get.return_value = str(FETCH_LOCK_DEFERRAL_SECONDS).encode()
+        self.feed.defer_next_fetch()
+        self.assertEqual(self.feed.min_to_decay, FETCH_LOCK_DEFERRAL_SECONDS / 60)
+        for delay in (FETCH_LOCK_DEFERRAL_SECONDS, None):
+            self.feed.set_next_scheduled_update(delay_fetch_sec=delay)
+            self.assertEqual(self.feed.min_to_decay, FETCH_LOCK_DEFERRAL_SECONDS / 60)
+
+        # A publisher asking for the same delay after the lock marker expires still gets the floor.
+        redis_client.return_value.get.return_value = None
+        self.feed.set_next_scheduled_update(delay_fetch_sec=FETCH_LOCK_DEFERRAL_SECONDS)
+        self.assertEqual(self.feed.min_to_decay, 720)
+
     def test_shared_web_feed_preserves_the_fastest_eligible_readers_schedule(self):
         self.reader("archive", pro=False, extra_feeds=2)
         self.assertEqual(self.interval(self.feed), 720)
