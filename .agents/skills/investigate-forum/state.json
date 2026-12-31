@@ -693,16 +693,16 @@
     "14025": {
       "title": "Can't see difference between read/unread in my feed?",
       "url": "https://forum.newsblur.com/t/cant-see-difference-between-read-unread-in-my-feed/14025",
-      "pr": null,
-      "branch": null,
-      "worktree": null,
-      "status": "tier2-pending",
+      "pr": "https://github.com/samuelclay/NewsBlur/pull/2471",
+      "branch": "forum-14025-read-story-headlines",
+      "worktree": ".worktree/forum-14025-read-story-headlines",
+      "status": "pr-open",
       "tier": 2,
       "last_posted_at": "2026-12-27T12:37:58.681Z",
-      "handled_at": "2026-12-31T14:28:20Z",
-      "note": "Inspected nostrada’s screenshot in post 1. In the web reader, multiple full stories appear in Feed view. Reproduced with the production stylesheet common.0fafd42b9dc0.css, real StoryDetailView header and read transition in Chrome. The two backgrounds still respond to read state, but the title stays at 700 and the same color across all four themes. Before a272e85224 the light theme read title was normal weight and lighter. story_detail/header.css and _base.css now override reader.css. The list Read stories setting does not style full articles. Draft assumes deployment and is not posted.",
-      "reply": "You’re right, both headlines were bold. The first story in your screenshot is read. When I redesigned the story headers I gave read and unread stories the same title style. I’ve fixed it so when you’re scrolling through full stories in Feed view, the headlines on stories you’ve read are lighter again.",
-      "question": "Should I open a PR and bring you the before and after screenshots for review? Restore lighter, regular-weight read headlines in multi-story Feed view, add a Read stories control to Story style instead, or hold off."
+      "handled_at": "2026-12-31T14:59:15Z",
+      "note": "Inspected nostrada’s screenshot in post 1. In the web reader, multiple full stories appear in Feed view. Reproduced with the production stylesheet common.0fafd42b9dc0.css, real StoryDetailView header and read transition in Chrome. The two backgrounds still respond to read state, but the title stays at 700 and the same color across all four themes. Before a272e85224 the light theme read title was normal weight and lighter. story_detail/header.css and _base.css now override reader.css. The list Read stories setting does not style full articles. Draft assumes deployment and is not posted. Sam approved opening a PR and shared a screenshot for comparison. Split Standard correctly dims the story list. Confirmed in the full local reader that the right pane renders read and unread headlines identically. PR #2471 scopes the correction to article headings in All stories mode. Chrome regression failed before and passed after reversing both read states. Checked Full and Split in four themes and switching to Single story and back. 48 focused Node tests passed. Published only local fixture screenshots. Draft assumes deployment. All 34 header variants across 17 styles passed in Split. At head 9fed717020 the PR is ready, CI and both reviews passed with no unresolved threads. Stack stopped. Awaiting merge, static deploy, live verification and posting decision.",
+      "reply": "You’re right, the first story in your screenshot is read. I missed this when I redesigned the story headers. The list of story titles still dimmed correctly, but the headlines above the full articles stayed bold. I’ve fixed it so when you scroll through stories in Feed view, the headlines on stories you’ve read are lighter again.",
+      "question": null
     }
   }
 }
