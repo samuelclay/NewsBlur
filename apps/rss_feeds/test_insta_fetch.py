@@ -14,6 +14,7 @@ from django.test import Client, RequestFactory, TestCase, override_settings
 from django.utils import timezone
 
 from apps.discover.models import PopularFeed
+from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
 from utils.insta_fetch import insta_fetch_denial
 
@@ -194,6 +195,22 @@ class Test_InstaFetch(TestCase):
         self.feed.refresh_from_db()
         self.assertEqual(self.feed.feed_title, "Untitled")
         self.update.assert_not_called()
+
+    def test_new_subscription_reports_background_fetch_progress_without_spending_an_insta_fetch(self):
+        self.client.force_login(self.user)
+        Feed.objects.filter(pk=self.feed.pk).update(fetched_once=False)
+        UserSubscription.objects.create(user=self.user, feed=self.feed, active=True)
+        url = "/reader/feed/%s" % self.feed.pk
+        first = self.client.get(url).json()
+        self.assertTrue(first.get("not_yet_fetched"))
+        self.assertFalse(self.client.get(url, {"insta_fetch": 1}).json()["fetched_once"])
+        Feed.objects.filter(pk=self.feed.pk).update(fetched_once=True)
+        completed = self.client.get(url).json()
+        self.assertTrue(completed["fetched_once"])
+        self.assertFalse(completed["not_yet_fetched"])
+        self.update.assert_not_called()
+        for _ in range(10):
+            self.assertEqual(self.client.get(self.refresh_url).status_code, 200)
 
     def test_mobile_polls_share_one_attempt_and_report_completion(self):
         self.client.force_login(self.user)
