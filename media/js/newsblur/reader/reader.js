@@ -2476,7 +2476,7 @@
             }
 
             NEWSBLUR.app.taskbar_info.hide_stories_progress_bar();
-            if (first_load && feed_id == this.active_feed && data.not_yet_fetched) {
+            if (first_load && feed_id == this.active_feed && data.not_yet_fetched && stories && !stories.length) {
                 NEWSBLUR.app.story_titles.show_fetching_indicator();
                 this.poll_for_fetch_completion(feed_id);
             }
