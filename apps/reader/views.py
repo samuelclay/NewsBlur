@@ -1167,6 +1167,14 @@ def feed_unread_count(request):
     return {"feeds": feeds, "social_feeds": social_feeds}
 
 
+def _preview_needs_refresh(feed):
+    return not feed.fetched_once or feed.last_update < datetime.datetime.utcnow() - datetime.timedelta(days=1)
+
+
+def _preview_poll_key(request, feed):
+    return f"preview-poll:{request.user.pk}:{feed.pk}"
+
+
 def _refresh_for_reader(request, feed, **options):
     from utils.twitter_fetcher import is_x_host, x_refresh_caller_check
 
@@ -1179,7 +1187,15 @@ def _refresh_for_reader(request, feed, **options):
     denial = insta_fetch_denial(request)
     if denial is not None:
         return feed, denial
-    return feed.update(force=True, compute_scores=False, **options), None
+    updated = feed.update(force=True, compute_scores=False, **options)
+    feed = Feed.get_by_id(updated.pk if updated else feed.pk)
+    if not feed or not FeedCredential.can_read(feed, request.user):
+        raise Http404
+    if _preview_needs_refresh(feed):
+        # FeedDetailViewController.swift and TryFeedStoryFetcher.kt send insta_fetch on every
+        # poll for up to a minute. A stalled refresh should spend only one attempt.
+        cache.set(_preview_poll_key(request, feed), True, timeout=60)
+    return feed, None
 
 
 def refresh_feed(request, feed_id):
@@ -1395,27 +1411,21 @@ def load_single_feed(request, feed_id, refreshed=False):
             classifier_filter_value=classifier_filter_value,
         )
 
-    # Synchronous insta-fetch for try-feed mode, triggered by the frontend poll.
-    # First request returns fast (showing banners / "fetching" indicator), then
-    # poll_for_fetch_completion sends insta_fetch=1 to trigger the actual fetch.
+    # reader.js requests an optional refresh after showing the cached preview.
     insta_fetch = is_true(request.GET.get("insta_fetch", False))
+    denial = None
     if (
         insta_fetch
         and not refreshed
         and not usersub
-        and (
-            not feed.fetched_once
-            or feed.last_update < datetime.datetime.utcnow() - datetime.timedelta(days=1)
-        )
+        and _preview_needs_refresh(feed)
+        and not cache.get(_preview_poll_key(request, feed))
     ):
         original_title = feed.feed_title
         feed, denial = _refresh_for_reader(request, feed, verbose=True)
-        if denial is not None:
-            return denial
-        feed = Feed.get_by_id(feed.pk if feed else feed_id)
         # RSS fetch may overwrite a good title (from PopularFeed) with a generic
         # one like "search results". Restore from PopularFeed if available.
-        if feed and feed.feed_title != original_title:
+        if denial is None and feed.feed_title != original_title:
             from apps.discover.models import PopularFeed as PopularFeedModel
 
             pf = PopularFeedModel.objects.filter(feed_id=feed.pk).first()
@@ -1841,9 +1851,15 @@ def load_single_feed(request, feed_id, refreshed=False):
     if dupe_feed_id:
         data["dupe_feed_id"] = dupe_feed_id
     if not usersub:
+        # FeedDetailViewController.swift and TryFeedStoryFetcher.kt retry empty, never-fetched
+        # previews even when not_yet_fetched is false. Only return an error if there's nothing to show.
+        if denial is not None and not feed.fetched_once and not stories:
+            return denial
         data.update(feed.canonical())
         # Override bad DB title with PopularFeed title for try-feeds
-        if not data.get("feed_title") or data["feed_title"] in ("[Untitled]", "Untitled"):
+        if denial is None and (
+            not data.get("feed_title") or data["feed_title"] in ("[Untitled]", "Untitled")
+        ):
             from apps.discover.models import PopularFeed as PopularFeedModel
 
             pf = PopularFeedModel.objects.filter(feed_id=feed.pk).first()
@@ -1852,13 +1868,13 @@ def load_single_feed(request, feed_id, refreshed=False):
                 if feed.feed_title != pf.title:
                     feed.feed_title = pf.title
                     feed.save(update_fields=["feed_title"])
-    # Signal frontend to poll for fetch completion on stale/unfetched try-feeds
-    if not usersub and (
-        not feed.fetched_once or feed.last_update < datetime.datetime.utcnow() - datetime.timedelta(days=1)
-    ):
-        data["not_yet_fetched"] = True
-        data["fetched_once"] = False
-        data["stories"] = []
+        # apps/rss_feeds/models.py supplies both completion flags for fresh previews.
+        if denial is not None:
+            data["insta_fetch_status"] = denial.status_code
+            data["not_yet_fetched"] = False
+        elif _preview_needs_refresh(feed):
+            data["not_yet_fetched"] = True
+            data["fetched_once"] = False
     # Always include fetched_once when insta_fetch is requested so the frontend
     # poll_for_fetch_completion can terminate for subscribed feeds too
     elif insta_fetch:

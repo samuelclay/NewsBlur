@@ -3,16 +3,18 @@
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from threading import Barrier
 from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.http import HttpResponse
 from django.test import Client, RequestFactory, TestCase, override_settings
+from django.utils import timezone
 
-from apps.rss_feeds.models import Feed
+from apps.discover.models import PopularFeed
+from apps.rss_feeds.models import Feed, MStory
 from utils.insta_fetch import insta_fetch_denial
 
 REDIS_CACHE = {
@@ -45,9 +47,6 @@ class Test_InstaFetch(TestCase):
         update = patch.object(Feed, "update", autospec=True, side_effect=lambda feed, **kwargs: feed)
         self.update = update.start()
         self.addCleanup(update.stop)
-        render = patch("apps.reader.views.load_single_feed", return_value=HttpResponse("{}"))
-        render.start()
-        self.addCleanup(render.stop)
 
     def test_anonymous_requests_cannot_trigger_a_fetch_or_change_feed_state(self):
         retry = self.client.post(self.retry_url, self.retry)
@@ -137,6 +136,18 @@ class Test_InstaFetch(TestCase):
             self.assertEqual(response.status_code, expected)
         self.assertEqual(self.update.call_count, 1)
 
+    def cache_preview_story(self):
+        story = MStory(
+            story_feed_id=self.feed.pk,
+            story_date=timezone.now(),
+            story_title="Still available",
+            story_guid="cached-preview",
+            story_content="Cached preview",
+            story_permalink="https://example.com/cached-preview",
+        )
+        with patch.object(MStory, "sync_redis"):
+            return story.save()
+
     def test_try_feed_only_spends_a_refresh_when_it_fetches(self):
         self.client.force_login(self.user)
         url = "/reader/feed/%s" % self.feed.pk
@@ -144,10 +155,82 @@ class Test_InstaFetch(TestCase):
         self.update.assert_not_called()
         for _ in range(10):
             self.assertEqual(self.client.get(self.refresh_url).status_code, 200)
-        Feed.objects.filter(pk=self.feed.pk).update(fetched_once=False)
-        self.assertEqual(self.client.get(url, {"insta_fetch": 1}).status_code, 429)
-        self.assertEqual(self.client.get(url).status_code, 200)
+        Feed.objects.filter(pk=self.other.pk).update(fetched_once=False)
+        empty = self.client.get("/reader/feed/%s" % self.other.pk, {"insta_fetch": 1})
+        self.assertEqual(empty.status_code, 429)
+        self.assertTrue(0 < int(empty["Retry-After"]) <= 60)
+        Feed.objects.filter(pk=self.feed.pk).update(last_update=timezone.now() - timedelta(days=2))
+        story = self.cache_preview_story()
+        preview = self.client.get(url, {"insta_fetch": 1})
+        self.assertEqual(preview.status_code, 200)
+        data = preview.json()
+        self.assertEqual(data["insta_fetch_status"], 429)
+        self.assertEqual([s["story_title"] for s in data["stories"]], [story.story_title])
+        self.assertFalse(data["not_yet_fetched"])
+        self.assertEqual(self.client.get(self.refresh_url).status_code, 429)
+        initial = self.client.get(url)
+        self.assertEqual(initial.status_code, 200)
+        self.assertTrue(initial.json()["not_yet_fetched"])
+        self.assertEqual([s["story_title"] for s in initial.json()["stories"]], [story.story_title])
         self.assertEqual(self.update.call_count, 10)
+
+    def test_unfetched_preview_stops_polling_on_refusal_without_changing_feed(self):
+        self.client.force_login(self.create_trial())
+        url = "/reader/feed/%s" % self.feed.pk
+        Feed.objects.filter(pk=self.feed.pk).update(fetched_once=False, feed_title="Untitled")
+        PopularFeed.objects.create(
+            feed=self.feed, feed_url=self.feed.feed_address, feed_type="rss", title="News"
+        )
+        empty = self.client.get(url, {"insta_fetch": 1}, HTTP_USER_AGENT="curl/8.23.0")
+        self.assertEqual(empty.status_code, 403)
+        story = self.cache_preview_story()
+        response = self.client.get(url, {"insta_fetch": 1}, HTTP_USER_AGENT="curl/8.23.0")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["insta_fetch_status"], 403)
+        self.assertEqual([s["story_title"] for s in data["stories"]], [story.story_title])
+        self.assertFalse(data["not_yet_fetched"])
+        self.assertFalse(data["fetched_once"])
+        self.feed.refresh_from_db()
+        self.assertEqual(self.feed.feed_title, "Untitled")
+        self.update.assert_not_called()
+
+    def test_mobile_polls_share_one_attempt_and_report_completion(self):
+        self.client.force_login(self.user)
+        Feed.objects.filter(pk=self.other.pk).update(fetched_once=False)
+        url = "/reader/feed/%s" % self.other.pk
+        initial = self.client.get(self.refresh_url).json()
+        self.assertTrue(initial["not_yet_fetched"])
+        now = time.time()
+        for offset in (2, 58):
+            with patch("time.time", return_value=now + offset):
+                response = self.client.get(url, {"insta_fetch": 1}).json()
+                self.assertTrue(response["not_yet_fetched"])
+                self.assertFalse(response["fetched_once"])
+        Feed.objects.filter(pk=self.other.pk).update(fetched_once=True, last_update=timezone.now())
+        complete = self.client.get(url).json()
+        self.assertFalse(complete["not_yet_fetched"])
+        self.assertTrue(complete["fetched_once"])
+        self.assertEqual(self.update.call_count, 1)
+
+    def test_pending_preview_does_not_block_another_reader_or_explicit_refresh(self):
+        self.client.force_login(self.user)
+        Feed.objects.filter(pk=self.other.pk).update(last_update=timezone.now() - timedelta(days=2))
+        url = "/reader/feed/%s" % self.other.pk
+        self.client.get(self.refresh_url)
+        self.client.get(url, {"insta_fetch": 1})
+        self.assertEqual(self.update.call_count, 1)
+        other_reader = Client(HTTP_USER_AGENT="NewsBlur Android app")
+        other_reader.force_login(self.create_trial())
+        other_reader.get(url, {"insta_fetch": 1})
+        self.assertEqual(self.update.call_count, 2)
+        for _ in range(9):
+            self.assertEqual(self.client.get(self.refresh_url).status_code, 200)
+        self.assertEqual(self.client.get(self.refresh_url).status_code, 429)
+        self.assertEqual(self.update.call_count, 11)
+        with patch("time.time", return_value=time.time() + 61):
+            self.assertEqual(self.client.get(url, {"insta_fetch": 1}).status_code, 200)
+        self.assertEqual(self.update.call_count, 12)
 
     def test_parallel_burst_obeys_both_windows_on_redis(self):
         # apps/rss_feeds/test_insta_fetch.py uses a unique prefix in the shared test Redis.

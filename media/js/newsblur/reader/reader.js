@@ -1725,6 +1725,11 @@
 
         reset_feed: function (options, transition) {
             options = options || {};
+            if (this.flags.fetch_poll_interval) {
+                clearInterval(this.flags.fetch_poll_interval);
+                delete this.flags.fetch_poll_interval;
+                NEWSBLUR.app.story_titles.hide_fetching_indicator();
+            }
             if (NEWSBLUR.app.mobile) NEWSBLUR.app.mobile.feed_reset();
             // reader.js: the story titles fade out as they look now, before the river class, selection and
             // scroll position below change under them. The story pane fades too when a river or folder is on
@@ -2471,10 +2476,9 @@
             }
 
             NEWSBLUR.app.taskbar_info.hide_stories_progress_bar();
-            var feed = this.model.get_feed(this.active_feed);
-            if (feed && feed.get('not_yet_fetched')) {
+            if (first_load && feed_id == this.active_feed && data.not_yet_fetched) {
                 NEWSBLUR.app.story_titles.show_fetching_indicator();
-                this.poll_for_fetch_completion(this.active_feed);
+                this.poll_for_fetch_completion(feed_id);
             }
             if (NEWSBLUR.Globals.is_anonymous) {
                 this.show_tryout_signup_button();
@@ -9879,9 +9883,9 @@
             // reader.js: a late response must not dismiss a newer poll or reopen a feed we left.
             function stop_poll() {
                 clearInterval(poll);
-                $indicator.remove();
                 if (self.flags.fetch_poll_interval !== poll) return false;
                 delete self.flags.fetch_poll_interval;
+                $indicator.remove();
                 return self.active_feed == feed_id;
             }
 
@@ -9893,12 +9897,18 @@
                 }
                 if (pending) return;
                 pending = true;
+                // reader.js: only the first request asks for a refresh. Later polls read progress.
+                var params = { page: 1, include_hidden: true };
+                if (attempts === 1) params.insta_fetch = true;
                 $.ajax({
                     url: '/reader/feed/' + feed_id,
-                    data: { page: 1, include_hidden: true, insta_fetch: true },
+                    data: params,
                     type: 'GET',
                     success: function (data) {
-                        if (data && data.fetched_once && stop_poll()) {
+                        if (!data || data.not_yet_fetched) return;
+                        if (data.insta_fetch_status === 403 || data.insta_fetch_status === 429) {
+                            if (stop_poll()) self.show_instafetch_error({ status: data.insta_fetch_status });
+                        } else if ((data.not_yet_fetched === false || data.fetched_once) && stop_poll()) {
                             self.force_feed_refresh(feed_id);
                         }
                     },
