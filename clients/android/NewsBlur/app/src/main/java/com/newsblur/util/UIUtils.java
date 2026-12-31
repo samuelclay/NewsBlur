@@ -24,7 +24,9 @@ import android.os.Build;
 import android.util.Log;
 import android.util.TypedValue;
 import android.text.Html;
+import android.text.SpannableString;
 import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.text.TextUtils;
 import android.view.ContextMenu;
 import android.view.MenuInflater;
@@ -48,6 +50,7 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.snackbar.Snackbar;
 import com.newsblur.R;
 import com.newsblur.activity.*;
+import com.newsblur.design.StoryHeaderPalette;
 import com.newsblur.domain.Classifier;
 import com.newsblur.domain.Story;
 import com.newsblur.preference.PrefsRepo;
@@ -435,23 +438,21 @@ public class UIUtils {
         return Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY);
     }
 
-    private static final String POSIT_HILITE_FORMAT = "<span style=\"color: #33AA33\">%s</span>";
-    private static final String NEGAT_HILITE_FORMAT = "<span style=\"color: #AA3333\">%s</span>";
-    private static final String SUPER_NEGAT_HILITE_FORMAT = "<span style=\"color: #6B0001\">%s</span>";
-
-    /**
-     * Alter a story title string to highlight intel training hits as positive or negative based
-     * upon the associated classifier, using markup that can quickly be parsed by fromHtml.
-     */
-    public static String colourTitleFromClassifier(String title, Classifier c) {
-        String result = title;
-        for (Map.Entry<String, Integer> rule : c.title.entrySet()) {
-            if (rule.getValue() == Classifier.LIKE) {
-                result = result.replace(rule.getKey(), String.format(POSIT_HILITE_FORMAT, rule.getKey()));
-            } else if (rule.getValue() == Classifier.SUPER_DISLIKE) {
-                result = result.replace(rule.getKey(), String.format(SUPER_NEGAT_HILITE_FORMAT, rule.getKey()));
-            } else if (rule.getValue() == Classifier.DISLIKE) {
-                result = result.replace(rule.getKey(), String.format(NEGAT_HILITE_FORMAT, rule.getKey()));
+    /** ReadingItemFragment.kt supplies the background of the current header, including tinted layouts. */
+    public static Spanned colourTitleFromClassifier(Spanned title, @Nullable Classifier classifier, int ground) {
+        if (classifier == null || classifier.title.isEmpty()) return title;
+        String text = title.toString();
+        SpannableString result = new SpannableString(title);
+        for (Map.Entry<String, Integer> rule : classifier.title.entrySet()) {
+            String word = rule.getKey();
+            int start = text.indexOf(word);
+            if (word.isEmpty() || start < 0) continue;
+            Integer ink = StoryHeaderPalette.trainedTitleInk(rule.getValue(), ground);
+            if (ink == null) continue;
+            while (start >= 0) {
+                int end = start + word.length();
+                result.setSpan(new ForegroundColorSpan(ink), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                start = text.indexOf(word, end);
             }
         }
         return result;

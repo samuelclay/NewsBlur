@@ -59,6 +59,11 @@ del {
   box-shadow: 0 0 0 1px rgba(255, 214, 10, 0.40);
 }
 
+:root {
+    --classifier-ink: #fff;
+    --classifier-icon: brightness(0) invert(1) opacity(0.85);
+}
+
 .NB-classifier-highlight-positive {
     background-color: #2d5a2b !important;
 }
