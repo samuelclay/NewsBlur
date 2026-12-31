@@ -161,6 +161,7 @@ SHELL_PLUS_IMPORTS = [
 
 MIDDLEWARE = (
     "apps.profile.middleware.ServerTimingMiddleware",
+    "apps.discover.feed_directory.protect_directory_link",
     "utils.prometheus_middleware.PrometheusBeforeMiddlewareWrapper",
     "apps.profile.middleware.UserAgentBanMiddleware",
     "django.middleware.gzip.GZipMiddleware",

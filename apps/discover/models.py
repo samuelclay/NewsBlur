@@ -42,3 +42,16 @@ class PopularFeed(models.Model):
         if self.subcategory:
             return f"{self.feed_type}/{self.category}/{self.subcategory}: {self.title}"
         return f"{self.feed_type}/{self.category}: {self.title}"
+
+
+class FeedDirectoryAccess(models.Model):
+    """One revocable credential for the feed directory, independent of reader accounts."""
+
+    token_digest = models.CharField(max_length=64)
+
+
+class VerifiedFeed(models.Model):
+    """Publisher confirmation belongs to the exact URL, even if a feed moves or merges."""
+
+    feed_url = models.URLField(max_length=764, primary_key=True)
+    verified_at = models.DateTimeField()

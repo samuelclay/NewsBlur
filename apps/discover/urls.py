@@ -1,8 +1,10 @@
 from django.conf.urls import include, url
 
 from apps.discover import views
+from apps.discover.feed_directory import feed_directory
 
 urlpatterns = [
+    url(r"^feed_directory/$", feed_directory, name="feed-directory"),
     url(r"^autocomplete/?$", views.feed_autocomplete, name="feed-autocomplete"),
     url(r"^search_feed/?$", views.search_feed, name="search-feed"),
     url(r"^trending/?$", views.trending_sites, name="trending-sites"),
