@@ -121,6 +121,21 @@ NEWSBLUR.Appearance = {
             ['medium', gettext('Medium')],
             ['large', gettext('Long')]
         ];
+        var preview_color = {
+            key: 'pcolor',
+            def: 'gray',
+            keep_on_preset: true,
+            spectrum: true,
+            label: gettext('Preview color'),
+            icon: 'tint',
+            options: [
+                ['lighter', gettext('Light')],
+                ['light', gettext('Soft')],
+                ['gray', gettext('Default')],
+                ['dark', gettext('Strong')],
+                ['black', gettext('Full')]
+            ]
+        };
         var byline_places = [
             ['above', gettext('Above')],
             ['between', gettext('Middle')],
@@ -958,7 +973,6 @@ NEWSBLUR.Appearance = {
                     { key: 'mcolor', def: 'light', values: tones },
                     { key: 'mweight', def: 'regular', values: _.pluck(weights, 0) },
                     { key: 'psize', def: 's', values: _.pluck(sizes, 0) },
-                    { key: 'pcolor', def: 'gray', values: tones },
                     { key: 'pweight', def: 'regular', values: _.pluck(weights, 0) },
                     { key: 'image', def: 'tall', values: ['tall', 'square', 'wide'] },
                     { key: 'bar', def: 'inset', values: ['inset', 'bar', 'two-tone', 'hair', 'none'] },
@@ -977,6 +991,7 @@ NEWSBLUR.Appearance = {
                         { key: 'place', def: 'below', spectrum: true, label: gettext('Byline'), icon: 'place', options: byline_places },
                         { key: 'order', def: 'author-date', spectrum: true, label: gettext('Order'), icon: 'order', options: byline_orders },
                         { pref: 'ss_content_preview', def: 'medium', inherit: 'show_content_preview', reset: true, spectrum: true, label: gettext('Preview'), icon: 'preview', options: preview_lengths },
+                        preview_color,
                         { virtual: 'ss_image_tier', spectrum: true, label: gettext('Image'), icon: 'image', options: [
                             ['none', gettext('Hide'), null, false, null, true],
                             ['small', gettext('Small')],
@@ -1023,7 +1038,6 @@ NEWSBLUR.Appearance = {
                     { key: 'mcolor', def: 'light', values: tones },
                     { key: 'mweight', def: 'regular', values: _.pluck(weights, 0) },
                     { key: 'psize', def: 's', values: _.pluck(sizes, 0) },
-                    { key: 'pcolor', def: 'gray', values: tones },
                     { key: 'pweight', def: 'regular', values: _.pluck(weights, 0) },
                     { key: 'image', def: 'tall', values: ['tall', 'square', 'wide'] },
                     { key: 'bar', def: 'inset', values: ['inset', 'bar', 'two-tone', 'hair', 'none'] },
@@ -1042,6 +1056,7 @@ NEWSBLUR.Appearance = {
                         { key: 'place', def: 'below', spectrum: true, label: gettext('Byline'), icon: 'place', options: byline_places },
                         { key: 'order', def: 'author-date', spectrum: true, label: gettext('Order'), icon: 'order', options: byline_orders },
                         { pref: 'show_content_preview', def: 'medium', reset: true, spectrum: true, label: gettext('Preview'), icon: 'preview', options: preview_lengths },
+                        preview_color,
                         { virtual: 'st_image_tier', spectrum: true, label: gettext('Image'), icon: 'image', options: [
                             ['none', gettext('Hide'), null, false, null, true],
                             ['small', gettext('Small')],
@@ -1564,8 +1579,8 @@ NEWSBLUR.Appearance = {
     // preset-owned Feed bar options so per-feed/folder style overrides always render with their
     // authentic layout, typography, and curated Feed bar defaults unless explicitly customized.
     STRUCTURAL_PREFS: {
-        split: ['ss_bar', 'ss_meta', 'ss_size', 'ss_color', 'ss_mcolor', 'ss_msize', 'ss_mweight', 'ss_psize', 'ss_pcolor', 'ss_pweight'],
-        titles: ['st_bar', 'st_meta', 'st_size', 'st_color', 'st_mcolor', 'st_msize', 'st_mweight', 'st_psize', 'st_pcolor', 'st_pweight'],
+        split: ['ss_bar', 'ss_meta', 'ss_size', 'ss_color', 'ss_mcolor', 'ss_msize', 'ss_mweight', 'ss_psize', 'ss_pweight'],
+        titles: ['st_bar', 'st_meta', 'st_size', 'st_color', 'st_mcolor', 'st_msize', 'st_mweight', 'st_psize', 'st_pweight'],
         magazine: ['sm_bar', 'sm_size', 'sm_color', 'sm_mcolor', 'sm_msize', 'sm_pcolor', 'sm_psize'],
         grid: ['sg_bar', 'sg_size', 'sg_color', 'sg_mcolor', 'sg_msize', 'sg_pcolor', 'sg_psize'],
         detail: ['sd_meta', 'sd_tsize', 'sd_tcolor', 'sd_msize', 'sd_mcolor', 'sd_mweight', 'sd_gsize', 'sd_gcolor', 'sd_gweight', 'sd_tagsat',
@@ -3296,6 +3311,7 @@ NEWSBLUR.Appearance = {
                 style.name != 'wire' && !fixed_titles_image && values.ss_image_preview != 'none'
             );
             $root.find('.NB-appearance-control-ss_content_preview').toggle(style.name != 'cover');
+            $root.find('.NB-appearance-control-ss_pcolor').toggle(style.name != 'cover' && values.ss_content_preview != 'title');
             $root.find('.NB-appearance-control-ss_font').toggle(style.name != 'terminal');
             $root.find('.NB-appearance-control-story_pane_anchor').toggle(!$('body').hasClass('NB-mobile'));
             var split_horizontal = _.contains(['north', 'south'], values.story_pane_anchor);
@@ -3323,6 +3339,7 @@ NEWSBLUR.Appearance = {
                 style.name != 'wire' && !fixed_titles_image && values.image_preview != 'none'
             );
             $root.find('.NB-appearance-control-show_content_preview').toggle(style.name != 'cover');
+            $root.find('.NB-appearance-control-st_pcolor').toggle(style.name != 'cover' && values.show_content_preview != 'title');
             $root.find('.NB-appearance-control-feed_font').toggle(style.name != 'terminal');
             var titles_column_visible = !$('body').hasClass('NB-mobile');
             if (titles_column_visible) {
