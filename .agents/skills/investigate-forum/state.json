@@ -539,15 +539,15 @@
     "13421": {
       "title": "Newsletter forwarding: displays as raw html",
       "url": "https://forum.newsblur.com/t/newsletter-forwarding-displays-as-raw-html/13421",
-      "status": "merged",
-      "tier": 1,
-      "handled_at": "2026-11-14T22:55:00Z",
-      "last_posted_at": "2026-11-14T11:55:36.388Z",
       "pr": "https://github.com/samuelclay/NewsBlur/pull/2213",
       "branch": "forum-13421-escaped-newsletter-text",
       "worktree": ".worktree/forum-13421-escaped-newsletter-text",
-      "note": "Follow-up to the Feb 26 fix (fd61bcae9c), which never fired for this sender. pws3141's Gmail-forwarded POLITICO Berlin and London Playbooks arrive via ImprovMX with the text part set to the HTML source escaped twice; _get_content wrapped it in linebreaks/linkify and the longer-content check kept it. #2213 decodes while escaped tags outnumber real ones (stopping once markup appears) and uses a text part that decodes to markup as HTML; 4 review rounds. Merged f8400f9706 and deployed with make deploy on 2026-11-15 (all 14 app hosts ok, push servers verified on f8400f9706). Repair run on prod the same day: 238/238 stories in feeds 9896406 and 10358846 rewritten (story_content_z and image_urls only); re-tally shows all HTML, re-run finds 0 candidates. Reply is ready to post.",
-      "reply": "Found the real cause this time. My February fix never actually kicked in for Politico. Their emails include a plain text version that is really the whole newsletter's HTML source, escaped twice, and NewsBlur was choosing that version over the real HTML because it was longer. The old fix only looked at the HTML version and only undid one layer. Now both versions get decoded properly, so Berlin Playbook renders correctly again, and so does London Playbook, which had the same problem. I also repaired every issue you've already received, so your older Playbooks should display properly too.",
+      "status": "done",
+      "tier": 1,
+      "handled_at": "2026-12-31T19:50:43Z",
+      "last_posted_at": "2026-12-22T08:46:45.455Z",
+      "note": "Follow-up to the Feb 26 fix (fd61bcae9c), which never fired for this sender. pws3141's Gmail-forwarded POLITICO Berlin and London Playbooks arrive via ImprovMX with the text part set to the HTML source escaped twice; _get_content wrapped it in linebreaks/linkify and the longer-content check kept it. #2213 decodes while escaped tags outnumber real ones (stopping once markup appears) and uses a text part that decodes to markup as HTML; 4 review rounds. Merged f8400f9706 and deployed with make deploy on 2026-11-15 (all 14 app hosts ok, push servers verified on f8400f9706). Repair run on prod the same day: 238/238 stories in feeds 9896406 and 10358846 rewritten (story_content_z and image_urls only); re-tally shows all HTML, re-run finds 0 candidates. Reply is ready to post. After Sam explained and fixed the double escaping, the reader replied with thanks in post 6. No further reply needed.",
+      "reply": null,
       "question": null
     },
     "13976": {
@@ -730,6 +730,34 @@
       "handled_at": "2026-12-31T19:45:02Z",
       "note": "The iPad feed list gear opens showSettingsPopover, which puts the split control just above Style. Ran the 17.4 and 18.0 build 369 layout decisions on five landscape widths. Both use an overlay below 1100 points on Auto and tile for explicit Three columns throughout. Confirmed on an iPad Pro 11-inch simulator with build 369 and the same fixture that explicit tile kept the feed list visible and auto hid it in portrait. The installed idb lacks rotate and failed to send taps. Landscape verified by the layout decision, not a simulated tap. No known regression or PR pending more information.",
       "reply": "Yep, tap the gear at the bottom of the feed list and scroll down to the row that starts with Auto. Tap the three column icon right next to Auto. That keeps the feed list open alongside the story titles.\n\nAuto hides the feed list in narrower windows, even in landscape. If you already have three columns selected and it’s still hiding, which iPad are you using and is NewsBlur full screen?",
+      "question": null
+    },
+    "14022": {
+      "title": "Report incorrect \"match?\"",
+      "url": "https://forum.newsblur.com/t/report-incorrect-match/14022",
+      "pr": null,
+      "branch": null,
+      "worktree": null,
+      "status": "tier2-pending",
+      "tier": 2,
+      "last_posted_at": "2026-12-23T15:16:42.854Z",
+      "handled_at": "2026-12-31T19:50:43Z",
+      "note": "Found both headlines in production and confirmed they share a related cluster. Reproduced the Match badge in production read-only and in Docker. The stemmer treats News as new. Excluding publisher words leaves three common generic words out of five and hits the 60% threshold. Without that exclusion it is 3/6 and no match. Both badge and clustering use the same words. Propose discounting the generic phrase in fuzzy comparisons, preserving exact matches and meaningful topic overlap. Separate from a feedback UI. No PR or post yet.",
+      "reply": "You found a good one. I pulled up both stories and NewsBlur matched them on “what to know about.” It even dropped “new” from the first headline because it thought that was part of “WBUR News.”\n\nThere’s no report button for bad matches right now, but screenshots like this one help. I was able to reproduce it from yours.",
+      "question": "Open a PR to stop generic phrases like what to know about from triggering matches, or just explain how to report examples? A feedback feature would be separate."
+    },
+    "14010": {
+      "title": "Customize your keyboard shortcuts, or bring them from Google Reader",
+      "url": "https://forum.newsblur.com/t/customize-your-keyboard-shortcuts-or-bring-them-from-google-reader/14010",
+      "pr": null,
+      "branch": null,
+      "worktree": null,
+      "status": "skipped",
+      "tier": 1,
+      "last_posted_at": "2026-12-22T04:46:29.751Z",
+      "handled_at": "2026-12-31T19:50:44Z",
+      "note": "The keyboard shortcut announcement ends with praise for the Vim bindings. No open question.",
+      "reply": null,
       "question": null
     }
   }
