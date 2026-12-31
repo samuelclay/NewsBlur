@@ -6976,8 +6976,8 @@ msgstr "登入其他帳戶"
 msgid "Login to your account"
 msgstr "登入你的帳戶"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "標誌、截圖、重點資訊和媒體報導。"
+msgid "Logos and icons on GitHub"
+msgstr "GitHub 上的標誌和圖示"
 
 msgid "Logout"
 msgstr "登出"

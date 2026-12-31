@@ -7441,8 +7441,8 @@ msgstr "התחברות לחשבון אחר"
 msgid "Login to your account"
 msgstr "התחברות לחשבון"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "לוגואים, צילומי מסך, עובדות מהירות ואזכורים בתקשורת."
+msgid "Logos and icons on GitHub"
+msgstr "סמלים ואייקונים ב-GitHub"
 
 msgid "Logout"
 msgstr "התנתקות"

@@ -7624,8 +7624,8 @@ msgstr "Đăng nhập bằng tài khoản khác"
 msgid "Login to your account"
 msgstr "Đăng nhập vào tài khoản"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "Logo, ảnh chụp màn hình, thông tin nhanh và phạm vi đưa tin."
+msgid "Logos and icons on GitHub"
+msgstr "Logo và biểu tượng trên GitHub"
 
 msgid "Logout"
 msgstr "Đăng xuất"

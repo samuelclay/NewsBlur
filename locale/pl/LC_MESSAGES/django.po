@@ -7791,8 +7791,8 @@ msgstr "Zaloguj się na inne konto"
 msgid "Login to your account"
 msgstr "Zaloguj się na swoje konto"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "Logotypy, zrzuty ekranu, najważniejsze fakty i informacje o zasięgu."
+msgid "Logos and icons on GitHub"
+msgstr "Logo i ikony na GitHubie"
 
 msgid "Logout"
 msgstr "Wyloguj się"

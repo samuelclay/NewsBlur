@@ -165,15 +165,19 @@ NewsBlur is a personal news reader that brings people together to talk about the
     </div>
 </section>
 
+<section class="NB-manual-section" id="press">
+    <h2>{% trans "Press kit" %}</h2>
+    {% include "static/_brand_assets.xhtml" %}
+    <div class="NB-manual-actions">
+        <a class="NB-manual-button" href="{% url "press" %}#screenshots">{% trans "Product screenshots (2026)" %}</a>
+        <a class="NB-manual-button" href="{% url "press" %}">{% trans "NewsBlur press kit and coverage" %}</a>
+        <a class="NB-manual-button" href="https://github.com/samuelclay/NewsBlur/tree/main/media/img/brand">{% trans "Logos and icons on GitHub" %}</a>
+    </div>
+</section>
+
 <section class="NB-manual-section" id="more">
     <h2>{% trans "More about NewsBlur" %}</h2>
     <ul class="NB-manual-hub NB-manual-hub-plain">
-        <li>
-            <a href="{% url "press" %}">
-                <b>{% trans "Press" %}</b>
-                <span class="NB-manual-hub-text">{% trans "Logos, screenshots, fast facts and coverage." %}</span>
-            </a>
-        </li>
         <li>
             <a href="{% url "contact" %}">
                 <b>{% trans "Contact us" %}</b>

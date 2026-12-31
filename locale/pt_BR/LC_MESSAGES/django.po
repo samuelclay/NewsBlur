@@ -7703,8 +7703,8 @@ msgstr "Entrar em outra conta"
 msgid "Login to your account"
 msgstr "Acesse sua conta"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "Logotipos, capturas de tela, informações rápidas e cobertura."
+msgid "Logos and icons on GitHub"
+msgstr "Logotipos e ícones no GitHub"
 
 msgid "Logout"
 msgstr "Sair"

@@ -7850,8 +7850,8 @@ msgstr "Se connecter à un autre compte"
 msgid "Login to your account"
 msgstr "Connectez-vous à votre compte"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "Logos, captures d’écran, informations clés et couverture médiatique."
+msgid "Logos and icons on GitHub"
+msgstr "Logos et icônes sur GitHub"
 
 msgid "Logout"
 msgstr "Se déconnecter"

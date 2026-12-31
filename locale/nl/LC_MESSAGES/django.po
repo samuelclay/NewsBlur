@@ -7713,8 +7713,8 @@ msgstr "Inloggen op een ander account"
 msgid "Login to your account"
 msgstr "Inloggen op je account"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "Logo’s, screenshots, kerncijfers en berichtgeving."
+msgid "Logos and icons on GitHub"
+msgstr "Logo’s en pictogrammen op GitHub"
 
 msgid "Logout"
 msgstr "Uitloggen"

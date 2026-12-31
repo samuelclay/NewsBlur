@@ -7800,8 +7800,8 @@ msgstr "Войти в другой аккаунт"
 msgid "Login to your account"
 msgstr "Войдите в аккаунт"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "Логотипы, скриншоты, краткие сведения и освещение в СМИ."
+msgid "Logos and icons on GitHub"
+msgstr "Логотипы и значки на GitHub"
 
 msgid "Logout"
 msgstr "Выйти"

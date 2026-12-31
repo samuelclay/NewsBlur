@@ -7639,8 +7639,8 @@ msgstr "किसी दूसरे खाते में लॉग इन क
 msgid "Login to your account"
 msgstr "अपने खाते में लॉग इन करें"
 
-msgid "Logos, screenshots, fast facts and coverage."
-msgstr "लोगो, स्क्रीनशॉट, अहम तथ्य और मीडिया कवरेज।"
+msgid "Logos and icons on GitHub"
+msgstr "GitHub पर लोगो और आइकन"
 
 msgid "Logout"
 msgstr "लॉग आउट"
