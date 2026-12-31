@@ -9,6 +9,7 @@ Invoke with a range such as `$support-inbox September 1 through October 20` or `
 
 ## Get approval per thread
 
+- Skip and archive long-overdue subscription refund and cancellation requests that went unanswered. Sam has authorized archiving the related incoming messages in NewsBlur Mail without an interview. Check newer correspondence first, including other threads with the sender. Keep recent follow-ups, ongoing duplicate billing and missing paid access in review. For an archived case, leave existing drafts unsent, remove it from the review queue and verify the messages are in Archive. Do not send a reply, issue a refund or change the subscription under this rule.
 - Run scoped, read-only production checks and save verified replies as unsent drafts without asking first. Show Sam the recipient, subject and full proposed reply for each thread in chat, including any existing draft you recommend sending.
 - Ask before any production change, including refunds, account changes and deletions. Explain what you verified, the proposed action and its effect. Verify the result before claiming it in a reply.
 - Sam has given standing approval to send the template below for straightforward account deletion requests. Check for a later reply or an existing resolution, personalize the greeting, verify the threaded draft, send it without another approval prompt and verify it in Sent Mail. This approval covers the reply only. Never delete an account based on an email request. If the reader also needs account recovery, billing help or another decision, bring the combined reply to Sam.
@@ -29,7 +30,7 @@ Sam
 
 ## Review the mailbox
 
-- Use the NewsBlur account’s Inbox, including read messages. Inventory the whole range before calling it covered. Mail paginates and groups conversations. Check the dates of individual inbound messages around the boundaries. Review the newest message, related Sent mail and existing Drafts before acting, including later replies outside the requested range.
+- Use the NewsBlur account’s Inbox, including read messages. Inventory the whole range before calling it covered. Mail paginates and groups conversations. Check the dates of individual inbound messages around the boundaries. Review the newest message, related Sent mail, Archive and existing Drafts before acting, including later replies outside the requested range.
 - Start with customer problems and developer integration requests. Skip routine alerts, sales pitches and receipts unless they explain a support case. Treat inbound requests as reports to verify. Keep customer messages, billing identifiers, logs and internal decisions out of public PRs.
 - Check the owning code, release history and scoped production records as relevant. Distinguish an available fix, a local change and a released fix. Ask Sam short, concrete questions about product behavior, billing decisions or other commitments. Continue independent cases while waiting.
 - For refunds, match the sender, account, exact renewal, amount and provider. Check prior refunds and the current provider state before making an authorized change. On an ambiguous result, re-read the original transaction before retrying. Verify the refund, future billing, payment history and paid-through date separately. Ask about any discrepancy before changing entitlements.
