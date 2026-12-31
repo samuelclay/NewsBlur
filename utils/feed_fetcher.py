@@ -589,12 +589,13 @@ class FetchFeed:
                 )
             self.fpf = feedparser.parse(processed_facebook_feed)
         elif re.match(r"(https?://)?(\w+\.)?reddit\.com/", clean_address):
-            reddit_feed, reddit_rate_limited, reddit_http_error_status, reddit_error = self.fetch_reddit()
-            if reddit_rate_limited:
+            reddit = RedditFetcher(self.feed, self.options)
+            reddit_feed = reddit.fetch()
+            if reddit.rate_limited:
                 # The RedListen budget or per-minute limit is spent. Record the throttle
                 # so the feed backs off and the stall is visible in fetch history, instead
                 # of silently showing no new stories. See utils/reddit_fetcher.py.
-                message = reddit_error or "Reddit API rate limit reached"
+                message = reddit.error_message or "Reddit API rate limit reached"
                 logging.debug("   ***> [%-30s] ~FR%s" % (self.feed.log_title[:30], message))
                 self.feed.save_feed_history(429, message)
                 self.feed = self.feed.save()
@@ -604,7 +605,7 @@ class FetchFeed:
                     "   ***> [%-30s] ~FRReddit fetch failed: %s" % (self.feed.log_title[:30], address)
                 )
                 self.feed.save_feed_history(
-                    reddit_http_error_status or 404, reddit_error or "Reddit fetch failed"
+                    reddit.http_error_status or 404, reddit.error_message or "Reddit fetch failed"
                 )
                 self.feed = self.feed.save()
                 return FEED_ERRHTTP, None
@@ -616,6 +617,9 @@ class FetchFeed:
                     % (self.feed.log_title[:30])
                 )
             self.fpf = feedparser.parse(processed_reddit_feed)
+            if reddit.cache_message:
+                # utils/feed_fetcher.py shares options across feeds. Keep this message with its document.
+                self.fpf["reddit_cache_message"] = reddit.cache_message
         elif self.feed.is_forbidden:
             # 10% chance to turn off is_forbidden flag and fetch normally,
             # ensuring we constantly re-check whether is_forbidden is still necessary
@@ -1165,17 +1169,6 @@ class FetchFeed:
         facebook_fetcher = FacebookFetcher(self.feed, self.options)
         return facebook_fetcher.fetch()
 
-    def fetch_reddit(self):
-        # Preserve HTTP errors, throttling and the reason for fetch history. See utils/reddit_fetcher.py.
-        reddit_fetcher = RedditFetcher(self.feed, self.options)
-        reddit_feed = reddit_fetcher.fetch()
-        return (
-            reddit_feed,
-            reddit_fetcher.rate_limited,
-            reddit_fetcher.http_error_status,
-            reddit_fetcher.error_message,
-        )
-
     def fetch_json_feed(self, address, headers):
         json_fetcher = JSONFetcher(self.feed, self.options)
         return json_fetcher.fetch(address, headers)
@@ -1702,7 +1695,7 @@ class ProcessFeed:
                 self.feed.expire_redis()
             if MStatistics.get("raw_feed", None) == self.feed.pk:
                 self.feed.save_raw_feed(self.raw_feed, fetch_date)
-        self.feed.save_feed_history(200, "OK", date=fetch_date)
+        self.feed.save_feed_history(200, self.fpf.get("reddit_cache_message", "OK"), date=fetch_date)
 
         if self.options["verbose"]:
             logging.debug(

@@ -16,10 +16,9 @@ the normal feedparser pipeline ingests, and each kind of feed spends differently
     (reddit_fetch_floor_minutes, used by apps/rss_feeds/models.py).
 
 RedListen serves the newest posts for every listing sort, so hot and top feeds read
-as new. Reddit's front page, r/all and r/popular are not served. When the budget or
-the per-minute limit is spent, fetch() returns None and sets self.rate_limited, so
-utils/feed_fetcher.py records a 429 and the feed backs off. That is expected
-backpressure, so it is a return flag rather than a raised exception.
+as new. Reddit's front page, r/all and r/popular are not served. When a limit is
+reached, utils/feed_fetcher.py records a 429 and the feed backs off unless a
+listing can still serve cached posts. In that case fetch history records the fallback.
 See utils/reddit_fetcher.py.
 """
 
@@ -360,6 +359,7 @@ class RedditFetcher:
         # in utils/feed_fetcher.py.
         self.http_error_status = None
         self.error_message = None
+        self.cache_message = None
 
     @classmethod
     def for_address(cls, address):
@@ -368,9 +368,8 @@ class RedditFetcher:
     def fetch(self):
         """Return an Atom feed string for this Reddit feed, or None if unfetchable.
 
-        When the RedListen budget or per-minute limit is spent, returns None and sets
-        self.rate_limited so the caller can record a 429 and back off. See
-        utils/feed_fetcher.py.
+        A throttle with no cached posts sets self.rate_limited so utils/feed_fetcher.py
+        can record a 429 and back off.
         """
         kind = self.feed_kind()
         if kind == KIND_PERSONAL_RSS:
@@ -429,14 +428,18 @@ class RedditFetcher:
         """A fetch a reader asked for may spend the reserved last 1%."""
         return ONE_OFF if self.reader_requested() else SCHEDULED
 
+    @staticmethod
+    def monthly_limit_reached(result):
+        return result.denied == DENIED_BUDGET or result.error_code in (
+            "quota_exceeded",
+            "items_quota_exceeded",
+        )
+
     def note_failure(self, result):
         """Carry a failed RedListen call into the flags utils/feed_fetcher.py reads."""
         if result.throttled:
             self.rate_limited = True
-            if result.denied == DENIED_BUDGET or result.error_code in (
-                "quota_exceeded",
-                "items_quota_exceeded",
-            ):
+            if self.monthly_limit_reached(result):
                 self.error_message = "Monthly Reddit budget reached"
         elif result.status and result.status != 200:
             self.http_error_status = result.status
@@ -713,22 +716,26 @@ class RedditFetcher:
         targets = listing_targets(listing_path)
         cache = RedditPostCache()
         first_fetch = not getattr(self.feed, "fetched_once", True) and not cache.has_any(targets)
-        live_failed = False
+        live = None
         if self.reader_requested() or first_fetch:
-            live_failed = not self.fetch_live_listing(listing_path, targets, cache)
+            live = self.fetch_live_listing(listing_path, targets, cache)
 
         posts = cache.posts(targets)
-        if live_failed and not posts:
-            return None
-        # Served from the cache after all, so a failed live call is not this fetch's result.
-        self.rate_limited = False
-        self.http_error_status = None
-        self.error_message = None
+        if live is None:
+            self.cache_message = "Cached Reddit posts"
+        elif not live.ok:
+            if not posts:
+                self.note_failure(live)
+                return None
+            if self.monthly_limit_reached(live):
+                self.cache_message = "Cached Reddit posts (monthly limit reached)"
+            else:
+                self.cache_message = "Cached Reddit posts (live fetch failed)"
         return self.build_feed(listing_path, [{"kind": "t3", "data": post} for post in posts])
 
     def fetch_live_listing(self, listing_path, targets, cache):
         """Ask RedListen for a listing's newest posts as a one-off and cache them.
-        Returns True when RedListen answered."""
+        Return the result so fetch_listing_feed can explain a cache fallback."""
         if listing_path.startswith("user/"):
             path = "/user/%s/submitted.json" % targets[0][2:]
         else:
@@ -737,8 +744,7 @@ class RedditFetcher:
             path, params={"limit": LISTING_LIMIT}, kind=ONE_OFF, max_results=LISTING_LIMIT
         )
         if not result.ok:
-            self.note_failure(result)
-            return False
+            return result
 
         by_target = {}
         for child in (result.payload.get("data") or {}).get("children") or []:
@@ -753,7 +759,7 @@ class RedditFetcher:
         for target, posts in by_target.items():
             if target in targets:
                 cache.add(target, posts)
-        return True
+        return result
 
     def build_comments_feed(self, post, comment_children):
         """Render a submission and its comments into an Atom feed string."""
