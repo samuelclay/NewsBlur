@@ -1,12 +1,16 @@
 package com.newsblur.util
 
+import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import androidx.core.graphics.ColorUtils
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.newsblur.design.StoryHeaderPalette
 import com.newsblur.domain.Classifier
+import com.newsblur.util.PrefConstants.ThemeValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,6 +18,28 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class Test_TrainingHeadline {
+    @Test
+    fun test_all_three_scores_stay_distinct_and_readable_on_each_theme_and_photo_headers() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val classifier =
+            Classifier().apply {
+                title["rain"] = Classifier.LIKE
+                title["wind"] = Classifier.DISLIKE
+                title["fog"] = Classifier.SUPER_DISLIKE
+            }
+        val headline = UIUtils.fromHtml("rain, wind and fog")
+        for (theme in ThemeValue.entries.filterNot { it == ThemeValue.AUTO }) {
+            val palette = StoryHeaderPalette.colors(context, theme)
+            val cover = palette.textGround(StoryHeaderLayout.COVER, StoryHeaderPalette.SITE_FALLBACK)
+            for (ground in setOf(palette.panel, palette.paper, cover)) {
+                val result = UIUtils.colourTitleFromClassifier(headline, classifier, ground)
+                val inks = result.getSpans(0, result.length, ForegroundColorSpan::class.java).map { it.foregroundColor }
+                assertEquals(theme.name, 3, inks.distinct().size)
+                assertTrue(theme.name, inks.all { ColorUtils.calculateContrast(it, ground) >= 4.5 })
+            }
+        }
+    }
+
     @Test
     fun test_repeated_matches_use_decoded_words_and_keep_the_original_emphasis() {
         val title = UIUtils.fromHtml("<b>R&amp;D</b> and R&amp;D")

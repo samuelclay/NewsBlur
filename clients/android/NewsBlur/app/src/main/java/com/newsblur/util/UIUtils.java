@@ -447,14 +447,8 @@ public class UIUtils {
             String word = rule.getKey();
             int start = text.indexOf(word);
             if (word.isEmpty() || start < 0) continue;
-            int color;
-            switch (rule.getValue()) {
-                case Classifier.LIKE: color = 0xFF33AA33; break;
-                case Classifier.DISLIKE: color = 0xFFAA3333; break;
-                case Classifier.SUPER_DISLIKE: color = 0xFF6B0001; break;
-                default: continue;
-            }
-            int ink = StoryHeaderPalette.INSTANCE.readable(color, ground, 4.8);
+            Integer ink = StoryHeaderPalette.trainedTitleInk(rule.getValue(), ground);
+            if (ink == null) continue;
             while (start >= 0) {
                 int end = start + word.length();
                 result.setSpan(new ForegroundColorSpan(ink), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

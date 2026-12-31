@@ -5,6 +5,7 @@ import android.graphics.Color
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.newsblur.R
+import com.newsblur.domain.Classifier
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReaderTextStyle
 import com.newsblur.util.StoryHeaderLayout
@@ -416,6 +417,20 @@ object StoryHeaderPalette {
         ReaderTextStyle.blendForContrast(ColorUtils.compositeColors(color, ground), strongest(ground)) {
             ColorUtils.calculateContrast(it, ground) >= minimumContrast
         }
+
+    /** UIUtils.java colors title matches against the header itself, which can be dark even in Light. */
+    @JvmStatic
+    fun trainedTitleInk(score: Int, ground: Int): Int? {
+        val onDark = strongest(ground) == Color.WHITE
+        val color =
+            when (score) {
+                Classifier.LIKE -> if (onDark) 0xFF49EE5B else 0xFF00831B
+                Classifier.DISLIKE -> if (onDark) 0xFFFF7851 else 0xFFBF251D
+                Classifier.SUPER_DISLIKE -> if (onDark) 0xFFFF405E else 0xFF970019
+                else -> return null
+            }
+        return readable(color.toInt(), ground)
+    }
 
     /** Start at the faintest readable shade, without multiplying the alpha already on the XML date color. */
     fun tone(
