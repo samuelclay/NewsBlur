@@ -149,6 +149,14 @@ class Test_InstaFetch(TestCase):
         with patch.object(MStory, "sync_redis"):
             return story.save()
 
+    def test_manual_insta_fetch_can_complete_without_a_subscription(self):
+        self.client.force_login(self.user)
+        result = self.client.post(self.retry_url, {**self.retry, "reset_fetch": "false"}).json()
+        self.assertEqual(result["code"], 1)
+        self.assertIn("feeds", result)
+        self.assertFalse(UserSubscription.objects.filter(user=self.user, feed=self.feed).exists())
+        self.assertEqual(self.update.call_count, 1)
+
     def test_try_feed_only_spends_a_refresh_when_it_fetches(self):
         self.client.force_login(self.user)
         url = "/reader/feed/%s" % self.feed.pk

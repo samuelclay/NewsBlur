@@ -427,7 +427,8 @@ def exception_retry(request):
             usersub = usersubs[0]
             usersub.switch_feed(feed, original_feed)
         else:
-            return {"code": -1}
+            # assetmodel.js reloads the preview even when there are no subscriptions to update.
+            return {"code": 1, "feeds": {}}
     usersub.calculate_feed_scores(silent=False)
 
     feeds = {feed.pk: usersub and usersub.canonical(full=True), feed_id: usersub.canonical(full=True)}
