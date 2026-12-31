@@ -998,7 +998,7 @@ class StoryViewAdapter(
             view.setOnLongClickListener {
                 rowSwipe.cancel()
                 gestureDebounce = false
-                performGesture(prefsRepo.getStoryLongPressAction())
+                performGesture(prefsRepo.getStoryLongPressAction(), fromLongPress = true)
                 true
             }
 
@@ -1128,7 +1128,7 @@ class StoryViewAdapter(
             return rowSwipe.onTouch(event)
         }
 
-        private fun performGesture(action: GestureAction) {
+        private fun performGesture(action: GestureAction, fromLongPress: Boolean = false) {
             val target = story ?: return
             when (action) {
                 GestureAction.GEST_ACTION_BACK -> (context as? ItemsList)?.completeInteractiveStoryListSwipe()
@@ -1151,6 +1151,7 @@ class StoryViewAdapter(
                         target,
                         fs?.let { prefsRepo.getStoryOrder(it) } ?: StoryOrder.NEWEST,
                         prefsRepo.getResolvedTheme(context),
+                        fromLongPress,
                     ) { item ->
                         if (story?.storyHash == target.storyHash) onMenuItemClick(item) else false
                     }

@@ -47,7 +47,7 @@ object FeedMenuPopover {
         theme: ThemeValue,
         selected: MenuItem.OnMenuItemClickListener,
     ): PopupWindow {
-        return showWithActions(activity, anchor, source, theme, actions, selected)
+        return showWithActions(activity, anchor, source, theme, actions, fromLongPress = true, selected = selected)
     }
 
     fun showWithActions(
@@ -56,6 +56,7 @@ object FeedMenuPopover {
         source: Menu,
         theme: ThemeValue,
         configuredActions: List<Action>,
+        fromLongPress: Boolean = false,
         selected: MenuItem.OnMenuItemClickListener,
     ): PopupWindow {
         val menu = PopupMenu(activity, anchor).menu
@@ -86,6 +87,6 @@ object FeedMenuPopover {
             copy.setIcon(action.icon)
             copy.isEnabled = item.isEnabled
         }
-        return ActionMenuPopover.show(activity, anchor, menu, theme, selected)
+        return ActionMenuPopover.show(activity, anchor, menu, theme, fromLongPress, selected = selected)
     }
 }

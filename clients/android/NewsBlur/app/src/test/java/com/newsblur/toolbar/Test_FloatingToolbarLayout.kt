@@ -41,6 +41,7 @@ class Test_FloatingToolbarLayout {
 
     @Test fun test_bottom_menu_never_covers_its_button_even_in_landscape() {
         val popup = FloatingToolbarLayout.popover(0, 24, 780, 360, 620, 300, 664, 344, 320, 700, 8)
+        assertTrue(popup.above)
         assertTrue(popup.y >= 24)
         assertTrue(popup.y + popup.height <= 292)
         assertTrue(popup.x + popup.width <= 780)
@@ -63,6 +64,7 @@ class Test_FloatingToolbarLayout {
 
     @Test fun test_top_menu_opens_below_visible_button() {
         val popup = FloatingToolbarLayout.popover(0, 24, 360, 780, 16, 70, 60, 114, 400, 600, 8)
+        assertFalse(popup.above)
         assertEquals(122, popup.y)
         assertTrue(popup.width <= 344)
         assertTrue(popup.y + popup.height < 780)

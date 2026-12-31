@@ -36,7 +36,7 @@ class Test_ActionMenuHighlight {
             every { View.MeasureSpec.makeMeasureSpec(any(), any()) } returns 0
             every { PopupMenuTextScaler.scaledWidthPx(any(), any()) } answers { firstArg() }
             every { PopupMenuTextScaler.apply(any(), any()) } just Runs
-            every { AnchoredPopover.show(any(), any(), any(), any(), any()) } just Runs
+            every { AnchoredPopover.show(any(), any(), any(), any(), any()) } returns mockk(relaxed = true)
             every { anyConstructed<LinearLayout>().setOrientation(any()) } just Runs
             every { anyConstructed<LinearLayout>().setPadding(any(), any(), any(), any()) } just Runs
             every { anyConstructed<LinearLayout>().removeAllViews() } just Runs
@@ -70,10 +70,10 @@ class Test_ActionMenuHighlight {
                     every { anyConstructed<ScrollView>().addOnAttachStateChangeListener(capture(cleanup)) } just Runs
                     if (separateTitleAnchor) {
                         val title = mockk<View>(relaxed = true)
-                        ActionMenuPopover.show(activity, title, row, menu, theme) { true }
+                        ActionMenuPopover.show(activity, title, menu, theme, fromLongPress = true, highlightedRow = row) { true }
                         verify(exactly = 0) { title.setForeground(any()) }
                     } else {
-                        ActionMenuPopover.show(activity, row, menu, theme) { true }
+                        ActionMenuPopover.show(activity, row, menu, theme, fromLongPress = true) { true }
                     }
                     assertNotSame("The selected row must remain visibly highlighted in $theme", original, foreground)
                     verify(exactly = 0) { row.setBackground(any()) }

@@ -50,6 +50,7 @@ object FloatingToolbarLayout {
         val y: Int,
         val width: Int,
         val height: Int,
+        val above: Boolean,
     )
 
     fun popover(
@@ -76,6 +77,6 @@ object FloatingToolbarLayout {
         val alignedX = if (rtl) anchorLeft else anchorRight - width
         val x = alignedX.coerceIn(left + gap, (right - width - gap).coerceAtLeast(left + gap))
         val y = if (placeAbove) anchorTop - gap - height else anchorBottom + gap
-        return Popover(x, y, width, height)
+        return Popover(x, y, width, height, placeAbove)
     }
 }
