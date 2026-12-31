@@ -1,0 +1,35 @@
+{% load i18n %}
+<ul class="NB-manual-assets">
+    <li>
+        <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/brand/badge-with-type.svg"><img src="{{ MEDIA_URL }}img/brand/badge-with-type.svg" width="100" height="100" loading="lazy" alt="{% trans "NewsBlur app icon" %}"></a>
+        <b>{% trans "App icon and badge" %}</b>
+        <div class="NB-manual-asset-links">
+            <a href="{{ MEDIA_URL }}img/brand/badge-with-type.svg" download>{% trans "Badge SVG" %}</a>
+            <a href="{{ MEDIA_URL }}img/brand/mark.svg" download>{% trans "Mark SVG" %}</a>
+            <a href="{{ MEDIA_URL }}img/logo_newsblur_512.png" download>{% trans "512×512 PNG" %}</a>
+        </div>
+    </li>
+    <li>
+        <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/brand/mark.svg"><img src="{{ MEDIA_URL }}img/brand/mark.svg" width="100" height="100" loading="lazy" alt="{% trans "NewsBlur sun mark" %}"></a>
+        <b>{% trans "Window Light Mark" %}</b>
+        <div class="NB-manual-asset-links">
+            <a href="{{ MEDIA_URL }}img/brand/mark.svg" download aria-label="{% trans "NewsBlur sun mark" %} (SVG)">SVG</a>
+            <a href="{{ MEDIA_URL }}img/favicon_64.png" download>{% trans "64×64 Favicon" %}</a>
+            <a href="{{ MEDIA_URL }}img/favicon.png" download>{% trans "16×16 Favicon" %}</a>
+        </div>
+    </li>
+    <li>
+        <a class="NB-manual-asset-preview NB-manual-asset-on-light" href="{{ MEDIA_URL }}img/brand/horizontal-light.svg"><img src="{{ MEDIA_URL }}img/brand/horizontal-light.svg" width="408" height="100" loading="lazy" alt="{% trans "NewsBlur logo for light backgrounds" %}"></a>
+        <b>{% trans "Wordmark for light backgrounds" %}</b>
+        <div class="NB-manual-asset-links">
+            <a href="{{ MEDIA_URL }}img/brand/horizontal-light.svg" download aria-label="{% trans "NewsBlur logo for light backgrounds" %} (SVG)">SVG</a>
+        </div>
+    </li>
+    <li>
+        <a class="NB-manual-asset-preview NB-manual-asset-on-dark" href="{{ MEDIA_URL }}img/brand/horizontal-dark.svg"><img src="{{ MEDIA_URL }}img/brand/horizontal-dark.svg" width="408" height="100" loading="lazy" alt="{% trans "NewsBlur logo for dark backgrounds" %}"></a>
+        <b>{% trans "Wordmark for dark backgrounds" %}</b>
+        <div class="NB-manual-asset-links">
+            <a href="{{ MEDIA_URL }}img/brand/horizontal-dark.svg" download aria-label="{% trans "NewsBlur logo for dark backgrounds" %} (SVG)">SVG</a>
+        </div>
+    </li>
+</ul>
