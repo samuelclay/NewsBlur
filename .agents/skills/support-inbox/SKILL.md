@@ -11,11 +11,21 @@ Invoke with a range such as `$support-inbox September 1 through October 20` or `
 
 - Run scoped, read-only production checks and save verified replies as unsent drafts without asking first. Show Sam the recipient, subject and full proposed reply for each thread in chat, including any existing draft you recommend sending.
 - Ask before any production change, including refunds, account changes and deletions. Explain what you verified, the proposed action and its effect. Verify the result before claiming it in a reply.
-- For account deletion requests, use Sam’s previous Sent replies as the template. Direct the reader to sign in on the web and choose Manage > Account > Delete my account so they can verify ownership. Offer help with sign-in if needed. Do not delete an account based on an email request.
-- Interview Sam one thread at a time using the interactive user input tool. Before starting each fix, ask Sam to approve the work and opening its PR. Once approved, get the PR mergeable and prepare the reply alongside it. Show the PR link and full description, checks, actual release status, remaining steps and exact draft together.
+- Sam has given standing approval to send the template below for straightforward account deletion requests. Check for a later reply or an existing resolution, personalize the greeting, verify the threaded draft, send it without another approval prompt and verify it in Sent Mail. This approval covers the reply only. Never delete an account based on an email request. If the reader also needs account recovery, billing help or another decision, bring the combined reply to Sam.
+- For replies needing approval, interview Sam one thread at a time using the interactive user input tool with **Send**, **Skip** and **Edit** choices. Skip leaves the draft unsent. Before starting each fix, ask Sam to approve the work and opening its PR. Once approved, get the PR mergeable and prepare the reply alongside it. Show the PR link and full description, checks, actual release status, remaining steps and exact draft together.
 - Write the saved reply for the moment it will be sent. For web and server fixes, describe what changed and say it’s live. For iOS, Android, Mac and other installed apps, say the fix is going out in the next update unless it has already shipped. Keep pending steps in the interview with Sam.
 - Wait for separate approval on that thread to merge, deploy and send. Sam can approve all three together or only some of them. Carry out just the approved actions. Verify web and server fixes are live before sending. For a next-update reply, verify the app fix is merged for that update. Hold the reply if the release fails or the customer writes back.
 - Apply requested edits to the saved draft and show the revision for approval. Before sending, recheck the thread, recipient and approved wording. Verify the reply in Sent Mail and report the outcome.
+
+## Approved account deletion reply
+
+Use the reader’s name in the greeting when available.
+
+Hi,
+
+You can delete your account by signing in to NewsBlur on the web and going to Manage > Account > Delete my account. Since email can be spoofed, I ask you to do this while signed in so I know it’s your account. If you have trouble signing in, let me know.
+
+Sam
 
 ## Review the mailbox
 
