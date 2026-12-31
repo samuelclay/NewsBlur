@@ -288,6 +288,40 @@ class Test_FeedAutocompleteUrlTerm(TestCase):
         self.assertEqual(feed_ids, [self.other_host.pk, self.feed.pk])
         autocomplete.assert_called_once_with("jules blom", limit=20)
 
+    def test_suggestions_recheck_the_current_subscriber_count(self):
+        self.feed.num_subscribers = 1
+        self.feed.save(update_fields=["num_subscribers"])
+        self.sibling.num_subscribers = 2
+        self.sibling.save(update_fields=["num_subscribers"])
+
+        for term, hits in (
+            ("Jules", [self.feed.pk, self.sibling.pk]),
+            ("Jules", []),
+            (self.feed.feed_address, [self.sibling.pk]),
+        ):
+            with self.subTest(term=term, hits=hits):
+                feed_ids, _ = self._autocomplete(term, hits)
+                self.assertNotIn(self.feed.pk, feed_ids)
+                self.assertIn(self.sibling.pk, feed_ids)
+
+    def test_suggestions_exclude_legacy_logins_but_allow_handles_in_paths(self):
+        legacy = Feed.objects.create(
+            feed_address="https://reader:sample@example.org/notes.xml",
+            feed_title="Jules Members",
+            num_subscribers=5,
+        )
+        public = Feed.objects.create(
+            feed_address="https://example.org/@jules/notes.xml",
+            feed_title="Jules Notes",
+            num_subscribers=2,
+        )
+
+        for hits in ([legacy.pk, public.pk], []):
+            with self.subTest(hits=hits):
+                feed_ids, _ = self._autocomplete("Jules", hits)
+                self.assertNotIn(legacy.pk, feed_ids)
+                self.assertIn(public.pk, feed_ids)
+
 
 class Test_DiscoverFilters(TestCase):
     """Tests for the Add Site / Discover staleness and exclude-subscribed filters."""

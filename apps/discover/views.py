@@ -247,6 +247,26 @@ def _feed_ids_for_url_term(hostname, rest, limit=20):
     return exact_feed_ids, (exact_feed_ids + site_feed_ids)[:limit]
 
 
+def _can_suggest_feed(feed):
+    # Recheck the production rules in apps/rss_feeds/models.py on the current feed.
+    # Search hits can be stale, and URL matches and database fallback bypass the index.
+    if (
+        feed.num_subscribers <= 1
+        or feed.is_authenticated_feed
+        or feed.is_private_branch
+        or feed.is_newsletter
+        or feed.is_webfeed
+        or any(fragment in feed.feed_address for fragment in IGNORE_AUTOCOMPLETE)
+    ):
+        return False
+    try:
+        return all(
+            feed_auth.split_url(url).username is None for url in (feed.feed_address, feed.feed_link) if url
+        )
+    except ValueError:
+        return False
+
+
 @json.json_view
 def feed_autocomplete(request):
     """Autocomplete search for feeds by name or URL."""
@@ -293,21 +313,15 @@ def feed_autocomplete(request):
 
     # Fallback to database search if Elasticsearch returns no results
     if not feed_ids and not url_term:
-        from django.db.models import Q
-
         search_query = query.split()[0] if query.split() else query
-        db_feeds = (
-            Feed.objects.filter(
-                Q(feed_title__icontains=search_query) | Q(feed_address__icontains=search_query)
-            )
-            .exclude(num_subscribers__lte=0)
-            .order_by("-num_subscribers")[:20]
-        )
+        db_feeds = Feed.objects.filter(
+            Q(feed_title__icontains=search_query) | Q(feed_address__icontains=search_query),
+            num_subscribers__gt=1,
+        ).order_by("-num_subscribers")[:20]
         feed_ids = [f.pk for f in db_feeds]
 
     feeds = list(set([Feed.get_by_id(feed_id) for feed_id in feed_ids]))
-    feeds = [feed for feed in feeds if feed and not feed.branch_from_feed]
-    feeds = [feed for feed in feeds if all([x not in feed.feed_address for x in IGNORE_AUTOCOMPLETE])]
+    feeds = [feed for feed in feeds if feed and _can_suggest_feed(feed)]
 
     # Add Site / Discover filters: drop stale and already-subscribed feeds when requested.
     staleness_cutoff = _staleness_cutoff(request)
