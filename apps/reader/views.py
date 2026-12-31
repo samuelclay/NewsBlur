@@ -147,6 +147,7 @@ from utils.folder_paths import (
     parse_folder_paths,
     resolve_folder_path,
 )
+from utils.insta_fetch import insta_fetch_denial
 from utils.ratelimit import ratelimit, ratelimit_by_url_user
 from utils.story_functions import (
     extract_shared_quote,
@@ -1166,21 +1167,33 @@ def feed_unread_count(request):
     return {"feeds": feeds, "social_feeds": social_feeds}
 
 
+def _refresh_for_reader(request, feed, **options):
+    from utils.twitter_fetcher import is_x_host, x_refresh_caller_check
+
+    if is_x_host(feed.feed_address) and request.user.is_authenticated:
+        x_error, x_caller_id = x_refresh_caller_check(request, feed)
+        if x_error:
+            # apps/reader/views.py can still return the cached stories without spending a refresh.
+            return feed, None
+        options["requesting_user_id"] = x_caller_id
+    denial = insta_fetch_denial(request)
+    if denial is not None:
+        return feed, denial
+    return feed.update(force=True, compute_scores=False, **options), None
+
+
 def refresh_feed(request, feed_id):
     start = time.time()
     user = get_user(request)
+    if not request.user.is_authenticated:
+        return HttpResponseForbidden()
     feed = get_object_or_404(Feed, pk=feed_id)
     if not FeedCredential.can_read(feed, request.user):
         raise Http404
 
-    from utils.twitter_fetcher import is_x_host, x_refresh_caller_check
-
-    if is_x_host(feed.feed_address):
-        x_error, x_caller_id = x_refresh_caller_check(request, feed)
-        if not x_error:
-            feed = feed.update(force=True, compute_scores=False, requesting_user_id=x_caller_id)
-    else:
-        feed = feed.update(force=True, compute_scores=False)
+    feed, denial = _refresh_for_reader(request, feed)
+    if denial is not None:
+        return denial
     try:
         usersub = UserSubscription.objects.get(user=user, feed=feed)
     except UserSubscription.DoesNotExist:
@@ -1193,7 +1206,7 @@ def refresh_feed(request, feed_id):
     logging.user(request, "~FBRefreshing feed: %s" % feed)
     MAnalyticsLoader.add(page_load=time.time() - start)
 
-    return load_single_feed(request, feed_id)
+    return load_single_feed(request, feed_id, refreshed=True)
 
 
 def get_prompt_scores_or_queue(user, stories, feed_ids, folder_feed_ids=None):
@@ -1293,7 +1306,7 @@ def single_feed_unread_hashes(user, usersub):
 
 @never_cache
 @json.json_view
-def load_single_feed(request, feed_id):
+def load_single_feed(request, feed_id, refreshed=False):
     start = time.time()
     user = get_user(request)
     limit = min(max(int_or_default(request.GET.get("limit", 6), 6), 1), 100)
@@ -1388,6 +1401,7 @@ def load_single_feed(request, feed_id):
     insta_fetch = is_true(request.GET.get("insta_fetch", False))
     if (
         insta_fetch
+        and not refreshed
         and not usersub
         and (
             not feed.fetched_once
@@ -1395,19 +1409,9 @@ def load_single_feed(request, feed_id):
         )
     ):
         original_title = feed.feed_title
-        from utils.twitter_fetcher import is_x_host, x_refresh_caller_check
-
-        if is_x_host(feed.feed_address):
-            x_error, x_caller_id = x_refresh_caller_check(request, feed)
-            if not x_error:
-                feed = feed.update(
-                    force=True,
-                    compute_scores=False,
-                    verbose=True,
-                    requesting_user_id=x_caller_id,
-                )
-        else:
-            feed = feed.update(force=True, compute_scores=False, verbose=True)
+        feed, denial = _refresh_for_reader(request, feed, verbose=True)
+        if denial is not None:
+            return denial
         feed = Feed.get_by_id(feed.pk if feed else feed_id)
         # RSS fetch may overwrite a good title (from PopularFeed) with a generic
         # one like "search results". Restore from PopularFeed if available.
