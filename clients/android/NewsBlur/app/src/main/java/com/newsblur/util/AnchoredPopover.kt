@@ -15,7 +15,7 @@ object AnchoredPopover {
         desiredWidth: Int,
         desiredHeight: Int,
         updating: Boolean = false,
-    ) {
+    ): FloatingToolbarLayout.Popover {
         val frame = Rect()
         anchor.getWindowVisibleDisplayFrame(frame)
         val location = IntArray(2)
@@ -37,14 +37,13 @@ object AnchoredPopover {
             )
         if (updating) {
             popup.update(fit.x, fit.y, fit.width, fit.height)
-            return
-        } else {
-            // AnchoredPopover.kt places the window at physical screen coordinates, so it uses LEFT, not START.
-            PopoverEntranceAnimation.show(
-                anchor, popup, Gravity.TOP or Gravity.LEFT, fit.x, fit.y, fit.width, fit.height,
-                location[0] + anchor.width / 2f, location[1] + anchor.height / 2f,
-            )
+            return fit
         }
+        // AnchoredPopover.kt places the window at physical screen coordinates, so it uses LEFT, not START.
+        PopoverEntranceAnimation.show(
+            anchor, popup, Gravity.TOP or Gravity.LEFT, fit.x, fit.y, fit.width, fit.height,
+            location[0] + anchor.width / 2f, location[1] + anchor.height / 2f,
+        )
         // AnchoredPopover.kt dismisses stale windows when rotation or keyboard movement moves their anchor.
         val listener =
             View.OnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
@@ -60,5 +59,6 @@ object AnchoredPopover {
                 }
             },
         )
+        return fit
     }
 }

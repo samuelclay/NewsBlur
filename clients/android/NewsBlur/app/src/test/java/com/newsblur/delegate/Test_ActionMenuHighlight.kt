@@ -36,7 +36,7 @@ class Test_ActionMenuHighlight {
             every { View.MeasureSpec.makeMeasureSpec(any(), any()) } returns 0
             every { PopupMenuTextScaler.scaledWidthPx(any(), any()) } answers { firstArg() }
             every { PopupMenuTextScaler.apply(any(), any()) } just Runs
-            every { AnchoredPopover.show(any(), any(), any(), any(), any()) } just Runs
+            every { AnchoredPopover.show(any(), any(), any(), any(), any()) } returns mockk(relaxed = true)
             every { anyConstructed<LinearLayout>().setOrientation(any()) } just Runs
             every { anyConstructed<LinearLayout>().setPadding(any(), any(), any(), any()) } just Runs
             every { anyConstructed<LinearLayout>().removeAllViews() } just Runs
