@@ -717,6 +717,20 @@
       "note": "On Dec 31 at 19:26 UTC, production showed 999,979 of 1,000,000 results used. The hourly poll had zero result budget. Four subreddits including the reported one were last polled Dec 30 at 19:06 UTC. A one-off listing needs 25 results. The cache still produced a 200. The example is neither authenticated nor branched. Reproduced the false private statement in the public feed settings form. One-off demand rose to 43,813 results Dec 30. Recheck budget and update draft if replying after the UTC reset. Across six app servers on Dec 30 UTC, four distinct active listings had 1,234 forced fetches and 1,234 corresponding Insta-fetch log entries. During seven hours there were 144 calls/hour vs 8 before. Five-minute per-listing reuse would have avoided 822 attempts in a replay, up to 20,550 results. This measures attempts, not actual quota spend. The global 100/minute ceiling does not prevent this. On Dec 31 forces on those four are back to a much lower rate. No changes to production.",
       "reply": "I checked your feed and it’s still public. The message on the Feed login tab is misleading. It’s describing what happens if you save a login there.\n\nWe’ve hit our monthly Reddit limit. The 200 OK means NewsBlur served the stories it already had, which is why even an Insta-fetch didn’t bring in anything new. I expect updates to start coming through again after the limit resets at midnight UTC.",
       "question": "Should a PR include a five-minute cooldown on repeat live listing fetches as well as the two messages, just change the messages, or reply without code?"
+    },
+    "14033": {
+      "title": "iPadOS - Feed list is hidden every time a feed is selected",
+      "url": "https://forum.newsblur.com/t/ipados-feed-list-is-hidden-every-time-a-feed-is-selected/14033",
+      "pr": null,
+      "branch": null,
+      "worktree": null,
+      "status": "reply-drafted",
+      "tier": 1,
+      "last_posted_at": "2026-12-31T16:24:13.967Z",
+      "handled_at": "2026-12-31T19:45:02Z",
+      "note": "The iPad feed list gear opens showSettingsPopover, which puts the split control just above Style. Ran the 17.4 and 18.0 build 369 layout decisions on five landscape widths. Both use an overlay below 1100 points on Auto and tile for explicit Three columns throughout. Confirmed on an iPad Pro 11-inch simulator with build 369 and the same fixture that explicit tile kept the feed list visible and auto hid it in portrait. The installed idb lacks rotate and failed to send taps. Landscape verified by the layout decision, not a simulated tap. No known regression or PR pending more information.",
+      "reply": "Yep, tap the gear at the bottom of the feed list and scroll down to the row that starts with Auto. Tap the three column icon right next to Auto. That keeps the feed list open alongside the story titles.\n\nAuto hides the feed list in narrower windows, even in landscape. If you already have three columns selected and it’s still hiding, which iPad are you using and is NewsBlur full screen?",
+      "question": null
     }
   }
 }
