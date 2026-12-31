@@ -707,16 +707,16 @@
     "14034": {
       "title": "Reddit feeds not updating",
       "url": "https://forum.newsblur.com/t/reddit-feeds-not-updating/14034",
-      "pr": null,
-      "branch": null,
-      "worktree": null,
-      "status": "tier2-pending",
+      "pr": "https://github.com/samuelclay/NewsBlur/pull/2474",
+      "branch": "forum-14034-reddit-cache",
+      "worktree": ".worktree/forum-14034-reddit-cache",
+      "status": "pr-open",
       "tier": 2,
       "last_posted_at": "2026-12-31T16:35:52.340Z",
-      "handled_at": "2026-12-31T19:33:46Z",
-      "note": "On Dec 31 at 19:26 UTC, production showed 999,979 of 1,000,000 results used. The hourly poll had zero result budget. Four subreddits including the reported one were last polled Dec 30 at 19:06 UTC. A one-off listing needs 25 results. The cache still produced a 200. The example is neither authenticated nor branched. Reproduced the false private statement in the public feed settings form. One-off demand rose to 43,813 results Dec 30. Recheck budget and update draft if replying after the UTC reset. Across six app servers on Dec 30 UTC, four distinct active listings had 1,234 forced fetches and 1,234 corresponding Insta-fetch log entries. During seven hours there were 144 calls/hour vs 8 before. Five-minute per-listing reuse would have avoided 822 attempts in a replay, up to 20,550 results. This measures attempts, not actual quota spend. The global 100/minute ceiling does not prevent this. On Dec 31 forces on those four are back to a much lower rate. No changes to production.",
-      "reply": "I checked your feed and it’s still public. The message on the Feed login tab is misleading. It’s describing what happens if you save a login there.\n\nWe’ve hit our monthly Reddit limit. The 200 OK means NewsBlur served the stories it already had, which is why even an Insta-fetch didn’t bring in anything new. I expect updates to start coming through again after the limit resets at midnight UTC.",
-      "question": "Should a PR include a five-minute cooldown on repeat live listing fetches as well as the two messages, just change the messages, or reply without code?"
+      "handled_at": "2026-12-31T20:10:27Z",
+      "note": "On Dec 31 at 19:26 UTC, production showed 999,979 of 1,000,000 results used. The hourly poll had zero result budget. Four subreddits including the reported one were last polled Dec 30 at 19:06 UTC. A one-off listing needs 25 results. The cache still produced a 200. The example is neither authenticated nor branched. Reproduced the false private statement in the public feed settings form. One-off demand rose to 43,813 results Dec 30. Recheck budget and update draft if replying after the UTC reset. Corrected for UTC and log rotation, six app hosts showed 926 anonymous requests on four feeds on December 30 and another 336 on December 31 until 02:18 UTC. Seven consecutive hours had 144 requests per hour. Attempts cannot be equated to results spent. A trial account later requested the same feeds at eight per hour. The operator cannot be conclusively identified. Sam approved denying anonymous Insta-fetch, signed-in manual use, paid automation only and rolling limits of 10/minute and 20/hour for everyone. No suspension. PR includes fetch history and Feed login messages. 120 Django and 25 JS tests passed. Draft assumes deployment of web assets and Celery. Await Sam’s merge, deploy and reply approval.",
+      "reply": "We ran through our monthly Reddit quota. Somebody wrote a bot that was running 144 Insta-fetches an hour on four Reddit feeds, which helped use up the rest of it. I’ve blocked the bot by requiring a sign-in to Insta-fetch. Automation requires a paid Premium account and everybody’s limited to 10 Insta-fetches a minute and 20 an hour.\n\nYour feed is still public. I fixed the wording on the Feed login tab. I also updated Site Settings to show when a 200 OK means NewsBlur served cached posts. Reddit updates should start coming through again after the quota resets at midnight UTC.",
+      "question": null
     },
     "14033": {
       "title": "iPadOS - Feed list is hidden every time a feed is selected",
