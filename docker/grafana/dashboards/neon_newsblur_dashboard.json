@@ -778,7 +778,7 @@
             "uid": "U1-fPO3Mk"
           },
           "editorMode": "code",
-          "expr": "100 * (newsblur_revenue_net_usd{period=\"30d\"} - newsblur_revenue_estimated_fees_usd{period=\"30d\"} - (sum(llm_costs{metric=\"cost_usd\",period=\"monthly\",provider=~\".+\"}) or vector(0)) - ((x_api{metric=\"cents_used\"} / 100) or vector(0))) / clamp_min(newsblur_revenue_net_usd{period=\"30d\"}, 1)",
+          "expr": "100 * (sum(newsblur_revenue_net_usd{period=\"30d\"}) - (sum(newsblur_revenue_estimated_fees_usd{period=\"30d\"}) or vector(0)) - (sum(llm_costs{metric=\"cost_usd\",period=\"monthly\",provider=~\".+\"}) or vector(0)) - (sum(x_api{metric=\"cents_used\"}) / 100 or vector(0))) / clamp_min(sum(newsblur_revenue_net_usd{period=\"30d\"}), 1)",
           "legendFormat": "Var Margin",
           "range": true,
           "instant": false,
