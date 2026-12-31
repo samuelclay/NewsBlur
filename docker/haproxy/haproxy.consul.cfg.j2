@@ -48,8 +48,6 @@ frontend public
 
     http-response add-header Strict-Transport-Security max-age=31536000;\ includeSubDomains
     http-request set-header X-Request-Start %[date()]%[date_us()]
-    # apps/discover/feed_directory.py accepts a private link. Avoid recording it in HTTP access logs.
-    http-request set-log-level silent if { path -i /discover/feed_directory /discover/feed_directory/ }
     option http-server-close
 
     acl gunicorn_dead nbsrv(app_django) lt 1
