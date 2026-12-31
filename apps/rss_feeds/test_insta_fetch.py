@@ -204,7 +204,13 @@ class Test_InstaFetch(TestCase):
         first = self.client.get(url).json()
         self.assertTrue(first.get("not_yet_fetched"))
         self.assertFalse(self.client.get(url, {"insta_fetch": 1}).json()["fetched_once"])
-        Feed.objects.filter(pk=self.feed.pk).update(fetched_once=True)
+        for active, failed in [(False, False), (True, True)]:
+            with self.subTest(active=active, failed=failed):
+                Feed.objects.filter(pk=self.feed.pk).update(active=active, has_feed_exception=failed)
+                stopped = self.client.get(url).json()
+                self.assertFalse(stopped["not_yet_fetched"])
+                self.assertFalse(stopped["fetched_once"])
+        Feed.objects.filter(pk=self.feed.pk).update(active=True, has_feed_exception=False, fetched_once=True)
         completed = self.client.get(url).json()
         self.assertTrue(completed["fetched_once"])
         self.assertFalse(completed["not_yet_fetched"])

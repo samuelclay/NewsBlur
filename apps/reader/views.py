@@ -1877,7 +1877,7 @@ def load_single_feed(request, feed_id, refreshed=False):
             data["fetched_once"] = False
     else:
         # reader.js checks a new subscription's background fetch with ordinary feed reads.
-        data["not_yet_fetched"] = not feed.fetched_once
+        data["not_yet_fetched"] = feed.active and not feed.fetched_once and not feed.has_feed_exception
         data["fetched_once"] = feed.fetched_once
     # if not usersub and feed.num_subscribers <= 1:
     #     data = dict(code=-1, message="You must be subscribed to this feed.")
