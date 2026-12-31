@@ -40,6 +40,17 @@ body.NB-sd-tweight-regular .NB-feed-story .NB-feed-story-title { font-weight: 40
 body.NB-sd-tweight-medium .NB-feed-story .NB-feed-story-title { font-weight: 500 !important; }
 body.NB-sd-tweight-bold .NB-feed-story .NB-feed-story-title { font-weight: 700 !important; }
 
+/* story_list_view.js marks the multi-story Feed view. Dim the chosen title color
+ * there, keeping the two lightest tones legible. */
+.NB-feed-view-feed > .NB-feed-story.read .NB-feed-story-title {
+    font-weight: 400 !important;
+    opacity: 0.82;
+
+    body:is(.NB-sd-tcolor-light, .NB-sd-tcolor-lighter) & {
+        opacity: 0.94;
+    }
+}
+
 /* ---- Byline ---- */
 
 body.NB-sd-msize-xs .NB-feed-story { --sd-byline-zoom: 0.82; }
