@@ -8003,6 +8003,9 @@ msgstr "Naciśnij ikonę wyszukiwania lub klawisz /"
 msgid "Preview"
 msgstr "Podgląd"
 
+msgid "Preview color"
+msgstr "Kolor podglądu"
+
 msgid "Preview this voice"
 msgstr "Odsłuchaj ten głos"
 
@@ -10199,6 +10202,9 @@ msgstr "Identyfikator Stripe:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Stripe ma już dane Twojej karty. Rozliczanie według użycia włączy się za chwilę."
+
+msgid "Strong"
+msgstr "Mocny"
 
 msgid "Strong match"
 msgstr "Silne dopasowanie"

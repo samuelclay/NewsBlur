@@ -7849,6 +7849,9 @@ msgstr "Appuyez sur l’icône de recherche ou sur la touche /"
 msgid "Preview"
 msgstr "Aperçu"
 
+msgid "Preview color"
+msgstr "Couleur de l’aperçu"
+
 msgid "Preview this voice"
 msgstr "Écouter un aperçu de cette voix"
 
@@ -10040,6 +10043,9 @@ msgstr "Identifiant Stripe :"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Stripe a enregistré votre carte. La facturation à l’usage sera activée dans un instant."
+
+msgid "Strong"
+msgstr "Fort"
 
 msgid "Strong match"
 msgstr "Correspondance forte"

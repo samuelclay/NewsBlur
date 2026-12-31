@@ -7814,6 +7814,9 @@ msgstr "Tekan ikon pencarian atau tombol /"
 msgid "Preview"
 msgstr "Pratinjau"
 
+msgid "Preview color"
+msgstr "Warna pratinjau"
+
 msgid "Preview this voice"
 msgstr "Pratinjau suara ini"
 
@@ -9986,6 +9989,9 @@ msgstr "ID Stripe:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Stripe menyimpan kartu Anda. Penagihan berdasarkan penggunaan akan aktif sebentar lagi."
+
+msgid "Strong"
+msgstr "Kuat"
 
 msgid "Strong match"
 msgstr "Kecocokan kuat"

@@ -8003,6 +8003,9 @@ msgstr "Нажмите значок поиска или клавишу /"
 msgid "Preview"
 msgstr "Предпросмотр"
 
+msgid "Preview color"
+msgstr "Цвет текста анонса"
+
 msgid "Preview this voice"
 msgstr "Прослушать этот голос"
 
@@ -10197,6 +10200,9 @@ msgstr "Идентификатор Stripe:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Данные карты сохранены в Stripe. Оплата по факту использования включится через мгновение."
+
+msgid "Strong"
+msgstr "Насыщенный"
 
 msgid "Strong match"
 msgstr "Точное совпадение"
