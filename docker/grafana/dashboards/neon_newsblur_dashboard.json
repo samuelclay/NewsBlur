@@ -1707,7 +1707,7 @@
         "type": "prometheus",
         "uid": "U1-fPO3Mk"
       },
-      "description": "Rolling 365-day net revenue vs the prior 365-day window. Run backfill_revenue_openmetrics once to populate 2012-present history.",
+      "description": "Rolling 365-day net revenue vs the prior 365-day window (backfilled 2022-present + live 5m scrapes).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1816,7 +1816,7 @@
             "uid": "U1-fPO3Mk"
           },
           "editorMode": "code",
-          "expr": "newsblur_revenue_net_usd{period=\"365d\"}",
+          "expr": "last_over_time(newsblur_revenue_net_usd{period=\"365d\"}[2d])",
           "legendFormat": "TTM Net (365d)",
           "range": true,
           "instant": false,
@@ -1828,7 +1828,7 @@
             "uid": "U1-fPO3Mk"
           },
           "editorMode": "code",
-          "expr": "newsblur_revenue_net_usd{period=\"prev_365d\"}",
+          "expr": "sum(last_over_time(newsblur_revenue_net_usd{period=\"365d\"}[2d] offset 365d)) or sum(last_over_time(newsblur_revenue_net_usd{period=\"prev_365d\"}[2d]))",
           "legendFormat": "Prior 365d",
           "range": true,
           "instant": false,
@@ -1960,7 +1960,7 @@
             "uid": "U1-fPO3Mk"
           },
           "editorMode": "code",
-          "expr": "newsblur_revenue_net_usd{period=\"mtd\"}",
+          "expr": "last_over_time(newsblur_revenue_net_usd{period=\"mtd\"}[2d])",
           "legendFormat": "This Month MTD",
           "range": true,
           "instant": false,
@@ -1972,7 +1972,7 @@
             "uid": "U1-fPO3Mk"
           },
           "editorMode": "code",
-          "expr": "newsblur_revenue_net_usd{period=\"prev_mtd\"}",
+          "expr": "sum(last_over_time(newsblur_revenue_net_usd{period=\"mtd\"}[2d] offset 365d)) or sum(last_over_time(newsblur_revenue_net_usd{period=\"prev_mtd\"}[2d]))",
           "legendFormat": "Last Year MTD",
           "range": true,
           "instant": false,
@@ -2127,7 +2127,7 @@
             "uid": "U1-fPO3Mk"
           },
           "editorMode": "code",
-          "expr": "newsblur_revenue_net_usd{period=\"30d\"}",
+          "expr": "last_over_time(newsblur_revenue_net_usd{period=\"30d\"}[2d])",
           "legendFormat": "Net 30d",
           "range": true,
           "instant": false,
@@ -2139,7 +2139,7 @@
             "uid": "U1-fPO3Mk"
           },
           "editorMode": "code",
-          "expr": "newsblur_revenue_net_usd{period=\"prev_30d\"}",
+          "expr": "sum(last_over_time(newsblur_revenue_net_usd{period=\"30d\"}[2d] offset 365d)) or sum(last_over_time(newsblur_revenue_net_usd{period=\"prev_30d\"}[2d]))",
           "legendFormat": "Prior Year 30d",
           "range": true,
           "instant": false,
@@ -2151,7 +2151,7 @@
             "uid": "U1-fPO3Mk"
           },
           "editorMode": "code",
-          "expr": "newsblur_revenue_refunds_usd{period=\"30d\"}",
+          "expr": "last_over_time(newsblur_revenue_refunds_usd{period=\"30d\"}[2d])",
           "legendFormat": "Refunds 30d",
           "range": true,
           "instant": false,
@@ -2323,7 +2323,7 @@
         "type": "prometheus",
         "uid": "U1-fPO3Mk"
       },
-      "description": "Stacked 30-day gross revenue across Premium ($36), Archive ($99), Pro ($29/mo), Legacy ($12/$24), and Usage/Other.",
+      "description": "Stacked 30-day gross revenue across Premium ($36), Archive ($99), Pro ($29/mo), Legacy ($12/$24), and Usage/Other (falls back to monthly backfill before launch).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -2384,7 +2384,7 @@
             "uid": "U1-fPO3Mk"
           },
           "editorMode": "code",
-          "expr": "newsblur_revenue_by_tier_usd{period=\"30d\"}",
+          "expr": "sum by (tier) (last_over_time(newsblur_revenue_by_tier_usd{period=\"30d\"}[2d])) or sum by (tier) (last_over_time(newsblur_revenue_by_tier_usd{period=\"mtd\"}[35d]))",
           "legendFormat": "{{tier}}",
           "range": true,
           "instant": false,
@@ -2406,7 +2406,7 @@
         "type": "prometheus",
         "uid": "U1-fPO3Mk"
       },
-      "description": "Stacked 30-day gross revenue across Stripe, PayPal, iOS, and Android.",
+      "description": "Stacked 30-day gross revenue across Stripe, PayPal, iOS, and Android (falls back to monthly backfill before launch).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -2467,7 +2467,7 @@
             "uid": "U1-fPO3Mk"
           },
           "editorMode": "code",
-          "expr": "newsblur_revenue_by_provider_usd{period=\"30d\"}",
+          "expr": "sum by (provider) (last_over_time(newsblur_revenue_by_provider_usd{period=\"30d\"}[2d])) or sum by (provider) (last_over_time(newsblur_revenue_by_provider_usd{period=\"mtd\"}[35d]))",
           "legendFormat": "{{provider}}",
           "range": true,
           "instant": false,
@@ -2836,7 +2836,7 @@
             "uid": "U1-fPO3Mk"
           },
           "editorMode": "code",
-          "expr": "newsblur_revenue_net_usd{period=\"30d\"}",
+          "expr": "last_over_time(newsblur_revenue_net_usd{period=\"30d\"}[2d])",
           "legendFormat": "Net Revenue (30d)",
           "range": true,
           "instant": false,
