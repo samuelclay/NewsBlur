@@ -164,6 +164,18 @@ scrape_configs:
       scheme: https
       tls_config:
         insecure_skip_verify: true
+    - job_name: 'payments'
+      scrape_interval: 2m
+      scrape_timeout: 30s
+      static_configs:
+        - targets: ['haproxy']
+      authorization:
+        type: OAuthMetrics
+        credentials: local-oauth-metrics
+      metrics_path: /monitor/payments
+      scheme: https
+      tls_config:
+        insecure_skip_verify: true
     - job_name: 'scrapingbee_usage'
       static_configs:
         - targets: ['haproxy']

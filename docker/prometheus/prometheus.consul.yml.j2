@@ -78,6 +78,21 @@ scrape_configs:
         credentials_file: /etc/prometheus/oauth-metrics-token
       metrics_path: /monitor/kasaro-usage
       scheme: https
+    # Revenue, renewals, paying readers and costs for the Opus NewsBlur dashboard
+    # (apps/monitor/views/newsblur_payments.py). Private, and cached for 15 minutes.
+    - job_name: 'payments'
+      scrape_interval: 2m
+      scrape_timeout: 30s
+      static_configs:
+        - targets: ['{{ monitor_server }}']
+      authorization:
+        type: OAuthMetrics
+        credentials_file: /etc/prometheus/oauth-metrics-token
+      metrics_path: /monitor/payments
+      scheme: https
+      relabel_configs:
+        - target_label: instance
+          replacement: '{{ monitor_server }}:443'
     - job_name: 'scrapingbee_usage'
       static_configs:
         - targets: ['{{ monitor_server }}']
