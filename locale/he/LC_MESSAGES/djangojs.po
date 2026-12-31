@@ -7743,6 +7743,9 @@ msgstr "לחצו על סמל החיפוש או הקישו על /"
 msgid "Preview"
 msgstr "תצוגה מקדימה"
 
+msgid "Preview color"
+msgstr "צבע התצוגה המקדימה"
+
 msgid "Preview this voice"
 msgstr "האזנה לתצוגה מקדימה של הקול הזה"
 
@@ -9895,6 +9898,9 @@ msgstr "מזהה Stripe:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "הכרטיס שלך שמור ב-Stripe. החיוב לפי שימוש יופעל בעוד רגע."
+
+msgid "Strong"
+msgstr "חזק"
 
 msgid "Strong match"
 msgstr "התאמה חזקה"

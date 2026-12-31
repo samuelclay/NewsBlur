@@ -7498,6 +7498,9 @@ msgstr "按搜尋圖示或按 / 鍵"
 msgid "Preview"
 msgstr "預覽"
 
+msgid "Preview color"
+msgstr "預覽文字顏色"
+
 msgid "Preview this voice"
 msgstr "預覽此語音"
 
@@ -9614,6 +9617,9 @@ msgstr "Stripe ID："
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Stripe 已取得你的卡片資料。用量計費即將啟用。"
+
+msgid "Strong"
+msgstr "強烈"
 
 msgid "Strong match"
 msgstr "高度相符"

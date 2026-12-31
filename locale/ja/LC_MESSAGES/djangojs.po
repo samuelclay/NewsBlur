@@ -7498,6 +7498,9 @@ msgstr "検索アイコンを押すか、/キーを押してください"
 msgid "Preview"
 msgstr "プレビュー"
 
+msgid "Preview color"
+msgstr "プレビューの色"
+
 msgid "Preview this voice"
 msgstr "この音声を試聴"
 
@@ -9614,6 +9617,9 @@ msgstr "Stripe ID："
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Stripeにカード情報が登録されました。まもなく従量課金が有効になります。"
+
+msgid "Strong"
+msgstr "強め"
 
 msgid "Strong match"
 msgstr "強い一致"

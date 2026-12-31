@@ -7820,6 +7820,9 @@ msgstr "Pulsa el icono de búsqueda o la tecla /"
 msgid "Preview"
 msgstr "Vista previa"
 
+msgid "Preview color"
+msgstr "Color de vista previa"
+
 msgid "Preview this voice"
 msgstr "Previsualizar esta voz"
 
@@ -10002,6 +10005,9 @@ msgstr "ID de Stripe:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Stripe tiene los datos de tu tarjeta. La facturación por uso se activará en un momento."
+
+msgid "Strong"
+msgstr "Intenso"
 
 msgid "Strong match"
 msgstr "Coincidencia fuerte"

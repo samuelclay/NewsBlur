@@ -7789,6 +7789,9 @@ msgstr "खोज आइकन दबाएँ या / कुंजी दब�
 msgid "Preview"
 msgstr "पूर्वावलोकन"
 
+msgid "Preview color"
+msgstr "पूर्वावलोकन का रंग"
+
 msgid "Preview this voice"
 msgstr "इस आवाज़ का पूर्वावलोकन करें"
 
@@ -9954,6 +9957,9 @@ msgstr "Stripe आईडी:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Stripe के पास आपका कार्ड है। उपयोग-आधारित बिलिंग कुछ ही देर में चालू हो जाएगी।"
+
+msgid "Strong"
+msgstr "गहरा"
 
 msgid "Strong match"
 msgstr "मज़बूत मेल"

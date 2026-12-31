@@ -7995,6 +7995,9 @@ msgstr "Натисніть значок пошуку або клавішу /"
 msgid "Preview"
 msgstr "Попередній перегляд"
 
+msgid "Preview color"
+msgstr "Колір попереднього перегляду"
+
 msgid "Preview this voice"
 msgstr "Прослухати цей голос"
 
@@ -10187,6 +10190,9 @@ msgstr "Ідентифікатор Stripe:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Stripe зберігає дані вашої картки. Оплата за використання ввімкнеться за мить."
+
+msgid "Strong"
+msgstr "Насичений"
 
 msgid "Strong match"
 msgstr "Точний збіг"

@@ -7648,6 +7648,9 @@ msgstr "Arama simgesine basın veya / tuşuna basın"
 msgid "Preview"
 msgstr "Önizleme"
 
+msgid "Preview color"
+msgstr "Önizleme rengi"
+
 msgid "Preview this voice"
 msgstr "Bu sesi önizle"
 
@@ -9803,6 +9806,9 @@ msgstr "Stripe Kimliği:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Kartınız Stripe'ta kayıtlı. Kullanıma dayalı faturalandırma birazdan etkinleşecek."
+
+msgid "Strong"
+msgstr "Yoğun"
 
 msgid "Strong match"
 msgstr "Güçlü eşleşme"

@@ -7805,6 +7805,9 @@ msgstr "Druk op het zoekpictogram of de /-toets"
 msgid "Preview"
 msgstr "Voorbeeld"
 
+msgid "Preview color"
+msgstr "Voorbeeldkleur"
+
 msgid "Preview this voice"
 msgstr "Deze stem beluisteren"
 
@@ -9981,6 +9984,9 @@ msgstr "Stripe-ID:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Stripe heeft je kaartgegevens. Betalen op basis van gebruik wordt zo ingeschakeld."
+
+msgid "Strong"
+msgstr "Sterk"
 
 msgid "Strong match"
 msgstr "Sterke overeenkomst"

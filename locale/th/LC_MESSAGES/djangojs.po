@@ -7574,6 +7574,9 @@ msgstr "กดไอคอนค้นหาหรือปุ่ม /"
 msgid "Preview"
 msgstr "ดูตัวอย่าง"
 
+msgid "Preview color"
+msgstr "สีข้อความตัวอย่าง"
+
 msgid "Preview this voice"
 msgstr "ลองฟังเสียงนี้"
 
@@ -9714,6 +9717,9 @@ msgstr "รหัส Stripe:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Stripe มีข้อมูลบัตรของคุณแล้ว การเรียกเก็บเงินตามการใช้งานจะเริ่มในอีกสักครู่"
+
+msgid "Strong"
+msgstr "เข้ม"
 
 msgid "Strong match"
 msgstr "ตรงกันมาก"

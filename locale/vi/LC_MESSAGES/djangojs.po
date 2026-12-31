@@ -7617,6 +7617,9 @@ msgstr "Nhấn biểu tượng tìm kiếm hoặc phím /"
 msgid "Preview"
 msgstr "Xem trước"
 
+msgid "Preview color"
+msgstr "Màu xem trước"
+
 msgid "Preview this voice"
 msgstr "Nghe thử giọng này"
 
@@ -9768,6 +9771,9 @@ msgstr "Mã Stripe:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Stripe đã lưu thẻ của bạn. Tính phí theo mức sử dụng sẽ được bật trong giây lát."
+
+msgid "Strong"
+msgstr "Đậm"
 
 msgid "Strong match"
 msgstr "Khớp mạnh"

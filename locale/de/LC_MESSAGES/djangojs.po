@@ -7856,6 +7856,9 @@ msgstr "Drücke auf das Suchsymbol oder die Taste /"
 msgid "Preview"
 msgstr "Vorschau"
 
+msgid "Preview color"
+msgstr "Vorschaufarbe"
+
 msgid "Preview this voice"
 msgstr "Diese Stimme anhören"
 
@@ -10035,6 +10038,9 @@ msgstr "Stripe-ID:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Stripe hat deine Karte hinterlegt. Die nutzungsabhängige Abrechnung wird gleich aktiviert."
+
+msgid "Strong"
+msgstr "Stark"
 
 msgid "Strong match"
 msgstr "Starke Übereinstimmung"

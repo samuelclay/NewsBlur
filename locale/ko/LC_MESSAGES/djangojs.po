@@ -7506,6 +7506,9 @@ msgstr "검색 아이콘을 누르거나 / 키를 누르세요"
 msgid "Preview"
 msgstr "미리보기"
 
+msgid "Preview color"
+msgstr "미리보기 색상"
+
 msgid "Preview this voice"
 msgstr "이 음성 미리 듣기"
 
@@ -9626,6 +9629,9 @@ msgstr "Stripe ID:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Stripe에 카드가 등록되었습니다. 잠시 후 사용량 과금이 시작됩니다."
+
+msgid "Strong"
+msgstr "강하게"
 
 msgid "Strong match"
 msgstr "정확히 일치"

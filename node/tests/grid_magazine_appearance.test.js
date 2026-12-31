@@ -1372,6 +1372,27 @@ test('Split and List have completely disjoint preferences, independent global St
     assert.equal(fresh.Appearance.effective_pref('ss_font', 'split'), 'whitney');
 });
 
+test('Preview color follows the layout when switching styles, even after hiding the preview', () => {
+    const { Appearance } = load_appearance_env({
+        preferences: { st_row: 'standard', st_pcolor: undefined, ss_row: 'standard' },
+        reader: { active_feed: null, story_layout: 'list' },
+    });
+    const choose = (area, pref, color) => {
+        const menu = Appearance.attach({ append() {} }, area);
+        const option = menu.find_all((n) => n.attr('data-pref') === pref && n.attr('data-value') === color)[0];
+        assert.ok(option, `Missing preview color choice for ${area}`);
+        menu.trigger_delegated('click', '.NB-appearance-option[data-pref]', option);
+    };
+
+    choose('titles', 'st_pcolor', 'lighter');
+    choose('split', 'ss_pcolor', 'dark');
+    Appearance.change('titles', 'show_content_preview', 'title');
+    Appearance.choose_style('titles', 'inbox');
+    Appearance.choose_style('split', 'wire');
+    assert.equal(Appearance.effective_pref('st_pcolor', 'titles'), 'lighter');
+    assert.equal(Appearance.effective_pref('ss_pcolor', 'split'), 'dark');
+});
+
 test('Opening a single feed suppresses repeated icons without changing folder preferences', () => {
     for (const [layout, pref] of [['split', 'ss_siteicon'], ['list', 'st_siteicon']]) {
         const env = load_appearance_env({

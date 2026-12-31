@@ -8454,6 +8454,9 @@ msgstr "اضغط على رمز البحث أو على مفتاح /"
 msgid "Preview"
 msgstr "معاينة"
 
+msgid "Preview color"
+msgstr "لون المعاينة"
+
 msgid "Preview this voice"
 msgstr "معاينة هذا الصوت"
 
@@ -10678,6 +10681,9 @@ msgstr "معرّف Stripe:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "لدى Stripe بيانات بطاقتك. ستُفعّل الفوترة حسب الاستخدام بعد لحظات."
+
+msgid "Strong"
+msgstr "قوي"
 
 msgid "Strong match"
 msgstr "تطابق قوي"
