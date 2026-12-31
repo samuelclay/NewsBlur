@@ -2972,7 +2972,11 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             'feed_id': feed_id,
             'reset_fetch': !!(feed.get('has_feed_exception') ||
                 feed.get('has_page_exception'))
-        }, pre_callback, error_callback, { retry: false, on_abandon: error_callback });
+        }, pre_callback, error_callback, {
+            timeout: 60000,
+            retry: false,
+            on_abandon: error_callback
+        });
     },
 
     save_exception_change_feed_link: function (feed_id, feed_link, callback, error_callback) {
