@@ -1,6 +1,7 @@
 from apps.monitor.views.newsblur_app_servers import AppServers
 from apps.monitor.views.newsblur_app_times import AppTimes
 from apps.monitor.views.newsblur_ask_ai import AskAI
+from apps.monitor.views.newsblur_briefing import BriefingUsage
 from apps.monitor.views.newsblur_classifiers import Classifiers
 from apps.monitor.views.newsblur_clustering import Clustering
 from apps.monitor.views.newsblur_dbtimes import DbTimes
@@ -21,6 +22,7 @@ from apps.monitor.views.newsblur_notifications import Notifications
 from apps.monitor.views.newsblur_redlisten import RedListen
 from apps.monitor.views.newsblur_referrals import Referrals
 from apps.monitor.views.newsblur_reorganize import Reorganize
+from apps.monitor.views.newsblur_revenue import Revenue
 from apps.monitor.views.newsblur_scrapingbee import ScrapingBeeUsage
 from apps.monitor.views.newsblur_seo_funnel import SeoFunnel
 from apps.monitor.views.newsblur_stories import Stories

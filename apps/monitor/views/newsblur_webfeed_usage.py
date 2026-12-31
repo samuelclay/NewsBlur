@@ -74,6 +74,16 @@ class WebFeedUsage(View):
             "webfeeds_needing_reanalysis"
         ] = f'{chart_name}{{metric="webfeeds_needing_reanalysis"}} {needs_reanalysis}'
 
+        # apps/monitor/views/newsblur_webfeed_usage.py: 30-day deduplicated reader counts
+        # across the existing 35-day Redis sets (wfAnaUsers:{date}, wfSubUsers:{date}).
+        period_30d = RTrendingWebFeed.get_period_unique_users(days=30)
+        formatted_data[
+            "unique_users_analyzing_30d"
+        ] = f'{chart_name}{{metric="unique_users_analyzing_30d"}} {period_30d["unique_users_analyzing"]}'
+        formatted_data[
+            "unique_users_subscribing_30d"
+        ] = f'{chart_name}{{metric="unique_users_subscribing_30d"}} {period_30d["unique_users_subscribing"]}'
+
         elapsed_ms = (time.time() - start_time) * 1000
         formatted_data["scrape_duration"] = f'{chart_name}{{metric="scrape_duration_ms"}} {elapsed_ms:.1f}'
 

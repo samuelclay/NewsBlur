@@ -124,6 +124,24 @@ class RTrendingWebFeed:
         return results
 
     @classmethod
+    def get_period_unique_users(cls, days=30):
+        """Return deduplicated analyzing and subscribing user counts over the past N days (<= TTL_DAYS)."""
+        r = cls._redis()
+        today = datetime.date.today()
+        ana_keys = []
+        sub_keys = []
+        for i in range(days):
+            day = (today - datetime.timedelta(days=i)).strftime("%Y-%m-%d")
+            ana_keys.append(f"wfAnaUsers:{day}")
+            sub_keys.append(f"wfSubUsers:{day}")
+        ana_users = r.sunion(*ana_keys) if ana_keys else set()
+        sub_users = r.sunion(*sub_keys) if sub_keys else set()
+        return {
+            "unique_users_analyzing": len(ana_users) if ana_users else 0,
+            "unique_users_subscribing": len(sub_users) if sub_users else 0,
+        }
+
+    @classmethod
     def get_stats_for_prometheus(cls):
         r = cls._redis()
         today = cls._today()

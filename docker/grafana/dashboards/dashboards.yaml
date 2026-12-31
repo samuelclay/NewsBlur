@@ -7,6 +7,12 @@ providers:
     options:
       path: /etc/grafana/provisioning/dashboards/newsblur_dashboard.json
       foldersFromFilesStructure: true
+  - name: Neon NewsBlur
+    allowUiUpdates: true
+    type: file
+    options:
+      path: /etc/grafana/provisioning/dashboards/neon_newsblur_dashboard.json
+      foldersFromFilesStructure: true
   - name: Opus NewsBlur
     allowUiUpdates: true
     type: file

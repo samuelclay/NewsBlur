@@ -59,6 +59,25 @@ scrape_configs:
       scheme: https
       tls_config:
         insecure_skip_verify: true
+    - job_name: 'briefing'
+      scrape_interval: 5m
+      static_configs:
+        - targets: ['haproxy']
+      metrics_path: /monitor/briefing
+      scheme: https
+      tls_config:
+        insecure_skip_verify: true
+    - job_name: 'revenue'
+      scrape_interval: 5m
+      static_configs:
+        - targets: ['haproxy']
+      authorization:
+        type: OAuthMetrics
+        credentials: local-oauth-metrics
+      metrics_path: /monitor/revenue
+      scheme: https
+      tls_config:
+        insecure_skip_verify: true
     - job_name: 'discover'
       static_configs:
         - targets: ['haproxy']

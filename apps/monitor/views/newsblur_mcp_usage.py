@@ -14,6 +14,7 @@ class MCPUsage(View):
         """
         daily_stats = RMCPUsage.get_period_stats(days=1)
         weekly_stats = RMCPUsage.get_period_stats(days=7)
+        monthly_stats = RMCPUsage.get_period_stats(days=30)
         alltime_stats = RMCPUsage.get_alltime_stats()
 
         chart_name = "mcp_usage"
@@ -28,6 +29,9 @@ class MCPUsage(View):
             formatted_data[
                 f"{metric}_weekly"
             ] = f'{chart_name}{{metric="{metric}",period="weekly"}} {weekly_stats[metric]}'
+            formatted_data[
+                f"{metric}_monthly"
+            ] = f'{chart_name}{{metric="{metric}",period="monthly"}} {monthly_stats[metric]}'
             formatted_data[
                 f"{metric}_alltime"
             ] = f'{chart_name}{{metric="{metric}",period="alltime"}} {alltime_stats[metric]}'
