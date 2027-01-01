@@ -15,6 +15,7 @@ import struct
 import sys
 import urllib.parse
 from binascii import hexlify
+from collections import defaultdict
 from hashlib import sha1
 from itertools import chain
 from random import randint
@@ -38,9 +39,69 @@ from utils.tornado_escape import xhtml_unescape as xhtml_unescape_tornado
 COMMENTS_RE = re.compile("\<!--.*?--\>")
 
 _IMG_SRC_RE = re.compile(r'<img[^>]+src=["\']([^"\']+)["\']', re.IGNORECASE)
+_IMG_TAG_RE = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
+_IMG_ALT_RE = re.compile(r"""\salt\s*=\s*(?:"[^"]|'[^']|[^\s"'>])""", re.IGNORECASE)
+_IMG_EMPTY_ALT_RE = re.compile(r"""\salt\s*=\s*(?:""|'')""", re.IGNORECASE)
 _CDN_PROXY_HOSTS = {"i0.wp.com", "i1.wp.com", "i2.wp.com", "i3.wp.com"}
 _SIZE_PREFIX_RE = re.compile(r"^[lsm]-")
 _IMAGE_MEDIA_EXTENSIONS = (".avif", ".gif", ".jpeg", ".jpg", ".png", ".webp")
+_BLOCK_TAG_START_RE = re.compile(
+    r"(?=</?(?:address|article|aside|blockquote|br|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li"
+    r"|main|nav|ol|p|pre|section|table|td|th|tr|ul)\b)",
+    re.IGNORECASE,
+)
+
+
+class _MediaDescription(str):
+    """utils/story_functions.py: marks entry text that came from a description inside media:content."""
+
+
+def _patch_feedparser_media_descriptions():
+    """utils/story_functions.py: note which media:content each media:description belongs to.
+
+    feedparser files an image's description under the entry's own summary or content and drops
+    the link to the image. This also stores it on the media_content item, and marks the filed
+    text as a _MediaDescription so pre_process_story can tell alt text from the story. A
+    description outside media:content is left alone, since YouTube describes the whole video
+    that way.
+    """
+    namespace = feedparser.namespaces.mediarss.Namespace
+    start_media_content = namespace._start_media_content
+
+    def _start_media_content(self, attrs_d):
+        start_media_content(self, attrs_d)
+        self.current_media_content = attrs_d
+
+    def _end_media_content(self):
+        self.current_media_content = None
+
+    def _end_media_description(self):
+        # utils/story_functions.py: same as feedparser's _end_description, which doesn't return the parsed text.
+        context = self._get_context()
+        summary = context.get("summary")
+        is_content = self._summaryKey == "content"
+        description = self.pop_content("content" if is_content else "description")
+        self._summaryKey = None
+        if not description or self.current_media_content is None:
+            return
+        self.current_media_content["description"] = description
+        if not self.inentry or self.insource:
+            return
+        if is_content:
+            context["content"][-1]["value"] = _MediaDescription(description)
+        else:
+            context["summary_detail"]["value"] = _MediaDescription(description)
+            # utils/story_functions.py: feedparser keeps a summary from higher up, such as the post itself.
+            if context.get("summary") is not summary:
+                context["summary"] = _MediaDescription(description)
+
+    namespace.current_media_content = None
+    namespace._start_media_content = _start_media_content
+    namespace._end_media_content = _end_media_content
+    namespace._end_media_description = _end_media_description
+
+
+_patch_feedparser_media_descriptions()
 
 
 def _normalize_image_url_for_dedup(url):
@@ -100,6 +161,53 @@ def _image_url_matches_content(media_url, story_content):
             return True
 
     return False
+
+
+def _alt_attribute(media_content):
+    """utils/story_functions.py: an alt attribute holding a media:content item's description, if it has one."""
+    alt_text = html.unescape(strip_tags_to_single_line(media_content.get("description")))
+    return ' alt="%s"' % html.escape(alt_text) if alt_text else ""
+
+
+def _describe_embedded_images(story_content, media_contents):
+    """utils/story_functions.py: give images already in the story the alt text of their media:content item.
+
+    The exact URL decides. A resized copy of an image often differs only in its query, but so do
+    different images on some sites, so the normalized URL counts only when it fits a single image.
+    """
+    alts = {}
+    normalized_alts = defaultdict(set)
+    for media_content in media_contents:
+        url = media_content.get("url")
+        if url:
+            alt = _alt_attribute(media_content)
+            alts[url] = alts.get(url) or alt
+            normalized_alts[_normalize_image_url_for_dedup(url)].add(alt)
+    if not any(alts.values()):
+        return story_content
+
+    embedded_urls = defaultdict(set)
+    for src in _IMG_SRC_RE.findall(story_content):
+        src = html.unescape(src)
+        embedded_urls[_normalize_image_url_for_dedup(src)].add(src)
+
+    def add_alt(match):
+        tag = match.group(0)
+        src_match = _IMG_SRC_RE.match(tag)
+        if not src_match or _IMG_ALT_RE.search(tag):
+            return tag
+        src = html.unescape(src_match.group(1))
+        alt = alts.get(src)
+        if alt is None:
+            normalized = _normalize_image_url_for_dedup(src)
+            candidates = normalized_alts.get(normalized, set())
+            if len(candidates) == 1 and len(embedded_urls[normalized]) == 1:
+                (alt,) = candidates
+        if not alt:
+            return tag
+        return tag[:4] + alt + _IMG_EMPTY_ALT_RE.sub("", tag[4:])
+
+    return _IMG_TAG_RE.sub(add_alt, story_content)
 
 
 def _media_url_looks_like_image(media_url):
@@ -311,6 +419,13 @@ def strip_non_embeddable_iframes(content):
     return re.sub(r"<iframe\b[^>]*>.*?</iframe>", replace_iframe, content, flags=re.IGNORECASE | re.DOTALL)
 
 
+def _has_visible_content(content):
+    """utils/story_functions.py: whether story HTML has text or media, and not just empty tags."""
+    if re.search(r"<(?:img|picture|audio|video|iframe|embed|object)\b", content or "", re.I):
+        return True
+    return bool(html.unescape(strip_tags(content)).strip())
+
+
 def pre_process_story(entry, encoding):
     entry["published"] = extract_story_date(entry)
 
@@ -329,16 +444,29 @@ def pre_process_story(entry, encoding):
     content = ""
     if not summary and "summary_detail" in entry:
         summary = entry["summary_detail"].get("value", "")
-    if entry.get("content"):
+    content_items = entry.get("content") or []
+    # utils/story_functions.py: Mastodon has no content:encoded, so its alt text would replace a shorter post.
+    # Alt text is only the story when there is nothing else.
+    media_descriptions = [m["description"] for m in entry.get("media_content", []) if m.get("description")]
+    if media_descriptions:
+        story_items = [c for c in content_items if not isinstance(c.get("value"), _MediaDescription)]
+        story_summary = "" if isinstance(summary, _MediaDescription) else summary
+        if any(
+            _has_visible_content(value) for value in [story_summary, *(c.get("value") for c in story_items)]
+        ):
+            content_items, summary = story_items, story_summary
+        else:
+            content_items, summary = [], max(media_descriptions, key=len)
+    if content_items:
         # Some feeds (e.g. Ghost-published 404media) emit a media:description
         # alongside content:encoded, which feedparser merges into entry.content.
         # Prefer text/html so we don't drop the real article body for a short
         # plain-text caption; fall back to the longest value if no html exists.
-        html_items = [c for c in entry["content"] if c.get("type") == "text/html"]
+        html_items = [c for c in content_items if c.get("type") == "text/html"]
         chosen = (
             max(html_items, key=lambda c: len(c.get("value", "") or ""))
             if html_items
-            else max(entry["content"], key=lambda c: len(c.get("value", "") or ""))
+            else max(content_items, key=lambda c: len(c.get("value", "") or ""))
         )
         content = chosen.get("value", "") or ""
     if len(content) > len(summary):
@@ -357,6 +485,10 @@ def pre_process_story(entry, encoding):
                 entry["story_content"] = entry["story_content"].decode(encoding, "ignore")
         except UnicodeEncodeError:
             pass
+
+    entry["story_content"] = _describe_embedded_images(
+        entry["story_content"], entry.get("media_content", [])[:15]
+    )
 
     # Add each media enclosure as a Download link
     for media_content, is_media_content in chain(
@@ -391,7 +523,10 @@ def pre_process_story(entry, encoding):
                 }
             elif "image" in media_type and media_url:
                 if not _image_url_matches_content(media_url, entry["story_content"]):
-                    entry["story_content"] += """<br><br><img src="%s" />""" % media_url
+                    entry["story_content"] += """<br><br><img src="%s"%s />""" % (
+                        media_url,
+                        _alt_attribute(media_content),
+                    )
                 continue
             elif media_content.get("rel", "") == "alternative" or "text" in media_content.get("type", ""):
                 continue
@@ -528,6 +663,11 @@ def strip_tags(text):
     if not text:
         return ""
     return strip_tags_django(text)
+
+
+def strip_tags_to_single_line(text):
+    """utils/story_functions.py: strip tags, keeping a space where a block or line break was."""
+    return " ".join(strip_tags(_BLOCK_TAG_START_RE.sub(" ", text or "")).split())
 
 
 def strip_tags_preserve_blockquote(text):
