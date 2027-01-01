@@ -17,7 +17,7 @@ FUZZY_MIN_WORDS = 5
 FUZZY_SIMILARITY_THRESHOLD = 0.6
 FUZZY_MIN_INTERSECTION = 3
 # clustering/models.py: "Here's what you need to know about" can support a match but cannot establish one.
-FUZZY_BOILERPLATE_WORDS = frozenset({"here", "what", "you", "need", "know", "about"})
+FUZZY_BOILERPLATE_WORDS = frozenset({"here", "what", "everything", "you", "need", "know", "about"})
 # clustering/models.py: Tier 2 (semantic) post-validation. Raised from 3 to 4
 # after finding that jargon-heavy feeds (scientific papers, academic blogs)
 # routinely share 3 domain words like "single", "cell", "rna" without being
@@ -82,13 +82,15 @@ def representative_title_words(rep_title, rep_feed_id, feed_title_map=None):
 
 
 def fuzzy_titles_match(words_a, words_b):
-    """Require a shared subject beyond the common wording of explainer headlines."""
+    """Require two shared words beyond the common wording of explainer headlines."""
     shared = words_a & words_b
-    if len(shared) < FUZZY_MIN_INTERSECTION or shared <= FUZZY_BOILERPLATE_WORDS:
+    if len(shared) < FUZZY_MIN_INTERSECTION:
         return False
     # clustering/models.py: Aggregators often append attribution and detail to a shorter headline.
     # Compare against the smaller title so those extra words don't dilute a genuine match.
-    return len(shared) / min(len(words_a), len(words_b)) >= FUZZY_SIMILARITY_THRESHOLD
+    if len(shared) / min(len(words_a), len(words_b)) < FUZZY_SIMILARITY_THRESHOLD:
+        return False
+    return len(shared - FUZZY_BOILERPLATE_WORDS) >= 2
 
 
 def sibling_tier_vs_representative(

@@ -447,14 +447,29 @@ class Test_ClusterModePrefixes(TestCase):
 
 class Test_FeedTitleStripping(TestCase):
     def test_what_to_know_headlines_need_a_shared_subject(self):
-        feeds = {1: "WBUR News", 2: "Ars Technica"}
-        title = "What to know about new ADHD medication"
-        for other, expected_tier in (
+        # clustering/tests.py: "News" stems to "new", leaving three shared words out of five.
+        publishers = {1: "WBUR News", 2: "Ars Technica"}
+        wbur = "What to know about new ADHD medication"
+        for title, other, feeds, expected_tier in (
             (
+                wbur,
                 "Open models had a moment this year: Here's what you need to know about them.",
+                publishers,
                 CLUSTER_TIER_RELATED,
             ),
-            ("What parents need to know about ADHD medication", CLUSTER_TIER_TITLE),
+            (wbur, "What parents need to know about ADHD medication", publishers, CLUSTER_TIER_TITLE),
+            (
+                "Everything you need to know about the Apple event",
+                "Everything you need to know about Medicare enrollment",
+                None,
+                CLUSTER_TIER_RELATED,
+            ),
+            (
+                "What you need to know about the new iPhone",
+                "What you need to know about new tax rules",
+                None,
+                CLUSTER_TIER_RELATED,
+            ),
         ):
             stories = [
                 {"story_hash": "1:aaa", "story_feed_id": 1, "story_title": title},
