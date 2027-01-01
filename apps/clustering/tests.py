@@ -10,6 +10,7 @@ from apps.clustering.models import (
     find_title_clusters,
     merge_clusters,
     normalize_title,
+    sibling_tier_vs_representative,
     tier_from_score,
     title_significant_words,
     title_words_excluding_feed,
@@ -445,6 +446,26 @@ class Test_ClusterModePrefixes(TestCase):
 
 
 class Test_FeedTitleStripping(TestCase):
+    def test_what_to_know_headlines_need_a_shared_subject(self):
+        feeds = {1: "WBUR News", 2: "Ars Technica"}
+        title = "What to know about new ADHD medication"
+        for other, expected_tier in (
+            (
+                "Open models had a moment this year: Here's what you need to know about them.",
+                CLUSTER_TIER_RELATED,
+            ),
+            ("What parents need to know about ADHD medication", CLUSTER_TIER_TITLE),
+        ):
+            stories = [
+                {"story_hash": "1:aaa", "story_feed_id": 1, "story_title": title},
+                {"story_hash": "2:bbb", "story_feed_id": 2, "story_title": other},
+            ]
+            with self.subTest(grouping=other):
+                clusters = find_title_clusters(stories, feed_title_map=feeds)
+                self.assertEqual(bool(clusters), expected_tier == CLUSTER_TIER_TITLE)
+            with self.subTest(badge=other):
+                self.assertEqual(sibling_tier_vs_representative(title, 1, other, 2, feeds), expected_tier)
+
     def _smbc_stories(self):
         """SMBC-style stories: shared feed-name prefix, unique single-word suffix."""
         return [

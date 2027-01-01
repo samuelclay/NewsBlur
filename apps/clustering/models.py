@@ -16,6 +16,8 @@ TITLE_MIN_LENGTH = 10
 FUZZY_MIN_WORDS = 5
 FUZZY_SIMILARITY_THRESHOLD = 0.6
 FUZZY_MIN_INTERSECTION = 3
+# clustering/models.py: "Here's what you need to know about" can support a match but cannot establish one.
+FUZZY_BOILERPLATE_WORDS = frozenset({"here", "what", "you", "need", "know", "about"})
 # clustering/models.py: Tier 2 (semantic) post-validation. Raised from 3 to 4
 # after finding that jargon-heavy feeds (scientific papers, academic blogs)
 # routinely share 3 domain words like "single", "cell", "rna" without being
@@ -79,6 +81,16 @@ def representative_title_words(rep_title, rep_feed_id, feed_title_map=None):
     return title_words_excluding_feed(rep_title, rep_feed_title)
 
 
+def fuzzy_titles_match(words_a, words_b):
+    """Require a shared subject beyond the common wording of explainer headlines."""
+    shared = words_a & words_b
+    if len(shared) < FUZZY_MIN_INTERSECTION or shared <= FUZZY_BOILERPLATE_WORDS:
+        return False
+    # clustering/models.py: Aggregators often append attribution and detail to a shorter headline.
+    # Compare against the smaller title so those extra words don't dilute a genuine match.
+    return len(shared) / min(len(words_a), len(words_b)) >= FUZZY_SIMILARITY_THRESHOLD
+
+
 def sibling_tier_vs_representative(
     rep_title,
     rep_feed_id,
@@ -98,8 +110,7 @@ def sibling_tier_vs_representative(
     At read time, when we know the representative, we can recompute the
     tier directly: a sibling is "title" if its title matches the
     representative's title at Tier 1 strength — either an exact normalized
-    match, or fuzzy overlap with intersection >= FUZZY_MIN_INTERSECTION AND
-    coefficient >= FUZZY_SIMILARITY_THRESHOLD. Otherwise it's "related".
+    match or a match under fuzzy_titles_match. Otherwise it's "related".
 
     This also lets a duplicate-title sibling on the same feed show up as a
     title match even though Tier 1 rejects same-feed pairs during the
@@ -121,13 +132,7 @@ def sibling_tier_vs_representative(
     sib_feed_title = feed_title_map.get(sibling_feed_id, "") if feed_title_map else ""
     sib_words = title_words_excluding_feed(sibling_title, sib_feed_title)
 
-    intersection = len(rep_words & sib_words)
-    if intersection < FUZZY_MIN_INTERSECTION:
-        return CLUSTER_TIER_RELATED
-    smaller = min(len(rep_words), len(sib_words))
-    if not smaller:
-        return CLUSTER_TIER_RELATED
-    if (intersection / smaller) >= FUZZY_SIMILARITY_THRESHOLD:
+    if fuzzy_titles_match(rep_words, sib_words):
         return CLUSTER_TIER_TITLE
     return CLUSTER_TIER_RELATED
 
@@ -229,8 +234,7 @@ def find_title_clusters(stories, original_feed_map=None, feed_title_map=None):
 
     Uses two tiers:
     1. Exact normalized title match (fast, O(n))
-    2. Significant-word overlap with Jaccard similarity >= threshold (catches
-       rephrased headlines about the same event)
+    2. Fuzzy word overlap (catches rephrased headlines about the same event)
 
     Independent feeds can carry the same publisher article. Group such copies on their
     full GUID, permalink and normalized headline. Exclude branches from this match.
@@ -302,7 +306,7 @@ def find_title_clusters(stories, original_feed_map=None, feed_title_map=None):
         for i in range(1, len(deduped_group)):
             union(deduped_group[0]["story_hash"], deduped_group[i]["story_hash"])
 
-    # Tier 2: Fuzzy matching via significant-word Jaccard similarity
+    # clustering/models.py: Tier 2 uses fuzzy word overlap.
     # Build word-set index for stories not yet in a multi-feed cluster.
     # When feed_title_map is provided, strip feed title words so that
     # shared feed-name prefixes (e.g. "Saturday Morning Breakfast Cereal")
@@ -349,22 +353,7 @@ def find_title_clusters(stories, original_feed_map=None, feed_title_map=None):
                 if story_guid_hash(h_a) == story_guid_hash(h_b):
                     continue
 
-                intersection = len(words_a & words_b)
-                if intersection < FUZZY_MIN_INTERSECTION:
-                    continue
-                # clustering/models.py: Use overlap coefficient (intersection / min set size)
-                # instead of Jaccard to handle asymmetric title lengths.
-                # Aggregator titles (Techmeme, Google News) include source attribution
-                # and extra detail, making them 2-3x longer than the original title.
-                # Jaccard penalizes these because the union is dominated by the
-                # longer title's unique words. Overlap coefficient normalizes by the
-                # smaller set, so a short title sharing most words with a long title
-                # scores high.
-                smaller = min(len(words_a), len(words_b))
-                if smaller == 0:
-                    continue
-                similarity = intersection / smaller
-                if similarity >= FUZZY_SIMILARITY_THRESHOLD:
+                if fuzzy_titles_match(words_a, words_b):
                     union(h_a, h_b)
 
     # Collect groups from union-find
