@@ -2363,6 +2363,15 @@ msgstr "CLIツール"
 msgid "CLI access requires Premium Archive or Premium Pro."
 msgstr "CLIの利用にはプレミアムアーカイブまたはプレミアム Proが必要です。"
 
+msgid "Cached Reddit posts"
+msgstr "キャッシュ済みのReddit投稿"
+
+msgid "Cached Reddit posts (live fetch failed)"
+msgstr "キャッシュ済みのReddit投稿（最新データの取得に失敗しました）"
+
+msgid "Cached Reddit posts (monthly limit reached)"
+msgstr "キャッシュ済みのReddit投稿（月間上限に達しました）"
+
 msgid "Calm serif"
 msgstr "落ち着いたセリフ体"
 
@@ -8351,6 +8360,9 @@ msgstr "フォルダーごとの保存数"
 msgid "Saves per view"
 msgstr "表示あたりの保存数"
 
+msgid "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it."
+msgstr "ログイン情報を保存すると、このフィードは非公開になります。他のユーザーは検索で見つけたり、購読したりできません。"
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr "記事の保存はすべてのプランで利用できます。タグとタグのRSSフィードはプレミアム以上が必要です。"
 
@@ -8944,6 +8956,9 @@ msgstr "サイドカー"
 
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "サインインすると、フィード、学習内容、保存した記事がすぐに同期されます"
+
+msgid "Sign in to Insta-fetch stories."
+msgstr "記事を即時取得するにはサインインしてください。"
 
 msgid "Sign in to customize"
 msgstr "サインインしてカスタマイズ"
@@ -11877,6 +11892,9 @@ msgstr "購読料は日割り計算されます"
 
 msgid "Your subscription will no longer automatically renew."
 msgstr "購読は自動更新されなくなります。"
+
+msgid "You’ve reached the Insta-fetch limit. Try again later."
+msgstr "即時取得の上限に達しました。しばらくしてからもう一度お試しください。"
 
 msgid "a folder"
 msgstr "フォルダー"

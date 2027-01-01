@@ -427,6 +427,40 @@ class Test_RedditBatchIngestion(TestCase):
     @patch("apps.rss_feeds.models.Feed.save_feed_history")
     @patch("apps.rss_feeds.models.Feed.update_all_statistics")
     @patch("apps.rss_feeds.models.redis")
+    def test_insta_fetch_reports_cached_posts_when_monthly_budget_is_spent(
+        self, mock_redis, mock_statistics, mock_history
+    ):
+        mock_redis.Redis.return_value.zrevrangebyscore.return_value = []
+        feed = Feed.objects.create(
+            feed_address="https://www.reddit.com/r/python/.rss",
+            feed_link="https://www.reddit.com/r/python/",
+            feed_title="r/python",
+            fetched_once=True,
+            last_update=datetime.datetime.now(),
+        )
+        self.addCleanup(lambda: MStory.objects(story_feed_id=feed.pk).delete())
+        cache = RedditPostCache(r=FakeRedis())
+        cache.add("r:python", [make_post(id="cached")])
+        options = {"force": True, "reader_requested": True, "verbose": False, "updates_off": False}
+        denied, _ = patched_redlisten(RedListenResult(denied=DENIED_BUDGET))
+        with denied, patch("utils.reddit_fetcher.RedditPostCache", return_value=cache), patch(
+            "utils.feed_fetcher.validate_public_url"
+        ):
+            status, parsed = FetchFeed(feed.pk, options).fetch()
+        self.assertEqual(status, FEED_OK)
+        process = ProcessFeed(feed.pk, parsed, options)
+        process.refresh_feed()
+        result, counts = process.process()
+        self.assertEqual(result, FEED_OK)
+        self.assertEqual(counts["new"], 1)
+        code, message = mock_history.call_args.args[:2]
+        self.assertEqual(code, 200)
+        self.assertIn("cache", message.lower())
+        self.assertIn("month", message.lower())
+
+    @patch("apps.rss_feeds.models.Feed.save_feed_history")
+    @patch("apps.rss_feeds.models.Feed.update_all_statistics")
+    @patch("apps.rss_feeds.models.redis")
     def test_a_poll_batch_over_100_posts_is_all_stored(self, mock_redis, mock_statistics, mock_history):
         mock_redis.Redis.return_value.zrevrangebyscore.return_value = []
         feed = Feed.objects.create(

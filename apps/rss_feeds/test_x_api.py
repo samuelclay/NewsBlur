@@ -1403,7 +1403,7 @@ class Test_XSubscriptionGating(TestCase):
             self.assertEqual(x_feed.last_update, before_update)
 
             # Non-X feeds (e.g. Facebook) do not receive requesting_user_id on refresh.
-            self.client.get("/reader/refresh_feed/%s" % fb_feed.pk)
+            self.client.get("/reader/refresh_feed/%s" % fb_feed.pk, HTTP_USER_AGENT="NewsBlur iPhone app")
             self.assertEqual(mock_fb_update.call_count, 1)
             self.assertNotIn("requesting_user_id", mock_fb_update.call_args.kwargs)
 

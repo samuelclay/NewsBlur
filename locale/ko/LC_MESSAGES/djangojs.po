@@ -2363,6 +2363,15 @@ msgstr "CLI 도구"
 msgid "CLI access requires Premium Archive or Premium Pro."
 msgstr "CLI를 사용하려면 프리미엄 아카이브 또는 프리미엄 프로가 필요합니다."
 
+msgid "Cached Reddit posts"
+msgstr "캐시된 Reddit 게시물"
+
+msgid "Cached Reddit posts (live fetch failed)"
+msgstr "캐시된 Reddit 게시물 (실시간 가져오기 실패)"
+
+msgid "Cached Reddit posts (monthly limit reached)"
+msgstr "캐시된 Reddit 게시물 (월간 한도 도달)"
+
 msgid "Calm serif"
 msgstr "차분한 세리프체"
 
@@ -8359,6 +8368,9 @@ msgstr "폴더별 저장 횟수"
 msgid "Saves per view"
 msgstr "조회당 저장 횟수"
 
+msgid "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it."
+msgstr "로그인을 저장하면 이 피드가 비공개로 설정됩니다. 다른 독자는 검색하거나 구독할 수 없습니다."
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr "스토리 저장은 모든 요금제에서 이용할 수 있습니다. 태그와 태그 RSS 피드는 프리미엄 이상에서 이용할 수 있습니다."
 
@@ -8956,6 +8968,9 @@ msgstr "사이드카"
 
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "로그인하면 피드, 학습 데이터, 저장한 스토리가 즉시 동기화됩니다"
+
+msgid "Sign in to Insta-fetch stories."
+msgstr "스토리를 즉시 가져오려면 로그인하세요."
 
 msgid "Sign in to customize"
 msgstr "사용자 지정하려면 로그인하세요"
@@ -11893,6 +11908,9 @@ msgstr "구독료는 남은 기간에 따라 비례 계산됩니다"
 
 msgid "Your subscription will no longer automatically renew."
 msgstr "구독이 더 이상 자동 갱신되지 않습니다."
+
+msgid "You’ve reached the Insta-fetch limit. Try again later."
+msgstr "즉시 가져오기 한도에 도달했습니다. 나중에 다시 시도하세요."
 
 msgid "a folder"
 msgstr "폴더 하나"

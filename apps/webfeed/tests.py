@@ -1,6 +1,7 @@
 import datetime
 import hashlib
 import ipaddress
+import uuid
 from unittest.mock import MagicMock, patch
 
 import httpx
@@ -10,6 +11,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.test.client import Client, RequestFactory
 from django.urls import reverse
 
+from apps.statistics.rscrapingbee import RScrapingBee
 from apps.webfeed.models import MWebFeedConfig, is_degenerate_container_xpath
 from apps.webfeed.prompts import get_analysis_messages
 from apps.webfeed.tasks import (
@@ -795,6 +797,60 @@ class Test_WebFeedProxySkips(TestCase):
         response.headers = {"Content-Type": "text/html; charset=utf-8"}
         response.text = body.decode("utf-8")
         return response
+
+    def _isolate_proxy_usage(self):
+        # apps/statistics/rscrapingbee.py uses daily and billing-period keys in a shared Redis.
+        period = "webfeed-test-" + uuid.uuid4().hex
+        for method in ("_date", "period_key"):
+            clock = patch.object(RScrapingBee, method, return_value=period)
+            clock.start()
+            self.addCleanup(clock.stop)
+        keys = ("sbCalls", "sbDomains", "sbCredits", "sbDomainCredits", "sbUserCredits", "sbUsersCharged")
+        self.addCleanup(RScrapingBee._redis().delete, *[f"{key}:{period}" for key in keys])
+        return period
+
+    @override_settings(SCRAPINGBEE_API_KEY="test-key", SCRAPINGBEE_USER_PERIOD_CREDIT_BUDGET=2)
+    @patch("utils.webfeed_fetcher.validate_public_url")
+    @patch("utils.webfeed_fetcher.safe_requests_get")
+    @patch("apps.webfeed.tasks.requests.get")
+    @patch("apps.webfeed.tasks.fetch_kasaro")
+    def test_reader_proxy_spend_follows_web_feeds_across_hosts(self, backup, proxy, direct, validate):
+        period = self._isolate_proxy_usage()
+        direct.return_value = self._response(403)
+        proxy.return_value = self._response(200, b"<html><div><h2>Title</h2></div></html>")
+        proxy.return_value.headers["Spb-cost"] = "2"
+        first = self._fetcher()
+        second = self._fetcher()
+        second.url = "https://second.example.org/stories"
+        for fetcher in (first, second):
+            fetcher.feed.has_multiple_active_subscribers.return_value = False
+            fetcher.feed.proxy_budget_subscriber_ids.return_value = [42]
+
+        self.assertIn("Title", first._fetch_html())
+        self.assertIsNone(second.fetch())
+        self.assertEqual(proxy.call_count, 1)
+        backup.assert_not_called()
+        second.config.record_failure.assert_not_called()
+        self.assertEqual(RScrapingBee.user_credits_this_period([42]), {42: 2})
+        self.assertEqual(int(RScrapingBee._redis().hget(f"sbCalls:{period}", "webfeed:user_budget")), 1)
+        direct.return_value = self._response(200, b"<html><h2>Available directly</h2></html>")
+        self.assertIn("Available directly", first._fetch_html())
+        self.assertEqual(proxy.call_count, 1)
+
+    @override_settings(SCRAPINGBEE_API_KEY="test-key", SCRAPINGBEE_USER_PERIOD_CREDIT_BUDGET=1)
+    @patch("utils.webfeed_fetcher.validate_public_url")
+    @patch("utils.webfeed_fetcher.safe_requests_get")
+    @patch("apps.webfeed.tasks.requests.get")
+    def test_shared_web_feed_still_fetches_and_accounts_for_subscribers(self, proxy, direct, validate):
+        self._isolate_proxy_usage()
+        RScrapingBee.record("feed", 200, credits=1, user_ids=[42, 73])
+        fetcher = self._fetcher()
+        fetcher.feed.has_multiple_active_subscribers.return_value = True
+        fetcher.feed.proxy_budget_subscriber_ids.return_value = [42, 73]
+        direct.return_value = self._response(403)
+        proxy.return_value = self._response(200, b"<html><h2>Shared article</h2></html>")
+        self.assertIn("Shared article", fetcher._fetch_html())
+        self.assertEqual(RScrapingBee.user_credits_this_period([42, 73]), {42: 2, 73: 2})
 
     @override_settings(SCRAPINGBEE_API_KEY="primary", KASARO_API_KEY="backup")
     @patch("utils.url_safety._resolve_hostname", return_value={ipaddress.ip_address("93.184.216.34")})

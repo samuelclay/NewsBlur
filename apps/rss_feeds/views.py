@@ -37,6 +37,7 @@ from utils import feedfinder_forman as feedfinder
 from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import relative_timesince, relative_timeuntil
+from utils.insta_fetch import insta_fetch_denial
 from utils.ratelimit import ratelimit
 from utils.url_safety import BLOCKED_PRIVATE_URL_MESSAGE, UnsafeUrlError, validate_public_url
 from utils.user_functions import ajax_login_required, get_user
@@ -360,10 +361,12 @@ def load_feed_settings(request, feed_id):
     return stats
 
 
-@ratelimit(minutes=1, requests=30)
+@ratelimit(minutes=1, requests=30, prefix="rl-insta-retry-")
 @json.json_view
 def exception_retry(request):
     user = get_user(request)
+    if not request.user.is_authenticated:
+        return HttpResponseForbidden()
     feed_id = get_argument_or_404(request, "feed_id")
     reset_fetch = json.decode(request.POST["reset_fetch"])
     feed = Feed.get_by_id(feed_id)
@@ -380,6 +383,10 @@ def exception_retry(request):
         x_error, x_caller_id = x_refresh_caller_check(request, feed)
         if x_error:
             return {"code": -1, "message": x_error}
+
+    denial = insta_fetch_denial(request)
+    if denial is not None:
+        return denial
 
     feed.schedule_feed_fetch_immediately()
     changed = False
@@ -420,7 +427,8 @@ def exception_retry(request):
             usersub = usersubs[0]
             usersub.switch_feed(feed, original_feed)
         else:
-            return {"code": -1}
+            # assetmodel.js reloads the preview even when there are no subscriptions to update.
+            return {"code": 1, "feeds": {}}
     usersub.calculate_feed_scores(silent=False)
 
     feeds = {feed.pk: usersub and usersub.canonical(full=True), feed_id: usersub.canonical(full=True)}

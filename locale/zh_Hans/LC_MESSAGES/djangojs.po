@@ -2363,6 +2363,15 @@ msgstr "CLI 工具"
 msgid "CLI access requires Premium Archive or Premium Pro."
 msgstr "使用 CLI 需要高级归档版或高级专业版。"
 
+msgid "Cached Reddit posts"
+msgstr "已缓存的 Reddit 帖子"
+
+msgid "Cached Reddit posts (live fetch failed)"
+msgstr "已缓存的 Reddit 帖子（实时获取失败）"
+
+msgid "Cached Reddit posts (monthly limit reached)"
+msgstr "已缓存的 Reddit 帖子（月度限额已达）"
+
 msgid "Calm serif"
 msgstr "沉静衬线"
 
@@ -8351,6 +8360,9 @@ msgstr "每个文件夹的保存次数"
 msgid "Saves per view"
 msgstr "每个视图的保存次数"
 
+msgid "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it."
+msgstr "保存登录信息后，此订阅源将变为私有。其他读者无法在搜索中找到它，也无法订阅它。"
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr "所有套餐均可保存文章。标签和标签 RSS 订阅源需要高级版或更高套餐。"
 
@@ -8944,6 +8956,9 @@ msgstr "侧边栏组件"
 
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "登录后，你的订阅源、训练设置和已保存文章会立即同步"
+
+msgid "Sign in to Insta-fetch stories."
+msgstr "登录以即时获取文章。"
 
 msgid "Sign in to customize"
 msgstr "登录后自定义"
@@ -11873,6 +11888,9 @@ msgstr "你的订阅费用将按比例计算"
 
 msgid "Your subscription will no longer automatically renew."
 msgstr "你的订阅将不再自动续订。"
+
+msgid "You’ve reached the Insta-fetch limit. Try again later."
+msgstr "你已达到即时获取上限，请稍后再试。"
 
 msgid "a folder"
 msgstr "一个文件夹"

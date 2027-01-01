@@ -2513,6 +2513,15 @@ msgstr "כלי CLI"
 msgid "CLI access requires Premium Archive or Premium Pro."
 msgstr "הגישה ל-CLI מחייבת Premium Archive או Premium Pro."
 
+msgid "Cached Reddit posts"
+msgstr "פוסטים שמורים מ-Reddit"
+
+msgid "Cached Reddit posts (live fetch failed)"
+msgstr "פוסטים שמורים מ-Reddit (טעינה חיה נכשלה)"
+
+msgid "Cached Reddit posts (monthly limit reached)"
+msgstr "פוסטים שמורים מ-Reddit (הגעת למגבלה החודשית)"
+
 msgid "Calm serif"
 msgstr "שלו ונינוח"
 
@@ -8611,6 +8620,9 @@ msgstr "שמירות לכל תיקייה"
 msgid "Saves per view"
 msgstr "שמירות לכל תצוגה"
 
+msgid "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it."
+msgstr "שמירת פרטי התחברות הופכת את הפיד לפרטי. קוראים אחרים לא יוכלו למצוא אותו בחיפוש או להירשם אליו."
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr "שמירת כתבות זמינה בכל התוכניות. תגים ופידי RSS לתגים דורשים תוכנית Premium ומעלה."
 
@@ -9218,6 +9230,9 @@ msgstr "Sidecar"
 
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "התחברו והפידים, האימון והכתבות השמורות שלכם יסונכרנו מיד"
+
+msgid "Sign in to Insta-fetch stories."
+msgstr "התחברו כדי למשוך כתבות מיידית."
 
 msgid "Sign in to customize"
 msgstr "התחברות להתאמה אישית"
@@ -12226,6 +12241,9 @@ msgstr "החיוב על המינוי שלכם יחושב באופן יחסי"
 
 msgid "Your subscription will no longer automatically renew."
 msgstr "המינוי שלך לא יתחדש עוד אוטומטית."
+
+msgid "You’ve reached the Insta-fetch limit. Try again later."
+msgstr "הגעתם למגבלת המשיכות המיידיות. נסו שוב מאוחר יותר."
 
 msgid "a folder"
 msgstr "תיקייה"

@@ -2529,6 +2529,15 @@ msgstr "CLI टूल"
 msgid "CLI access requires Premium Archive or Premium Pro."
 msgstr "CLI इस्तेमाल करने के लिए Premium Archive या Premium Pro आवश्यक है।"
 
+msgid "Cached Reddit posts"
+msgstr "कैश की गई Reddit पोस्ट"
+
+msgid "Cached Reddit posts (live fetch failed)"
+msgstr "कैश की गई Reddit पोस्ट (लाइव फ़ेच विफल रहा)"
+
+msgid "Cached Reddit posts (monthly limit reached)"
+msgstr "कैश की गई Reddit पोस्ट (मासिक सीमा पूरी हो गई)"
+
 msgid "Calm serif"
 msgstr "सुकूनभरा सेरिफ़"
 
@@ -8663,6 +8672,9 @@ msgstr "हर फ़ोल्डर में सहेजे गए लेख"
 msgid "Saves per view"
 msgstr "प्रति दृश्य सहेजे गए लेख"
 
+msgid "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it."
+msgstr "लॉगिन सहेजने से यह फ़ीड निजी हो जाती है। दूसरे पाठक इसे खोज में नहीं ढूँढ सकते या इसकी सदस्यता नहीं ले सकते।"
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr "लेख सहेजना सभी प्लान में उपलब्ध है। टैग और टैग RSS फ़ीड के लिए Premium या उससे ऊपर का प्लान चाहिए।"
 
@@ -9277,6 +9289,9 @@ msgstr "साइडकार"
 
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "साइन इन करें और आपकी फ़ीड, ट्रेनिंग और सहेजे गए लेख तुरंत सिंक होंगे"
+
+msgid "Sign in to Insta-fetch stories."
+msgstr "लेख तुरंत फ़ेच करने के लिए लॉग इन करें।"
 
 msgid "Sign in to customize"
 msgstr "अनुकूलित करने के लिए लॉग इन करें"
@@ -12331,6 +12346,9 @@ msgstr "आपकी सदस्यता का शुल्क आनुप�
 
 msgid "Your subscription will no longer automatically renew."
 msgstr "आपकी सदस्यता अपने-आप नवीनीकृत नहीं होगी।"
+
+msgid "You’ve reached the Insta-fetch limit. Try again later."
+msgstr "आप तुरंत फ़ेच करने की सीमा तक पहुँच गए हैं। बाद में फिर से कोशिश करें।"
 
 msgid "a folder"
 msgstr "एक फ़ोल्डर"

@@ -156,7 +156,7 @@ def fetch_page_html(url):
     return fetch_proxied_html(url, headers, "webfeed_preview", direct_status)
 
 
-def fetch_proxied_html(url, headers, source, direct_status, feed=None):
+def fetch_proxied_html(url, headers, source, direct_status, feed=None, user_ids=None):
     """Keep previews and scheduled web feeds on the same fallback path."""
     if getattr(settings, "SCRAPINGBEE_API_KEY", None):
         try:
@@ -170,7 +170,7 @@ def fetch_proxied_html(url, headers, source, direct_status, feed=None):
                 },
                 timeout=15,
             )
-            RScrapingBee.record_response(source, response, url=url)
+            RScrapingBee.record_response(source, response, url=url, user_ids=user_ids)
             text = decode_response_text(response)
             if response.status_code == 200 and text and not is_blocked_response(response):
                 return text

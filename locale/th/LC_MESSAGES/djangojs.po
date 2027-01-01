@@ -2385,6 +2385,15 @@ msgstr "เครื่องมือ CLI"
 msgid "CLI access requires Premium Archive or Premium Pro."
 msgstr "การใช้งาน CLI ต้องมี Premium Archive หรือ Premium Pro"
 
+msgid "Cached Reddit posts"
+msgstr "โพสต์ Reddit ที่แคชไว้"
+
+msgid "Cached Reddit posts (live fetch failed)"
+msgstr "โพสต์ Reddit ที่แคชไว้ (ดึงข้อมูลสดไม่สำเร็จ)"
+
+msgid "Cached Reddit posts (monthly limit reached)"
+msgstr "โพสต์ Reddit ที่แคชไว้ (ถึงขีดจำกัดรายเดือนแล้ว)"
+
 msgid "Calm serif"
 msgstr "เซอริฟสบายตา"
 
@@ -8435,6 +8444,9 @@ msgstr "จำนวนครั้งที่บันทึกต่อโฟ
 msgid "Saves per view"
 msgstr "จำนวนการบันทึกต่อมุมมอง"
 
+msgid "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it."
+msgstr "การบันทึกข้อมูลเข้าสู่ระบบจะทำให้ฟีดนี้เป็นส่วนตัว ผู้อ่านคนอื่นจะค้นหาหรือสมัครรับฟีดนี้ไม่ได้"
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr "บันทึกบทความได้ในทุกแพ็กเกจ ส่วนแท็กและฟีด RSS ของแท็กต้องใช้ Premium ขึ้นไป"
 
@@ -9044,6 +9056,9 @@ msgstr "แผงข้าง"
 
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "เข้าสู่ระบบ แล้วฟีด การฝึก และบทความที่บันทึกไว้จะซิงค์ทันที"
+
+msgid "Sign in to Insta-fetch stories."
+msgstr "ลงชื่อเข้าใช้เพื่อดึงบทความทันที"
 
 msgid "Sign in to customize"
 msgstr "ลงชื่อเข้าใช้เพื่อปรับแต่ง"
@@ -12029,6 +12044,9 @@ msgstr "ระบบจะคิดค่าสมัครสมาชิกต
 
 msgid "Your subscription will no longer automatically renew."
 msgstr "การสมัครของคุณจะไม่ต่ออายุโดยอัตโนมัติอีกต่อไป"
+
+msgid "You’ve reached the Insta-fetch limit. Try again later."
+msgstr "ดึงบทความทันทีถึงขีดจำกัดแล้ว โปรดลองอีกครั้งในภายหลัง"
 
 msgid "a folder"
 msgstr "โฟลเดอร์"

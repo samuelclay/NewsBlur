@@ -2678,6 +2678,15 @@ msgstr "Інструмент командного рядка"
 msgid "CLI access requires Premium Archive or Premium Pro."
 msgstr "Для доступу через CLI потрібен Premium Archive або Premium Pro."
 
+msgid "Cached Reddit posts"
+msgstr "Кешовані дописи Reddit"
+
+msgid "Cached Reddit posts (live fetch failed)"
+msgstr "Кешовані дописи Reddit (не вдалося отримати свіжі дані)"
+
+msgid "Cached Reddit posts (monthly limit reached)"
+msgstr "Кешовані дописи Reddit (місячний ліміт вичерпано)"
+
 msgid "Calm serif"
 msgstr "Спокійна антиква"
 
@@ -8878,6 +8887,11 @@ msgstr "Збережень на папку"
 msgid "Saves per view"
 msgstr "Збережень на перегляд"
 
+msgid "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Збереження логіна зробить цю стрічку приватною. Інші читачі не зможуть знайти її в пошуку або підписатися "
+"на неї."
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr "Зберігати статті можна в будь-якому плані. Теги та RSS-стрічки тегів доступні у плані Premium і вище."
 
@@ -9503,6 +9517,9 @@ msgstr "Супровідний модуль"
 
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "Увійдіть — і ваші стрічки, навчання та збережені статті миттєво синхронізуються"
+
+msgid "Sign in to Insta-fetch stories."
+msgstr "Увійдіть, щоб отримувати статті миттєво."
 
 msgid "Sign in to customize"
 msgstr "Увійдіть, щоб налаштувати"
@@ -12611,6 +12628,9 @@ msgstr "Вартість підписки буде перерахована пр
 
 msgid "Your subscription will no longer automatically renew."
 msgstr "Ваша підписка більше не поновлюватиметься автоматично."
+
+msgid "You’ve reached the Insta-fetch limit. Try again later."
+msgstr "Ви досягли ліміту миттєвого отримання. Спробуйте пізніше."
 
 msgid "a folder"
 msgstr "папку"

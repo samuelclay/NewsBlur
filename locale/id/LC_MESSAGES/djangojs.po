@@ -2533,6 +2533,15 @@ msgstr "Alat CLI"
 msgid "CLI access requires Premium Archive or Premium Pro."
 msgstr "Akses CLI memerlukan Premium Archive atau Premium Pro."
 
+msgid "Cached Reddit posts"
+msgstr "Postingan Reddit yang tersimpan di cache"
+
+msgid "Cached Reddit posts (live fetch failed)"
+msgstr "Postingan Reddit yang tersimpan di cache (pengambilan langsung gagal)"
+
+msgid "Cached Reddit posts (monthly limit reached)"
+msgstr "Postingan Reddit yang tersimpan di cache (batas bulanan tercapai)"
+
 msgid "Calm serif"
 msgstr "Serif yang menenangkan"
 
@@ -8688,6 +8697,11 @@ msgstr "Simpanan per folder"
 msgid "Saves per view"
 msgstr "Simpan per tampilan"
 
+msgid "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Menyimpan login akan menjadikan feed ini privat. Pembaca lain tidak dapat menemukannya lewat pencarian atau"
+" berlangganan."
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr "Menyimpan artikel tersedia di semua paket. Tag dan feed RSS tag memerlukan paket Premium atau lebih tinggi."
 
@@ -9309,6 +9323,9 @@ msgstr "Sidecar"
 
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "Masuk agar feed, pelatihan, dan artikel tersimpan Anda langsung disinkronkan"
+
+msgid "Sign in to Insta-fetch stories."
+msgstr "Masuk untuk mengambil artikel secara instan."
 
 msgid "Sign in to customize"
 msgstr "Masuk untuk menyesuaikan"
@@ -12386,6 +12403,9 @@ msgstr "Biaya langganan Anda akan dihitung secara prorata"
 
 msgid "Your subscription will no longer automatically renew."
 msgstr "Langganan Anda tidak akan diperpanjang otomatis lagi."
+
+msgid "You’ve reached the Insta-fetch limit. Try again later."
+msgstr "Anda telah mencapai batas pengambilan instan. Coba lagi nanti."
 
 msgid "a folder"
 msgstr "sebuah folder"

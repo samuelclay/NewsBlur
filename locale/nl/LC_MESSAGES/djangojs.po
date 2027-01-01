@@ -2527,6 +2527,15 @@ msgstr "CLI-tool"
 msgid "CLI access requires Premium Archive or Premium Pro."
 msgstr "Voor CLI-toegang is Premium Archive of Premium Pro vereist."
 
+msgid "Cached Reddit posts"
+msgstr "Opgeslagen Reddit-berichten"
+
+msgid "Cached Reddit posts (live fetch failed)"
+msgstr "Opgeslagen Reddit-berichten (live ophalen mislukt)"
+
+msgid "Cached Reddit posts (monthly limit reached)"
+msgstr "Opgeslagen Reddit-berichten (maandlimiet bereikt)"
+
 msgid "Calm serif"
 msgstr "Rustig schreeflettertype"
 
@@ -8683,6 +8692,11 @@ msgstr "Opgeslagen artikelen per map"
 msgid "Saves per view"
 msgstr "Opslagen per weergave"
 
+msgid "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it."
+msgstr ""
+"Als je een inlog opslaat, wordt deze feed privé. Andere lezers kunnen de feed niet vinden in zoekresultaten"
+" of zich erop abonneren."
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr ""
 "Artikelen opslaan is beschikbaar bij alle abonnementen. Tags en RSS-feeds voor tags vereisen Premium of "
@@ -9302,6 +9316,9 @@ msgstr "Zijwagen"
 
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "Log in en je feeds, training en opgeslagen artikelen worden direct gesynchroniseerd"
+
+msgid "Sign in to Insta-fetch stories."
+msgstr "Meld je aan om artikelen direct op te halen."
 
 msgid "Sign in to customize"
 msgstr "Log in om aan te passen"
@@ -12376,6 +12393,9 @@ msgstr "Je abonnement wordt naar rato berekend"
 
 msgid "Your subscription will no longer automatically renew."
 msgstr "Je abonnement wordt niet langer automatisch verlengd."
+
+msgid "You’ve reached the Insta-fetch limit. Try again later."
+msgstr "Je hebt de limiet voor direct ophalen bereikt. Probeer het later opnieuw."
 
 msgid "a folder"
 msgstr "een map"
