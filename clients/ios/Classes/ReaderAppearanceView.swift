@@ -1039,6 +1039,22 @@ private struct AppearanceRowView: View {
                         showChip(option: option)
                     }
                 }
+            } else if setting.isSystemSize {
+                HStack(spacing: AppearanceMetrics.labelGap) {
+                    AppearanceLabel(title: setting.title, icon: ReaderAppearanceIcon.name(forSetting: setting.key))
+                        .frame(width: labelWidth, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(NBLocalization.text("Use system size") + " · " + NBLocalization.text("On"))
+                            .font(.footnote.weight(.semibold))
+                            .foregroundColor(AppearanceColors.text)
+                        Text(NBLocalization.text("Preferences") + " › " + NBLocalization.text("Text Size"))
+                            .font(.caption)
+                            .foregroundColor(AppearanceColors.secondaryText)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .accessibilityElement(children: .combine)
             } else if setting.isSpectrum {
                 HStack(alignment: .center, spacing: AppearanceMetrics.labelGap) {
                     AppearanceLabel(title: setting.title, icon: ReaderAppearanceIcon.name(forSetting: setting.key))
