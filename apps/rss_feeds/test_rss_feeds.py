@@ -9607,6 +9607,12 @@ class Test_TextImporterBlockedFallsBackToProxy(TestCase):
     mistaken for the article. apps/rss_feeds/text_importer.py"""
 
     STORY_URL = "https://www.tmz.com/2026/09/16/chris-brown-calls-out-texas-rep-venton-jones/"
+    COURRIER_URL = "https://www.courrierinternational.com/article/les-informations-de-la-nuit"
+    JS_NOTICE = (
+        '<div class="noscript-content"><img class="error-icon" src="/error.png">'
+        '<span class="noscript-span">JavaScript is disabled in your browser.</span>'
+        "<p>Please enable JavaScript to proceed.</p></div>"
+    )
     ARTICLE_HTML = (
         b"<html><head><title>Chris Brown Slams Texas Rep</title></head><body><article>"
         b'<img src="https://imagez.tmz.com/image/cc/4by3/2026/09/16/lead_md.jpg">'
@@ -9667,6 +9673,44 @@ class Test_TextImporterBlockedFallsBackToProxy(TestCase):
         from apps.rss_feeds.text_importer import TextImporter
 
         return TextImporter(story=self._story(), story_url=self.STORY_URL)
+
+    def test_courrier_challenge_falls_back_instead_of_saving_the_warning(self):
+        from apps.rss_feeds.text_importer import TextImporter
+
+        story = self._story()
+        story.story_permalink = self.COURRIER_URL
+        story.image_urls = ["https://focus.courrierinternational.com/photo.jpg"]
+        story.story_content_z = zlib.compress(b"<p>Les informations de la nuit</p>")
+        importer = TextImporter(story=story)
+        parsed = {"content": self.JS_NOTICE, "url": self.COURRIER_URL, "lead_image_url": None}
+        page = f"<html><head><title>Client Challenge</title></head><body>{self.JS_NOTICE}</body></html>"
+        for title in ("Client Challenge", None):
+            with self.subTest(title=title):
+                story.original_text_z = None
+                mercury = self._response(200, json.encode(dict(parsed, title=title)).encode())
+                direct = self._response(200, page.encode(), url=self.COURRIER_URL)
+                article = self._response(200, self.ARTICLE_HTML, url=self.COURRIER_URL)
+                with patch.object(importer, "fetch_request", side_effect=[mercury, direct]), patch.object(
+                    importer, "fetch_blocked_page", return_value=article
+                ):
+                    self.assertIn("Chris Brown is slamming", importer.fetch())
+                self.assertIn(b"Chris Brown is slamming", zlib.decompress(story.original_text_z))
+
+    @patch("apps.rss_feeds.models.Feed.get_by_id")
+    def test_courrier_retries_only_when_the_cached_text_is_just_the_warning(self, mock_feed):
+        story = MStory(story_feed_id=1, story_permalink=self.COURRIER_URL)
+        notice = ('<img src="photo.jpg">' + self.JS_NOTICE).encode()
+        article = notice + b"<p>The article explains how JavaScript works.</p>"
+        with patch("apps.rss_feeds.models.TextImporter") as importer, patch.object(
+            story, "extract_image_urls"
+        ), patch.object(story, "save"):
+            importer.return_value.fetch.side_effect = [None, {"content": "<p>La suite du reportage</p>"}]
+            story.original_text_z = zlib.compress(article)
+            self.assertEqual(story.fetch_original_text(), article)
+            story.original_text_z = zlib.compress(notice)
+            self.assertIsNone(story.fetch_original_text())
+            self.assertIsNone(story.original_text_z)
+            self.assertEqual(story.fetch_original_text(), "<p>La suite du reportage</p>")
 
     @override_settings(KASARO_API_KEY="backup")
     @patch("utils.url_safety._resolve_hostname", return_value={ipaddress.ip_address("93.184.216.34")})

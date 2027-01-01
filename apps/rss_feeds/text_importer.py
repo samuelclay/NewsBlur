@@ -98,6 +98,28 @@ def is_google_consent_text(text):
     return privacy_link or (accept and reject)
 
 
+def is_client_challenge_text(text):
+    """Match the entire JavaScript notice, even if the extractor kept a lead image."""
+    if not text or "JavaScript" not in smart_str(text, errors="replace"):
+        return False
+    page = BeautifulSoup(text, "lxml")
+    visible = " ".join((page.body or page).get_text(" ", strip=True).split())
+    return visible == "JavaScript is disabled in your browser. Please enable JavaScript to proceed."
+
+
+def is_cached_interstitial(url, text_z):
+    """Only decompress cached text for sites known to have stored these notices."""
+    if is_google_news_url(url):
+        return is_google_consent_text(zlib.decompress(text_z))
+    try:
+        host = urlparse(url or "").hostname
+    except ValueError:
+        return False
+    if host not in ("courrierinternational.com", "www.courrierinternational.com"):
+        return False
+    return is_client_challenge_text(zlib.decompress(text_z))
+
+
 # A site that blocks NewsBlur's servers answers an article-page request with one of these
 # statuses, or with a 200 whose body is a bot challenge instead of the article. Shared by
 # TextImporter (Text view) and PageImporter (Story view), which fall back to ScrapingBee.
@@ -144,6 +166,9 @@ def is_blocked_response(response):
     if any(marker in content_start for marker in BOT_CHALLENGE_MARKUP):
         return True
     title = PAGE_TITLE_RE.search(content_start)
+    # text_importer.py: Courrier's HTTP 200 challenge has both markers. The title alone is ambiguous.
+    if title and title.group(1).strip() == b"client challenge" and b"noscript-content" in content_start:
+        return True
     return bool(title) and is_bot_challenge_title(title.group(1))
 
 
@@ -485,6 +510,9 @@ class TextImporter:
     def process_content(
         self, content, title, url, image, skip_save=False, return_document=False, original_text_doc=None
     ):
+        # text_importer.py: A feed image can make the notice longer than the original summary.
+        if is_client_challenge_text(content):
+            return
         original_story_content = (
             self.story and self.story.story_content_z and zlib.decompress(self.story.story_content_z)
         )
