@@ -1947,6 +1947,199 @@
       "id": 9
     },
     {
+      "type": "stat",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "U1-fPO3Mk"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "expr": "max(users{category=\"premium_non_trial\"})",
+          "legendFormat": "__auto",
+          "range": false,
+          "instant": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "expr": "max(users{category=\"archive\"})",
+          "legendFormat": "__auto",
+          "range": false,
+          "instant": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "expr": "max(users{category=\"pro\"})",
+          "legendFormat": "__auto",
+          "range": false,
+          "instant": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "expr": "max(users{category=\"daily\"})",
+          "legendFormat": "__auto",
+          "range": false,
+          "instant": true,
+          "refId": "D"
+        }
+      ],
+      "gridPos": {
+        "w": 24,
+        "h": 2,
+        "x": 0,
+        "y": 27
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Premium"
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Archive"
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Pro"
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Daily"
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "wideLayout": true,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "showPercentChange": false,
+        "percentChangeColorMode": "standard",
+        "text": {
+          "titleSize": 12
+        }
+      },
+      "transparent": true,
+      "id": 10
+    },
+    {
       "type": "timeseries",
       "title": "Premium readers",
       "datasource": {
@@ -1971,7 +2164,7 @@
         "w": 6,
         "h": 7,
         "x": 0,
-        "y": 27
+        "y": 29
       },
       "fieldConfig": {
         "defaults": {
@@ -2027,7 +2220,7 @@
       "description": "Everyone on a paid plan. Trials aren't counted.",
       "timeFrom": "1y",
       "interval": "1d",
-      "id": 10
+      "id": 11
     },
     {
       "type": "timeseries",
@@ -2054,7 +2247,7 @@
         "w": 6,
         "h": 7,
         "x": 6,
-        "y": 27
+        "y": 29
       },
       "fieldConfig": {
         "defaults": {
@@ -2110,7 +2303,7 @@
       },
       "timeFrom": "4y",
       "interval": "1d",
-      "id": 11
+      "id": 12
     },
     {
       "type": "timeseries",
@@ -2137,7 +2330,7 @@
         "w": 6,
         "h": 7,
         "x": 12,
-        "y": 27
+        "y": 29
       },
       "fieldConfig": {
         "defaults": {
@@ -2193,7 +2386,7 @@
       },
       "timeFrom": "4y",
       "interval": "1d",
-      "id": 12
+      "id": 13
     },
     {
       "type": "timeseries",
@@ -2220,7 +2413,7 @@
         "w": 6,
         "h": 7,
         "x": 18,
-        "y": 27
+        "y": 29
       },
       "fieldConfig": {
         "defaults": {
@@ -2276,7 +2469,7 @@
       "description": "Seen in the past 24 hours, 7-day average.",
       "timeFrom": "4y",
       "interval": "7d",
-      "id": 13
+      "id": 14
     },
     {
       "type": "bargauge",
@@ -2423,7 +2616,7 @@
         "w": 12,
         "h": 10,
         "x": 0,
-        "y": 34
+        "y": 36
       },
       "fieldConfig": {
         "defaults": {
@@ -2752,7 +2945,7 @@
         }
       },
       "description": "How much of each allowance is used. The gray bar is how much time in its billing period has passed. Red means use is running ahead of the calendar.",
-      "id": 14
+      "id": 15
     },
     {
       "type": "timeseries",
@@ -2815,7 +3008,7 @@
         "w": 12,
         "h": 10,
         "x": 12,
-        "y": 34
+        "y": 36
       },
       "fieldConfig": {
         "defaults": {
@@ -2930,17 +3123,17 @@
       "description": "Percent of each allowance used. The dashed line is the limit.",
       "timeFrom": "45d",
       "interval": "6h",
-      "id": 15
+      "id": 16
     },
     {
       "type": "row",
       "title": "Money: $${year_k}K in the last 12 months",
       "collapsed": false,
       "panels": [],
-      "id": 16,
+      "id": 17,
       "gridPos": {
         "x": 0,
-        "y": 44,
+        "y": 46,
         "w": 24,
         "h": 1
       }
@@ -2970,7 +3163,7 @@
         "w": 24,
         "h": 8,
         "x": 0,
-        "y": 45
+        "y": 47
       },
       "fieldConfig": {
         "defaults": {
@@ -3094,7 +3287,7 @@
           }
         }
       ],
-      "id": 17
+      "id": 18
     },
     {
       "type": "table",
@@ -3121,7 +3314,7 @@
         "w": 12,
         "h": 8,
         "x": 0,
-        "y": 53
+        "y": 55
       },
       "fieldConfig": {
         "defaults": {
@@ -3331,7 +3524,7 @@
           }
         }
       ],
-      "id": 18
+      "id": 19
     },
     {
       "type": "barchart",
@@ -3358,7 +3551,7 @@
         "w": 12,
         "h": 8,
         "x": 12,
-        "y": 53
+        "y": 55
       },
       "fieldConfig": {
         "defaults": {
@@ -3524,7 +3717,7 @@
           }
         }
       ],
-      "id": 19
+      "id": 20
     },
     {
       "type": "barchart",
@@ -3551,7 +3744,7 @@
         "w": 12,
         "h": 9,
         "x": 0,
-        "y": 61
+        "y": 63
       },
       "fieldConfig": {
         "defaults": {
@@ -3717,7 +3910,7 @@
           }
         }
       ],
-      "id": 20
+      "id": 21
     },
     {
       "type": "barchart",
@@ -3744,7 +3937,7 @@
         "w": 12,
         "h": 9,
         "x": 12,
-        "y": 61
+        "y": 63
       },
       "fieldConfig": {
         "defaults": {
@@ -3893,7 +4086,7 @@
           }
         }
       ],
-      "id": 21
+      "id": 22
     },
     {
       "type": "barchart",
@@ -3920,7 +4113,7 @@
         "w": 12,
         "h": 9,
         "x": 0,
-        "y": 70
+        "y": 72
       },
       "fieldConfig": {
         "defaults": {
@@ -4052,7 +4245,7 @@
           }
         }
       ],
-      "id": 22
+      "id": 23
     },
     {
       "type": "barchart",
@@ -4079,7 +4272,7 @@
         "w": 12,
         "h": 9,
         "x": 12,
-        "y": 70
+        "y": 72
       },
       "fieldConfig": {
         "defaults": {
@@ -4269,7 +4462,7 @@
           }
         }
       ],
-      "id": 23
+      "id": 24
     },
     {
       "type": "timeseries",
@@ -4296,7 +4489,7 @@
         "w": 12,
         "h": 9,
         "x": 0,
-        "y": 79
+        "y": 81
       },
       "fieldConfig": {
         "defaults": {
@@ -4437,7 +4630,7 @@
           }
         }
       ],
-      "id": 24
+      "id": 25
     },
     {
       "type": "barchart",
@@ -4464,7 +4657,7 @@
         "w": 12,
         "h": 9,
         "x": 12,
-        "y": 79
+        "y": 81
       },
       "fieldConfig": {
         "defaults": {
@@ -4596,7 +4789,7 @@
           }
         }
       ],
-      "id": 25
+      "id": 26
     },
     {
       "type": "stat",
@@ -4666,7 +4859,7 @@
         "w": 24,
         "h": 5,
         "x": 0,
-        "y": 88
+        "y": 90
       },
       "fieldConfig": {
         "defaults": {
@@ -4804,7 +4997,7 @@
         }
       },
       "description": "Last 12 months, with costs from the newest year in the P&L. Margin before pay leaves out what people are paid. Set to renew is the share of paid accounts with renewal on, and Refunded is the share of sales given back.",
-      "id": 26
+      "id": 27
     },
     {
       "type": "trend",
@@ -4831,7 +5024,7 @@
         "w": 8,
         "h": 8,
         "x": 0,
-        "y": 93
+        "y": 95
       },
       "fieldConfig": {
         "defaults": {
@@ -4970,7 +5163,7 @@
           }
         }
       ],
-      "id": 27
+      "id": 28
     },
     {
       "type": "timeseries",
@@ -4997,7 +5190,7 @@
         "w": 8,
         "h": 8,
         "x": 8,
-        "y": 93
+        "y": 95
       },
       "fieldConfig": {
         "defaults": {
@@ -5108,7 +5301,7 @@
           }
         }
       ],
-      "id": 28
+      "id": 29
     },
     {
       "type": "timeseries",
@@ -5135,7 +5328,7 @@
         "w": 8,
         "h": 8,
         "x": 16,
-        "y": 93
+        "y": 95
       },
       "fieldConfig": {
         "defaults": {
@@ -5246,17 +5439,17 @@
           }
         }
       ],
-      "id": 29
+      "id": 30
     },
     {
       "type": "row",
       "title": "Readers: ${readers_month}K this month, ${readers_day}K today",
       "collapsed": false,
       "panels": [],
-      "id": 30,
+      "id": 31,
       "gridPos": {
         "x": 0,
-        "y": 101,
+        "y": 103,
         "w": 24,
         "h": 1
       }
@@ -5286,7 +5479,7 @@
         "w": 8,
         "h": 7,
         "x": 0,
-        "y": 102
+        "y": 104
       },
       "fieldConfig": {
         "defaults": {
@@ -5342,7 +5535,7 @@
       "description": "Seen in the past 30 days.",
       "timeFrom": "4y",
       "interval": "1d",
-      "id": 31
+      "id": 32
     },
     {
       "type": "timeseries",
@@ -5369,7 +5562,7 @@
         "w": 8,
         "h": 7,
         "x": 8,
-        "y": 102
+        "y": 104
       },
       "fieldConfig": {
         "defaults": {
@@ -5424,7 +5617,7 @@
       },
       "timeFrom": "1y",
       "interval": "1d",
-      "id": 32
+      "id": 33
     },
     {
       "type": "timeseries",
@@ -5451,7 +5644,7 @@
         "w": 8,
         "h": 7,
         "x": 16,
-        "y": 102
+        "y": 104
       },
       "fieldConfig": {
         "defaults": {
@@ -5507,17 +5700,17 @@
       },
       "timeFrom": "1y",
       "interval": "1d",
-      "id": 33
+      "id": 34
     },
     {
       "type": "row",
       "title": "Signups: ${signed_up} in 28 days, ${signed_paid} paid",
       "collapsed": false,
       "panels": [],
-      "id": 34,
+      "id": 35,
       "gridPos": {
         "x": 0,
-        "y": 109,
+        "y": 111,
         "w": 24,
         "h": 1
       }
@@ -5601,7 +5794,7 @@
         "w": 24,
         "h": 5,
         "x": 0,
-        "y": 110
+        "y": 112
       },
       "fieldConfig": {
         "defaults": {
@@ -5746,7 +5939,7 @@
           "titleSize": 12
         }
       },
-      "id": 35
+      "id": 36
     },
     {
       "type": "table",
@@ -5773,7 +5966,7 @@
         "w": 12,
         "h": 10,
         "x": 0,
-        "y": 115
+        "y": 117
       },
       "fieldConfig": {
         "defaults": {
@@ -5968,7 +6161,7 @@
           }
         }
       ],
-      "id": 36
+      "id": 37
     },
     {
       "type": "barchart",
@@ -5995,7 +6188,7 @@
         "w": 12,
         "h": 10,
         "x": 12,
-        "y": 115
+        "y": 117
       },
       "fieldConfig": {
         "defaults": {
@@ -6114,7 +6307,7 @@
           }
         }
       ],
-      "id": 37
+      "id": 38
     },
     {
       "type": "timeseries",
@@ -6141,7 +6334,7 @@
         "w": 24,
         "h": 8,
         "x": 0,
-        "y": 125
+        "y": 127
       },
       "fieldConfig": {
         "defaults": {
@@ -6198,17 +6391,17 @@
       "description": "All time, counted since January 2026.",
       "timeFrom": "1y",
       "interval": "1d",
-      "id": 38
+      "id": 39
     },
     {
       "type": "row",
       "title": "Price migration: $${migrated} more a year",
       "collapsed": false,
       "panels": [],
-      "id": 39,
+      "id": 40,
       "gridPos": {
         "x": 0,
-        "y": 133,
+        "y": 135,
         "w": 24,
         "h": 1
       }
@@ -6270,7 +6463,7 @@
         "w": 24,
         "h": 4,
         "x": 0,
-        "y": 134
+        "y": 136
       },
       "fieldConfig": {
         "defaults": {
@@ -6384,7 +6577,7 @@
         }
       },
       "description": "Stripe stayed is the share who took the new price. PayPal returned is the share who subscribed again after their old plan was cancelled.",
-      "id": 40
+      "id": 41
     },
     {
       "type": "timeseries",
@@ -6435,7 +6628,7 @@
         "w": 12,
         "h": 8,
         "x": 0,
-        "y": 138
+        "y": 140
       },
       "fieldConfig": {
         "defaults": {
@@ -6521,7 +6714,7 @@
       },
       "timeFrom": "200d",
       "interval": "1d",
-      "id": 41
+      "id": 42
     },
     {
       "type": "timeseries",
@@ -6572,7 +6765,7 @@
         "w": 12,
         "h": 8,
         "x": 12,
-        "y": 138
+        "y": 140
       },
       "fieldConfig": {
         "defaults": {
@@ -6658,17 +6851,17 @@
       },
       "timeFrom": "200d",
       "interval": "1d",
-      "id": 42
+      "id": 43
     },
     {
       "type": "row",
       "title": "Site: ${load_ms} ms load time, ${down} servers down",
       "collapsed": false,
       "panels": [],
-      "id": 43,
+      "id": 44,
       "gridPos": {
         "x": 0,
-        "y": 146,
+        "y": 148,
         "w": 24,
         "h": 1
       }
@@ -6698,7 +6891,7 @@
         "w": 12,
         "h": 8,
         "x": 0,
-        "y": 147
+        "y": 149
       },
       "fieldConfig": {
         "defaults": {
@@ -6755,7 +6948,7 @@
       "description": "7-day average, so you can tell slow from normal.",
       "timeFrom": "1560d",
       "interval": "7d",
-      "id": 44
+      "id": 45
     },
     {
       "type": "timeseries",
@@ -6782,7 +6975,7 @@
         "w": 12,
         "h": 8,
         "x": 12,
-        "y": 147
+        "y": 149
       },
       "fieldConfig": {
         "defaults": {
@@ -6838,7 +7031,7 @@
       },
       "description": "Feed load time. The hourly average hides these.",
       "interval": "1h",
-      "id": 45
+      "id": 46
     },
     {
       "type": "timeseries",
@@ -6877,7 +7070,7 @@
         "w": 12,
         "h": 8,
         "x": 0,
-        "y": 155
+        "y": 157
       },
       "fieldConfig": {
         "defaults": {
@@ -6948,7 +7141,7 @@
       },
       "description": "90th percentile over an hour.",
       "interval": "30m",
-      "id": 46
+      "id": 47
     },
     {
       "type": "timeseries",
@@ -6987,7 +7180,7 @@
         "w": 12,
         "h": 8,
         "x": 12,
-        "y": 155
+        "y": 157
       },
       "fieldConfig": {
         "defaults": {
@@ -7058,7 +7251,7 @@
       },
       "description": "The happ-web servers. Refresh servers are slow by design, so they're left out.",
       "interval": "30m",
-      "id": 47
+      "id": 48
     },
     {
       "type": "timeseries",
@@ -7121,7 +7314,7 @@
         "w": 12,
         "h": 8,
         "x": 0,
-        "y": 163
+        "y": 165
       },
       "fieldConfig": {
         "defaults": {
@@ -7221,7 +7414,7 @@
         }
       },
       "interval": "30m",
-      "id": 48
+      "id": 49
     },
     {
       "type": "timeseries",
@@ -7272,7 +7465,7 @@
         "w": 12,
         "h": 8,
         "x": 12,
-        "y": 163
+        "y": 165
       },
       "fieldConfig": {
         "defaults": {
@@ -7358,7 +7551,7 @@
       },
       "description": "Share of feeds whose unread stories had to be rebuilt.",
       "interval": "30m",
-      "id": 49
+      "id": 50
     },
     {
       "type": "timeseries",
@@ -7385,7 +7578,7 @@
         "w": 8,
         "h": 8,
         "x": 0,
-        "y": 171
+        "y": 173
       },
       "fieldConfig": {
         "defaults": {
@@ -7441,7 +7634,7 @@
       },
       "description": "Pages that failed with a 5xx.",
       "interval": "30m",
-      "id": 50
+      "id": 51
     },
     {
       "type": "timeseries",
@@ -7506,7 +7699,7 @@
         "w": 8,
         "h": 8,
         "x": 8,
-        "y": 171
+        "y": 173
       },
       "fieldConfig": {
         "defaults": {
@@ -7584,7 +7777,7 @@
         }
       },
       "timeFrom": "90d",
-      "id": 51
+      "id": 52
     },
     {
       "type": "timeseries",
@@ -7623,7 +7816,7 @@
         "w": 8,
         "h": 8,
         "x": 16,
-        "y": 171
+        "y": 173
       },
       "fieldConfig": {
         "defaults": {
@@ -7694,7 +7887,7 @@
       },
       "description": "Requests per hour.",
       "interval": "30m",
-      "id": 52
+      "id": 53
     },
     {
       "type": "state-timeline",
@@ -7721,7 +7914,7 @@
         "w": 24,
         "h": 8,
         "x": 0,
-        "y": 179
+        "y": 181
       },
       "fieldConfig": {
         "defaults": {
@@ -7781,17 +7974,17 @@
         }
       },
       "description": "Only servers that had an outage in this time range are listed. Red is down.",
-      "id": 53
+      "id": 54
     },
     {
       "type": "row",
       "title": "Fetching: ${waiting} waiting, ${per_feed}s a feed",
       "collapsed": false,
       "panels": [],
-      "id": 54,
+      "id": 55,
       "gridPos": {
         "x": 0,
-        "y": 187,
+        "y": 189,
         "w": 24,
         "h": 1
       }
@@ -7821,7 +8014,7 @@
         "w": 12,
         "h": 8,
         "x": 0,
-        "y": 188
+        "y": 190
       },
       "fieldConfig": {
         "defaults": {
@@ -7877,7 +8070,7 @@
       },
       "description": "The most waiting at any point in each hour.",
       "interval": "1h",
-      "id": 55
+      "id": 56
     },
     {
       "type": "timeseries",
@@ -7952,7 +8145,7 @@
         "w": 12,
         "h": 8,
         "x": 12,
-        "y": 188
+        "y": 190
       },
       "fieldConfig": {
         "defaults": {
@@ -8068,7 +8261,7 @@
       },
       "description": "Average per feed. Pages and icons aren't fetched every time.",
       "interval": "30m",
-      "id": 56
+      "id": 57
     },
     {
       "type": "timeseries",
@@ -8131,7 +8324,7 @@
         "w": 12,
         "h": 8,
         "x": 0,
-        "y": 196
+        "y": 198
       },
       "fieldConfig": {
         "defaults": {
@@ -8231,7 +8424,7 @@
         }
       },
       "interval": "30m",
-      "id": 57
+      "id": 58
     },
     {
       "type": "bargauge",
@@ -8257,7 +8450,7 @@
         "w": 12,
         "h": 8,
         "x": 12,
-        "y": 196
+        "y": 198
       },
       "fieldConfig": {
         "defaults": {
@@ -8308,17 +8501,17 @@
         }
       },
       "description": "Fetches put off to stay under each site's limit.",
-      "id": 58
+      "id": 59
     },
     {
       "type": "row",
       "title": "Vendors: ScrapingBee ${bee}% used",
       "collapsed": false,
       "panels": [],
-      "id": 59,
+      "id": 60,
       "gridPos": {
         "x": 0,
-        "y": 204,
+        "y": 206,
         "w": 24,
         "h": 1
       }
@@ -8348,7 +8541,7 @@
         "w": 12,
         "h": 8,
         "x": 0,
-        "y": 205
+        "y": 207
       },
       "fieldConfig": {
         "defaults": {
@@ -8405,7 +8598,7 @@
       "description": "Credits used, full days in UTC.",
       "timeFrom": "90d",
       "interval": "1d",
-      "id": 60
+      "id": 61
     },
     {
       "type": "bargauge",
@@ -8431,7 +8624,7 @@
         "w": 12,
         "h": 8,
         "x": 12,
-        "y": 205
+        "y": 207
       },
       "fieldConfig": {
         "defaults": {
@@ -8554,7 +8747,7 @@
           "valueSize": 13
         }
       },
-      "id": 61
+      "id": 62
     },
     {
       "type": "timeseries",
@@ -8581,7 +8774,7 @@
         "w": 12,
         "h": 8,
         "x": 0,
-        "y": 213
+        "y": 215
       },
       "fieldConfig": {
         "defaults": {
@@ -8638,7 +8831,7 @@
       "description": "Results used, full days in UTC.",
       "timeFrom": "90d",
       "interval": "1d",
-      "id": 62
+      "id": 63
     },
     {
       "type": "timeseries",
@@ -8665,7 +8858,7 @@
         "w": 12,
         "h": 8,
         "x": 12,
-        "y": 213
+        "y": 215
       },
       "fieldConfig": {
         "defaults": {
@@ -8722,7 +8915,7 @@
       "description": "Full days, in UTC.",
       "timeFrom": "90d",
       "interval": "1d",
-      "id": 63
+      "id": 64
     },
     {
       "type": "timeseries",
@@ -8749,7 +8942,7 @@
         "w": 12,
         "h": 8,
         "x": 0,
-        "y": 221
+        "y": 223
       },
       "fieldConfig": {
         "defaults": {
@@ -8806,7 +8999,7 @@
       "description": "Traffic on full days in UTC. Started December 25, 2026.",
       "timeFrom": "60d",
       "interval": "1d",
-      "id": 64
+      "id": 65
     },
     {
       "type": "timeseries",
@@ -8833,7 +9026,7 @@
         "w": 12,
         "h": 8,
         "x": 12,
-        "y": 221
+        "y": 223
       },
       "fieldConfig": {
         "defaults": {
@@ -8891,7 +9084,7 @@
       "description": "Dollars spent, full days in UTC.",
       "timeFrom": "90d",
       "interval": "1d",
-      "id": 65
+      "id": 66
     },
     {
       "type": "bargauge",
@@ -8917,7 +9110,7 @@
         "w": 12,
         "h": 8,
         "x": 0,
-        "y": 229
+        "y": 231
       },
       "fieldConfig": {
         "defaults": {
@@ -9040,7 +9233,7 @@
           "valueSize": 13
         }
       },
-      "id": 66
+      "id": 67
     },
     {
       "type": "bargauge",
@@ -9066,7 +9259,7 @@
         "w": 12,
         "h": 8,
         "x": 12,
-        "y": 229
+        "y": 231
       },
       "fieldConfig": {
         "defaults": {
@@ -9116,17 +9309,17 @@
           "valueSize": 13
         }
       },
-      "id": 67
+      "id": 68
     },
     {
       "type": "row",
       "title": "Features: ${discover} Discover, ${listeners} Listen",
       "collapsed": false,
       "panels": [],
-      "id": 68,
+      "id": 69,
       "gridPos": {
         "x": 0,
-        "y": 237,
+        "y": 239,
         "w": 24,
         "h": 1
       }
@@ -9204,7 +9397,7 @@
         "w": 24,
         "h": 18,
         "x": 0,
-        "y": 238
+        "y": 240
       },
       "fieldConfig": {
         "defaults": {
@@ -9397,17 +9590,17 @@
         }
       ],
       "timeFrom": "90d",
-      "id": 69
+      "id": 70
     },
     {
       "type": "row",
       "title": "Listen: ${listeners} listeners in 30 days",
       "collapsed": false,
       "panels": [],
-      "id": 70,
+      "id": 71,
       "gridPos": {
         "x": 0,
-        "y": 256,
+        "y": 258,
         "w": 24,
         "h": 1
       }
@@ -9437,7 +9630,7 @@
         "w": 8,
         "h": 7,
         "x": 0,
-        "y": 257
+        "y": 259
       },
       "fieldConfig": {
         "defaults": {
@@ -9494,7 +9687,7 @@
       "description": "Past 30 days.",
       "timeFrom": "90d",
       "interval": "1d",
-      "id": 71
+      "id": 72
     },
     {
       "type": "bargauge",
@@ -9520,7 +9713,7 @@
         "w": 8,
         "h": 7,
         "x": 8,
-        "y": 257
+        "y": 259
       },
       "fieldConfig": {
         "defaults": {
@@ -9620,7 +9813,7 @@
         }
       },
       "description": "Past 30 days.",
-      "id": 72
+      "id": 73
     },
     {
       "type": "bargauge",
@@ -9668,7 +9861,7 @@
         "w": 8,
         "h": 7,
         "x": 16,
-        "y": 257
+        "y": 259
       },
       "fieldConfig": {
         "defaults": {
@@ -9719,17 +9912,17 @@
         }
       },
       "description": "Past 30 days.",
-      "id": 73
+      "id": 74
     },
     {
       "type": "row",
       "title": "Reorganize: ${applied} applied in 30 days",
       "collapsed": false,
       "panels": [],
-      "id": 74,
+      "id": 75,
       "gridPos": {
         "x": 0,
-        "y": 264,
+        "y": 266,
         "w": 24,
         "h": 1
       }
@@ -9771,7 +9964,7 @@
         "w": 8,
         "h": 7,
         "x": 0,
-        "y": 265
+        "y": 267
       },
       "fieldConfig": {
         "defaults": {
@@ -9843,7 +10036,7 @@
       "description": "Readers in the past day, all plans.",
       "timeFrom": "30d",
       "interval": "1d",
-      "id": 75
+      "id": 76
     },
     {
       "type": "bargauge",
@@ -9869,7 +10062,7 @@
         "w": 8,
         "h": 7,
         "x": 8,
-        "y": 265
+        "y": 267
       },
       "fieldConfig": {
         "defaults": {
@@ -9957,7 +10150,7 @@
         }
       },
       "description": "Past 30 days.",
-      "id": 76
+      "id": 77
     },
     {
       "type": "timeseries",
@@ -9984,7 +10177,7 @@
         "w": 8,
         "h": 7,
         "x": 16,
-        "y": 265
+        "y": 267
       },
       "fieldConfig": {
         "defaults": {
@@ -10041,17 +10234,17 @@
       "description": "Past 30 days, rolling.",
       "timeFrom": "30d",
       "interval": "1d",
-      "id": 77
+      "id": 78
     },
     {
       "type": "row",
       "title": "Web Feeds: ${webfeeds} active feeds",
       "collapsed": false,
       "panels": [],
-      "id": 78,
+      "id": 79,
       "gridPos": {
         "x": 0,
-        "y": 272,
+        "y": 274,
         "w": 24,
         "h": 1
       }
@@ -10081,7 +10274,7 @@
         "w": 8,
         "h": 7,
         "x": 0,
-        "y": 273
+        "y": 275
       },
       "fieldConfig": {
         "defaults": {
@@ -10138,7 +10331,7 @@
       "description": "Pages analyzed.",
       "timeFrom": "90d",
       "interval": "1d",
-      "id": 79
+      "id": 80
     },
     {
       "type": "timeseries",
@@ -10165,7 +10358,7 @@
         "w": 8,
         "h": 7,
         "x": 8,
-        "y": 273
+        "y": 275
       },
       "fieldConfig": {
         "defaults": {
@@ -10221,7 +10414,7 @@
       },
       "timeFrom": "90d",
       "interval": "1d",
-      "id": 80
+      "id": 81
     },
     {
       "type": "timeseries",
@@ -10248,7 +10441,7 @@
         "w": 8,
         "h": 7,
         "x": 16,
-        "y": 273
+        "y": 275
       },
       "fieldConfig": {
         "defaults": {
@@ -10305,17 +10498,17 @@
       "description": "Pages that need another look because their stories stopped coming through.",
       "timeFrom": "90d",
       "interval": "1d",
-      "id": 81
+      "id": 82
     },
     {
       "type": "row",
       "title": "Databases: fullest disk ${disk}%",
       "collapsed": false,
       "panels": [],
-      "id": 82,
+      "id": 83,
       "gridPos": {
         "x": 0,
-        "y": 280,
+        "y": 282,
         "w": 24,
         "h": 1
       }
@@ -10377,7 +10570,7 @@
         "w": 24,
         "h": 4,
         "x": 0,
-        "y": 281
+        "y": 283
       },
       "fieldConfig": {
         "defaults": {
@@ -10591,7 +10784,7 @@
         }
       },
       "description": "Elasticsearch runs on one server, so it has stayed yellow for at least 90 days.",
-      "id": 83
+      "id": 84
     },
     {
       "type": "timeseries",
@@ -10642,7 +10835,7 @@
         "w": 12,
         "h": 10,
         "x": 0,
-        "y": 285
+        "y": 287
       },
       "fieldConfig": {
         "defaults": {
@@ -10728,7 +10921,7 @@
       },
       "description": "Worst moment of each hour. The Postgres replica falls 5 minutes behind during its 4 AM backup, then catches up.",
       "interval": "1h",
-      "id": 84
+      "id": 85
     },
     {
       "type": "bargauge",
@@ -10754,7 +10947,7 @@
         "w": 12,
         "h": 10,
         "x": 12,
-        "y": 285
+        "y": 287
       },
       "fieldConfig": {
         "defaults": {
@@ -10813,7 +11006,7 @@
         }
       },
       "description": "Fullest disk on each server. The email alert is at 95%.",
-      "id": 85
+      "id": 86
     },
     {
       "type": "timeseries",
@@ -10876,7 +11069,7 @@
         "w": 12,
         "h": 8,
         "x": 0,
-        "y": 295
+        "y": 297
       },
       "fieldConfig": {
         "defaults": {
@@ -10977,7 +11170,7 @@
       },
       "timeFrom": "90d",
       "interval": "1d",
-      "id": 86
+      "id": 87
     },
     {
       "type": "timeseries",
@@ -11004,7 +11197,7 @@
         "w": 12,
         "h": 8,
         "x": 12,
-        "y": 295
+        "y": 297
       },
       "fieldConfig": {
         "defaults": {
@@ -11060,7 +11253,7 @@
       "description": "The primary.",
       "timeFrom": "90d",
       "interval": "1d",
-      "id": 87
+      "id": 88
     },
     {
       "type": "timeseries",
@@ -11123,7 +11316,7 @@
         "w": 8,
         "h": 8,
         "x": 0,
-        "y": 303
+        "y": 305
       },
       "fieldConfig": {
         "defaults": {
@@ -11223,7 +11416,7 @@
         }
       },
       "interval": "30m",
-      "id": 88
+      "id": 89
     },
     {
       "type": "timeseries",
@@ -11274,7 +11467,7 @@
         "w": 8,
         "h": 8,
         "x": 8,
-        "y": 303
+        "y": 305
       },
       "fieldConfig": {
         "defaults": {
@@ -11360,7 +11553,7 @@
         }
       },
       "interval": "30m",
-      "id": 89
+      "id": 90
     },
     {
       "type": "timeseries",
@@ -11387,7 +11580,7 @@
         "w": 8,
         "h": 8,
         "x": 16,
-        "y": 303
+        "y": 305
       },
       "fieldConfig": {
         "defaults": {
@@ -11442,7 +11635,7 @@
         }
       },
       "interval": "30m",
-      "id": 90
+      "id": 91
     },
     {
       "type": "timeseries",
@@ -11493,7 +11686,7 @@
         "w": 12,
         "h": 8,
         "x": 0,
-        "y": 311
+        "y": 313
       },
       "fieldConfig": {
         "defaults": {
@@ -11579,7 +11772,7 @@
       },
       "description": "On the primary.",
       "interval": "30m",
-      "id": 91
+      "id": 92
     },
     {
       "type": "timeseries",
@@ -11606,7 +11799,7 @@
         "w": 12,
         "h": 8,
         "x": 12,
-        "y": 311
+        "y": 313
       },
       "fieldConfig": {
         "defaults": {
@@ -11661,7 +11854,7 @@
       },
       "timeFrom": "90d",
       "interval": "1d",
-      "id": 92
+      "id": 93
     }
   ]
 }
