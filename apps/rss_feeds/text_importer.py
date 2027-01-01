@@ -100,7 +100,12 @@ def is_google_consent_text(text):
 
 def is_client_challenge_text(text):
     """Match the entire JavaScript notice, even if the extractor kept a lead image."""
-    if not text or "JavaScript" not in smart_str(text, errors="replace"):
+    if not text:
+        return False
+    text = smart_str(text, errors="replace")
+    # text_importer.py: Skip the extra parse for ordinary articles, even ones about JavaScript.
+    # Markup or line breaks can separate the words in the notice.
+    if "JavaScript" not in text or "disabled" not in text or "proceed" not in text:
         return False
     page = BeautifulSoup(text, "lxml")
     visible = " ".join((page.body or page).get_text(" ", strip=True).split())
