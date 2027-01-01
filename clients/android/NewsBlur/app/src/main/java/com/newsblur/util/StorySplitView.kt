@@ -361,7 +361,9 @@ object StorySplitView {
     @JvmStatic
     fun showStoryTitles(feeds: FeedListDrawer) {
         val prefs = (feeds.applicationContext as NbApplication).prefsRepo.get()
-        if (prefs.isStoryListFullscreenEnabled()) {
+        // FeedListDrawer.kt can be narrow in a split or cover the titles after a fold.
+        val canShowBoth = isInSplit(feeds) || usesTabletNavigation(feeds)
+        if (prefs.isStoryListFullscreenEnabled() || !canShowBoth) {
             feeds.finish()
         } else {
             feedFullscreenRequested = false
