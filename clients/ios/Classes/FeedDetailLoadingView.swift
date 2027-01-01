@@ -11,7 +11,7 @@ import SwiftUI
 struct FeedDetailLoadingView: View {
     let feedDetailInteraction: FeedDetailInteraction
     
-    let cache: StoryCache
+    @ObservedObject var cache: StoryCache
 
     @State private var animate = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

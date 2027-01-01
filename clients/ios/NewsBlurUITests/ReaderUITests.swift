@@ -2171,6 +2171,30 @@ final class ReaderUITests: XCTestCase {
         }
     }
 
+    func test_experimentalTitlesFindVisibleStoriesAfterFilteredPage() {
+        app.launchArguments = ["-newsblur-ui-test-hidden-first-page", "-story_titles_position", "titles_on_left"]
+        launch(on: "reader-feed-swift", storyTitlesStyle: "experimental")
+        let rows = app.descendants(matching: .any)
+        let found = rows["story-row-ui-story-swift-4"].firstMatch.waitForExistence(timeout: 16)
+        attachScreenshot(named: "experimental-hidden-page")
+        XCTAssertTrue(found, "The second page should load when the first page contains only hidden stories.")
+        XCTAssertFalse(rows["story-row-ui-story-swift-1"].firstMatch.exists)
+    }
+
+    func test_experimentalTitlesRespectHiddenByline() {
+        app.launchArguments = [
+            "-story_titles_position", "titles_on_left", "-st_author", "off", "-st_time", "off",
+            "-ss_author", "off", "-ss_time", "off"
+        ]
+        launch(on: "reader-feed-swift", storyTitlesStyle: "experimental")
+        XCTAssertTrue(waitForFixtureStoryTitles())
+        let first = storyRow("ui-story-swift-1")
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        XCTAssertTrue(first.label.contains("Swift Fixture Story One"), first.label)
+        attachScreenshot(named: "experimental-story-titles")
+        XCTAssertFalse(first.label.contains("Swift Weekly"), "The hidden author is still in the story row: \(first.label)")
+    }
+
     func test_experimentalTitlesShowClusterRows() {
         launch(on: "reader-feed-swift-cluster", storyTitlesStyle: "experimental")
 

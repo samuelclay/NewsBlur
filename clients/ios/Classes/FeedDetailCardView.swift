@@ -149,7 +149,8 @@ struct CardView: View {
 
     @ViewBuilder
     private var standardCardBody: some View {
-        if cache.isList && !cache.isDashboard && !cache.appDelegate.storiesCollection.isDailyBriefing {
+        if dash == nil, !cache.isDashboard, cache.isList || cache.isNonGridStoryTitlesLayout,
+           !cache.appDelegate.storiesCollection.isDailyBriefing {
             ListStoryRow(
                 story: story,
                 image: previewImage,

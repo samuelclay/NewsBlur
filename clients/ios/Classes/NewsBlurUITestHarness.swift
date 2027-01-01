@@ -993,6 +993,14 @@ private enum ReaderUITestFixtures {
             let requestedFeedID = feedID(from: url)
             if bulkReadEnabled, requestedFeedID == swiftFeedId {
                 payload = feedStoriesResponse(feedID: swiftFeedId, stories: bulkStories(page: pageNumber(from: url)))
+            } else if requestedFeedID == swiftFeedId, pageNumber(from: url) == 1,
+                      ProcessInfo.processInfo.arguments.contains("-newsblur-ui-test-hidden-first-page") {
+                let hidden = swiftStoriesPageOne.map { story in
+                    var row = story
+                    row["intelligence"] = ["feed": -1, "author": 0, "tags": 0, "title": 0]
+                    return row
+                }
+                payload = feedStoriesResponse(feedID: swiftFeedId, stories: hidden)
             } else if pageNumber(from: url) == 1, requestedFeedID == swiftFeedId {
                 payload = feedStoriesResponse(feedID: swiftFeedId, stories: swiftStoriesPageOne)
             } else if pageNumber(from: url) == 2, requestedFeedID == swiftFeedId {
