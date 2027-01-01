@@ -31,6 +31,23 @@ final class ReaderUITests: XCTestCase {
         attachScreenshot(named: "claypad-auto-reader-after-feed-selection")
     }
 
+    func test_iPadListKeepsTiledFeedsWhenSwitchingFeeds() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad reader layout") }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        app.launchArguments = ["-split_behavior", "tile", "-story_titles_position", "titles_in_list"]
+        launch(on: "reader-feed-swift")
+        let rows = app.descendants(matching: .any)
+        XCTAssertTrue(rows["story-row-ui-story-swift-1"].firstMatch.waitForExistence(timeout: fixtureLoadTimeout))
+        let arc = feedCell("910001")
+        if !arc.isHittable { app.buttons["Sidebar"].firstMatch.tap() }
+        _ = try XCTUnwrap(waitForStableVisibleFrame(of: arc, timeout: 10))
+        arc.tap()
+        let story = rows["story-row-ui-story-arc-1"].firstMatch
+        XCTAssertTrue(story.waitForExistence(timeout: fixtureLoadTimeout))
+        attachScreenshot(named: "ipad-list-feed-switch")
+        XCTAssertTrue(feedCell("910002").isHittable, "Switching feeds should leave the other feeds available.")
+    }
+
     func test_iPadAutoSidebarKeepsStoryWidthAndHidesAfterFeedSelection() throws {
         guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad reader layout") }
         XCUIDevice.shared.orientation = .portrait

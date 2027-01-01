@@ -2016,6 +2016,7 @@ class DetailViewController: BaseViewController {
     @objc func resetStoryTitlesRevealOverride() {
         // DetailViewController.swift ignores a legacy layout reset queued before fullscreen took ownership of the sidebar.
         guard !isDuoFullscreenReader, !preservesExpandedFeedsReveal, !isBrowsingDuoSources else { return }
+        guard !preservesTiledListSidebar else { return }
         let size = view.bounds.size.width > 0 ? view.bounds.size : UIScreen.main.bounds.size
         guard StorySplitBehaviorDecision.shouldResetTemporarySidebarReveal(
             for: behaviorString,
@@ -3243,6 +3244,21 @@ private extension DetailViewController {
         appDelegate.feedDetailViewController.updateSidebarButton(for: splitViewController.displayMode)
     }
 
+    private var preservesTiledListSidebar: Bool {
+        guard UIDevice.current.userInterfaceIdiom == .pad, !appDelegate.isMac, !isPhoneOrCompact,
+              layout == .list, !storyTitlesInDashboard, !isTemporaryFullScreen, !isDiscoverSitesVisible,
+              let split = appDelegate.splitViewController,
+              split.displayMode == .oneBesideSecondary || split.displayMode == .twoBesideSecondary else {
+            return false
+        }
+
+        // DetailViewController.swift resolves Auto using the whole split, before Feeds takes its share of the width.
+        let size = split.view.bounds.size
+        return StorySplitBehaviorDecision.usesTiledSidebarLayout(
+            for: behaviorString, width: size.width, height: size.height, isMac: appDelegate.isMac
+        )
+    }
+
     func checkViewControllers() {
         guard isViewLoaded else {
             return
@@ -3272,7 +3288,7 @@ private extension DetailViewController {
         
         resetControllersIfCompactStateChanged()
 
-        if storyTitlesInGridView || layout != .left {
+        if (storyTitlesInGridView || layout != .left) && !preservesTiledListSidebar {
             dismissFullscreenSidebarOverlayIfNeeded(animated: false)
         }
         
