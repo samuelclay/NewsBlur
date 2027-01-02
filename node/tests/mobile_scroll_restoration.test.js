@@ -98,6 +98,55 @@ test('the last page adds only a viewport of trailing space even when the list is
     assert.ok(padding >= 20 && padding <= 700, `the final spacer was ${padding}px for a 700px viewport`);
 });
 
+function unreadLastStory(c, pane, listHeight) {
+    c.NEWSBLUR.Views.StoryTitleView = { prototype: { className: 'NB-story-title' } };
+    Object.assign(c.NEWSBLUR.reader, {
+        is_mark_read_on_scroll_titles: () => true, new_stories_arriving: () => false,
+        get_unread_view_score: () => 0
+    });
+    // story_titles_view.js samples the end spacer once the last row scrolls past the top.
+    c.document.elementFromPoint = () => ({ closest: () => [] });
+    let read = false;
+    const titles = Object.assign(Object.create(c.NEWSBLUR.Views.StoryTitlesView), {
+        options: {}, collection: { no_more_stories: true },
+        stories: [{ el: {}, model: { get: () => Number(read), score: () => 1, mark_read() { read = true; } } }],
+        $el: { height: () => listHeight },
+        $story_titles: { 0: pane, height: () => pane.clientHeight, scrollTop: () => pane.scrollTop,
+            offset: () => ({ top: 0, left: 0 }), position: () => null }
+    });
+    return { titles, isRead: () => read };
+}
+
+test('scrolling to the end of a fractional-height list marks the last story read only on the final page', () => {
+    const pane = { scrollHeight: 871, clientHeight: 590, scrollTop: 280.8 };
+    const { titles, isRead } = unreadLastStory(fixture(), pane, 871.025);
+    titles.collection.no_more_stories = false;
+    titles.scroll();
+    assert.equal(isRead(), false, 'another page is loading');
+    titles.collection.no_more_stories = true;
+    pane.scrollTop = 270;
+    titles.scroll();
+    assert.equal(isRead(), false, 'the reader can still scroll');
+    pane.scrollTop = 280.8;
+    titles.scroll();
+    assert.equal(isRead(), true, 'the browser has reached the end of the list');
+});
+
+test('a phone marks the last story at the page bottom after the browser toolbar collapses', () => {
+    const c = fixture();
+    c.document.documentElement = { scrollHeight: 1199, clientHeight: 790 };
+    c.window.innerHeight = 852;
+    const pane = { scrollHeight: 1096, clientHeight: 1096, scrollTop: 310 };
+    c.NEWSBLUR.app.mobile = { page_scrolls: el => el === pane, page_viewport_height: () => 749 };
+    const { titles, isRead } = unreadLastStory(c, pane, 1095.5);
+
+    titles.scroll();
+    assert.equal(isRead(), false, 'the pane fits its content but the page still scrolls');
+    pane.scrollTop = 347;
+    titles.scroll();
+    assert.equal(isRead(), true, 'the taller viewport has reached the end of the page');
+});
+
 test('keyboard paging moves one visible viewport rather than the entire content-sized story list', () => {
     const c = fixture();
     c.NEWSBLUR.assets.preference = key => key === 'space_bar_action' ? 'scroll_only' : false;
