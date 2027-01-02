@@ -3029,6 +3029,9 @@ msgstr "โหลดคำถามที่พบบ่อยไม่ได้
 msgid "Could not load your applications. Try refreshing."
 msgstr "โหลดแอปพลิเคชันของคุณไม่ได้ ลองรีเฟรช"
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "ลบข้อมูลเข้าสู่ระบบของฟีดไม่ได้ โปรดลองอีกครั้ง"
+
 msgid "Could not save"
 msgstr "บันทึกไม่ได้"
 
@@ -7183,6 +7186,9 @@ msgstr "จัดระเบียบเว็บไซต์"
 msgid "Original"
 msgstr "ต้นฉบับ"
 
+msgid "Original feed URL"
+msgstr "URL ฟีดต้นฉบับ"
+
 msgid "Original view"
 msgstr "มุมมองต้นฉบับ"
 
@@ -8065,6 +8071,12 @@ msgstr "นำออกจากประวัติ"
 msgid "Remove from recent searches"
 msgstr "นำออกจากการค้นหาล่าสุด"
 
+msgid "Remove login"
+msgstr "ลบข้อมูลเข้าสู่ระบบ"
+
+msgid "Remove login and pause"
+msgstr "ลบข้อมูลเข้าสู่ระบบและหยุดชั่วคราว"
+
 msgid "Remove quote"
 msgstr "ลบข้อความอ้างอิง"
 
@@ -8220,6 +8232,9 @@ msgstr "ผลลัพธ์จะแสดงเมื่อจัดทำด
 
 msgid "Resume"
 msgstr "เล่นต่อ"
+
+msgid "Resume updates"
+msgstr "เริ่มอัปเดตอีกครั้ง"
 
 msgid "Retry"
 msgstr "ลองอีกครั้ง"
@@ -10409,6 +10424,13 @@ msgid "This change doesn't fit with your other choices."
 msgstr "การเปลี่ยนแปลงนี้ไม่สอดคล้องกับตัวเลือกอื่นๆ"
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr ""
+"การดำเนินการนี้จะลบ URL ข้อมูลเข้าสู่ระบบ และบทความที่ดาวน์โหลดไว้ การสมัครรับยังคงอยู่ในโฟลเดอร์ "
+"และบทความที่บันทึกไว้จะยังคงอยู่ หากต้องการเริ่มอัปเดตอีกครั้ง ให้ป้อน URL ฟีดเดิมและข้อมูลเข้าสู่ระบบใหม่"
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr ""
@@ -11113,6 +11135,9 @@ msgstr "อัปเดตภายในปีที่ผ่านมา"
 
 msgid "Updated!"
 msgstr "อัปเดตแล้ว!"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "หยุดอัปเดตชั่วคราว ป้อน URL ฟีดต้นฉบับและข้อมูลเข้าสู่ระบบใหม่เพื่อเริ่มอัปเดตอีกครั้ง"
 
 msgid "Updates come to you"
 msgstr "อัปเดตส่งตรงถึงคุณ"

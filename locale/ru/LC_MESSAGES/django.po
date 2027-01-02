@@ -3559,6 +3559,9 @@ msgstr "Не удалось загрузить ленту. Проверьте UR
 msgid "Could not parse YouTube results."
 msgstr "Не удалось обработать результаты YouTube."
 
+msgid "Could not remove the feed login."
+msgstr "Не удалось удалить логин ленты."
+
 msgid "Could not save story, not found"
 msgstr "Не удалось сохранить статью: она не найдена"
 
@@ -14531,6 +14534,9 @@ msgstr ""
 "папки, либо щёлкните правой кнопкой мыши сайт и выберите <b>Изменить папки</b>. Подробнее — в разделе <a "
 "href=\"%(faq_url)s\">Часто задаваемые вопросы</a>."
 
+msgid "The feed is busy. Please try again."
+msgstr "Лента занята. Повторите попытку позже."
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -15600,6 +15606,9 @@ msgstr "Энергичный"
 
 msgid "Updates and logs"
 msgstr "Обновления и журналы"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "Обновления приостановлены. Откройте настройки сайта, чтобы войти снова."
 
 msgid "Updates come to you"
 msgstr "Обновления приходят к вам"

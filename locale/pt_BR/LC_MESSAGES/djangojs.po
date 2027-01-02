@@ -3181,6 +3181,9 @@ msgstr "Não foi possível carregar as perguntas frequentes. Tente novamente."
 msgid "Could not load your applications. Try refreshing."
 msgstr "Não foi possível carregar seus aplicativos. Tente atualizar a página."
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "Não foi possível remover o login do feed. Tente novamente."
+
 msgid "Could not save"
 msgstr "Não foi possível salvar"
 
@@ -7404,6 +7407,9 @@ msgstr "Organizar sites"
 msgid "Original"
 msgstr "Original"
 
+msgid "Original feed URL"
+msgstr "URL original do feed"
+
 msgid "Original view"
 msgstr "Visualização original"
 
@@ -8304,6 +8310,12 @@ msgstr "Remover do histórico"
 msgid "Remove from recent searches"
 msgstr "Remover das pesquisas recentes"
 
+msgid "Remove login"
+msgstr "Remover login"
+
+msgid "Remove login and pause"
+msgstr "Remover login e pausar"
+
 msgid "Remove quote"
 msgstr "Remover citação"
 
@@ -8462,6 +8474,9 @@ msgstr "Os resultados aparecerão à medida que a indexação for concluída"
 
 msgid "Resume"
 msgstr "Retomar"
+
+msgid "Resume updates"
+msgstr "Retomar atualizações"
 
 msgid "Retry"
 msgstr "Tentar novamente"
@@ -10695,6 +10710,13 @@ msgid "This change doesn't fit with your other choices."
 msgstr "Esta alteração não combina com suas outras escolhas."
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr ""
+"Isso exclui o URL armazenado, o login e os artigos baixados. Sua assinatura permanece na pasta, e você "
+"mantém os artigos que salvou. Para retomar as atualizações, digite o mesmo URL do feed e um novo login."
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr ""
@@ -11419,6 +11441,9 @@ msgstr "Atualizado no último ano"
 
 msgid "Updated!"
 msgstr "Atualizado!"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "As atualizações estão pausadas. Digite o URL original do feed e um novo login para retomá-las."
 
 msgid "Updates come to you"
 msgstr "As atualizações chegam até você"

@@ -3051,6 +3051,9 @@ msgstr "SSS yüklenemedi. Lütfen tekrar deneyin."
 msgid "Could not load your applications. Try refreshing."
 msgstr "Uygulamalarınız yüklenemedi. Sayfayı yenilemeyi deneyin."
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "Akış oturum açma bilgisi kaldırılamadı. Lütfen yeniden deneyin."
+
 msgid "Could not save"
 msgstr "Kaydedilemedi"
 
@@ -7245,6 +7248,9 @@ msgstr "Siteleri düzenle"
 msgid "Original"
 msgstr "Orijinal"
 
+msgid "Original feed URL"
+msgstr "Özgün akış URL’si"
+
 msgid "Original view"
 msgstr "Orijinal görünüm"
 
@@ -8139,6 +8145,12 @@ msgstr "Geçmişten kaldır"
 msgid "Remove from recent searches"
 msgstr "Son aramalardan kaldır"
 
+msgid "Remove login"
+msgstr "Oturum açma bilgisini kaldır"
+
+msgid "Remove login and pause"
+msgstr "Oturum açma bilgisini kaldır ve duraklat"
+
 msgid "Remove quote"
 msgstr "Alıntıyı kaldır"
 
@@ -8296,6 +8308,9 @@ msgstr "Dizine ekleme tamamlandıkça sonuçlar görünecek"
 
 msgid "Resume"
 msgstr "Devam et"
+
+msgid "Resume updates"
+msgstr "Güncellemeleri sürdür"
 
 msgid "Retry"
 msgstr "Yeniden dene"
@@ -10508,6 +10523,14 @@ msgid "This change doesn't fit with your other choices."
 msgstr "Bu değişiklik diğer seçimlerinizle uyuşmuyor."
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr ""
+"Bu işlem kayıtlı URL’yi, oturum açma bilgisini ve indirilen haberleri siler. Aboneliğiniz klasöründe kalır "
+"ve kaydettiğiniz haberler korunur. Güncellemeleri sürdürmek için aynı akış URL’sini ve yeni bir oturum açma"
+" bilgisi girin."
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr ""
@@ -11218,6 +11241,9 @@ msgstr "Son bir yıl içinde güncellendi"
 
 msgid "Updated!"
 msgstr "Güncellendi!"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "Güncellemeler duraklatıldı. Devam etmek için özgün akış URL’sini ve yeni bir oturum açma bilgisi girin."
 
 msgid "Updates come to you"
 msgstr "Güncellemeler size gelsin"

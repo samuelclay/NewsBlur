@@ -3161,6 +3161,9 @@ msgstr "フィードを読み込めませんでした。URLを確認してもう
 msgid "Could not parse YouTube results."
 msgstr "YouTubeの検索結果を解析できませんでした。"
 
+msgid "Could not remove the feed login."
+msgstr "フィードのログイン情報を削除できませんでした。"
+
 msgid "Could not save story, not found"
 msgstr "記事を保存できませんでした。見つかりません。"
 
@@ -12923,6 +12926,9 @@ msgstr ""
 "おなじみの整理機能は、<b>手動で整理</b>の下にあります。フィードリストでフィードをフォルダー間でドラッグしたり、フォルダーを右クリックして名前を変更したり、サブフォルダーを作成したりできます。また、サイトを右クリックして<b>フォルダーを変更</b>を選択できます。詳しくは<a"
 " href=\"%(faq_url)s\">よくある質問</a>をご覧ください。"
 
+msgid "The feed is busy. Please try again."
+msgstr "フィードが混み合っています。もう一度お試しください。"
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -13840,6 +13846,9 @@ msgstr "明るい"
 
 msgid "Updates and logs"
 msgstr "更新とログ"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "更新は一時停止中です。再度ログインするには、サイト設定を開いてください。"
 
 msgid "Updates come to you"
 msgstr "更新情報が届く"

@@ -2993,6 +2993,9 @@ msgstr "FAQを読み込めませんでした。もう一度お試しください
 msgid "Could not load your applications. Try refreshing."
 msgstr "アプリケーションを読み込めませんでした。再読み込みしてください。"
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "フィードのログイン情報を削除できませんでした。もう一度お試しください。"
+
 msgid "Could not save"
 msgstr "保存できませんでした"
 
@@ -7109,6 +7112,9 @@ msgstr "サイトを整理"
 msgid "Original"
 msgstr "オリジナル"
 
+msgid "Original feed URL"
+msgstr "元のフィードURL"
+
 msgid "Original view"
 msgstr "オリジナル表示"
 
@@ -7983,6 +7989,12 @@ msgstr "履歴から削除"
 msgid "Remove from recent searches"
 msgstr "最近の検索から削除"
 
+msgid "Remove login"
+msgstr "ログイン情報を削除"
+
+msgid "Remove login and pause"
+msgstr "ログイン情報を削除して一時停止"
+
 msgid "Remove quote"
 msgstr "引用を削除"
 
@@ -8138,6 +8150,9 @@ msgstr "インデックス作成が完了すると結果が表示されます"
 
 msgid "Resume"
 msgstr "再開"
+
+msgid "Resume updates"
+msgstr "更新を再開"
 
 msgid "Retry"
 msgstr "再試行"
@@ -10293,6 +10308,11 @@ msgid "This change doesn't fit with your other choices."
 msgstr "この変更は、ほかの選択内容と合いません。"
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr "保存されたURL、ログイン情報、ダウンロード済みの記事が削除されます。購読はフォルダー内に残り、保存した記事も保持されます。更新を再開するには、同じフィードURLと新しいログイン情報を入力してください。"
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr "この例では読み取りアクセスをリクエストします。ログインごとに新しいstate値を生成し、読者が戻ってきたときに検証してください。"
@@ -10981,6 +11001,9 @@ msgstr "過去1年以内に更新"
 
 msgid "Updated!"
 msgstr "更新しました！"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "更新は一時停止中です。更新を再開するには、元のフィードURLと新しいログイン情報を入力してください。"
 
 msgid "Updates come to you"
 msgstr "更新が自動で届きます"

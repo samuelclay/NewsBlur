@@ -3544,6 +3544,9 @@ msgstr "Dieser Feed konnte nicht geladen werden. Überprüfe die URL und versuch
 msgid "Could not parse YouTube results."
 msgstr "YouTube-Ergebnisse konnten nicht verarbeitet werden."
 
+msgid "Could not remove the feed login."
+msgstr "Die Feed-Anmeldedaten konnten nicht entfernt werden."
+
 msgid "Could not save story, not found"
 msgstr "Artikel konnte nicht gespeichert werden: nicht gefunden"
 
@@ -14583,6 +14586,9 @@ msgstr ""
 "oder Unterordner anzulegen, oder klicke mit der rechten Maustaste auf eine Website und wähle <b>Ordner "
 "ändern</b>. Weitere Informationen findest du in den <a href=\"%(faq_url)s\">FAQ</a>."
 
+msgid "The feed is busy. Please try again."
+msgstr "Der Feed ist ausgelastet. Bitte versuche es erneut."
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -15653,6 +15659,9 @@ msgstr "Lebhaft"
 
 msgid "Updates and logs"
 msgstr "Aktualisierungen und Protokolle"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "Aktualisierungen sind pausiert. Öffne die Website-Einstellungen, um dich erneut anzumelden."
 
 msgid "Updates come to you"
 msgstr "Aktualisierungen kommen zu dir"

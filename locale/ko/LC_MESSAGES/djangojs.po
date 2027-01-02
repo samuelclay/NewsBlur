@@ -2997,6 +2997,9 @@ msgstr "FAQ를 불러오지 못했습니다. 다시 시도해 주세요."
 msgid "Could not load your applications. Try refreshing."
 msgstr "애플리케이션을 불러오지 못했습니다. 새로고침해 보세요."
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "피드 로그인 정보를 삭제하지 못했습니다. 다시 시도하세요."
+
 msgid "Could not save"
 msgstr "저장하지 못했습니다"
 
@@ -7117,6 +7120,9 @@ msgstr "사이트 정리"
 msgid "Original"
 msgstr "원본"
 
+msgid "Original feed URL"
+msgstr "원래 피드 URL"
+
 msgid "Original view"
 msgstr "원본 보기"
 
@@ -7991,6 +7997,12 @@ msgstr "기록에서 삭제"
 msgid "Remove from recent searches"
 msgstr "최근 검색에서 삭제"
 
+msgid "Remove login"
+msgstr "로그인 정보 삭제"
+
+msgid "Remove login and pause"
+msgstr "로그인 정보 삭제 및 일시 중지"
+
 msgid "Remove quote"
 msgstr "인용문 제거"
 
@@ -8146,6 +8158,9 @@ msgstr "색인 생성이 완료되면 결과가 표시됩니다"
 
 msgid "Resume"
 msgstr "다시 시작"
+
+msgid "Resume updates"
+msgstr "업데이트 재개"
 
 msgid "Retry"
 msgstr "다시 시도"
@@ -10305,6 +10320,11 @@ msgid "This change doesn't fit with your other choices."
 msgstr "이 변경 사항은 다른 선택 사항과 맞지 않습니다."
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr "저장된 URL, 로그인 정보 및 다운로드한 스토리가 삭제됩니다. 구독은 폴더에 그대로 유지되며 저장한 스토리도 유지됩니다. 업데이트를 재개하려면 같은 피드 URL과 새 로그인 정보를 입력하세요."
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr "이 예시는 읽기 액세스를 요청합니다. 로그인할 때마다 새로운 state 값을 생성하고 독자가 돌아왔을 때 이를 확인하세요."
@@ -10995,6 +11015,9 @@ msgstr "지난 1년 이내에 업데이트됨"
 
 msgid "Updated!"
 msgstr "업데이트되었습니다!"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "업데이트가 일시 중지되었습니다. 업데이트를 재개하려면 원래 피드 URL과 새 로그인 정보를 입력하세요."
 
 msgid "Updates come to you"
 msgstr "새 소식이 자동으로 도착합니다"

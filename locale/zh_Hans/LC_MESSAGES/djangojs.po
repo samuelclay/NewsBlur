@@ -2993,6 +2993,9 @@ msgstr "无法加载常见问题，请重试。"
 msgid "Could not load your applications. Try refreshing."
 msgstr "无法加载你的应用。请尝试刷新。"
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "无法移除订阅源的登录信息。请重试。"
+
 msgid "Could not save"
 msgstr "无法保存"
 
@@ -7109,6 +7112,9 @@ msgstr "整理网站"
 msgid "Original"
 msgstr "原始"
 
+msgid "Original feed URL"
+msgstr "原订阅源 URL"
+
 msgid "Original view"
 msgstr "原始视图"
 
@@ -7983,6 +7989,12 @@ msgstr "从历史记录中移除"
 msgid "Remove from recent searches"
 msgstr "从最近搜索中移除"
 
+msgid "Remove login"
+msgstr "移除登录信息"
+
+msgid "Remove login and pause"
+msgstr "移除登录信息并暂停"
+
 msgid "Remove quote"
 msgstr "移除引文"
 
@@ -8138,6 +8150,9 @@ msgstr "索引完成后将显示结果"
 
 msgid "Resume"
 msgstr "继续"
+
+msgid "Resume updates"
+msgstr "恢复更新"
 
 msgid "Retry"
 msgstr "重试"
@@ -10291,6 +10306,11 @@ msgid "This change doesn't fit with your other choices."
 msgstr "此更改与你的其他选择不符。"
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr "这会删除已存储的 URL、登录信息和已下载的文章。你的订阅仍会保留在原文件夹中，已保存的文章也会保留。若要恢复更新，请输入相同的订阅源 URL 和新的登录信息。"
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr "此示例请求读取权限。每次登录时都生成新的 state 值，并在读者返回时进行验证。"
@@ -10977,6 +10997,9 @@ msgstr "最近一年内更新"
 
 msgid "Updated!"
 msgstr "已更新！"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "更新已暂停。请输入原订阅源 URL 和新的登录信息以恢复更新。"
 
 msgid "Updates come to you"
 msgstr "更新主动送达"

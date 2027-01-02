@@ -3736,6 +3736,9 @@ msgstr "تعذّر تحميل الأسئلة الشائعة. يُرجى المح
 msgid "Could not load your applications. Try refreshing."
 msgstr "تعذّر تحميل تطبيقاتك. حاول تحديث الصفحة."
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "تعذرت إزالة بيانات تسجيل الدخول للخلاصة. يُرجى المحاولة مرة أخرى."
+
 msgid "Could not save"
 msgstr "تعذّر الحفظ"
 
@@ -8049,6 +8052,9 @@ msgstr "تنظيم المواقع"
 msgid "Original"
 msgstr "أصلي"
 
+msgid "Original feed URL"
+msgstr "عنوان URL الأصلي للخلاصة"
+
 msgid "Original view"
 msgstr "العرض الأصلي"
 
@@ -8963,6 +8969,12 @@ msgstr "إزالة من السجل"
 msgid "Remove from recent searches"
 msgstr "إزالة من عمليات البحث الأخيرة"
 
+msgid "Remove login"
+msgstr "إزالة بيانات تسجيل الدخول"
+
+msgid "Remove login and pause"
+msgstr "إزالة بيانات تسجيل الدخول والإيقاف"
+
 msgid "Remove quote"
 msgstr "إزالة الاقتباس"
 
@@ -9123,6 +9135,9 @@ msgstr "ستظهر النتائج عند اكتمال الفهرسة"
 
 msgid "Resume"
 msgstr "استئناف"
+
+msgid "Resume updates"
+msgstr "استئناف التحديثات"
 
 msgid "Retry"
 msgstr "إعادة المحاولة"
@@ -11405,6 +11420,13 @@ msgid "This change doesn't fit with your other choices."
 msgstr "هذا التغيير لا يتوافق مع اختياراتك الأخرى."
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr ""
+"سيؤدي هذا إلى حذف عنوان URL وبيانات تسجيل الدخول والقصص التي تم تنزيلها. سيظل اشتراكك في مجلده، وستحتفظ "
+"بالقصص التي حفظتها. لاستئناف التحديثات، أدخل عنوان URL نفسه للخلاصة وبيانات تسجيل دخول جديدة."
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr "يطلب هذا المثال صلاحية القراءة. أنشئ قيمة state جديدة لكل عملية تسجيل دخول، وتحقق منها عند عودة القارئ."
@@ -12150,6 +12172,9 @@ msgstr "تم التحديث خلال العام الماضي"
 
 msgid "Updated!"
 msgstr "تم التحديث!"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "التحديثات متوقفة مؤقتًا. أدخل عنوان URL الأصلي للخلاصة وبيانات تسجيل دخول جديدة لاستئنافها."
 
 msgid "Updates come to you"
 msgstr "تصلك التحديثات"

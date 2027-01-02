@@ -3159,6 +3159,9 @@ msgstr "טעינת השאלות הנפוצות נכשלה. נסו שוב."
 msgid "Could not load your applications. Try refreshing."
 msgstr "טעינת היישומים שלך נכשלה. נסו לרענן."
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "לא ניתן להסיר את פרטי ההתחברות לפיד. נסו שוב."
+
 msgid "Could not save"
 msgstr "לא ניתן לשמור"
 
@@ -7346,6 +7349,9 @@ msgstr "ארגון אתרים"
 msgid "Original"
 msgstr "מקורי"
 
+msgid "Original feed URL"
+msgstr "כתובת הפיד המקורית"
+
 msgid "Original view"
 msgstr "תצוגת האתר המקורי"
 
@@ -8236,6 +8242,12 @@ msgstr "הסרה מההיסטוריה"
 msgid "Remove from recent searches"
 msgstr "הסרה מהחיפושים האחרונים"
 
+msgid "Remove login"
+msgstr "הסרת פרטי התחברות"
+
+msgid "Remove login and pause"
+msgstr "הסרת פרטי התחברות והשהיה"
+
 msgid "Remove quote"
 msgstr "הסרת ציטוט"
 
@@ -8392,6 +8404,9 @@ msgstr "התוצאות יופיעו עם השלמת יצירת האינדקס"
 
 msgid "Resume"
 msgstr "המשך"
+
+msgid "Resume updates"
+msgstr "חידוש העדכונים"
 
 msgid "Retry"
 msgstr "ניסיון חוזר"
@@ -10590,6 +10605,13 @@ msgid "This change doesn't fit with your other choices."
 msgstr "השינוי הזה לא מתאים לבחירות האחרות שלך."
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr ""
+"פעולה זו מוחקת את כתובת ה־URL השמורה, פרטי ההתחברות והכתבות שהורדו. ההרשמה לפיד תישאר בתיקייה שלו, והכתבות "
+"ששמרת יישארו אצלך. כדי לחדש את העדכונים, הזינו את אותה כתובת פיד ופרטי התחברות חדשים."
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr "בדוגמה הזו מתבקשת גישת קריאה. צרו ערך state חדש לכל התחברות ואמתו אותו כשהקורא חוזר."
@@ -11293,6 +11315,9 @@ msgstr "עודכן במהלך השנה האחרונה"
 
 msgid "Updated!"
 msgstr "עודכן!"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "העדכונים מושהים. הזינו את כתובת הפיד המקורית ופרטי התחברות חדשים כדי לחדש אותם."
 
 msgid "Updates come to you"
 msgstr "העדכונים מגיעים אליכם"

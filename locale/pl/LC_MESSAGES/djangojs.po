@@ -3329,6 +3329,9 @@ msgstr "Nie udało się wczytać FAQ. Spróbuj ponownie."
 msgid "Could not load your applications. Try refreshing."
 msgstr "Nie udało się wczytać Twoich aplikacji. Spróbuj odświeżyć stronę."
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "Nie udało się usunąć danych logowania do kanału. Spróbuj ponownie."
+
 msgid "Could not save"
 msgstr "Nie udało się zapisać"
 
@@ -7602,6 +7605,9 @@ msgstr "Organizuj witryny"
 msgid "Original"
 msgstr "Oryginalny"
 
+msgid "Original feed URL"
+msgstr "Pierwotny adres URL kanału"
+
 msgid "Original view"
 msgstr "Widok oryginalny"
 
@@ -8510,6 +8516,12 @@ msgstr "Usuń z historii"
 msgid "Remove from recent searches"
 msgstr "Usuń z ostatnich wyszukiwań"
 
+msgid "Remove login"
+msgstr "Usuń dane logowania"
+
+msgid "Remove login and pause"
+msgstr "Usuń dane logowania i wstrzymaj"
+
 msgid "Remove quote"
 msgstr "Usuń cytat"
 
@@ -8669,6 +8681,9 @@ msgstr "Wyniki będą pojawiać się w miarę kończenia indeksowania"
 
 msgid "Resume"
 msgstr "Wznów"
+
+msgid "Resume updates"
+msgstr "Wznów aktualizacje"
 
 msgid "Retry"
 msgstr "Ponów"
@@ -10921,6 +10936,14 @@ msgid "This change doesn't fit with your other choices."
 msgstr "Ta zmiana nie pasuje do pozostałych wybranych opcji."
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr ""
+"Spowoduje to usunięcie zapisanego adresu URL, danych logowania i pobranych artykułów. Twoja subskrypcja "
+"pozostanie w swoim folderze, a zapisane przez Ciebie artykuły zostaną zachowane. Aby wznowić aktualizacje, "
+"wpisz ten sam adres URL kanału i nowe dane logowania."
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr ""
@@ -11656,6 +11679,9 @@ msgstr "Zaktualizowano w ciągu ostatniego roku"
 
 msgid "Updated!"
 msgstr "Zaktualizowano!"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "Aktualizacje są wstrzymane. Wpisz pierwotny adres URL kanału i nowe dane logowania, aby je wznowić."
 
 msgid "Updates come to you"
 msgstr "Aktualizacje trafiają do Ciebie"

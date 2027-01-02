@@ -3479,6 +3479,9 @@ msgstr "Akış yüklenemedi. URL’yi kontrol edip tekrar deneyin."
 msgid "Could not parse YouTube results."
 msgstr "YouTube sonuçları ayrıştırılamadı."
 
+msgid "Could not remove the feed login."
+msgstr "Akış oturum açma bilgisi kaldırılamadı."
+
 msgid "Could not save story, not found"
 msgstr "Haber kaydedilemedi, bulunamadı"
 
@@ -14353,6 +14356,9 @@ msgstr ""
 "da bir siteye sağ tıklayıp <b>Klasörleri Değiştir</b>'i seçin. Daha fazla bilgi için <a "
 "href=\"%(faq_url)s\">SSS</a> bölümüne bakın."
 
+msgid "The feed is busy. Please try again."
+msgstr "Akış meşgul. Lütfen yeniden deneyin."
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -15408,6 +15414,9 @@ msgstr "Canlı"
 
 msgid "Updates and logs"
 msgstr "Güncellemeler ve günlükler"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "Güncellemeler duraklatıldı. Yeniden oturum açmak için Site Ayarları’nı açın."
 
 msgid "Updates come to you"
 msgstr "Güncellemeler size gelir"

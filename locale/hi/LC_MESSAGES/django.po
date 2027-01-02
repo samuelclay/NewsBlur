@@ -3482,6 +3482,9 @@ msgstr "फ़ीड लोड नहीं हो सकी। URL जाँच
 msgid "Could not parse YouTube results."
 msgstr "YouTube परिणामों को पार्स नहीं किया जा सका।"
 
+msgid "Could not remove the feed login."
+msgstr "फ़ीड लॉग इन हटाया नहीं जा सका।"
+
 msgid "Could not save story, not found"
 msgstr "लेख सहेजा नहीं जा सका, नहीं मिला"
 
@@ -14270,6 +14273,9 @@ msgstr ""
 "किसी साइट पर राइट-क्लिक करके <b>फ़ोल्डर बदलें</b> चुनें। और जानकारी <a href=\"%(faq_url)s\">अक्सर पूछे जाने"
 " वाले सवालों</a> में।"
 
+msgid "The feed is busy. Please try again."
+msgstr "फ़ीड व्यस्त है। कृपया फिर से कोशिश करें।"
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -15313,6 +15319,9 @@ msgstr "जोशीला"
 
 msgid "Updates and logs"
 msgstr "अपडेट और लॉग"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "अपडेट रोक दिए गए हैं। फिर से साइन इन करने के लिए साइट सेटिंग्स खोलें।"
 
 msgid "Updates come to you"
 msgstr "अपडेट आप तक पहुँचते हैं"

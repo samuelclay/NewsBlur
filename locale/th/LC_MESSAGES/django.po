@@ -3412,6 +3412,9 @@ msgstr "โหลดฟีดนี้ไม่ได้ โปรดตรว�
 msgid "Could not parse YouTube results."
 msgstr "แยกวิเคราะห์ผลลัพธ์จาก YouTube ไม่สำเร็จ"
 
+msgid "Could not remove the feed login."
+msgstr "ลบข้อมูลเข้าสู่ระบบของฟีดไม่ได้"
+
 msgid "Could not save story, not found"
 msgstr "บันทึกบทความไม่ได้ ไม่พบบทความ"
 
@@ -14077,6 +14080,9 @@ msgstr ""
 "คลิกขวาที่โฟลเดอร์เพื่อเปลี่ยนชื่อหรือซ้อนโฟลเดอร์ย่อย หรือคลิกขวาที่เว็บไซต์แล้วเลือก "
 "<b>เปลี่ยนโฟลเดอร์</b> ดูเพิ่มเติมใน <a href=\"%(faq_url)s\">คำถามที่พบบ่อย</a>"
 
+msgid "The feed is busy. Please try again."
+msgstr "ฟีดกำลังทำงาน โปรดลองอีกครั้ง"
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -15104,6 +15110,9 @@ msgstr "สดใสร่าเริง"
 
 msgid "Updates and logs"
 msgstr "การอัปเดตและบันทึกเหตุการณ์"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "หยุดอัปเดตชั่วคราว เปิดการตั้งค่าเว็บไซต์เพื่อลงชื่อเข้าใช้อีกครั้ง"
 
 msgid "Updates come to you"
 msgstr "รับการอัปเดตได้โดยตรง"

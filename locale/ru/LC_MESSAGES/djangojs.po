@@ -3342,6 +3342,9 @@ msgstr "Не удалось загрузить раздел FAQ. Попробу�
 msgid "Could not load your applications. Try refreshing."
 msgstr "Не удалось загрузить ваши приложения. Попробуйте обновить страницу."
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "Не удалось удалить логин ленты. Повторите попытку."
+
 msgid "Could not save"
 msgstr "Не удалось сохранить"
 
@@ -7600,6 +7603,9 @@ msgstr "Упорядочить сайты"
 msgid "Original"
 msgstr "Оригинал"
 
+msgid "Original feed URL"
+msgstr "Исходный URL ленты"
+
 msgid "Original view"
 msgstr "Исходный вид"
 
@@ -8508,6 +8514,12 @@ msgstr "Удалить из истории"
 msgid "Remove from recent searches"
 msgstr "Удалить из последних запросов"
 
+msgid "Remove login"
+msgstr "Удалить логин"
+
+msgid "Remove login and pause"
+msgstr "Удалить логин и приостановить обновления"
+
 msgid "Remove quote"
 msgstr "Удалить цитату"
 
@@ -8667,6 +8679,9 @@ msgstr "Результаты появятся после завершения и
 
 msgid "Resume"
 msgstr "Возобновить"
+
+msgid "Resume updates"
+msgstr "Возобновить обновления"
 
 msgid "Retry"
 msgstr "Повторить"
@@ -10922,6 +10937,13 @@ msgid "This change doesn't fit with your other choices."
 msgstr "Это изменение не сочетается с другими вашими решениями."
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr ""
+"Будут удалены сохранённые URL, логин и загруженные статьи. Ваша подписка останется в своей папке, а "
+"сохранённые статьи не будут удалены. Чтобы возобновить обновления, введите тот же URL ленты и новый логин."
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr ""
@@ -11656,6 +11678,9 @@ msgstr "Обновлено в течение последнего года"
 
 msgid "Updated!"
 msgstr "Обновлено!"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "Обновления приостановлены. Введите исходный URL ленты и новый логин, чтобы возобновить обновления."
 
 msgid "Updates come to you"
 msgstr "Обновления приходят к вам"

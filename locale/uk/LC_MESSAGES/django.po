@@ -3550,6 +3550,9 @@ msgstr "Не вдалося завантажити стрічку. Переві�
 msgid "Could not parse YouTube results."
 msgstr "Не вдалося обробити результати YouTube."
 
+msgid "Could not remove the feed login."
+msgstr "Не вдалося видалити облікові дані для стрічки."
+
 msgid "Could not save story, not found"
 msgstr "Не вдалося зберегти статтю: її не знайдено"
 
@@ -14500,6 +14503,9 @@ msgstr ""
 "клацніть правою кнопкою миші сайт і виберіть <b>Змінити папки</b>. Докладніше — у <a "
 "href=\"%(faq_url)s\">розділі поширених запитань</a>."
 
+msgid "The feed is busy. Please try again."
+msgstr "Стрічка зайнята. Спробуйте ще раз."
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -15572,6 +15578,9 @@ msgstr "Жвавий"
 
 msgid "Updates and logs"
 msgstr "Оновлення та журнали"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "Оновлення призупинено. Відкрийте налаштування сайту, щоб увійти знову."
 
 msgid "Updates come to you"
 msgstr "Оновлення надходитимуть вам"

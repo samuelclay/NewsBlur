@@ -3460,6 +3460,9 @@ msgstr "Không thể tải nguồn cấp này. Hãy kiểm tra URL và thử l�
 msgid "Could not parse YouTube results."
 msgstr "Không thể phân tích kết quả YouTube."
 
+msgid "Could not remove the feed login."
+msgstr "Không thể xóa thông tin đăng nhập của nguồn cấp."
+
 msgid "Could not save story, not found"
 msgstr "Không thể lưu bài viết, không tìm thấy"
 
@@ -14282,6 +14285,9 @@ msgstr ""
 "phải vào trang web rồi chọn <b>Đổi thư mục</b>. Xem thêm trong <a href=\"%(faq_url)s\">Câu hỏi thường "
 "gặp</a>."
 
+msgid "The feed is busy. Please try again."
+msgstr "Nguồn cấp đang bận. Vui lòng thử lại."
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -15325,6 +15331,9 @@ msgstr "Sôi nổi"
 
 msgid "Updates and logs"
 msgstr "Cập nhật và nhật ký"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "Cập nhật đã tạm dừng. Mở Cài đặt trang web để đăng nhập lại."
 
 msgid "Updates come to you"
 msgstr "Bản cập nhật đến với bạn"

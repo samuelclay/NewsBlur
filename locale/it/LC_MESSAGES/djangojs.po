@@ -3193,6 +3193,9 @@ msgstr "Impossibile caricare le FAQ. Riprova."
 msgid "Could not load your applications. Try refreshing."
 msgstr "Impossibile caricare le tue applicazioni. Prova ad aggiornare la pagina."
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "Impossibile rimuovere l'accesso al feed. Riprova."
+
 msgid "Could not save"
 msgstr "Impossibile salvare"
 
@@ -7427,6 +7430,9 @@ msgstr "Organizza i siti"
 msgid "Original"
 msgstr "Originale"
 
+msgid "Original feed URL"
+msgstr "URL originale del feed"
+
 msgid "Original view"
 msgstr "Vista originale"
 
@@ -8331,6 +8337,12 @@ msgstr "Rimuovi dalla cronologia"
 msgid "Remove from recent searches"
 msgstr "Rimuovi dalle ricerche recenti"
 
+msgid "Remove login"
+msgstr "Rimuovi accesso"
+
+msgid "Remove login and pause"
+msgstr "Rimuovi l'accesso e metti in pausa"
+
 msgid "Remove quote"
 msgstr "Rimuovi citazione"
 
@@ -8489,6 +8501,9 @@ msgstr "I risultati appariranno al termine dell’indicizzazione"
 
 msgid "Resume"
 msgstr "Riprendi"
+
+msgid "Resume updates"
+msgstr "Riprendi gli aggiornamenti"
 
 msgid "Retry"
 msgstr "Riprova"
@@ -10732,6 +10747,14 @@ msgid "This change doesn't fit with your other choices."
 msgstr "Questa modifica non è compatibile con le altre tue scelte."
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr ""
+"Verranno eliminati l'URL memorizzato, l'accesso e gli articoli scaricati. La tua iscrizione resterà nella "
+"cartella e conserverai gli articoli salvati. Per riprendere gli aggiornamenti, inserisci lo stesso URL del "
+"feed e un nuovo accesso."
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr ""
@@ -11453,6 +11476,9 @@ msgstr "Aggiornato nell’ultimo anno"
 
 msgid "Updated!"
 msgstr "Aggiornato!"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "Gli aggiornamenti sono in pausa. Inserisci l'URL originale del feed e un nuovo accesso per riprenderli."
 
 msgid "Updates come to you"
 msgstr "Gli aggiornamenti arrivano a te"

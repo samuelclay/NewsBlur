@@ -3511,6 +3511,9 @@ msgstr "Feed tidak dapat dimuat. Periksa URL dan coba lagi."
 msgid "Could not parse YouTube results."
 msgstr "Tidak dapat mengurai hasil YouTube."
 
+msgid "Could not remove the feed login."
+msgstr "Login feed tidak dapat dihapus."
+
 msgid "Could not save story, not found"
 msgstr "Tidak dapat menyimpan artikel, tidak ditemukan"
 
@@ -14418,6 +14421,9 @@ msgstr ""
 "feed antar folder, klik kanan folder untuk mengganti namanya atau membuat subfolder, atau klik kanan situs "
 "dan pilih <b>Ubah folder</b>. Info selengkapnya di <a href=\"%(faq_url)s\">FAQ</a>."
 
+msgid "The feed is busy. Please try again."
+msgstr "Feed sedang sibuk. Silakan coba lagi."
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -15479,6 +15485,9 @@ msgstr "Ceria"
 
 msgid "Updates and logs"
 msgstr "Pembaruan dan log"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "Pembaruan dijeda. Buka Pengaturan Situs untuk masuk kembali."
 
 msgid "Updates come to you"
 msgstr "Pembaruan dikirim kepada Anda"
