@@ -1,26 +1,24 @@
 ---
 name: investigate-forum
-description: Triage the NewsBlur support forum (forum.newsblur.com). Use when the user runs /investigate-forum, pastes a forum.newsblur.com topic URL, or says "check the forum", "triage the forum", "what's waiting on the forum", "look at this forum post". Finds topics whose last post is not from Sam, investigates each one newest first, and either opens a fix PR in a worktree with a before/after and a drafted reply (tier 1), drafts a reply only, or interviews Sam with AskUserQuestion when a decision or a production change is needed (tier 2). Read-only against production. Never posts to the forum and never merges.
+description: Investigate NewsBlur forum posts and follow-ups. Prepare reviewed PRs and replies proactively, interview Sam one case at a time, then deploy approved fixes together and verify each reply. Use for /investigate-forum, forum.newsblur.com links, forum triage and resuming a review queue.
 ---
 
 # Investigate Forum
 
-Sam runs this about once a day and comes back every few hours to approve things.
-The job: for each forum topic still waiting on Sam, do the investigation he would do,
-get a fix as far as a reviewed PR when it is safe to, and leave a reply he can paste.
+Read [the shared review workflow](review-queue.md) before starting. Prepare the selected reports, reviewed PRs and complete reply drafts first. Then interview Sam one case at a time, queue the approved replies, release the approved changes together and verify every post. If Sam is away, prepare the batch and resume the interview when he returns.
 
 ## Ground rules
 
 These hold for every topic, every run. Do not reinterpret them mid-run.
 
-1. **At most three topics per run, one at a time, newest activity first.** The queue is cut at three (`--limit`, default 3); the rest wait for the next run so open PRs get merged before more pile up. Finish a topic (state recorded) before opening the next. No parallel subagents across topics. A subagent may help inside one topic (for example, a second opinion on a fix) but the loop stays sequential.
-2. **Production is read-only.** Pre-authorized: Django ORM reads, mongoengine reads, redis read commands (`GET`, `HGETALL`, `ZRANGE`, `SMEMBERS`, `KEYS` on a narrow pattern, `INFO`), log greps, `sentry-cli issues list`, Play Console crash reads. Never `.save()`, `.update()`, `.delete()`, `.create()`, bulk writes, redis writes, container restarts, deploys, or `make deploy`/`make celery`. Anything that changes production state is tier 2 and needs an explicit yes through AskUserQuestion, then run exactly the approved command and nothing more.
-3. **Never post to the forum.** Replies are drafted for Sam to paste. Never call any Discourse write endpoint.
-4. **Never merge or push to main.** PRs are opened ready for review with the `forum` label. Sam merges, or says "merge" in the session, in which case the merge procedure in the `commit-pr` skill applies (order, bringing branches up to date, the test-file conflict pattern).
-5. **Tier 1 means no input needed.** The bug is reproducible, the fix is local to the code, no product decision is involved, no user account is touched. Everything else is tier 2.
+1. **Prepare the requested batch.** Default to three topics, newest activity first. Honor Sam’s scope and include pending reviews when resuming. Work through topics sequentially, recording each before the next. A subagent may help inside one topic.
+2. **Investigations are read-only in production.** Scoped Django ORM, Mongo, Redis, log, Sentry and Play Console reads are pre-authorized. Any write, refetch, account action, deployment or service restart needs explicit approval for its scope and verification afterward.
+3. **Draft first.** Post only a reply Sam explicitly approved for that specific post. Include exactly the approved screenshots and verify the published text, author, reply target and images.
+4. **Use the repo’s `commit-pr` skill.** Open routine fix PRs proactively with the `forum` label. Only merge approved heads. Never push directly to main.
+5. **Tier 1 needs no up-front interview.** Reproduce and fix well-understood bugs without an account change or product decision. Get the PR and reply ready before asking Sam to review them.
 6. **Reproduce before fixing.** Per CLAUDE.md: write the failing test first, then fix, then show it passing. If it cannot be reproduced, say so in the PR and the reply rather than guessing.
-7. **Reply-only topics are tier 1.** A how-to question, a known limitation, a duplicate, a "works as designed": draft the reply, record it, move on. No interview needed.
-8. **Ask with AskUserQuestion, never plain text.** Tier 2 decisions, and anything mid-fix that could go two materially different ways.
+7. **Reply-only topics are tier 1.** A how-to question, a known limitation, a duplicate, a "works as designed": draft the reply, record it, move on. Include the draft in the interview after the PRs.
+8. **Interview interactively.** Use request_user_input in Codex or AskUserQuestion in Claude Code. Ask one question at a time for approvals and material product decisions.
 9. **When the auto-mode classifier blocks an approved prod write, hand it to Sam.** Write the exact script or SQL to a file at the repo root, print the one-line command that runs it, record `tier2-pending` with that command in the note, and move on. Never look for another route to the same write.
 10. **Before any prod `merge_feeds`, check for branches.** `Feed.objects.filter(branch_from_feed=<duplicate>)` must be empty or re-parented first; until PR #2133 is deployed, a merge that deletes a feed with branches deletes the branches and their subscriptions too (CBC incident, 2026-09-14). Prefer `force=False` so the heavier feed survives. Once #2133 is deployed, every merge logs `MERGE_FEEDS_INVENTORY` JSON lines and a bad one is reversed with `manage.py restore_merged_feed --log FILE --feed-id ID --dry-run` first, then without `--dry-run`; grep the lines from `docker logs task-celery` on the worker that ran the merge.
 11. **A PR is done only when `/commit-pr` says so.** Green CI on the current head, zero unresolved Claude or Codex review threads, marked ready for review. The push-to-clean loop lives in the `commit-pr` skill; this skill never re-implements it. That loop runs up to ten review rounds without asking; a fix that keeps growing under review (locks, leases, queues, a new store) has become a subsystem and goes back to Sam through AskUserQuestion before another round, with the PR's size next to its first commit's.
@@ -34,9 +32,9 @@ These hold for every topic, every run. Do not reinterpret them mid-run.
 | (none) | Topics with activity in the last 7 days, newest first, skipping ones already in `state.json`, capped at 3 topics per run |
 | `--days N` | Widen or narrow the activity window |
 | `--since YYYY-MM-DD` | Window start date, overrides `--days` |
-| `--topic ID` or a forum URL | Only that topic (repeatable). Ignores window and state. A pasted forum URL anywhere in the prompt counts as this. |
+| `--topic ID` or a forum URL | Only that topic (repeatable). Ignores window and state. A pasted forum URL anywhere in the prompt counts as this. Preserve any post number for the reply target. |
 | `--all` | Include topics already recorded in state.json |
-| `--limit N` | Stop after N topics (default 3; `--limit 0` removes the cap). Three is the cap because each topic can fan out into a worktree, a PR, and review rounds, and Sam merges between runs. |
+| `--limit N` | Stop after N topics (default 3; `--limit 0` removes the cap). The default bounds discovery, not the number of prepared items Sam can review. |
 | `--dry-run` | Investigate and classify only. No worktrees, no PRs, no state writes. Print what would happen. |
 
 ## Files in this skill
@@ -50,6 +48,8 @@ These hold for every topic, every run. Do not reinterpret them mid-run.
 Run both scripts from the repo root with `python3 .agents/skills/investigate-forum/<script>`.
 
 ## Step 0: Preflight
+
+For a resumed interview, load the queue from state first. Check still-open PRs and unposted replies directly, even when the discovery window has moved on. Keep holds in force. In dry-run mode only investigate and report.
 
 From the main repo checkout on `main`:
 
@@ -72,7 +72,7 @@ python3 .agents/skills/investigate-forum/fetch_topics.py --topic 13833      # on
 
 Pass `--days`, `--since`, `--all`, `--limit` straight through. The output is newest activity first and already excludes topics whose last post is Sam's (`samuelclay`) and topics handled in `state.json` at their current last post. A topic that was handled but has a newer post since comes back marked `FOLLOW-UP`; treat it as new, but read the state entry first so the previous PR or reply is not duplicated.
 
-Before starting the loop, also list any `state.json` entries with `"status": "tier2-pending"`. Those are questions Sam has not answered yet. Re-ask each one at the top of the run (Step 5) so he can clear them before new work begins.
+Before starting the loop, also list any `state.json` entries with `"status": "tier2-pending"`. Those are questions Sam has not answered yet. Keep these decisions for Step 5. When resuming, include pending PRs and unsent drafts even if the discovery filter excludes unchanged topics. Check live status before repeating any action.
 
 Print the queue as a short numbered list so Sam can see the plan, then start with item 1.
 
@@ -201,7 +201,7 @@ Branch and worktree are named `forum-<topic id>-<three or four word slug>`, for 
    <make deploy, make celery, both, or none; migrations; Celery restart>
 
    ## Forum reply draft
-   **Reply for [#<id> <title>](https://forum.newsblur.com/t/<slug>/<id>)** (<username>):
+   **Reply for [#<id> <title>](https://forum.newsblur.com/t/<slug>/<id>/<post>)** (<username>)
 
    <the reply from Step 6, plain text>
 
@@ -220,18 +220,18 @@ Draft the reply per Step 6, then record `reply-drafted` with the reply and a one
 
 ## Step 5: Tier 2 flow
 
-Do the investigation fully first so the question is concrete. Then one AskUserQuestion per topic with:
+Investigate first and prepare independent cases. Ask one interactive question for each decision that still blocks work. Include the following details.
 
 - A one-paragraph summary of the finding in the question text (what the user sees, what you found, what you checked).
 - Options that are real choices, recommended option first and marked `(Recommended)`. Typical shapes:
   - "Fix it in a PR" vs "Reply only, explain the limitation" vs "Skip for now"
   - "Run `<exact prod command>`" vs "Do not touch prod, reply instead"
   - Two design directions with a sentence each on the trade-off
-- For account-specific work (an upgrade that did not apply, a newsletter address that stopped working), spell out the exact write you would run and what it changes. Run only that after a yes, then show the output.
+- For account-specific work (an upgrade that did not apply, a newsletter address that stopped working), spell out the exact write you would run and what it changes. Run only the approved action after a yes, then show the result.
 
 If Sam picks a fix, continue with Step 3. If he picks reply-only, Step 4. If the session ends before he answers, record `tier2-pending` with the question text so the next run re-asks it.
 
-Mid-fix forks (two reasonable implementations, an ambiguous expected behavior) also get an AskUserQuestion, short, with your recommendation first.
+If a real product choice blocks a fix, ask a short interactive question with your recommendation first. Approval to build or revise a PR leaves merge, deployment and delivery pending.
 
 ## Step 6: Draft the forum reply
 
@@ -241,7 +241,7 @@ Written as Sam, ready to paste into Discourse. Plain text with at most light mar
 - No greeting, no "thanks for reaching out", no sign-off, no exclamation-heavy enthusiasm.
 - Lead with the answer or the finding. Then the cause in plain words. Then what changes for them, or what you need from them.
 - Under about 120 words unless the thread asks several questions.
-- If a fix is in a PR, write the reply as if it is deployed ("Found it and fixed it, it'll be live in the next deploy") because Sam posts after merging. Note in the state entry that the reply assumes deploy.
+- Write for the approved delivery point. A server fix may say it is live only after deployment and verification. A merged mobile fix ships in the next app update unless its release is verified. Record these dependencies separately.
 - If a fix is not possible or is the publisher's problem, say so directly and offer the workaround.
 - When another member already gave the right answer, credit them by username in the first sentence.
 - Ask for exactly what is needed to go further (a feed URL, a screenshot, a username) and nothing more.
@@ -296,22 +296,16 @@ EOF
 
 With `--dry-run`, skip this step entirely.
 
-## Step 8: Report
+## Step 8: Interview, release and report
 
-The final message is what Sam reads when he comes back. For each topic handled this run, in the order handled:
+Follow [the shared review workflow](review-queue.md). Recheck each PR, screenshots, CI, reviews and latest reader activity before presenting it. Put the full PR URL first, then the numbered title, before and after links, exact post link, PR description, verification, release steps and full plain-text draft. For a reply-only case, start with its post link. Use this label in the PR body and interview.
 
-- Topic title and forum link on the first line.
-- Outcome: PR link with its verified state from `/commit-pr` (CI green and review threads clear, or the exact blocker), or reply-only, or the tier 2 decision he made, or skipped with the reason.
-- The reply draft as plain text, ready to copy, under a bold label that links straight to the topic so Sam can click through and paste. Always this exact shape, with the topic URL from the fetch output:
+**Reply for [#13833 WIRED Newsletters blocked as spam](https://forum.newsblur.com/t/wired-newsletters-blocked-as-spam/13833)** (mtaylor)
 
-  `**Reply for [#13833 WIRED Newsletters blocked as spam](https://forum.newsblur.com/t/wired-newsletters-blocked-as-spam/13833)** (mtaylor):`
+Track separate approvals by topic and post number. If one thread has multiple requests, preserve earlier PRs, each reply target, the approved wording, screenshot choices and release conditions. Do not mark a thread done while another reply is pending. Keep records public-safe. With `--dry-run`, only report findings.
 
-  The same linked label goes at the top of the PR body's "Forum reply draft" section and into any email or message draft that refers to a topic.
-- Anything left for him: merge and deploy target (`make deploy`, `make celery`, or both), a `make worktree-close` reminder, a pending question.
-- Any reply whose claim depends on a step Sam still has to run after merging (a deploy, a migration, a data script such as the remaining CBC merges), named next to that reply, so he posts it after the step and not before.
-
-Then a one-line tally: handled, PRs opened, replies drafted, pending questions, skipped. Nothing else.
+Finish the interview before the batch deployment. Verify each dependency before posting. Record the published URL and exact last post time from Discourse. Report links, verified release status, held drafts and blockers, remind Sam about `make worktree-close` after merges, and tally prepared, merged, posted, pending and skipped items.
 
 ## Resuming
 
-State makes runs idempotent. On the next run, `fetch_topics.py` hides handled topics unless someone posted again. Sam replying on the forum makes the topic disappear from the queue on its own. To revisit a handled topic deliberately, pass `--topic <id>` or `--all`.
+Resume pending cases from Step 0 before discovery. State makes discovery idempotent. On the next run, `fetch_topics.py` hides handled topics unless someone posted again. Sam replying on the forum makes the topic disappear from the queue on its own. To revisit a handled topic deliberately, pass `--topic <id>` or `--all`.
