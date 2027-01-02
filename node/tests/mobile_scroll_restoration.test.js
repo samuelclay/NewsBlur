@@ -98,6 +98,36 @@ test('the last page adds only a viewport of trailing space even when the list is
     assert.ok(padding >= 20 && padding <= 700, `the final spacer was ${padding}px for a 700px viewport`);
 });
 
+test('scrolling to the end of a fractional-height list marks the last story read only on the final page', () => {
+    const c = fixture();
+    c.NEWSBLUR.Views.StoryTitleView = { prototype: { className: 'NB-story-title' } };
+    Object.assign(c.NEWSBLUR.reader, {
+        is_mark_read_on_scroll_titles: () => true, new_stories_arriving: () => false,
+        get_unread_view_score: () => 0
+    });
+    // story_titles_view.js samples the end spacer once the last row scrolls past the top.
+    c.document.elementFromPoint = () => ({ closest: () => [] });
+    let read = false;
+    const pane = { scrollHeight: 871, clientHeight: 590, scrollTop: 280.8 };
+    const titles = Object.assign(Object.create(c.NEWSBLUR.Views.StoryTitlesView), {
+        options: {}, collection: { no_more_stories: false },
+        stories: [{ el: {}, model: { get: () => Number(read), score: () => 1, mark_read() { read = true; } } }],
+        $el: { height: () => 871.025 },
+        $story_titles: { 0: pane, height: () => pane.clientHeight, scrollTop: () => pane.scrollTop,
+            offset: () => ({ top: 0, left: 0 }), position: () => null }
+    });
+
+    titles.scroll();
+    assert.equal(read, false, 'another page is loading');
+    titles.collection.no_more_stories = true;
+    pane.scrollTop = 270;
+    titles.scroll();
+    assert.equal(read, false, 'the reader can still scroll');
+    pane.scrollTop = 280.8;
+    titles.scroll();
+    assert.equal(read, true, 'the browser has reached the end of the list');
+});
+
 test('keyboard paging moves one visible viewport rather than the entire content-sized story list', () => {
     const c = fixture();
     c.NEWSBLUR.assets.preference = key => key === 'space_bar_action' ? 'scroll_only' : false;

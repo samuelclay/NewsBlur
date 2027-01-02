@@ -1007,8 +1007,11 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         var $story_title = $(document.elementFromPoint(point.left + offset.left,
             point.top + offset.top
         )).closest('.' + NEWSBLUR.Views.StoryTitleView.prototype.className);
-        var reached_bottom = this.collection.no_more_stories &&
-            this.$el.height() - this.viewport_height() - scroll_y <= 0;
+        // story_titles_view.js: measure the pane (or the page on mobile). Its heights are
+        // rounded to whole pixels, but scrollTop can be fractional.
+        var scroller = this.page_scrolls() ? document.documentElement : $story_titles[0];
+        var reached_bottom = this.collection.no_more_stories && scroller.clientHeight > 0 &&
+            scroller.scrollHeight - scroller.clientHeight - scroll_y <= 1;
         var topstory = _.detect(this.stories, function (view) {
             if (!reached_bottom && view.el == $story_title[0]) return true;
             if (view.model.get('read_status') == 0 && view.model.score() >= score) {
