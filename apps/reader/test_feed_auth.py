@@ -167,8 +167,46 @@ class Test_FeedAuth(TransactionTestCase):
         response = self.client.get(path, params)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json.loads(response.content)["original_text"], text)
+        # apps/reader/test_feed_auth.py: a more recent saved edition sorts before the reader's.
+        other = User.objects.create_user("jupiter")
+        other_text = "Another reader's saved edition. " * 5
+        MStarredStory(
+            user_id=other.pk,
+            story_feed_id=feed.pk,
+            story_guid=story.story_guid,
+            starred_date=timezone.now() + timedelta(days=1),
+            original_text_z=zlib.compress(other_text.encode()),
+        ).save()
+        response = self.client.get(path, params)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content)["original_text"], text)
+        self.client.force_login(other)
+        self.assertEqual(json.loads(self.client.get(path, params).content)["original_text"], other_text)
         self.client.force_login(User.objects.create_user("saturn"))
         self.assertEqual(self.client.get(path, params).status_code, 404)
+
+    def test_annotations_still_save_on_an_existing_copy_after_login_removal(self):
+        feed, story = self.private_story()
+        path = "/reader/mark_story_hash_as_starred"
+        self.client.post(path, {"story_hash": story.story_hash})
+        saved = MStarredStory.objects.get(user_id=self.user.pk, story_hash=story.story_hash)
+        self.client.post("/reader/remove_feed_login", {"feed_id": feed.pk})
+        edits = {
+            "story_hash": story.story_hash,
+            "user_notes": "Read again",
+            "user_tags": ["books"],
+            "highlights": ["Private contents"],
+        }
+        self.client.post(path, edits)
+        saved.reload()
+        self.assertEqual(zlib.decompress(saved.story_content_z), b"Private contents")
+        self.assertEqual(saved.user_notes, edits["user_notes"])
+        self.assertEqual(saved.user_tags, edits["user_tags"])
+        self.assertEqual(saved.highlights, edits["highlights"])
+        other = User.objects.create_user("venus")
+        self.client.force_login(other)
+        self.assertEqual(json.loads(self.client.post(path, edits).content)["code"], -1)
+        self.assertFalse(MStarredStory.objects(user_id=other.pk))
 
     def test_late_article_downloads_cannot_restore_stories_after_login_removal(self):
         feed, story = self.private_story()

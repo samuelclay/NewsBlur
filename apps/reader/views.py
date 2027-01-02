@@ -54,6 +54,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_POST
+from mongoengine.errors import SaveConditionError
 from mongoengine.queryset import NotUniqueError, OperationError
 from pymongo import ReadPreference
 from pymongo.errors import PyMongoError
@@ -5915,42 +5916,54 @@ def _mark_story_as_starred(request):
     if not len(story_hashes):
         return {"code": -1, "message": gettext("Could not find story to save.")}
 
+    # apps/reader/views.py: edits belong to the reader's saved copy even after login
+    # removal. The full hash includes the feed ID, unlike a GUID reused by another feed.
+    saved_copies = (
+        MStarredStory.objects(user_id=request.user.pk, story_hash__in=story_hashes)
+        .only(
+            "user_id",
+            "story_hash",
+            "story_feed_id",
+            "story_guid",
+            "story_title",
+            "user_tags",
+            "highlights",
+            "user_notes",
+        )
+        .order_by()
+    )
+    saved = {copy.story_hash: copy for copy in saved_copies}
     for story_hash in story_hashes:
-        story, _ = MStory.find_story(story_hash=story_hash)
-        if not FeedCredential.can_read_story(story, request.user):
+        starred_story = saved.get(story_hash)
+        story = starred_story
+        if not starred_story:
+            story, _ = MStory.find_story(story_hash=story_hash)
+        if not starred_story and not FeedCredential.can_read_story(story, request.user):
             logging.user(request, "~FCStarring ~FRfailed~FC: %s not found" % (story_hash))
             datas.append(
                 {"code": -1, "message": gettext("Could not save story, not found"), "story_hash": story_hash}
             )
             continue
 
-        feed_id = story and story.story_feed_id
-
-        story_db = dict([(k, v) for k, v in list(story._data.items()) if k is not None and v is not None])
-        # Pop all existing user-specific fields because we don't want to reuse them from the found story
-        # in case MStory.find_story uses somebody else's saved/shared story (because the original is deleted)
-        story_db.pop("user_id", None)
-        story_db.pop("starred_date", None)
-        story_db.pop("id", None)
-        story_db.pop("user_tags", None)
-        story_db.pop("highlights", None)
-        story_db.pop("user_notes", None)
-
-        now = datetime.datetime.now()
-        story_values = dict(
-            starred_date=now, user_tags=user_tags, highlights=highlights, user_notes=user_notes, **story_db
-        )
-        params = dict(story_guid=story.story_guid, user_id=request.user.pk)
-        starred_story = MStarredStory.objects(**params).limit(1)
+        feed_id = story.story_feed_id
         created = False
         changed_user_notes = False
         removed_user_tags = []
         removed_highlights = []
         had_highlights = False
         if not starred_story:
-            params.update(story_values)
-            if "story_latest_content_z" in params:
-                params.pop("story_latest_content_z")
+            # apps/rss_feeds/models.py: find_story can return another reader's saved or
+            # shared copy. Set the personal fields from this request only.
+            params = {k: v for k, v in story._data.items() if k is not None and v is not None}
+            params.pop("id", None)
+            params.pop("story_latest_content_z", None)
+            params.update(
+                user_id=request.user.pk,
+                starred_date=datetime.datetime.now(),
+                user_tags=user_tags,
+                highlights=highlights,
+                user_notes=user_notes,
+            )
             try:
                 starred_story = MStarredStory.objects.create(**params)
             except OperationError as e:
@@ -5963,6 +5976,7 @@ def _mark_story_as_starred(request):
                 continue
 
             created = True
+            saved[story_hash] = starred_story
             RTrendingStory.record_quality_action(story.story_hash, request.user.pk)
             MActivity.new_starred_story(
                 user_id=request.user.pk,
@@ -5975,7 +5989,6 @@ def _mark_story_as_starred(request):
             changed_user_notes = bool(user_notes)
             MStarredStoryCounts.adjust_count(request.user.pk, feed_id=feed_id, amount=1)
         else:
-            starred_story = starred_story[0]
             had_highlights = bool(starred_story.highlights)
             new_user_tags = list(set(user_tags) - set(starred_story.user_tags or []))
             removed_user_tags = list(set(starred_story.user_tags or []) - set(user_tags))
@@ -5986,11 +5999,9 @@ def _mark_story_as_starred(request):
             starred_story.highlights = highlights
             starred_story.user_notes = user_notes
             try:
-                starred_story.save()
-            except NotUniqueError as e:
-                # A double click or a retried request can unsave the story between the
-                # lookup above and this save, which turns the update into an upsert that
-                # collides on the unique user_id/story_guid index.
+                # apps/reader/views.py: a concurrent unsave must not turn an edit into a new save.
+                starred_story.save(save_condition={"user_id": request.user.pk, "story_hash": story_hash})
+            except (NotUniqueError, SaveConditionError) as e:
                 logging.user(
                     request, "~FCStarring ~FRfailed~FC: ~SB%s (~FM~SB%s~FC~SN)" % (story.story_title[:32], e)
                 )
