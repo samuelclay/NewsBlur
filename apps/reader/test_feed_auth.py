@@ -3,8 +3,10 @@ import json
 from datetime import timedelta
 from unittest.mock import patch
 
+import redis
 import requests
 import sentry_sdk
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.test import TransactionTestCase, override_settings
@@ -14,7 +16,13 @@ from sentry_sdk.integrations.django import DjangoIntegration
 
 from apps.archive_assistant.tools import execute_tool
 from apps.notifications.models import MUserClassifierNotification, MUserFeedNotification
-from apps.reader.models import FeedCredential, MCustomFeedIcon, UserSubscription, UserSubscriptionFolders
+from apps.reader.models import (
+    FeedCredential,
+    MCustomFeedIcon,
+    RUserUnreadStory,
+    UserSubscription,
+    UserSubscriptionFolders,
+)
 from apps.rss_feeds.fake_redis import FakeRedis
 from apps.rss_feeds.models import Feed, MFetchHistory, MStarredStory, MStory, merge_feeds
 from apps.search.models import MUserSearch
@@ -161,6 +169,23 @@ class Test_FeedAuth(TransactionTestCase):
         self.assertEqual(status, FEED_OK)
         ProcessFeed(feed.pk, current, options).process()
         self.assertTrue(MStory.objects(story_feed_id=feed.pk, story_title="Book"))
+
+    def test_removing_login_forgets_only_this_feeds_manual_unreads(self):
+        feed, story = self.private_story()
+        other = Feed.objects.create(feed_address="https://example.org/other.xml")
+        other_hash = MStory.feed_guid_hash_unsaved(other.pk, "other")
+        cache = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        ranked = f"zU:{self.user.pk}:{feed.pk}"
+        self.addCleanup(cache.delete, ranked)
+        for key in (story.story_hash, other_hash):
+            RUserUnreadStory.mark_unread(self.user.pk, key, story.story_date, r=cache)
+            self.addCleanup(RUserUnreadStory.mark_read, self.user.pk, key, r=cache)
+        cache.zadd(ranked, {story.story_hash: 1})
+        self.client.post("/reader/remove_feed_login", {"feed_id": feed.pk})
+        self.assertFalse(RUserUnreadStory.get_stories_and_dates(self.user.pk, feed.pk, r=cache))
+        self.assertFalse(cache.exists(ranked))
+        self.assertIsNone(cache.zscore(f"uU:{self.user.pk}", story.story_hash))
+        self.assertIsNotNone(cache.zscore(f"uU:{self.user.pk}", other_hash))
 
     def test_only_owner_can_remove_login_even_after_downgrade(self):
         feed, story = self.private_story()

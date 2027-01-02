@@ -246,7 +246,13 @@ def remove_login(user, feed_id):
             renew_merge_feeds_locks()
             stories.filter(story_hash__in=hashes).delete()
         cache = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-        cache.delete("F:%s" % feed_id, "zF:%s" % feed_id)
+        manual_key = f"uU:{user.pk}:{feed_id}"
+        manual = cache.zrange(manual_key, 0, -1)
+        with cache.pipeline() as pipeline:
+            if manual:
+                pipeline.zrem(f"uU:{user.pk}", *manual)
+            pipeline.delete(manual_key, f"zU:{user.pk}:{feed_id}", f"F:{feed_id}", f"zF:{feed_id}")
+            pipeline.execute()
         FeedCredential.objects.filter(subscription=subscription).delete()
         UserSubscription.objects.filter(pk=subscription.pk).update(
             unread_count_positive=0,

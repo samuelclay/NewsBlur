@@ -713,6 +713,13 @@ def _auto_unmute_expired_subs(user, expired_subs):
         return set(allowed_ids)
 
 
+def _feed_list_subscriptions(user):
+    # apps/reader/models.py only needs the related row's presence to identify a paused login.
+    return user.subscriptions.select_related("feed", "feedcredential").defer(
+        "feedcredential__encrypted_credentials"
+    )
+
+
 @ratelimit(minutes=1, requests=60)
 @never_cache
 @json.json_view
@@ -752,7 +759,7 @@ def load_feeds(request):
         UserSubscriptionFolders.objects.filter(user=user)[1:].delete()
         folders = UserSubscriptionFolders.objects.get(user=user)
 
-    user_subs = UserSubscription.objects.select_related("feed").filter(user=user)
+    user_subs = _feed_list_subscriptions(user)
     notifications = MUserFeedNotification.feeds_for_user(user.pk)
 
     now = datetime.datetime.now()
@@ -899,17 +906,16 @@ def load_feeds_flat(request):
         folders = []
 
     # Include expired muted feeds alongside active feeds so they get auto-unmuted
-    user_subs = (
-        UserSubscription.objects.select_related("feed")
-        .filter(user=user)
-        .filter(Q(active=True) | Q(active=False, mute_expires_at__isnull=False, mute_expires_at__lte=now))
+    subscriptions = _feed_list_subscriptions(user)
+    user_subs = subscriptions.filter(
+        Q(active=True) | Q(active=False, mute_expires_at__isnull=False, mute_expires_at__lte=now)
     )
     notifications = MUserFeedNotification.feeds_for_user(user.pk)
     if not user_subs and folders:
         folders.auto_activate()
-        user_subs = UserSubscription.objects.select_related("feed").filter(user=user, active=True)
+        user_subs = subscriptions.filter(active=True)
     if include_inactive:
-        inactive_subs = UserSubscription.objects.select_related("feed").filter(user=user, active=False)
+        inactive_subs = subscriptions.filter(active=False)
 
     expired_subs = [
         sub for sub in user_subs if not sub.active and sub.mute_expires_at and sub.mute_expires_at <= now

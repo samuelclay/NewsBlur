@@ -170,7 +170,7 @@ class UserSubscription(models.Model):
         feed["feed_opens"] = self.feed_opens
         feed["subscribed"] = True
         if self.feed.is_authenticated_feed:
-            feed["feed_login_paused"] = not FeedCredential.objects.filter(subscription_id=self.pk).exists()
+            feed["feed_login_paused"] = not hasattr(self, "feedcredential")
         if self.auto_mark_read_days is not None:
             feed["auto_mark_read_days"] = self.auto_mark_read_days
         if self.mute_expires_at is not None:
