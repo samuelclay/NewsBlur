@@ -1,0 +1,83 @@
+{
+  "checked_at": "2027-01-02T04:56:28.585Z",
+  "release_version": "18.0.4",
+  "release_commit": "ae3f50500921451f88853c07f7dc66f48b310cb5",
+  "release_notes_source": {
+    "ios": "18.0.1",
+    "macos": "18.0.1",
+    "android": "18.0.4"
+  },
+  "apple_source_tag": "iOS_18.0.1",
+  "apple_build": "Xcode 27.3, Release configuration with SWIFT_COMPILATION_MODE=singlefile. Mac Catalyst supports Intel and Apple silicon.",
+  "ios": {
+    "version": "18.0.1",
+    "build": "370",
+    "version_id": "79efa72c-70ee-46e2-a2c6-93a8c4f80b20",
+    "build_id": "cace942e-43d2-46a1-aa49-f3bdc0c33a16",
+    "submission_id": "0f9c5cec-a418-4f0f-a954-ba75a83c17b0",
+    "submitted_at": "2027-01-02T04:45:16.713Z",
+    "state": "WAITING_FOR_REVIEW",
+    "version_state": "WAITING_FOR_REVIEW",
+    "release_type": "AFTER_APPROVAL",
+    "localized_release_notes": 21,
+    "localized_fields_verified": [
+      "description",
+      "keywords",
+      "promotionalText",
+      "supportUrl",
+      "marketingUrl",
+      "whatsNew"
+    ],
+    "review_notes_verified": true,
+    "submission_items": [
+      "iOS App 18.0.1 (370)"
+    ]
+  },
+  "macos": {
+    "version": "18.0.1",
+    "build": "370",
+    "version_id": "d02a54df-81a9-4d38-b4a3-0fd52f05619b",
+    "build_id": "495cfc7a-6ffc-4c36-84a1-9e30c541e761",
+    "submission_id": "434cfa52-b762-4dfa-b47d-fb15eac5d848",
+    "submitted_at": "2027-01-02T04:55:05.003Z",
+    "state": "WAITING_FOR_REVIEW",
+    "version_state": "WAITING_FOR_REVIEW",
+    "release_type": "AFTER_APPROVAL",
+    "localized_release_notes": 21,
+    "localized_fields_verified": [
+      "description",
+      "keywords",
+      "promotionalText",
+      "supportUrl",
+      "marketingUrl",
+      "whatsNew"
+    ],
+    "review_notes_verified": true,
+    "submission_items": [
+      "macOS App 18.0.1 (370)"
+    ],
+    "replaced_submission_id": "5e2711ab-c85e-4a45-a3e1-c74548e7c4b7"
+  },
+  "android": {
+    "version_code": 312,
+    "version_name": "18.0.4",
+    "release_commit": "ae3f50500921451f88853c07f7dc66f48b310cb5",
+    "release_tag": "Android_18.0.4",
+    "bundle_sha256": "4a47d6a3a1291fa00b7dff9d90e611c26147f53fe99d88772686d6a2b8d47653",
+    "track": "production",
+    "release_name": "312 (18.0.4)",
+    "rollout_percentage": 100,
+    "managed_publishing": false,
+    "state": "Changes in review",
+    "quick_checks": "Completed. Google Play shows the production change in review.",
+    "localized_release_notes": 21,
+    "release_notes_verified": true,
+    "bundle_checksum_verified": true,
+    "listing_changes_in_same_review": null
+  },
+  "verification": {
+    "ios_ci": "https://github.com/samuelclay/NewsBlur/actions/runs/53246521894",
+    "android_ci": "https://github.com/samuelclay/NewsBlur/actions/runs/53246521965",
+    "android_release": "https://github.com/samuelclay/NewsBlur/actions/runs/53246521927"
+  }
+}
