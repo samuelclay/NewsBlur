@@ -6,7 +6,7 @@ description: >-
   resolve PR review comments in the NewsBlur repo. Commits, opens or updates
   the PR, pre-flights what CI runs, then stays on the PR until it is verifiably
   clean: marked ready for review, green required checks, and zero unresolved
-  Claude/Codex review threads on the current head. Other skills (investigate-forum)
+  Claude/Codex review threads on the current head. Other skills (triage-forum)
   call this for the push-to-clean-PR loop instead of repeating it.
 ---
 
@@ -54,7 +54,7 @@ ls .github/workflows/
 
 Cache these for the run. If the branch is `main`, stop: propose a branch name and create it before committing (see Notes).
 
-**Visual evidence for UI changes.** If the change is visible on screen, capture before/after screenshots and attach them with `gh pr create --attach 'path.png#Alt text'` (or `gh pr edit --attach` on an existing PR; gh 2.99+ uploads and rewrites the body). For a web change the headless helper `.agents/skills/investigate-forum/screenshot.py` captures a logged-in worktree stack without a browser; the claude-in-chrome tools work too when Sam has asked for browser use. Backend-only PRs show the failing-then-passing test output instead.
+**Visual evidence for UI changes.** If the change is visible on screen, capture before/after screenshots and attach them with `gh pr create --attach 'path.png#Alt text'` (or `gh pr edit --attach` on an existing PR; gh 2.99+ uploads and rewrites the body). For a web change the headless helper `.agents/skills/triage-forum/screenshot.py` captures a logged-in worktree stack without a browser; the claude-in-chrome tools work too when Sam has asked for browser use. Backend-only PRs show the failing-then-passing test output instead.
 
 Open every screenshot with the Read tool before attaching it and confirm it shows what its alt text claims: the right screen, the right theme, the fix actually visible. After the PR is created or edited, read the body back (`gh pr view --json body -q .body`) and confirm every image is an uploaded URL, not a local path. If a screenshot could not be captured, say so in the body; never describe evidence that is not there.
 

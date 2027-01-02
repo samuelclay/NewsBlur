@@ -2,7 +2,7 @@
 """
 fetch_topics.py: List NewsBlur forum topics that are waiting on a reply from Sam.
 
-Used by the investigate-forum skill (.agents/skills/investigate-forum/SKILL.md).
+Used by the triage-forum skill (.agents/skills/triage-forum/SKILL.md).
 Reads the public Discourse JSON API at forum.newsblur.com, no API key needed.
 
 A topic "needs a reply" when its most recent post was written by someone other
@@ -33,7 +33,7 @@ import urllib.error
 import urllib.request
 
 FORUM_URL = "https://forum.newsblur.com"
-USER_AGENT = "NewsBlur forum triage (investigate-forum skill; samuel@newsblur.com)"
+USER_AGENT = "NewsBlur forum triage (triage-forum skill; samuel@newsblur.com)"
 SKILL_DIR = pathlib.Path(__file__).resolve().parent
 DEFAULT_STATE_PATH = SKILL_DIR / "state.json"
 REQUEST_PAUSE_SECONDS = 0.25

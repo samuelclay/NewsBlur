@@ -21,7 +21,7 @@ Host usage (from the repo root or a worktree):
     python3 .agents/skills/mobile-web/run.py all --feed 476
 
 Requires: docker, and the stack already running (make, or make worktree in a worktree).
-The first run builds the same small derived Playwright image the investigate-forum
+The first run builds the same small derived Playwright image the triage-forum
 screenshot helper uses (newsblur-forum-playwright:<version>).
 """
 

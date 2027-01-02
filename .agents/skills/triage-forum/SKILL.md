@@ -1,9 +1,9 @@
 ---
-name: investigate-forum
-description: Investigate NewsBlur forum posts and follow-ups. Prepare reviewed PRs and replies proactively, interview Sam one case at a time, then deploy approved fixes together and verify each reply. Use for /investigate-forum, forum.newsblur.com links, forum triage and resuming a review queue.
+name: triage-forum
+description: Investigate NewsBlur forum posts and follow-ups. Prepare reviewed PRs and replies proactively, interview Sam one case at a time, then deploy approved fixes together and verify each reply. Use for $triage-forum, /triage-forum, “check the forum”, forum.newsblur.com links, forum triage and resuming a review queue.
 ---
 
-# Investigate Forum
+# Triage the NewsBlur forum
 
 Read [the shared review workflow](review-queue.md) before starting. Prepare the selected reports, reviewed PRs and complete reply drafts first. Then interview Sam one case at a time, queue the approved replies, release the approved changes together and verify every post. If Sam is away, prepare the batch and resume the interview when he returns.
 
@@ -25,7 +25,7 @@ These hold for every topic, every run. Do not reinterpret them mid-run.
 
 ## Arguments
 
-`/investigate-forum [flags] [forum URL ...]`
+`/triage-forum [flags] [forum URL ...]`
 
 | Flag | Meaning |
 |---|---|
@@ -45,7 +45,7 @@ These hold for every topic, every run. Do not reinterpret them mid-run.
 | `screenshot.py` | Headless before/after PNGs of a worktree stack via the Playwright docker image |
 | `state.json` | Committed record of what was done per topic (see Step 7) |
 
-Run both scripts from the repo root with `python3 .agents/skills/investigate-forum/<script>`.
+Run both scripts from the repo root with `python3 .agents/skills/triage-forum/<script>`.
 
 ## Step 0: Preflight
 
@@ -65,9 +65,9 @@ If main has uncommitted changes other than `state.json`, stop and tell Sam; work
 ## Step 1: Fetch the queue
 
 ```bash
-python3 .agents/skills/investigate-forum/fetch_topics.py --summary          # headers
-python3 .agents/skills/investigate-forum/fetch_topics.py                    # headers + full raw threads
-python3 .agents/skills/investigate-forum/fetch_topics.py --topic 13833      # one topic
+python3 .agents/skills/triage-forum/fetch_topics.py --summary          # headers
+python3 .agents/skills/triage-forum/fetch_topics.py                    # headers + full raw threads
+python3 .agents/skills/triage-forum/fetch_topics.py --topic 13833      # one topic
 ```
 
 Pass `--days`, `--since`, `--all`, `--limit` straight through. The output is newest activity first and already excludes topics whose last post is Sam's (`samuelclay`) and topics handled in `state.json` at their current last post. A topic that was handled but has a newer post since comes back marked `FOLLOW-UP`; treat it as new, but read the state entry first so the previous PR or reply is not duplicated.
@@ -155,7 +155,7 @@ Branch and worktree are named `forum-<topic id>-<three or four word slug>`, for 
 
 3. **Before screenshot** when the symptom is visible in the web UI. Put screenshots in `.worktree/<name>/screenshots/` (that directory is inside the gitignored worktree, so nothing is committed).
    ```bash
-   python3 ../../.agents/skills/investigate-forum/screenshot.py --workspace forum-13833-newsletter-spam-score \
+   python3 ../../.agents/skills/triage-forum/screenshot.py --workspace forum-13833-newsletter-spam-score \
        --user chrome --js "NEWSBLUR.reader.open_river_stories()" --wait 4000 --out screenshots/before.png
    ```
    `--path`, `--selector`, `--theme dark`, `--full-page`, and repeated `--js` are available; see the script docstring. Read the PNG afterwards to confirm it shows the bug. Backend-only fixes skip screenshots and show the failing then passing test output instead.
@@ -284,7 +284,7 @@ Present the draft in the final report as plain text, not inside a blockquote.
 At the end of the run (or after each topic when the run is long), commit the state file on main, not pushed:
 
 ```bash
-git add .agents/skills/investigate-forum/state.json
+git add .agents/skills/triage-forum/state.json
 git commit -m "$(cat <<'EOF'
 Forum triage: record topics 13833, 13832
 

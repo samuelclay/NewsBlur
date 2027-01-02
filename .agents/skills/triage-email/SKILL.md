@@ -1,15 +1,15 @@
 ---
-name: support-inbox
-description: Investigate NewsBlur customer support email for a date range. Prepare reviewed PRs and threaded drafts, interview Sam one case at a time, then batch approved releases and verify sent replies.
+name: triage-email
+description: Use for $triage-email, /triage-email, “check support email”, or reviewing the NewsBlur inbox for a date range. Prepare reviewed PRs and threaded drafts, interview Sam one case at a time, then batch approved releases and verify sent replies.
 ---
 
-# NewsBlur support inbox
+# Triage NewsBlur support email
 
-Invoke with a range such as `$support-inbox September 1 through October 20` or `$support-inbox last week, prioritize refunds`. If the range is missing, ask Sam for it. Interpret dates in his timezone, include both endpoints, and use the prior covered boundary for a continuation.
+Invoke with a range such as `$triage-email September 1 through October 20` or `$triage-email last week, prioritize refunds`. If the range is missing, ask Sam for it. Interpret dates in his timezone, include both endpoints, and use the prior covered boundary for a continuation.
 
 ## Prepare the batch, then interview
 
-Read [the shared review workflow](../investigate-forum/review-queue.md) before starting. Prepare routine fixes proactively, get PRs through CI and review, and save verified threaded drafts before the interview. Do not ask for approval to start each routine fix. Defer cases that need a product, billing or account decision. If Sam is away, keep the queue private and resume later. The standing exceptions below still apply.
+Read [the shared review workflow](../triage-forum/review-queue.md) before starting. Prepare routine fixes proactively, get PRs through CI and review, and save verified threaded drafts before the interview. Do not ask for approval to start each routine fix. Defer cases that need a product, billing or account decision. If Sam is away, keep the queue private and resume later. The standing exceptions below still apply.
 
 For each case needing approval, use one interactive question. Put the full PR URL first, then the numbered title, safe before and after links, reader’s email date, recipient, subject, full PR description, verification and release steps. Show the complete draft in plain text. For reply-only cases, start with the private thread reference, date, recipient and subject. Keep the customer’s message, contact details and actual draft out of GitHub and shared state.
 

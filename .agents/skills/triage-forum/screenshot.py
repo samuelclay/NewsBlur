@@ -2,7 +2,7 @@
 """
 screenshot.py: Headless before/after screenshots of a NewsBlur dev stack.
 
-Used by the investigate-forum skill (.agents/skills/investigate-forum/SKILL.md).
+Used by the triage-forum skill (.agents/skills/triage-forum/SKILL.md).
 
 Runs Playwright inside the official Playwright docker image. The container shares
 the network namespace of the target stack's haproxy container, so inside it
@@ -14,17 +14,17 @@ The page logs in through /reader/dev/autologin/<user>/ (DEBUG only), waits for
 NEWSBLUR.reader to exist, optionally runs JavaScript, then saves a PNG.
 
 Host usage (run from anywhere):
-    python3 .agents/skills/investigate-forum/screenshot.py \
+    python3 .agents/skills/triage-forum/screenshot.py \
         --workspace forum-13833-wired-newsletters-spam \
         --out .worktree/forum-13833-wired-newsletters-spam/screenshots/before.png
 
     # Main repo stack, dark theme, run JS first, capture one element
-    python3 .agents/skills/investigate-forum/screenshot.py --workspace main --user chrome \
+    python3 .agents/skills/triage-forum/screenshot.py --workspace main --user chrome \
         --js "NEWSBLUR.reader.open_river_stories()" --wait 4000 --theme dark \
         --selector ".NB-story-titles" --out /tmp/after.png
 
     # Any other container / URL (e.g. the web container directly, no haproxy running)
-    python3 .agents/skills/investigate-forum/screenshot.py --container newsblur_web \
+    python3 .agents/skills/triage-forum/screenshot.py --container newsblur_web \
         --base-url http://localhost:8000 --out /tmp/shot.png
 
 Requires: docker, and the stack for --workspace already running (make worktree).
