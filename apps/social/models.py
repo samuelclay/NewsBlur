@@ -70,6 +70,7 @@ from utils.story_functions import (
     strip_tags_preserve_blockquote,
     truncate_chars,
 )
+from utils.url_safety import UnsafeUrlError, safe_requests_get
 from vendor import facebook
 
 try:
@@ -3301,19 +3302,23 @@ class MSocialServices(mongo.Document):
             return
 
         user = User.objects.get(pk=self.user_id)
-        logging.user(user, "~FCFetching image for twitter: ~SB%s" % shared_story.image_urls[0])
+        logging.user(user, "~FCFetching image for Twitter")
 
         url = shared_story.image_urls[0]
-        image_filename = os.path.basename(urllib.parse.urlparse(url).path)
-        req = requests.get(url, stream=True, timeout=10)
-        filename = "/tmp/%s-%s" % (shared_story.story_hash, image_filename)
+        try:
+            response = safe_requests_get(url, stream=True, timeout=10)
+        except UnsafeUrlError:
+            return
 
-        if req.status_code == 200:
-            f = open(filename, "wb")
-            for chunk in req:
-                f.write(chunk)
-            f.close()
+        with response:
+            if response.status_code != 200:
+                return
 
+            image_filename = os.path.basename(urllib.parse.urlparse(url).path)
+            filename = "/tmp/%s-%s" % (shared_story.story_hash, image_filename)
+            with open(filename, "wb") as image_file:
+                for chunk in response:
+                    image_file.write(chunk)
             return filename
 
     def post_to_facebook(self, shared_story):

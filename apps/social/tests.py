@@ -1,6 +1,7 @@
 import datetime
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+import requests
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.test.client import Client
@@ -11,9 +12,27 @@ from apps.social.models import (
     MInteraction,
     MSharedStory,
     MSocialProfile,
+    MSocialServices,
     MSocialSubscription,
 )
 from utils import json_functions as json
+from utils.url_safety import UnsafeUrlError
+
+
+class Test_TwitterShare(TestCase):
+    def test_blocked_image_is_skipped_and_the_text_is_still_shared(self):
+        service = MSocialServices(user_id=User.objects.create_user("reader").pk)
+        story = Mock(image_urls=["https://example.org/cover.jpg"], story_hash="1:abcdef")
+        story.generate_post_to_service_message.return_value = "A new book"
+        response = requests.Response()
+        response.status_code = 404
+        with patch.object(service, "twitter_api") as twitter, patch(
+            "utils.url_safety.validate_public_url", side_effect=UnsafeUrlError("disallowed destination")
+        ), patch("requests.adapters.HTTPAdapter.send", return_value=response) as transport:
+            service.post_to_twitter(story)
+        transport.assert_not_called()
+        twitter.return_value.update_status.assert_called_once_with(status="A new book")
+        twitter.return_value.update_with_media.assert_not_called()
 
 
 class Test_SocialSubscriptionFeeds(TestCase):
