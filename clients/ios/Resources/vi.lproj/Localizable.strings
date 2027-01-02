@@ -1142,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur kiểm tra các thay đổi và gửi bài viết mới đến nguồn cấp dữ liệu của bạn.";
 "NewsBlur detected %@ from your device." = "NewsBlur phát hiện thiết bị của bạn đang dùng %@.";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur mã hóa và lưu thông tin đăng nhập của bạn để tải nguồn cấp này. Nếu có thể, hãy dùng mật khẩu riêng cho nguồn cấp này.";
 "NewsBlur index" = "Mục lục NewsBlur";
 "NewsBlur password" = "mật khẩu NewsBlur";
 "Next" = "Tiếp theo";
@@ -1520,6 +1521,7 @@
 "Saves per folder" = "Số lần lưu trên mỗi thư mục";
 "Saves per view" = "Số lượt lưu mỗi chế độ xem";
 "Saving Daily Briefing settings…" = "Đang lưu cài đặt Bản tin hằng ngày…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Lưu thông tin đăng nhập sẽ khiến nguồn cấp này ở chế độ riêng tư. Người đọc khác không thể tìm thấy nguồn cấp này khi tìm kiếm hoặc đăng ký theo dõi.";
 "Saving search..." = "Đang lưu tìm kiếm...";
 "Saving..." = "Đang lưu...";
 "Say what the AI should change, then try again." = "Nêu điều bạn muốn AI thay đổi, rồi thử lại.";

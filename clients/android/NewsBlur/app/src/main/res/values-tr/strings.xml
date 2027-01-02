@@ -867,6 +867,8 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="feed_login_save">Giriş bilgilerini kaydet</string>
     <string name="feed_login_update">Giriş bilgilerini güncelle</string>
     <string name="feed_login_private">Bu akış gizli. Diğer okuyucular bu akışı aramada bulamaz veya bu akışa abone olamaz.</string>
+    <string name="feed_login_saving">Bir giriş bilgisi kaydetmek bu akışı gizli yapar. Diğer okuyucular aramada bulamaz veya abone olamaz.</string>
+    <string name="feed_login_storage">NewsBlur bu akışı almak için giriş bilgilerinizi şifreleyip saklar. Mümkünse akışa özel bir parola kullanın.</string>
     <string name="feed_login_upgrade">Akışa giriş için Premium Archive veya Premium Pro gerekir.</string>
     <string name="feed_login_insecure">Akış girişi için NewsBlur adresine HTTPS bağlantısı gerekir.</string>
     <string name="feed_login_in_url">Giriş bilgilerini URL\'den kaldırıp Akış girişi bölümüne girin.</string>

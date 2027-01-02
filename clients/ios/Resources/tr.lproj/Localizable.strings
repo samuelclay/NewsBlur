@@ -1142,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur değişiklikleri kontrol eder ve yeni haberleri akışınıza iletir.";
 "NewsBlur detected %@ from your device." = "NewsBlur cihazınızın dilini algıladı: %@.";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur bu akışı almak için giriş bilgilerinizi şifreleyip saklar. Mümkünse akışa özel bir parola kullanın.";
 "NewsBlur index" = "NewsBlur dizini";
 "NewsBlur password" = "NewsBlur parolası";
 "Next" = "Sonraki";
@@ -1520,6 +1521,7 @@
 "Saves per folder" = "Klasör başına kaydedilenler";
 "Saves per view" = "Görünüm başına kaydetme";
 "Saving Daily Briefing settings…" = "Günlük Özet ayarları kaydediliyor…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Bir giriş bilgisi kaydetmek bu akışı gizli yapar. Diğer okuyucular aramada bulamaz veya abone olamaz.";
 "Saving search..." = "Arama kaydediliyor...";
 "Saving..." = "Kaydediliyor...";
 "Say what the AI should change, then try again." = "Yapay zekâya neyi değiştirmesi gerektiğini söyleyin ve yeniden deneyin.";

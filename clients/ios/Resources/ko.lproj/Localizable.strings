@@ -1142,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur 프리미엄";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur가 변경 사항을 확인해 새 스토리를 피드로 전달합니다.";
 "NewsBlur detected %@ from your device." = "NewsBlur에서 기기의 %@ 언어를 감지했습니다.";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur는 이 피드를 가져오기 위해 로그인 정보를 암호화하여 저장합니다. 가능하면 피드 전용 비밀번호를 사용하세요.";
 "NewsBlur index" = "NewsBlur 인덱스";
 "NewsBlur password" = "NewsBlur 비밀번호";
 "Next" = "다음";
@@ -1520,6 +1521,7 @@
 "Saves per folder" = "폴더별 저장 수";
 "Saves per view" = "보기당 저장 횟수";
 "Saving Daily Briefing settings…" = "데일리 브리핑 설정 저장 중…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "로그인을 저장하면 이 피드가 비공개로 설정됩니다. 다른 독자는 검색하거나 구독할 수 없습니다.";
 "Saving search..." = "검색 저장 중...";
 "Saving..." = "저장 중...";
 "Say what the AI should change, then try again." = "AI가 무엇을 바꿔야 하는지 입력한 다음 다시 시도하세요.";

@@ -204,7 +204,7 @@ fun AddSiteSheet(
                     modifier = Modifier.padding(vertical = 8.dp),
                 )
                 if (canLogin) {
-                    FeedLoginFields(login, colors, enabled, { draft = it }, submit)
+                    FeedLoginFields(login, colors, enabled, { draft = it }, submit, isPrivate = state.privateOrigin != null)
                     state.error?.let { ErrorBanner(it, colors, Modifier.padding(top = 8.dp)) }
                     Button(
                         onClick = submit,
@@ -558,6 +558,7 @@ private fun FeedLoginFields(
     enabled: Boolean,
     onChange: (FeedLogin) -> Unit,
     submit: () -> Unit,
+    isPrivate: Boolean = false,
 ) {
     var choosing by remember { mutableStateOf(false) }
     val method = login.method
@@ -622,8 +623,9 @@ private fun FeedLoginFields(
             onChange = { onChange(FeedLogin(method, login.name, it)) },
             onGo = submit,
         )
+        val privacy = stringResource(if (isPrivate) R.string.feed_login_private else R.string.feed_login_saving)
         Text(
-            stringResource(R.string.feed_login_private),
+            "$privacy\n\n${stringResource(R.string.feed_login_storage)}",
             color = colors.textSecondary,
             fontSize = 12.sp,
             lineHeight = 16.sp,

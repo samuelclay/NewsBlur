@@ -877,6 +877,8 @@ as pessoas para conversar sobre o mundo.</string>
     <string name="feed_login_save">Salvar login</string>
     <string name="feed_login_update">Atualizar login</string>
     <string name="feed_login_private">Este feed é privado. Outros leitores não podem encontrá-lo na busca nem assiná-lo.</string>
+    <string name="feed_login_saving">Salvar um login torna este feed privado. Outros leitores não conseguem encontrá-lo na busca nem assinar o feed.</string>
+    <string name="feed_login_storage">O NewsBlur criptografa e armazena seus dados de acesso para buscar este feed. Se possível, use uma senha específica para o feed.</string>
     <string name="feed_login_upgrade">O login no feed requer Premium Archive ou Premium Pro.</string>
     <string name="feed_login_insecure">O login do feed exige uma conexão HTTPS com NewsBlur.</string>
     <string name="feed_login_in_url">Remova o login do URL e informe-o em Login do feed.</string>

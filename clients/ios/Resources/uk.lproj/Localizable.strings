@@ -1142,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur перевіряє наявність змін і додає нові статті до вашої стрічки.";
 "NewsBlur detected %@ from your device." = "NewsBlur визначив мову вашого пристрою: %@.";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur шифрує та зберігає ваші дані для входу, щоб завантажувати цю стрічку. За можливості використовуйте окремий пароль для стрічки.";
 "NewsBlur index" = "індекс NewsBlur";
 "NewsBlur password" = "Пароль NewsBlur";
 "Next" = "Далі";
@@ -1520,6 +1521,7 @@
 "Saves per folder" = "Збереження в кожній папці";
 "Saves per view" = "Збережень на перегляд";
 "Saving Daily Briefing settings…" = "Збереження налаштувань щоденного огляду…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Збереження логіна зробить цю стрічку приватною. Інші читачі не зможуть знайти її в пошуку або підписатися на неї.";
 "Saving search..." = "Збереження пошуку...";
 "Saving..." = "Збереження…";
 "Say what the AI should change, then try again." = "Опишіть, що має змінити ШІ, і спробуйте ще раз.";

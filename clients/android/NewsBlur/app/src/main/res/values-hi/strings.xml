@@ -867,6 +867,8 @@
     <string name="feed_login_save">लॉगिन जानकारी सहेजें</string>
     <string name="feed_login_update">लॉगिन जानकारी अपडेट करें</string>
     <string name="feed_login_private">यह फ़ीड निजी है। दूसरे पाठक इसे खोज में नहीं ढूँढ सकते और न ही इसकी सदस्यता ले सकते हैं।</string>
+    <string name="feed_login_saving">लॉगिन सहेजने से यह फ़ीड निजी हो जाती है। दूसरे पाठक इसे खोज में नहीं ढूँढ सकते या इसकी सदस्यता नहीं ले सकते।</string>
+    <string name="feed_login_storage">NewsBlur इस फ़ीड को लाने के लिए आपकी लॉगिन जानकारी एन्क्रिप्ट करके सहेजता है। अगर संभव हो, तो इस फ़ीड के लिए अलग पासवर्ड इस्तेमाल करें।</string>
     <string name="feed_login_upgrade">फ़ीड में लॉगिन के लिए Premium Archive या Premium Pro चाहिए।</string>
     <string name="feed_login_insecure">फ़ीड लॉग इन के लिए NewsBlur से HTTPS कनेक्शन आवश्यक है।</string>
     <string name="feed_login_in_url">URL से लॉग इन हटाएँ और उसे फ़ीड लॉग इन के अंतर्गत दर्ज करें।</string>

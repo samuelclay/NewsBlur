@@ -887,6 +887,8 @@
     <string name="feed_login_save">Сохранить данные для входа</string>
     <string name="feed_login_update">Обновить данные для входа</string>
     <string name="feed_login_private">Эта лента приватная. Другие читатели не смогут найти её в поиске или подписаться на неё.</string>
+    <string name="feed_login_saving">Сохранение логина сделает эту ленту приватной. Другие читатели не смогут найти её в поиске или подписаться на неё.</string>
+    <string name="feed_login_storage">NewsBlur шифрует и сохраняет ваши данные для входа, чтобы загружать эту ленту. По возможности используйте отдельный пароль для ленты.</string>
     <string name="feed_login_upgrade">Для входа в ленту нужен Premium Archive или Premium Pro.</string>
     <string name="feed_login_insecure">Для входа в ленту требуется HTTPS-подключение к NewsBlur.</string>
     <string name="feed_login_in_url">Удалите данные для входа из URL и введите их в разделе «Вход в ленту».</string>

@@ -877,6 +877,8 @@ le persone per parlare del mondo.</string>
     <string name="feed_login_save">Salva credenziali</string>
     <string name="feed_login_update">Aggiorna credenziali</string>
     <string name="feed_login_private">Questo feed è privato. Gli altri lettori non possono trovarlo nelle ricerche né abbonarsi.</string>
+    <string name="feed_login_saving">Salvare le credenziali rende privato questo feed. Gli altri lettori non possono trovarlo nella ricerca né iscriversi.</string>
+    <string name="feed_login_storage">NewsBlur cifra e salva le tue credenziali per recuperare questo feed. Se possibile, usa una password specifica per il feed.</string>
     <string name="feed_login_upgrade">Per accedere al feed serve Premium Archive o Premium Pro.</string>
     <string name="feed_login_insecure">Per accedere al feed è necessaria una connessione HTTPS a NewsBlur.</string>
     <string name="feed_login_in_url">Rimuovi le credenziali di accesso dall’URL e inseriscile in Accesso al feed.</string>

@@ -1142,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur 會檢查內容是否有變更，並將新文章送至你的訂閱來源。";
 "NewsBlur detected %@ from your device." = "NewsBlur 偵測到你的裝置使用 %@。";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur 會加密並儲存你的登入資訊，以便擷取此訂閱來源。若有提供訂閱來源專用密碼，請使用該密碼。";
 "NewsBlur index" = "NewsBlur 索引";
 "NewsBlur password" = "NewsBlur 密碼";
 "Next" = "下一步";
@@ -1520,6 +1521,7 @@
 "Saves per folder" = "每個資料夾的儲存次數";
 "Saves per view" = "每次檢視的儲存次數";
 "Saving Daily Briefing settings…" = "正在儲存每日簡報設定…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "儲存登入資訊後，此訂閱來源會變成私人訂閱來源。其他讀者無法在搜尋結果中找到它，也無法訂閱。";
 "Saving search..." = "正在儲存搜尋…";
 "Saving..." = "正在儲存…";
 "Say what the AI should change, then try again." = "說明你希望 AI 修改的內容，然後再試一次。";

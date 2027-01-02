@@ -887,6 +887,8 @@
     <string name="feed_login_save">Zapisz dane logowania</string>
     <string name="feed_login_update">Zaktualizuj dane logowania</string>
     <string name="feed_login_private">Ten kanał jest prywatny. Inni czytelnicy nie mogą go znaleźć w wyszukiwarce ani go subskrybować.</string>
+    <string name="feed_login_saving">Zapisanie loginu sprawia, że ten kanał staje się prywatny. Inni czytelnicy nie mogą go znaleźć w wyszukiwarce ani subskrybować.</string>
+    <string name="feed_login_storage">NewsBlur szyfruje i zapisuje Twoje dane logowania, aby pobierać ten kanał. Jeśli to możliwe, użyj osobnego hasła do tego kanału.</string>
     <string name="feed_login_upgrade">Logowanie do kanału wymaga Premium Archive lub Premium Pro.</string>
     <string name="feed_login_insecure">Logowanie do kanału wymaga połączenia HTTPS z NewsBlur.</string>
     <string name="feed_login_in_url">Usuń dane logowania z adresu URL i wpisz je w sekcji „Logowanie do kanału”.</string>

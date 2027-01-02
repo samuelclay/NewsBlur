@@ -857,6 +857,8 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="feed_login_save">Simpan login</string>
     <string name="feed_login_update">Perbarui login</string>
     <string name="feed_login_private">Feed ini bersifat pribadi. Pembaca lain tidak dapat menemukannya di hasil pencarian atau berlangganan feed ini.</string>
+    <string name="feed_login_saving">Menyimpan login akan menjadikan feed ini privat. Pembaca lain tidak dapat menemukannya lewat pencarian atau berlangganan.</string>
+    <string name="feed_login_storage">NewsBlur mengenkripsi dan menyimpan informasi masuk Anda untuk mengambil feed ini. Jika tersedia, gunakan kata sandi khusus untuk feed ini.</string>
     <string name="feed_login_upgrade">Login ke feed memerlukan Premium Archive atau Premium Pro.</string>
     <string name="feed_login_insecure">Login feed memerlukan koneksi HTTPS ke NewsBlur.</string>
     <string name="feed_login_in_url">Hapus login dari URL dan masukkan di Login Feed.</string>

@@ -1142,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur controleert op wijzigingen en voegt nieuwe artikelen toe aan je feed.";
 "NewsBlur detected %@ from your device." = "NewsBlur heeft %@ gedetecteerd op je apparaat.";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur versleutelt en bewaart je inloggegevens om deze feed op te halen. Gebruik indien mogelijk een apart wachtwoord voor de feed.";
 "NewsBlur index" = "NewsBlur-index";
 "NewsBlur password" = "NewsBlur-wachtwoord";
 "Next" = "Volgende";
@@ -1520,6 +1521,7 @@
 "Saves per folder" = "Opslagen per map";
 "Saves per view" = "Opslagen per weergave";
 "Saving Daily Briefing settings…" = "Instellingen voor dagelijkse briefing opslaan…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Als je een inlog opslaat, wordt deze feed privé. Andere lezers kunnen de feed niet vinden in zoekresultaten of zich erop abonneren.";
 "Saving search..." = "Zoekopdracht opslaan...";
 "Saving..." = "Opslaan...";
 "Say what the AI should change, then try again." = "Geef aan wat de AI moet wijzigen en probeer het opnieuw.";

@@ -887,6 +887,8 @@
     <string name="feed_login_save">Зберегти дані для входу</string>
     <string name="feed_login_update">Оновити дані для входу</string>
     <string name="feed_login_private">Ця стрічка приватна. Інші читачі не можуть знайти її в пошуку чи підписатися на неї.</string>
+    <string name="feed_login_saving">Збереження логіна зробить цю стрічку приватною. Інші читачі не зможуть знайти її в пошуку або підписатися на неї.</string>
+    <string name="feed_login_storage">NewsBlur шифрує та зберігає ваші дані для входу, щоб завантажувати цю стрічку. За можливості використовуйте окремий пароль для стрічки.</string>
     <string name="feed_login_upgrade">Для входу в стрічку потрібен Premium Archive або Premium Pro.</string>
     <string name="feed_login_insecure">Для входу у стрічку потрібне HTTPS-з’єднання з NewsBlur.</string>
     <string name="feed_login_in_url">Видаліть дані для входу з URL і введіть їх у розділі «Вхід у стрічку».</string>

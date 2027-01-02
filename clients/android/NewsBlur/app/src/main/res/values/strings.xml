@@ -643,6 +643,8 @@ people together to talk about the world.</string>
     <string name="feed_login_save">Save login</string>
     <string name="feed_login_update">Update login</string>
     <string name="feed_login_private">This feed is private. Other readers can’t find it in search or subscribe to it.</string>
+    <string name="feed_login_saving">Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it.</string>
+    <string name="feed_login_storage">NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available.</string>
     <string name="feed_login_upgrade">Feed login requires Premium Archive or Premium Pro.</string>
     <string name="feed_login_insecure">Feed login requires an HTTPS connection to NewsBlur.</string>
     <string name="feed_login_in_url">Remove the login from the URL and enter it under Feed login.</string>

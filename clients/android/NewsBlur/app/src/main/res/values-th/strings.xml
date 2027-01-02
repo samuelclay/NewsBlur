@@ -857,6 +857,8 @@
     <string name="feed_login_save">บันทึกข้อมูลเข้าสู่ระบบ</string>
     <string name="feed_login_update">อัปเดตข้อมูลเข้าสู่ระบบ</string>
     <string name="feed_login_private">ฟีดนี้เป็นส่วนตัว ผู้อ่านคนอื่นค้นหาฟีดนี้หรือสมัครรับข้อมูลไม่ได้</string>
+    <string name="feed_login_saving">การบันทึกข้อมูลเข้าสู่ระบบจะทำให้ฟีดนี้เป็นส่วนตัว ผู้อ่านคนอื่นจะค้นหาหรือสมัครรับฟีดนี้ไม่ได้</string>
+    <string name="feed_login_storage">NewsBlur เข้ารหัสและบันทึกข้อมูลเข้าสู่ระบบของคุณเพื่อดึงฟีดนี้ หากทำได้ โปรดใช้รหัสผ่านเฉพาะสำหรับฟีด</string>
     <string name="feed_login_upgrade">การเข้าสู่ระบบฟีดต้องใช้ Premium Archive หรือ Premium Pro</string>
     <string name="feed_login_insecure">การเข้าสู่ระบบฟีดต้องใช้การเชื่อมต่อ HTTPS ไปยัง NewsBlur</string>
     <string name="feed_login_in_url">นำข้อมูลเข้าสู่ระบบออกจาก URL แล้วกรอกในส่วนเข้าสู่ระบบฟีด</string>

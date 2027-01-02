@@ -1142,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur checks for changes and delivers new stories to your feed.";
 "NewsBlur detected %@ from your device." = "NewsBlur detected %@ from your device.";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available.";
 "NewsBlur index" = "NewsBlur index";
 "NewsBlur password" = "NewsBlur password";
 "Next" = "Next";
@@ -1520,6 +1521,7 @@
 "Saves per folder" = "Saves per folder";
 "Saves per view" = "Saves per view";
 "Saving Daily Briefing settings…" = "Saving Daily Briefing settings…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it.";
 "Saving search..." = "Saving search...";
 "Saving..." = "Saving...";
 "Say what the AI should change, then try again." = "Say what the AI should change, then try again.";

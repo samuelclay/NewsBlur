@@ -1142,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur проверяет обновления и добавляет новые статьи в вашу ленту.";
 "NewsBlur detected %@ from your device." = "NewsBlur определил язык вашего устройства: %@.";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur шифрует и сохраняет ваши данные для входа, чтобы загружать эту ленту. По возможности используйте отдельный пароль для ленты.";
 "NewsBlur index" = "Индекс NewsBlur";
 "NewsBlur password" = "Пароль NewsBlur";
 "Next" = "Далее";
@@ -1520,6 +1521,7 @@
 "Saves per folder" = "Сохранения по папкам";
 "Saves per view" = "Сохранений за просмотр";
 "Saving Daily Briefing settings…" = "Сохранение настроек ежедневной сводки…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Сохранение логина сделает эту ленту приватной. Другие читатели не смогут найти её в поиске или подписаться на неё.";
 "Saving search..." = "Сохранение поиска…";
 "Saving..." = "Сохранение…";
 "Say what the AI should change, then try again." = "Укажите, что ИИ должен изменить, и попробуйте ещё раз.";

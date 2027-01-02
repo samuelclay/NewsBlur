@@ -867,6 +867,8 @@ om over de wereld te praten.</string>
     <string name="feed_login_save">Inloggegevens opslaan</string>
     <string name="feed_login_update">Inloggegevens bijwerken</string>
     <string name="feed_login_private">Deze feed is privé. Andere lezers kunnen hem niet vinden via de zoekfunctie en kunnen zich er niet op abonneren.</string>
+    <string name="feed_login_saving">Als je een inlog opslaat, wordt deze feed privé. Andere lezers kunnen de feed niet vinden in zoekresultaten of zich erop abonneren.</string>
+    <string name="feed_login_storage">NewsBlur versleutelt en bewaart je inloggegevens om deze feed op te halen. Gebruik indien mogelijk een apart wachtwoord voor de feed.</string>
     <string name="feed_login_upgrade">Inloggen op een feed vereist Premium Archive of Premium Pro.</string>
     <string name="feed_login_insecure">Voor feedlogin is een HTTPS-verbinding met NewsBlur vereist.</string>
     <string name="feed_login_in_url">Verwijder de inloggegevens uit de URL en voer ze in bij Feedlogin.</string>

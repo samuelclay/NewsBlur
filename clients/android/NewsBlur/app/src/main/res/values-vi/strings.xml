@@ -857,6 +857,8 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="feed_login_save">Lưu thông tin đăng nhập</string>
     <string name="feed_login_update">Cập nhật thông tin đăng nhập</string>
     <string name="feed_login_private">Nguồn cấp này là riêng tư. Người đọc khác không thể tìm thấy nguồn cấp này khi tìm kiếm hoặc đăng ký theo dõi.</string>
+    <string name="feed_login_saving">Lưu thông tin đăng nhập sẽ khiến nguồn cấp này ở chế độ riêng tư. Người đọc khác không thể tìm thấy nguồn cấp này khi tìm kiếm hoặc đăng ký theo dõi.</string>
+    <string name="feed_login_storage">NewsBlur mã hóa và lưu thông tin đăng nhập của bạn để tải nguồn cấp này. Nếu có thể, hãy dùng mật khẩu riêng cho nguồn cấp này.</string>
     <string name="feed_login_upgrade">Bạn cần Premium Archive hoặc Premium Pro để đăng nhập vào nguồn cấp.</string>
     <string name="feed_login_insecure">Đăng nhập nguồn cấp yêu cầu kết nối HTTPS tới NewsBlur.</string>
     <string name="feed_login_in_url">Xóa thông tin đăng nhập khỏi URL và nhập thông tin đó trong mục Đăng nhập nguồn cấp.</string>

@@ -1142,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur prüft auf Änderungen und liefert neue Artikel in deinen Feed.";
 "NewsBlur detected %@ from your device." = "NewsBlur hat %@ auf deinem Gerät erkannt.";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur verschlüsselt und speichert deine Zugangsdaten, um diesen Feed abzurufen. Verwende möglichst ein eigenes Passwort für den Feed.";
 "NewsBlur index" = "NewsBlur-Index";
 "NewsBlur password" = "NewsBlur-Passwort";
 "Next" = "Weiter";
@@ -1520,6 +1521,7 @@
 "Saves per folder" = "Gespeicherte Artikel pro Ordner";
 "Saves per view" = "Speicherungen pro Ansicht";
 "Saving Daily Briefing settings…" = "Einstellungen des Tagesbriefings werden gespeichert…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Wenn du eine Anmeldung speicherst, wird dieser Feed privat. Andere Leser können ihn weder über die Suche finden noch abonnieren.";
 "Saving search..." = "Suche wird gespeichert …";
 "Saving..." = "Wird gespeichert …";
 "Say what the AI should change, then try again." = "Sag, was die KI ändern soll, und versuch es noch einmal.";

@@ -96,6 +96,14 @@ struct FeedLoginView: View {
     // FeedLoginView.swift never puts login fields in AddSiteSheetViewController's shared view model.
     @State private var login = FeedLogin()
 
+    private var loginNotice: String {
+        let privacy = target.isPrivate
+            ? FeedLogin.privacyNotice
+            : NBLocalization.text("Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it.")
+        let storage = NBLocalization.text("NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available.")
+        return privacy + "\n\n" + storage
+    }
+
     private var actionTitle: String {
         if target.isPrivate { return NBLocalization.text("Update login") }
         return target.feedID == nil ? NBLocalization.text("Add site") : NBLocalization.text("Save login")
@@ -154,7 +162,7 @@ struct FeedLoginView: View {
                         Text(message).font(.subheadline).foregroundStyle(.red)
                     }
 
-                    Label(FeedLogin.privacyNotice, systemImage: "info.circle")
+                    Label(loginNotice, systemImage: "info.circle")
                         .font(.footnote)
                         .foregroundStyle(WindowLightSheetPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
