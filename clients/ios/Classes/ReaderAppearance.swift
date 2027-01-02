@@ -78,6 +78,7 @@ struct ReaderAppearanceSetting: Identifiable {
     let title: String
     let options: [ReaderAppearanceOption]
     var isToggle = false
+    var isSystemSize = false
     /// Single-row Show chip toggle group: each option's `value` is a preference key toggled between `onValue`/`offValue`.
     var isShowRow = false
     /// Evenly-weighted segmented spectrum track (`Hide` leftmost where hideable, active style's default dotted).
@@ -2443,10 +2444,12 @@ class ReaderAppearance: NSObject {
 
     // MARK: - Story rows
 
+    private static var usesSystemSize: Bool { defaults.bool(forKey: "use_system_font_size") }
+
     @objc(titleFontDescriptorWithTextStyle:)
     static func titleFontDescriptor(textStyle: String) -> UIFontDescriptor {
         var descriptor = UIFontDescriptor.preferredFontDescriptor(withTextStyle: UIFont.TextStyle(rawValue: textStyle))
-        if !defaults.bool(forKey: "use_system_font_size") {
+        if !usesSystemSize {
             switch titleFontSize {
             case "xs": descriptor = descriptor.withSize(11)
             case "small": descriptor = descriptor.withSize(13)
@@ -3982,6 +3985,14 @@ class ReaderAppearance: NSObject {
             )
         }
 
+        func listSize(_ key: String) -> ReaderAppearanceSetting {
+            let title = NBLocalization.text("Size")
+            if usesSystemSize {
+                return ReaderAppearanceSetting(key: key, title: title, options: [], isSystemSize: true)
+            }
+            return spectrum(key, title: title, options: sizeOptions)
+        }
+
         switch area {
         case .feeds:
             let countsOptions: [ReaderAppearanceOption] = [
@@ -4000,7 +4011,7 @@ class ReaderAppearance: NSObject {
                     spectrum("fl_counts", title: NBLocalization.text("Counts"), options: countsOptions),
                     spectrum("fl_sweight", title: NBLocalization.text("Weight"), options: weightOptions),
                     spectrum(feedSpacingKey, title: NBLocalization.text("Density"), options: densityOptions),
-                    spectrum(feedFontSizeKey, title: NBLocalization.text("Size"), options: sizeOptions),
+                    listSize(feedFontSizeKey),
                 ]),
             ]
 
@@ -4116,7 +4127,7 @@ class ReaderAppearance: NSObject {
                 spectrum(key("st_title"), title: NBLocalization.text("Title"), options: weightOptions),
                 spectrum(key("st_read"), title: NBLocalization.text("Read stories"), options: readStyleOptions),
                 spectrum(key(titleSpacingKey), title: NBLocalization.text("Density"), options: densityOptions),
-                spectrum(key(titleFontSizeKey), title: NBLocalization.text("Size"), options: sizeOptions),
+                listSize(key(titleFontSizeKey)),
             ]
             return [ReaderAppearanceGroup(title: NBLocalization.text("Customize"), settings: rows)]
 

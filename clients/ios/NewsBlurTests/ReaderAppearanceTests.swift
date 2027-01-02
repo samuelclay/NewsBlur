@@ -34,6 +34,29 @@ final class Test_ReaderAppearance: XCTestCase {
         super.tearDown()
     }
 
+    func test_manualListSizesAreOnlyOfferedWhenTheyCanChangeTheText() {
+        let defaults = UserDefaults.standard
+        let oldValue = defaults.object(forKey: "use_system_font_size")
+        defer { defaults.set(oldValue, forKey: "use_system_font_size") }
+
+        let sizes: [(ReaderAppearanceArea, String)] = [
+            (.feeds, ReaderAppearance.feedFontSizeKey),
+            (.titles, ReaderAppearance.titleFontSizeKey),
+            (.split, ReaderAppearance.splitFontSizeKey),
+        ]
+        for (area, key) in sizes {
+            func offersSizeChoices() -> Bool {
+                ReaderAppearance.groups(for: area).flatMap(\.settings).contains {
+                    $0.key == key && !$0.options.isEmpty
+                }
+            }
+            defaults.set(true, forKey: "use_system_font_size")
+            XCTAssertFalse(offersSizeChoices(), "System text size overrides \(key)")
+            defaults.set(false, forKey: "use_system_font_size")
+            XCTAssertTrue(offersSizeChoices(), "Turning system size off should restore \(key)")
+        }
+    }
+
     // An old "larger" title was bold and extra large in one stored value. Choosing another weight replaces that
     // value, and the size it also stood for must not fall back to the default with it.
     func test_changingTheWeightOfAnOldLargerTitleKeepsItsSize() {
