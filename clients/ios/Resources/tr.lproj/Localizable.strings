@@ -644,7 +644,6 @@
 "Exit Full Screen" = "Tam ekrandan çık";
 "Expand" = "Genişlet";
 "Expanded" = "Genişletildi";
-"Experimental" = "Deneysel";
 "Explore interests" = "İlgi alanlarını keşfet";
 "Export Preferences" = "Tercihleri Dışa Aktar";
 "Export trained stories from folders as RSS feeds" = "Klasörlerdeki eğitilmiş haberleri RSS akışları olarak dışa aktar";
@@ -941,7 +940,6 @@
 "Line space" = "Satır aralığı";
 "Linen" = "Keten";
 "List" = "Liste";
-"List style" = "Liste stili";
 "List styles" = "Liste stilleri";
 "Listen" = "Dinle";
 "Listen Settings" = "Dinleme Ayarları";

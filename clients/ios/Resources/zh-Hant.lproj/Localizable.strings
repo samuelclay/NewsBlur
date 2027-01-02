@@ -644,7 +644,6 @@
 "Exit Full Screen" = "結束全螢幕";
 "Expand" = "展開";
 "Expanded" = "已展開";
-"Experimental" = "實驗性";
 "Explore interests" = "探索興趣";
 "Export Preferences" = "匯出偏好設定";
 "Export trained stories from folders as RSS feeds" = "將資料夾中已訓練的文章匯出為 RSS 訂閱來源";
@@ -941,7 +940,6 @@
 "Line space" = "行距";
 "Linen" = "亞麻布";
 "List" = "清單";
-"List style" = "清單樣式";
 "List styles" = "清單樣式";
 "Listen" = "聆聽";
 "Listen Settings" = "聆聽設定";

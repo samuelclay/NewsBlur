@@ -829,6 +829,10 @@ msgid "%(date_from)s → %(date_to)s"
 msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
+msgid "%(days)sd"
+msgstr "%(days)sd"
+
+#, python-format
 msgid "%(duration)s left this month"
 msgstr "Sisa %(duration)s bulan ini"
 
@@ -1352,6 +1356,9 @@ msgstr "+ Tetapkan tombol"
 msgid "+%(count)s"
 msgstr "+%(count)s"
 
+msgid "/mo"
+msgstr "/bln"
+
 msgid "/month"
 msgstr "/bulan"
 
@@ -1441,11 +1448,8 @@ msgstr[0] "< %(count)s artikel/bulan"
 msgstr[1] "< %(count)s artikel/bulan"
 
 #, python-format
-msgid "< %(value_1)s/month"
-msgstr "< %(value_1)s/bulan"
-
-msgid "< 30 stories/month"
-msgstr "< 30 artikel/bulan"
+msgid "< %(value_1)s"
+msgstr "< %(value_1)s"
 
 msgid "<5m"
 msgstr "<5 mnt"
@@ -1671,8 +1675,11 @@ msgstr "Tambahkan situs / folder"
 msgid "Add some text besides *"
 msgstr "Tambahkan teks selain *"
 
-msgid "Add story list"
-msgstr "Tambahkan daftar artikel"
+msgid "Add story list to left"
+msgstr "Tambahkan daftar artikel di sebelah kiri"
+
+msgid "Add story list to right"
+msgstr "Tambahkan daftar artikel di sebelah kanan"
 
 #, python-format
 msgid "Add the folder %(folder)s"
@@ -1761,6 +1768,9 @@ msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
 msgstr[0] "Beri peringatan setelah %(value_1)s hari tanpa artikel baru"
 msgstr[1] "Beri peringatan setelah %(value_1)s hari tanpa artikel baru"
+
+msgid "Alerts"
+msgstr "Peringatan"
 
 msgid "All"
 msgstr "Semua"
@@ -1903,6 +1913,9 @@ msgstr "Selalu tampilkan tombol Latih/Simpan/Bagikan di bawah artikel"
 msgid "Always show unread counts on folders"
 msgstr "Selalu tampilkan jumlah belum dibaca di folder"
 
+msgid "Always use the multi-pane desktop layout, including 3-pane Split view"
+msgstr "Selalu gunakan tata letak desktop multi-panel, termasuk tampilan Split 3 panel"
+
 msgid ""
 "An AI-generated summary of your top stories, with sections for top stories, long reads, widely covered "
 "topics, and custom sections you define."
@@ -1963,6 +1976,9 @@ msgstr "Folder lain di sana sudah menggunakan nama ini."
 
 msgid "Any"
 msgstr "Kapan saja"
+
+msgid "Any date"
+msgstr "Tanggal apa saja"
 
 msgid "Any length"
 msgstr "Panjang apa pun"
@@ -2232,8 +2248,11 @@ msgstr "Tandai Otomatis sebagai Dibaca"
 msgid "Auto follows system appearance"
 msgstr "Otomatis mengikuti tampilan sistem"
 
-msgid "Auto mark as read"
-msgstr "Tandai otomatis sebagai telah dibaca"
+msgid "Auto mark as read settings"
+msgstr "Pengaturan tandai otomatis sebagai sudah dibaca"
+
+msgid "Auto mark read"
+msgstr "Tandai otomatis sudah dibaca"
 
 msgid "Auto theme follows your system's light and dark schedule."
 msgstr "Tema otomatis mengikuti jadwal mode terang dan gelap sistem Anda."
@@ -2309,6 +2328,10 @@ msgstr "Berdasarkan minat Anda"
 
 msgid "Bearer token"
 msgstr "Token Bearer"
+
+#, python-format
+msgid "Before %(date)s"
+msgstr "Sebelum %(date)s"
 
 msgid "Begin Training"
 msgstr "Mulai Pelatihan"
@@ -2847,6 +2870,9 @@ msgstr "Hapus yang bertentangan & tetapkan"
 msgid "Clear custom range"
 msgstr "Hapus rentang khusus"
 
+msgid "Clear date filter"
+msgstr "Hapus filter tanggal"
+
 msgid "Clear date range"
 msgstr "Hapus rentang tanggal"
 
@@ -2888,6 +2914,9 @@ msgstr "Klik untuk memblokir"
 msgid "Click to boost this topic"
 msgstr "Klik untuk meningkatkan peringkat topik ini"
 
+msgid "Click to filter by this topic"
+msgstr "Klik untuk memfilter berdasarkan topik ini"
+
 msgid "Click to rebind shortcut"
 msgstr "Klik untuk mengubah pintasan"
 
@@ -2927,11 +2956,11 @@ msgstr "Kemiripan dengan suara asli"
 msgid "Cluster duplicate stories across all your feeds"
 msgstr "Kelompokkan artikel duplikat di semua feed Anda"
 
-msgid "Cluster preview:"
-msgstr "Pratinjau klaster:"
+msgid "Cluster preview"
+msgstr "Pratinjau klaster"
 
-msgid "Cluster related stories"
-msgstr "Kelompokkan artikel terkait"
+msgid "Cluster related"
+msgstr "Kelompokkan yang terkait"
 
 msgid "Clustered stories in the titles view"
 msgstr "Artikel dikelompokkan dalam tampilan judul"
@@ -3205,6 +3234,9 @@ msgstr "Tidak dapat memuat fitur mendengarkan."
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "Tidak dapat menonaktifkan penagihan berdasarkan penggunaan. Silakan coba lagi."
 
+msgid "Count"
+msgstr "Jumlah"
+
 msgid "Counting is difficult"
 msgstr "Menghitung itu sulit"
 
@@ -3413,6 +3445,9 @@ msgstr "Kabel putus-putus"
 msgid "Date"
 msgstr "Tanggal"
 
+msgid "Date range"
+msgstr "Rentang tanggal"
+
 msgid "Date · Author"
 msgstr "Tanggal · Penulis"
 
@@ -3553,6 +3588,9 @@ msgstr ""
 
 msgid "Design & Craft"
 msgstr "Desain & Kerajinan"
+
+msgid "Desktop layout"
+msgstr "Tata letak desktop"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3981,6 +4019,10 @@ msgstr ""
 msgid "Every"
 msgstr "Setiap"
 
+#, python-format
+msgid "Every %(value_1)s"
+msgstr "Setiap %(value_1)s"
+
 msgid "Every folder"
 msgstr "Setiap folder"
 
@@ -4292,10 +4334,6 @@ msgstr "Ambil dan aktifkan/nonaktifkan tampilan teks lengkap hasil ekstraksi unt
 msgid "Fetch error: %(error)s"
 msgstr "Kesalahan pengambilan: %(error)s"
 
-#, python-format
-msgid "Fetched every %(value_1)s"
-msgstr "Diambil setiap %(value_1)s"
-
 msgid "Fetching page..."
 msgstr "Mengambil halaman..."
 
@@ -4347,9 +4385,6 @@ msgstr "Filter"
 msgid "Filter actions or keys…"
 msgstr "Filter tindakan atau tombol…"
 
-msgid "Filter by date range"
-msgstr "Filter berdasarkan rentang tanggal"
-
 msgid "Filter by keyword (Archive unlocks semantic search)…"
 msgstr "Filter berdasarkan kata kunci (Arsip membuka pencarian semantik)…"
 
@@ -4390,6 +4425,9 @@ msgstr "Filter artikel berdasarkan rentang tanggal"
 
 msgid "Filter subreddits..."
 msgstr "Filter subreddit..."
+
+msgid "Filtered — click to clear"
+msgstr "Difilter — klik untuk menghapus"
 
 msgid "Filtering for"
 msgstr "Memfilter untuk"
@@ -4960,9 +4998,6 @@ msgstr "Pengklasifikasi Global"
 msgid "Global Shared Stories"
 msgstr "Artikel yang Dibagikan Secara Global"
 
-msgid "Global settings"
-msgstr "Pengaturan global"
-
 msgid ""
 "Gmail will walk you through confirming the email address. You'll want to come back to NewsBlur and look for"
 " the confirmation email under the \"Newsletters\" folder."
@@ -5033,8 +5068,8 @@ msgstr "Tampilan kisi"
 msgid "Group duplicate stories across your feeds"
 msgstr "Kelompokkan artikel duplikat dari semua feed Anda"
 
-msgid "Group stories that share:"
-msgstr "Kelompokkan artikel yang memiliki kesamaan:"
+msgid "Group stories that share"
+msgstr "Kelompokkan artikel yang memiliki kesamaan"
 
 msgid "Grouped"
 msgstr "Dikelompokkan"
@@ -5128,6 +5163,9 @@ msgstr "Sembunyikan artikel yang cocok"
 
 msgid "Hide overrides everything, even likes"
 msgstr "Sembunyikan mengesampingkan semuanya, bahkan Suka"
+
+msgid "Hide preview"
+msgstr "Sembunyikan pratinjau"
 
 msgid "Hide sites you already subscribe to"
 msgstr "Sembunyikan situs yang sudah Anda ikuti"
@@ -5398,9 +5436,6 @@ msgstr "Jarang diperbarui"
 msgid "Infrequent Site Stories"
 msgstr "Artikel Situs yang Jarang Diperbarui"
 
-msgid "Infrequent stories per month"
-msgstr "Artikel yang jarang muncul per bulan"
-
 msgid "Inline list"
 msgstr "Daftar sebaris"
 
@@ -5416,6 +5451,12 @@ msgid ""
 msgstr ""
 "Tata letak andalan Inoreader: w konten penuh, b tab latar belakang, f/s bintang, q bilah sisi, d tema, z "
 "belum dibaca/semua, 1–5 tata letak."
+
+msgid "Insert left"
+msgstr "Sisipkan di kiri"
+
+msgid "Insert right"
+msgstr "Sisipkan di kanan"
 
 msgid "Inset bar"
 msgstr "Bilah inset"
@@ -5599,8 +5640,8 @@ msgstr "Pertahankan status telah dibaca"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Tetap tampilkan tombol di sisi kanan saat membaca"
 
-msgid "Keep stories separate"
-msgstr "Pisahkan artikel"
+msgid "Keep separate"
+msgstr "Tetap pisahkan"
 
 msgid "Keep the new folders"
 msgstr "Pertahankan folder baru"
@@ -5696,6 +5737,9 @@ msgstr "Terakhir terlihat:"
 
 msgid "Layout"
 msgstr "Tata letak"
+
+msgid "Layout on phones and tablets"
+msgstr "Tata letak di ponsel dan tablet"
 
 msgid "Layout: Full"
 msgstr "Tata letak: Penuh"
@@ -5857,6 +5901,9 @@ msgstr "Dengarkan artikel ini"
 
 msgid "Literary Review"
 msgstr "Tinjauan Sastra"
+
+msgid "Live"
+msgstr "Langsung"
 
 msgid "Load file…"
 msgstr "Muat file…"
@@ -6045,6 +6092,9 @@ msgstr "Tandai semua sebagai telah dibaca"
 msgid "Mark all as read?"
 msgstr "Tandai semua sebagai telah dibaca?"
 
+msgid "Mark all read"
+msgstr "Tandai semua sudah dibaca"
+
 #, python-format
 msgid "Mark all stories older than <b>%(value_1)s day</b> old as read"
 msgid_plural "Mark all stories older than <b>%(value_1)s days</b> old as read"
@@ -6141,6 +6191,9 @@ msgstr "Masthead"
 msgid "Match"
 msgstr "Cocok"
 
+msgid "Match + Related"
+msgstr "Cocok + Terkait"
+
 msgid "Match stories by words or phrases in the body. Highlight text in the story and click Train to auto-fill."
 msgstr ""
 "Cocokkan artikel berdasarkan kata atau frasa dalam isi. Sorot teks di artikel, lalu klik Latih untuk "
@@ -6229,6 +6282,9 @@ msgstr "Sedang"
 
 msgid "Misc"
 msgstr "Lain-lain"
+
+msgid "Mobile layout"
+msgstr "Tata letak seluler"
 
 msgid "Modified"
 msgstr "Diubah"
@@ -6366,9 +6422,6 @@ msgstr "Bisukan situs"
 
 msgid "Mute this site"
 msgstr "Bisukan situs ini"
-
-msgid "Mute this theme"
-msgstr "Bisukan tema ini"
 
 msgid "Muted"
 msgstr "Dibisukan"
@@ -6538,7 +6591,7 @@ msgstr "Jendela baru"
 msgid "New window, marked read"
 msgstr "Jendela baru, ditandai sudah dibaca"
 
-msgid "Newer:"
+msgid "Newer"
 msgstr "Setelah:"
 
 msgid "Newest"
@@ -7043,6 +7096,9 @@ msgstr "Waduh, terjadi masalah saat mengambil URL tersebut dan tidak ada penjela
 msgid "Old password"
 msgstr "Kata sandi lama"
 
+msgid "Older"
+msgstr "Lebih lama"
+
 #, python-format
 msgid "Older than %(count)s day"
 msgid_plural "Older than %(count)s days"
@@ -7050,11 +7106,12 @@ msgstr[0] "Lebih dari %(count)s hari yang lalu"
 msgstr[1] "Lebih dari %(count)s hari yang lalu"
 
 #, python-format
+msgid "Older than %(range)s"
+msgstr "Lebih lama dari %(range)s"
+
+#, python-format
 msgid "Older than: %(month)s %(day)s %(year)s"
 msgstr "Lebih lama dari: %(day)s %(month)s %(year)s"
-
-msgid "Older:"
-msgstr "Sebelum:"
 
 msgid "Oldest"
 msgstr "Terlama"
@@ -7208,6 +7265,9 @@ msgstr ""
 "Buka artikel, lalu klik Simpan pada deretan tombol di bagian akhir, atau tekan s, untuk menyimpannya di "
 "Artikel Tersimpan dengan tag Anda sendiri."
 
+msgid "Open a story to preview Story styles"
+msgstr "Buka artikel untuk melihat pratinjau gaya artikel"
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr ""
 "Buka judul folder untuk membaca semua feed di dalamnya sekaligus. Artikel Semua Situs adalah aliran dari "
@@ -7269,6 +7329,9 @@ msgstr "Buka Pelatih Situs / feed"
 
 msgid "Open site settings for the active feed"
 msgstr "Buka pengaturan situs untuk feed aktif"
+
+msgid "Open site statistics"
+msgstr "Buka statistik situs"
 
 msgid "Open stories from low-volume sites"
 msgstr "Buka artikel dari situs yang jarang diperbarui"
@@ -7487,6 +7550,10 @@ msgid "Password (optional)"
 msgstr "Kata sandi (opsional)"
 
 #, python-format
+msgid "Past %(range)s"
+msgstr "Lewat %(range)s"
+
+#, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "Setelah kredit paket Anda habis, pengklasifikasi akan tetap berjalan dengan biaya %(cents)s¢ per kredit."
 
@@ -7551,6 +7618,9 @@ msgstr "Per Folder"
 
 msgid "Per Site"
 msgstr "Per Situs"
+
+msgid "Per month"
+msgstr "Per bulan"
 
 msgid "Per-feed notification settings"
 msgstr "Pengaturan notifikasi per feed"
@@ -9357,6 +9427,10 @@ msgstr "Daftar"
 msgid "Similarity"
 msgstr "Kemiripan"
 
+#, python-format
+msgid "Since %(date)s"
+msgstr "Sejak %(date)s"
+
 msgid "Single key"
 msgstr "Satu tombol"
 
@@ -9409,9 +9483,6 @@ msgid "Site settings"
 msgstr "Pengaturan situs"
 
 msgid "Site statistics"
-msgstr "Statistik situs"
-
-msgid "Site stats"
 msgstr "Statistik situs"
 
 msgid "Site-color badge"
@@ -9482,6 +9553,9 @@ msgstr "Kecil"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Feed kecil dengan basis pelanggan yang tumbuh paling cepat"
+
+msgid "Small screens"
+msgstr "Layar kecil"
 
 msgid "Smoked glass"
 msgstr "Kaca berasap"
@@ -10001,6 +10075,9 @@ msgstr "Judul artikel"
 msgid "Story titles"
 msgstr "Judul artikel"
 
+msgid "Story titles appearance"
+msgstr "Tampilan judul artikel"
+
 msgid "Story titles beside the open story"
 msgstr "Judul artikel di samping artikel yang sedang dibuka"
 
@@ -10037,6 +10114,10 @@ msgstr "Gaya"
 msgctxt "voice filter"
 msgid "Style"
 msgstr "Gaya"
+
+#, python-format
+msgid "Style %(layout)s"
+msgstr "Gaya %(layout)s"
 
 msgid "Styles"
 msgstr "Gaya"
@@ -11599,8 +11680,14 @@ msgstr "Gunakan hanya suara ini"
 msgid "Use prompt templates for inbox triage, topic research, and feed audits"
 msgstr "Gunakan templat prompt untuk memilah kotak masuk, meneliti topik, dan mengaudit feed"
 
+msgid "Use the multi-pane desktop layout"
+msgstr "Gunakan tata letak desktop multi-panel"
+
 msgid "Use the native browser context menu"
 msgstr "Gunakan menu konteks bawaan browser"
+
+msgid "Use the stacked touch layout on narrow screens and portrait tablets"
+msgstr "Gunakan tata letak sentuh bertumpuk di layar sempit dan tablet dalam orientasi potret"
 
 msgid "Use this URL template in browser extensions and feed readers to subscribe on NewsBlur."
 msgstr "Gunakan templat URL ini di ekstensi browser dan pembaca feed untuk berlangganan di NewsBlur."
@@ -11860,8 +11947,8 @@ msgstr "Jika beberapa feed memuat artikel yang sama, NewsBlur mengelompokkannya 
 msgid "When opening a site"
 msgstr "Saat membuka situs"
 
-msgid "When reading a clustered story:"
-msgstr "Saat membaca artikel yang dikelompokkan:"
+msgid "When reading a cluster"
+msgstr "Saat membaca klaster"
 
 #, python-format
 msgid ""
@@ -12449,6 +12536,9 @@ msgstr "dan ikuti mereka secara otomatis"
 msgid "approved"
 msgstr "disetujui"
 
+msgid "archive"
+msgstr "arsip"
+
 msgid "artificial intelligence"
 msgstr "kecerdasan buatan"
 
@@ -12682,11 +12772,19 @@ msgstr "eksplorasi ruang angkasa"
 msgid "streaming wars"
 msgstr "persaingan layanan streaming"
 
+msgid "sub"
+msgid_plural "subs"
+msgstr[0] "langganan"
+msgstr[1] "langganan"
+
 msgid "subscribed"
 msgstr "berlangganan"
 
 msgid "supply chain"
 msgstr "rantai pasokan"
+
+msgid "system default"
+msgstr "default sistem"
 
 msgid "then"
 msgstr "lalu"

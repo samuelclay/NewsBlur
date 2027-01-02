@@ -644,7 +644,6 @@
 "Exit Full Screen" = "退出全屏";
 "Expand" = "展开";
 "Expanded" = "已展开";
-"Experimental" = "实验性";
 "Explore interests" = "探索兴趣";
 "Export Preferences" = "导出偏好设置";
 "Export trained stories from folders as RSS feeds" = "将文件夹中已训练的文章导出为 RSS 订阅源";
@@ -941,7 +940,6 @@
 "Line space" = "行间距";
 "Linen" = "亚麻布";
 "List" = "列表";
-"List style" = "列表样式";
 "List styles" = "列表样式";
 "Listen" = "聆听";
 "Listen Settings" = "收听设置";
