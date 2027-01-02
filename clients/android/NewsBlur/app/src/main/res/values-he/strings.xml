@@ -877,6 +877,8 @@
     <string name="feed_login_save">שמירת פרטי הכניסה</string>
     <string name="feed_login_update">עדכון פרטי הכניסה</string>
     <string name="feed_login_private">הפיד הזה פרטי. קוראים אחרים לא יכולים למצוא אותו בחיפוש או להירשם אליו.</string>
+    <string name="feed_login_saving">שמירת פרטי התחברות הופכת את הפיד לפרטי. קוראים אחרים לא יוכלו למצוא אותו בחיפוש או להירשם אליו.</string>
+    <string name="feed_login_storage">כדי להביא את הפיד הזה, NewsBlur מצפין ושומר את פרטי הכניסה שלך. מומלץ להשתמש בסיסמה ייעודית לפיד אם יש כזו.</string>
     <string name="feed_login_upgrade">כניסה לפיד דורשת מינוי Premium Archive או Premium Pro.</string>
     <string name="feed_login_insecure">התחברות לפיד מחייבת חיבור HTTPS אל NewsBlur.</string>
     <string name="feed_login_in_url">הסירו את פרטי ההתחברות מכתובת ה-URL והזינו אותם תחת ״התחברות לפיד״.</string>

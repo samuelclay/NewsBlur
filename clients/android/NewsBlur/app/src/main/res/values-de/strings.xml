@@ -867,6 +867,8 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="feed_login_save">Anmeldedaten speichern</string>
     <string name="feed_login_update">Anmeldedaten ändern</string>
     <string name="feed_login_private">Dieser Feed ist privat. Andere Leser können ihn weder in der Suche finden noch abonnieren.</string>
+    <string name="feed_login_saving">Wenn du eine Anmeldung speicherst, wird dieser Feed privat. Andere Leser können ihn weder über die Suche finden noch abonnieren.</string>
+    <string name="feed_login_storage">NewsBlur verschlüsselt und speichert deine Zugangsdaten, um diesen Feed abzurufen. Verwende möglichst ein eigenes Passwort für den Feed.</string>
     <string name="feed_login_upgrade">Für die Feed-Anmeldung brauchst du Premium Archive oder Premium Pro.</string>
     <string name="feed_login_insecure">Für die Feed-Anmeldung ist eine HTTPS-Verbindung zu NewsBlur erforderlich.</string>
     <string name="feed_login_in_url">Entferne die Anmeldedaten aus der URL und gib sie unter „Feed-Anmeldung“ ein.</string>

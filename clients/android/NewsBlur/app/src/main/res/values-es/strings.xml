@@ -877,6 +877,8 @@ a personas para hablar del mundo.</string>
     <string name="feed_login_save">Guardar credenciales</string>
     <string name="feed_login_update">Actualizar credenciales</string>
     <string name="feed_login_private">Este canal es privado. Otros lectores no pueden encontrarlo en las búsquedas ni suscribirse a él.</string>
+    <string name="feed_login_saving">Guardar un inicio de sesión hace que este feed sea privado. Otros lectores no pueden encontrarlo en las búsquedas ni suscribirse a él.</string>
+    <string name="feed_login_storage">NewsBlur cifra y guarda tus datos de acceso para obtener este feed. Si es posible, usa una contraseña específica para el feed.</string>
     <string name="feed_login_upgrade">Para iniciar sesión en un canal necesitas Premium Archive o Premium Pro.</string>
     <string name="feed_login_insecure">El inicio de sesión del feed requiere una conexión HTTPS a NewsBlur.</string>
     <string name="feed_login_in_url">Quita los datos de inicio de sesión de la URL e introdúcelos en Inicio de sesión del feed.</string>

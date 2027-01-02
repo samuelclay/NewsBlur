@@ -907,6 +907,8 @@
     <string name="feed_login_save">حفظ بيانات الدخول</string>
     <string name="feed_login_update">تحديث بيانات الدخول</string>
     <string name="feed_login_private">هذه الخلاصة خاصة. لا يمكن للقرّاء الآخرين العثور عليها في البحث أو الاشتراك فيها.</string>
+    <string name="feed_login_saving">يؤدي حفظ بيانات تسجيل الدخول إلى جعل هذه الخلاصة خاصة. لن يتمكن القراء الآخرون من العثور عليها في البحث أو الاشتراك فيها.</string>
+    <string name="feed_login_storage">يشفّر NewsBlur بيانات تسجيل دخولك ويحفظها لجلب هذه الخلاصة. استخدم كلمة مرور خاصة بالخلاصة إن أمكن.</string>
     <string name="feed_login_upgrade">يتطلب تسجيل الدخول إلى الخلاصة اشتراك Premium Archive أو Premium Pro.</string>
     <string name="feed_login_insecure">يتطلب تسجيل الدخول إلى الخلاصة اتصال HTTPS بـ NewsBlur.</string>
     <string name="feed_login_in_url">أزل بيانات تسجيل الدخول من عنوان URL وأدخلها ضمن «تسجيل الدخول إلى الخلاصة».</string>

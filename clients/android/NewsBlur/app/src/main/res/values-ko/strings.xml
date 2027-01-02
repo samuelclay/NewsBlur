@@ -857,6 +857,8 @@
     <string name="feed_login_save">로그인 정보 저장</string>
     <string name="feed_login_update">로그인 정보 업데이트</string>
     <string name="feed_login_private">이 피드는 비공개입니다. 다른 독자는 검색으로 찾거나 구독할 수 없습니다.</string>
+    <string name="feed_login_saving">로그인을 저장하면 이 피드가 비공개로 설정됩니다. 다른 독자는 검색하거나 구독할 수 없습니다.</string>
+    <string name="feed_login_storage">NewsBlur는 이 피드를 가져오기 위해 로그인 정보를 암호화하여 저장합니다. 가능하면 피드 전용 비밀번호를 사용하세요.</string>
     <string name="feed_login_upgrade">피드에 로그인하려면 Premium Archive 또는 Premium Pro가 필요합니다.</string>
     <string name="feed_login_insecure">피드 로그인에는 NewsBlur에 대한 HTTPS 연결이 필요합니다.</string>
     <string name="feed_login_in_url">URL에서 로그인 정보를 삭제하고 피드 로그인에 입력하세요.</string>

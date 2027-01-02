@@ -877,6 +877,8 @@ les gens pour parler du monde.</string>
     <string name="feed_login_save">Enregistrer les identifiants</string>
     <string name="feed_login_update">Modifier les identifiants</string>
     <string name="feed_login_private">Ce flux est privé. Les autres lecteurs ne peuvent ni le trouver dans les résultats de recherche ni s’y abonner.</string>
+    <string name="feed_login_saving">Enregistrer un identifiant rend ce flux privé. Les autres lecteurs ne peuvent ni le trouver dans la recherche ni s’y abonner.</string>
+    <string name="feed_login_storage">NewsBlur chiffre et enregistre vos identifiants pour récupérer ce flux. Si possible, utilisez un mot de passe propre au flux.</string>
     <string name="feed_login_upgrade">La connexion à un flux nécessite Premium Archive ou Premium Pro.</string>
     <string name="feed_login_insecure">La connexion au flux nécessite une connexion HTTPS à NewsBlur.</string>
     <string name="feed_login_in_url">Supprimez les identifiants de connexion de l’URL et saisissez-les dans Connexion au flux.</string>

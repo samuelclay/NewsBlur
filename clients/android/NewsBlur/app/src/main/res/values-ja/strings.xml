@@ -857,6 +857,8 @@
     <string name="feed_login_save">ログイン情報を保存</string>
     <string name="feed_login_update">ログイン情報を更新</string>
     <string name="feed_login_private">このフィードは非公開です。他の読者は検索で見つけたり、購読したりできません。</string>
+    <string name="feed_login_saving">ログイン情報を保存すると、このフィードは非公開になります。他のユーザーは検索で見つけたり、購読したりできません。</string>
+    <string name="feed_login_storage">NewsBlur はこのフィードを取得するためにログイン情報を暗号化して保存します。可能であれば、フィード専用のパスワードを使用してください。</string>
     <string name="feed_login_upgrade">フィードへのログインにはPremium ArchiveまたはPremium Proが必要です。</string>
     <string name="feed_login_insecure">フィードのログインには、NewsBlurへのHTTPS接続が必要です。</string>
     <string name="feed_login_in_url">URLからログイン情報を削除し、「フィードログイン」に入力してください。</string>
