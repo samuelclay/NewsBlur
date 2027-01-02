@@ -19,7 +19,7 @@ from apps.rss_feeds.fake_redis import FakeRedis
 from apps.rss_feeds.models import Feed, MFetchHistory, MStarredStory, MStory, merge_feeds
 from apps.search.models import MUserSearch
 from utils import domain_fetch_limiter
-from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FetchFeed
+from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FetchFeed, ProcessFeed
 from utils.sentry_filters import scrub_feed_credentials
 
 
@@ -112,6 +112,69 @@ class Test_FeedAuth(TransactionTestCase):
         return self.add(
             url=address, feed_auth_feed_id=feed.pk, feed_auth_type="bearer", feed_auth_secret=secret
         )
+
+    def test_remove_login_pauses_refresh_and_keeps_folder_and_saved_copy(self):
+        feed, story = self.private_story()
+        subscription = self.user.subscriptions.get()
+        folders = UserSubscriptionFolders.objects.get(user=self.user)
+        folders.folders = json.dumps([{"Books": [feed.pk]}])
+        folders.save()
+        self.client.post("/reader/mark_story_hash_as_starred", {"story_hash": story.story_hash})
+        self.send.reset_mock()
+        response = self.client.post("/reader/remove_feed_login", {"feed_id": feed.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content)["code"], 1)
+        self.assertFalse(FeedCredential.objects.filter(subscription=subscription).exists())
+        self.assertFalse(MStory.objects(story_feed_id=feed.pk))
+        saved = json.loads(self.client.get("/reader/starred_stories", {"h": story.story_hash}).content)
+        self.assertEqual([s["story_hash"] for s in saved["stories"]], [story.story_hash])
+        folders.refresh_from_db()
+        self.assertEqual(json.loads(folders.folders), [{"Books": [feed.pk]}])
+        self.assertTrue(self.user.subscriptions.get().canonical()["feed_login_paused"])
+        paused = json.loads(self.client.get(f"/reader/feed/{feed.pk}").content)
+        self.assertEqual(paused["stories"], [])
+        self.assertTrue(paused["feed_login_paused"])
+        self.assertEqual(FetchFeed(feed.pk, {}).fetch()[0], FEED_ERRHTTP)
+        self.assertEqual(self.save_login(feed, "secret", "https://other.example.org")["code"], -1)
+        self.send.assert_not_called()
+
+        self.required_header = ("Authorization", "Bearer new-login")
+        self.assertEqual(self.save_login(feed, "new-login", self.collection)["new_feed_id"], feed.pk)
+        self.assertEqual(self.user.subscriptions.get().pk, subscription.pk)
+        self.assertEqual(FetchFeed(feed.pk, {}).fetch()[0], FEED_OK)
+
+    def test_an_in_flight_response_cannot_repopulate_a_removed_login(self):
+        feed, _ = self.private_story()
+        self.feed_body = (
+            b'<feed xmlns="http://www.w3.org/2005/Atom"><title>Martian</title>'
+            b'<entry><id>book</id><title>Book</title><link href="https://example.org/book"/></entry></feed>'
+        )
+        status, parsed = FetchFeed(feed.pk, {"force": True}).fetch()
+        self.assertEqual(status, FEED_OK)
+        self.client.post("/reader/remove_feed_login", {"feed_id": feed.pk})
+        self.required_header = ("Authorization", "Bearer updated")
+        self.assertEqual(self.save_login(feed, "updated", self.collection)["code"], 1)
+        options = {"verbose": False, "updates_off": False, "force": True}
+        ProcessFeed(feed.pk, parsed, options).process()
+        self.assertFalse(MStory.objects(story_feed_id=feed.pk))
+        status, current = FetchFeed(feed.pk, {"force": True}).fetch()
+        self.assertEqual(status, FEED_OK)
+        ProcessFeed(feed.pk, current, options).process()
+        self.assertTrue(MStory.objects(story_feed_id=feed.pk, story_title="Book"))
+
+    def test_only_owner_can_remove_login_even_after_downgrade(self):
+        feed, story = self.private_story()
+        path = "/reader/remove_feed_login"
+        self.assertEqual(self.client.get(path, {"feed_id": feed.pk}).status_code, 405)
+        self.client.force_login(User.objects.create_user("saturn"))
+        self.assertEqual(json.loads(self.client.post(path, {"feed_id": feed.pk}).content)["code"], -1)
+        self.assertTrue(MStory.objects(id=story.id))
+        self.assertEqual(FetchFeed(feed.pk, {}).fetch()[0], FEED_OK)
+        self.user.profile.is_archive = False
+        self.user.profile.save()
+        self.client.force_login(self.user)
+        self.assertEqual(json.loads(self.client.post(path, {"feed_id": feed.pk}).content)["code"], 1)
+        self.assertFalse(FeedCredential.objects.filter(subscription__feed=feed).exists())
 
     def test_site_settings_validates_new_login_before_replacing_the_old_login(self):
         self.add(feed_auth_type="basic", feed_auth_username=self.email)

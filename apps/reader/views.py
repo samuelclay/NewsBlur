@@ -1380,6 +1380,18 @@ def load_single_feed(request, feed_id, refreshed=False):
     feed_address = request.GET.get("feed_address")
     feed = Feed.get_by_id(feed_id, feed_address=feed_address)
     if not feed or not FeedCredential.can_read(feed, request.user):
+        if feed and request.user.is_authenticated and request.user.subscriptions.filter(feed=feed).exists():
+            return dict(
+                feed_id=feed.pk,
+                feed_login_paused=True,
+                stories=[],
+                user_profiles=[],
+                feed_tags=[],
+                feed_authors=[],
+                classifiers={},
+                has_more=False,
+                message=gettext("Updates are paused. Open Site Settings to sign in again."),
+            )
         raise Http404
 
     try:
@@ -4393,6 +4405,19 @@ def _parse_user_info(user):
             "username": json.encode(user.username if user.is_authenticated else "Anonymous"),
         }
     }
+
+
+@require_POST
+@ajax_login_required
+@json.json_view
+def remove_feed_login(request):
+    feed_id = request.POST.get("feed_id", "")
+    try:
+        if re.fullmatch(r"[1-9][0-9]{0,17}", feed_id) and feed_auth.remove_login(request.user, int(feed_id)):
+            return dict(code=1)
+    except redis.exceptions.LockError:
+        return dict(code=-1, message=gettext("The feed is busy. Please try again."))
+    return dict(code=-1, message=gettext("Could not remove the feed login."))
 
 
 def _save_feed_login(user, feed_id, url, credentials):
