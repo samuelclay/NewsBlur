@@ -2760,8 +2760,6 @@ static BOOL NBBoolPreferenceValue(id value) {
         [self updateThemeStyle];
     } else if ([identifier isEqual:self.appDelegate.storiesCollection.storyTitlesPositionKey]) {
         [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
-    } else if ([identifier isEqual:@"story_titles_style"]) {
-        [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
     } else if ([identifier isEqual:@"story_title_swipe_right"] || [identifier isEqual:@"story_title_swipe_left"] || [identifier isEqual:@"enable_story_swipes"]) {
         [self.appDelegate.feedDetailViewController updateStoryTitleSwipePreference];
     } else if ([identifier isEqual:@"feed_title_swipe_right"] || [identifier isEqual:@"feed_title_swipe_left"] || [identifier isEqual:@"enable_feed_swipes"]) {

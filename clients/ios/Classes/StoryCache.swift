@@ -53,11 +53,6 @@ import SwiftUI
         return appDelegate.detailViewController?.storyTitlesInDashboard ?? false
     }
 
-    /// Using the experimental replacement for the classic story titles pane.
-    var isNonGridStoryTitlesLayout: Bool {
-        return !isGridView && !isDashboard
-    }
-    
     var isPhone: Bool {
         return appDelegate.detailViewController?.isPhone ?? false
     }
@@ -276,7 +271,7 @@ import SwiftUI
         let newSelected: Story?
         var newAfter: [Story]
         
-        if isNonGridStoryTitlesLayout {
+        if !isGridView {
             newBefore = beforeSelection.flatMap {
                 visibleRows(for: $0, selectedIndex: selectedIndex, storiesCollection: storiesCollection, reusable: &reusable)
             }
@@ -533,10 +528,6 @@ import SwiftUI
     private func visibleClusterRows(for location: Int,
                                     parentStory: AnyDictionary,
                                     reusable: inout [StoryIdentityKey: [Story]]) -> [Story] {
-        guard isNonGridStoryTitlesLayout else {
-            return []
-        }
-
         guard UserDefaults.standard.bool(forKey: "story_clustering") else {
             return []
         }

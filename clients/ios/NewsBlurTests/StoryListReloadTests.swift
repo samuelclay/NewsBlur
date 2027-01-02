@@ -31,7 +31,7 @@ import WebKit
         XCTAssertEqual(cache.reloadCount, 1)
     }
 
-    func test_gridAndExperimentalLayoutsStillRebuildTheirStoryCache() {
+    func test_gridLayoutsStillRebuildTheirStoryCache() {
         let controller = StoryListReloadController()
         controller.legacyTableForTest = false
         let cache = StoryListReloadCache()
@@ -1670,7 +1670,7 @@ private final class RetainedInlineClassifierAppDelegate: NewsBlurAppDelegate {
             .none
         )
 
-        // Non-grid experimental iPad list scrolls animatedly to the newly selected card.
+        // Non-grid iPad list scrolls animatedly to the newly selected card.
         XCTAssertEqual(
             InlineStoryScrollPlan.target(
                 oldStoryHash: "501:a",

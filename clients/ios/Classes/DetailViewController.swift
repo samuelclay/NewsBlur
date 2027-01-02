@@ -200,9 +200,6 @@ class DetailViewController: BaseViewController {
     }
     /// Preference keys.
     enum Key {
-        /// Style of the feed detail list layout.
-        static let style = "story_titles_style"
-        
         /// Behavior of the split controller.
         static let behavior = "split_behavior"
 
@@ -338,9 +335,9 @@ class DetailViewController: BaseViewController {
         return [.list, .magazine, .grid].contains(layout) || storyTitlesInDashboard
     }
     
-    /// Whether or not using the legacy list for non-grid layout.
+    /// Separate story titles use the table on both compact and split layouts.
     @objc var storyTitlesInLegacyTable: Bool {
-        return !storyTitlesInGridView && style != .experimental
+        return !storyTitlesInGridView
     }
     
     /// Whether or not showing the dashboard.
@@ -393,47 +390,6 @@ class DetailViewController: BaseViewController {
     private var wasCompact = false
 
     /// Preference values.
-    enum StyleValue {
-        static let standard = "standard"
-        static let experimental = "experimental"
-    }
-    
-    /// Style of the feed detail list layout.
-    enum Style {
-        /// The feed detail list uses the legacy table view.
-        case standard
-        
-        /// The feed detail list uses the SwiftUI grid view.
-        case experimental
-    }
-    
-    /// Style of the feed detail list layout.
-    var style: Style {
-        get {
-            switch UserDefaults.standard.string(forKey: Key.style) {
-                case StyleValue.experimental:
-                    return .experimental
-                default:
-                    return .standard
-            }
-        }
-        set {
-            guard newValue != style else {
-                return
-            }
-            
-            switch newValue {
-                case .experimental:
-                    UserDefaults.standard.set(StyleValue.experimental, forKey: Key.style)
-                default:
-                    UserDefaults.standard.set(StyleValue.standard, forKey: Key.style)
-            }
-            
-            updateLayout(reload: true, fetchFeeds: true)
-        }
-    }
-    
-   /// Preference values.
     enum BehaviorValue {
         static let auto = "auto"
         static let tile = "tile"

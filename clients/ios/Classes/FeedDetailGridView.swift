@@ -286,7 +286,7 @@ struct FeedDetailGridView: View {
             )
         } else {
             LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
-                makeLegacyCardSections(reader: reader)
+                makeListSections(reader: reader)
             }
         }
     }
@@ -478,10 +478,10 @@ struct FeedDetailGridView: View {
         }
     }
 
-    // MARK: - Classic List & experimental non-grid rows (untouched CardView path)
+    // MARK: - Inline List
 
     @ViewBuilder
-    func makeLegacyCardSections(reader: GeometryProxy) -> some View {
+    func makeListSections(reader: GeometryProxy) -> some View {
         if cache.isPhoneOrCompact {
             Section(header: makeNewStoriesRow(atBottom: false),
                     footer: VStack(spacing: 0) { makeNewStoriesRow(atBottom: true); makeLoadingView() }) {
@@ -524,9 +524,6 @@ struct FeedDetailGridView: View {
                         makeInlineFeedBarSectionHeader()
                     }
                 }
-            } else if let story = cache.selected {
-                makeCardView(for: story, reader: reader)
-                    .id(story.id)
             }
 
             Section(footer: VStack(spacing: 0) { makeNewStoriesRow(atBottom: true); makeLoadingView() }) {

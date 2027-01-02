@@ -16,7 +16,6 @@ final class NewsBlurUITestHarness {
     private enum LaunchArgument {
         static let enabled = "-newsblur-ui-testing"
         static let screen = "-newsblur-ui-test-screen"
-        static let storyTitlesStyle = "-newsblur-ui-test-story-titles-style"
     }
 
     private enum ReaderScenario {
@@ -76,12 +75,6 @@ final class NewsBlurUITestHarness {
                 "story_title_swipe_left": "read", "story_title_swipe_right": "back",
                 "long_press_story_title": "open_send_to"
             ])
-        }
-
-        if let requestedStoryTitlesStyle {
-            UserDefaults.standard.set(requestedStoryTitlesStyle, forKey: DetailViewController.Key.style)
-        } else {
-            UserDefaults.standard.removeObject(forKey: DetailViewController.Key.style)
         }
 
         switch requestedScreen {
@@ -227,16 +220,6 @@ final class NewsBlurUITestHarness {
     private static var requestedScreen: String? {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: LaunchArgument.screen) else { return nil }
-
-        let valueIndex = arguments.index(after: index)
-        guard valueIndex < arguments.endIndex else { return nil }
-
-        return arguments[valueIndex]
-    }
-
-    private static var requestedStoryTitlesStyle: String? {
-        let arguments = ProcessInfo.processInfo.arguments
-        guard let index = arguments.firstIndex(of: LaunchArgument.storyTitlesStyle) else { return nil }
 
         let valueIndex = arguments.index(after: index)
         guard valueIndex < arguments.endIndex else { return nil }

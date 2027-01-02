@@ -22,8 +22,6 @@ struct CardView: View {
     var listWidth: CGFloat? = nil
     var isInlineListHeader: Bool = false
 
-    @State private var swipeDragOffset: CGFloat = 0
-    @State private var settledSwipeOffset: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @AppStorage("story_title_swipe_right") private var rightSwipe = "back"
     @AppStorage("story_title_swipe_left") private var leftSwipe = "read"
@@ -38,7 +36,7 @@ struct CardView: View {
         ZStack {
             if isInlineListHeader {
                 standardCardBody
-                    .background(nonGridRowBackgroundColor)
+                    .background(rowBackgroundColor)
                     // FeedDetailCardView.swift rebinds nested observers when StoryCache replaces a same-ID model.
                     .id(ObjectIdentifier(story))
                     // NewStoriesPill.swift animates only the cards' places when new stories arrive, not this swap.
@@ -66,7 +64,7 @@ struct CardView: View {
                                       canMarkRead: story.isReadAvailable,
                                       perform: performSwipeAction,
                                       open: { feedDetailInteraction.tapped(story: story, in: dash) }) {
-                    standardCardBody.background(nonGridRowBackgroundColor)
+                    standardCardBody.background(rowBackgroundColor)
                         // FeedDetailCardView.swift rebinds nested observers when StoryCache replaces a same-ID model.
                         .id(ObjectIdentifier(story))
                         // NewStoriesPill.swift animates only the cards' places when new stories arrive, not this swap.
@@ -76,8 +74,6 @@ struct CardView: View {
                 .accessibilityValue(storyAccessibilityValue)
                 .accessibilityAction(named: Text(story.isSaved ? NBLocalization.text("Unsave") : NBLocalization.text("Save")), toggleSavedState)
                 .accessibilityAction(named: Text(story.isRead ? NBLocalization.text("Mark Unread") : NBLocalization.text("Mark Read")), toggleReadState)
-            } else if cache.isNonGridStoryTitlesLayout {
-                swipeableStandardCardBody
             } else {
                 standardCardBody
                     .contentShape(Rectangle())
@@ -87,7 +83,7 @@ struct CardView: View {
             }
         }
         .modifier(ReaderEntrance(session: cache.motionSession, key: story.hash))
-        .if(!isInlineListHeader && !story.isClusterStory && !cache.isNonGridStoryTitlesLayout && !usesCustomSwipes && swipeActionsEnabled) { view in
+        .if(!isInlineListHeader && !story.isClusterStory && !usesCustomSwipes && swipeActionsEnabled) { view in
             view.swipeActions(edge: .trailing, allowsFullSwipe: true) {
                 Button {
                     toggleReadState()
@@ -149,8 +145,7 @@ struct CardView: View {
 
     @ViewBuilder
     private var standardCardBody: some View {
-        if dash == nil, !cache.isDashboard, cache.isList || cache.isNonGridStoryTitlesLayout,
-           !cache.appDelegate.storiesCollection.isDailyBriefing {
+        if cache.isList && !cache.isDashboard && !cache.appDelegate.storiesCollection.isDailyBriefing {
             ListStoryRow(
                 story: story,
                 image: previewImage,
@@ -171,110 +166,50 @@ struct CardView: View {
     }
 
     private var cardContent: some View {
-        let keepsSelectionBackground = cache.isNonGridStoryTitlesLayout && !cache.isDashboard && story.isSelected
-        return ZStack(alignment: .leading) {
-            if keepsSelectionBackground {
-                Rectangle().foregroundColor(highlightColor)
+        ZStack(alignment: .leading) {
+            if story.isSelected || cache.isGrid || cache.isDashboard {
+                if cache.isDashboard {
+                    Rectangle().foregroundColor(highlightColor)
+                } else {
+                    RoundedRectangle(cornerRadius: 10).foregroundColor(highlightColor)
+                }
             }
 
-            ZStack(alignment: .leading) {
-                if !keepsSelectionBackground && (story.isSelected || cache.isGrid || cache.isDashboard) {
-                    if cache.isNonGridStoryTitlesLayout || cache.isDashboard {
-                        Rectangle().foregroundColor(highlightColor)
-                    } else {
-                        RoundedRectangle(cornerRadius: 10).foregroundColor(highlightColor)
-                    }
+            CardFeedBarView(cache: cache, story: story)
+                .padding(.leading, 2)
+
+            VStack(spacing: 0) {
+                if cache.isGrid, let previewImage {
+                    gridPreview(image: previewImage)
                 }
 
-                CardFeedBarView(cache: cache, story: story)
-                    .padding(.leading, 2)
-
-                VStack(spacing: 0) {
-                    if cache.isGrid, let previewImage {
-                        gridPreview(image: previewImage)
+                HStack {
+                    if !cache.isGrid, cache.settings.preview.isLeft, let previewImage {
+                        listPreview(image: previewImage)
                     }
 
-                    HStack {
-                        if !cache.isGrid, cache.settings.preview.isLeft, let previewImage {
-                            listPreview(image: previewImage)
-                        }
+                    CardContentView(cache: cache, story: story)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                        .padding(.leading, cache.settings.spacing == .compact ? 8 : 14)
+                        .padding(.trailing, cache.settings.spacing == .compact ? 6 : 8)
+                        .padding([.top, .bottom], cache.settings.spacing == .compact ? 10 : 15)
 
-                        CardContentView(cache: cache, story: story)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                            .padding(.leading, cache.isNonGridStoryTitlesLayout ? 8 : (cache.settings.spacing == .compact ? 8 : 14))
-                            .padding(.trailing, cache.isNonGridStoryTitlesLayout ? 6 : (cache.settings.spacing == .compact ? 6 : 8))
-                            .padding([.top, .bottom], cache.isNonGridStoryTitlesLayout ? (cache.settings.spacing == .compact ? 8 : 10) : (cache.settings.spacing == .compact ? 10 : 15))
-
-                        if !cache.isGrid, !cache.settings.preview.isLeft, let previewImage {
-                            listPreview(image: previewImage)
-                        }
+                    if !cache.isGrid, !cache.settings.preview.isLeft, let previewImage {
+                        listPreview(image: previewImage)
                     }
                 }
             }
-            .compositingGroup()
-            .opacity(cardReadOpacity)
-            .animation(readFadeAnimation, value: cardReadOpacity)
-            .animation(readFadeAnimation, value: story.isRead)
         }
+        .compositingGroup()
+        .opacity(cardReadOpacity)
+        .animation(readFadeAnimation, value: cardReadOpacity)
+        .animation(readFadeAnimation, value: story.isRead)
         .if(cache.isGrid || cache.isDashboard) { view in
             view.clipShape(RoundedRectangle(cornerRadius: 10))
         }
-        .if(story.isSelected && !cache.isNonGridStoryTitlesLayout) { view in
+        .if(story.isSelected) { view in
             view.padding(10)
         }
-    }
-
-    private var swipeableStandardCardBody: some View {
-        ZStack(alignment: .trailing) {
-            if areSwipeActionsVisible {
-                swipeActionButtons
-            }
-
-            standardCardBody
-                // FeedDetailCardView.swift rebinds nested observers when a menu action replaces the Story model.
-                .id(ObjectIdentifier(story))
-                // NewStoriesPill.swift animates only the cards' places when new stories arrive, not this swap.
-                .withoutNewStoryArrivalAnimation()
-                .background(nonGridRowBackgroundColor)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .offset(x: swipeOffset)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    if isSwipeRowOpen {
-                        closeSwipeActions()
-                    } else {
-                        feedDetailInteraction.tapped(story: story, in: dash)
-                    }
-                }
-                // FeedDetailCardView.swift disables the tap gesture with its content so exposed action buttons receive taps.
-                .allowsHitTesting(!isSwipeRowOpen)
-                // FeedDetailCardView.swift groups only the story so the exposed menu buttons remain individually accessible.
-                .accessibilityElement(children: .combine)
-                .accessibilityValue(storyAccessibilityValue)
-        }
-        .clipped()
-        .onChange(of: cache.openSwipeStoryID) { newValue in
-            guard newValue != story.id else { return }
-
-            swipeDragOffset = 0
-            settledSwipeOffset = 0
-        }
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 12, coordinateSpace: .local)
-                .onChanged { value in
-                    guard shouldTrackSwipe(for: value) else { return }
-
-                    if cache.openSwipeStoryID != story.id {
-                        cache.openSwipeStoryID = story.id
-                        settledSwipeOffset = 0
-                    }
-
-                    swipeDragOffset = value.translation.width
-                }
-                .onEnded { value in
-                    handleSwipeEnded(for: value)
-                }
-        )
     }
 
     private var clusterCardBody: some View {
@@ -411,171 +346,8 @@ struct CardView: View {
         }
     }
 
-    private var swipeOffset: CGFloat {
-        clampedSwipeOffset(displayedSettledSwipeOffset + swipeDragOffset)
-    }
-
-    private var swipeActionWidth: CGFloat {
-        84
-    }
-
-    private var maxSwipeOffset: CGFloat {
-        swipeActionWidth * 3
-    }
-
-    private var openSwipeThreshold: CGFloat {
-        maxSwipeOffset * 0.45
-    }
-
-    private var fullSwipeThreshold: CGFloat {
-        maxSwipeOffset * 0.9
-    }
-
-    private var swipeAnimation: Animation {
-        .spring(response: 0.28, dampingFraction: 0.88)
-    }
-
-    private var isSwipeRowOpen: Bool {
-        cache.openSwipeStoryID == story.id && settledSwipeOffset != 0
-    }
-
-    private var displayedSettledSwipeOffset: CGFloat {
-        cache.openSwipeStoryID == story.id ? settledSwipeOffset : 0
-    }
-
-    private var areSwipeActionsVisible: Bool {
-        swipeOffset < -1
-    }
-
-    private var nonGridRowBackgroundColor: Color {
+    private var rowBackgroundColor: Color {
         Color.themed([0xE0E0E0, 0xF3E2CB, 0x363636, 0x000000])
-    }
-
-    private var swipeActionButtons: some View {
-        HStack(spacing: 0) {
-            swipeActionButton(title: story.isRead ? NBLocalization.text("Mark Unread") : NBLocalization.text("Mark Read"),
-                              imageName: story.isRead ? "indicator-unread" : "indicator-read",
-                              tint: Color.themed([story.isRead ? 0xD4A020 : 0x4CAF50,
-                                                  story.isRead ? 0xC89628 : 0x4A9648,
-                                                  story.isRead ? 0xBF8C1C : 0x2E7D32,
-                                                  story.isRead ? 0xA67C00 : 0x1B5E20]),
-                              action: toggleReadState)
-
-            swipeActionButton(title: story.isSaved ? NBLocalization.text("Unsave") : NBLocalization.text("Save"),
-                              imageName: "saved-stories",
-                              tint: Color.themed([story.isSaved ? 0x00838F : 0x26C6DA,
-                                                  story.isSaved ? 0x007A86 : 0x1FB5C8,
-                                                  story.isSaved ? 0x00636E : 0x0FA3B5,
-                                                  story.isSaved ? 0x004A52 : 0x0B8FA0]),
-                              action: toggleSavedState)
-
-            swipeActionButton(title: NBLocalization.text("Share"),
-                              imageName: "email",
-                              tint: Color.themed([0x8E8E93, 0x847A6E, 0x545458, 0x48484A]),
-                              action: shareStory)
-        }
-        .frame(width: maxSwipeOffset)
-        .frame(maxHeight: .infinity, alignment: .trailing)
-    }
-
-    private func swipeActionButton(title: String, imageName: String, tint: Color, action: @escaping () -> Void) -> some View {
-        Button {
-            action()
-            closeSwipeActions()
-        } label: {
-            VStack(spacing: 4) {
-                if let image = UIImage(named: imageName) {
-                    Image(uiImage: image)
-                        .renderingMode(.template)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 18, height: 18)
-                }
-
-                Text(title)
-                    .font(Font.custom("WhitneySSm-Medium", size: 11, relativeTo: .caption2))
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-            }
-            .foregroundColor(.white)
-            .frame(width: swipeActionWidth)
-            .frame(maxHeight: .infinity)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .background(tint)
-    }
-
-    private func shouldTrackSwipe(for value: DragGesture.Value) -> Bool {
-        guard swipeActionsEnabled else { return false }
-        let horizontal = value.translation.width
-        let vertical = value.translation.height
-
-        guard abs(horizontal) > abs(vertical) else { return false }
-        if !isSwipeRowOpen {
-            return horizontal < 0
-        }
-
-        return true
-    }
-
-    private func handleSwipeEnded(for value: DragGesture.Value) {
-        defer {
-            swipeDragOffset = 0
-        }
-
-        guard shouldTrackSwipe(for: value) else {
-            if value.translation.width > 32, isSwipeRowOpen {
-                closeSwipeActions()
-            }
-            return
-        }
-
-        let proposedOffset = clampedSwipeOffset(displayedSettledSwipeOffset + value.translation.width)
-        let predictedOffset = clampedSwipeOffset(displayedSettledSwipeOffset + value.predictedEndTranslation.width)
-
-        if predictedOffset <= -fullSwipeThreshold {
-            toggleReadState()
-            closeSwipeActions()
-            return
-        }
-
-        withAnimation(swipeAnimation) {
-            if proposedOffset <= -openSwipeThreshold {
-                cache.openSwipeStoryID = story.id
-                settledSwipeOffset = -maxSwipeOffset
-            } else {
-                closeSwipeActions(animated: false)
-            }
-        }
-    }
-
-    private func closeSwipeActions() {
-        closeSwipeActions(animated: true)
-    }
-
-    private func closeSwipeActions(animated: Bool) {
-        let update = {
-            if cache.openSwipeStoryID == story.id {
-                cache.openSwipeStoryID = nil
-            }
-
-            swipeDragOffset = 0
-            settledSwipeOffset = 0
-        }
-
-        guard animated else {
-            update()
-            return
-        }
-
-        withAnimation(swipeAnimation) {
-            update()
-        }
-    }
-
-    private func clampedSwipeOffset(_ candidate: CGFloat) -> CGFloat {
-        min(0, max(-maxSwipeOffset, candidate))
     }
 
     private func performSwipeAction(_ action: StoryTitleSwipeAction) {
@@ -625,26 +397,7 @@ struct CardView: View {
     func listPreview(image: UIImage) -> some View {
         let isLeft = cache.settings.preview.isLeft
         
-        if cache.isNonGridStoryTitlesLayout {
-            if cache.settings.preview.isSmall {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 60, height: 48)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .padding(.vertical, 14)
-                    .padding(.leading, isLeft ? 14 : 0)
-                    .padding(.trailing, isLeft ? 0 : 14)
-            } else {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: listPreviewWidth)
-                    .frame(maxHeight: .infinity)
-                    .clipped()
-                    .padding(.leading, isLeft ? 2 : 0)
-            }
-        } else if cache.settings.preview.isSmall {
+        if cache.settings.preview.isSmall {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFill()

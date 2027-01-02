@@ -497,14 +497,6 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         return appDelegate.detailViewController.wasGridView
     }
     
-    var isExperimental: Bool {
-        return appDelegate.detailViewController.style == .experimental || isDashboard
-    }
-    
-    var isSwiftUI: Bool {
-        return isGridView || isExperimental
-    }
-
     var isDailyBriefingView: Bool {
         return storiesCollection.isDailyBriefing
     }
@@ -1565,7 +1557,7 @@ extension FeedDetailViewController: FeedDetailInteraction {
         
         let dict = story.dictionary
         
-        if isSwiftUI, appDelegate.feedDetailViewController.markStoryReadIfNeeded(dict, isScrolling: false) {
+        if isGridView, appDelegate.feedDetailViewController.markStoryReadIfNeeded(dict, isScrolling: false) {
             NSLog("🪿 Marking as read \(story.debugTitle)")
             
             // FeedDetailViewController.swift updates the cached Story in place so the read fade starts immediately.
@@ -1580,7 +1572,7 @@ extension FeedDetailViewController: FeedDetailInteraction {
 
         let dict = story.dictionary
         
-        if isSwiftUI, !storiesCollection.isStoryUnread(dict) {
+        if isGridView, !storiesCollection.isStoryUnread(dict) {
             NSLog("🪿 Marking as unread \(story.debugTitle)")
             
             storiesCollection.markStoryUnread(dict)

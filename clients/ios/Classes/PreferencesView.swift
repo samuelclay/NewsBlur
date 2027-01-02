@@ -643,17 +643,6 @@ class PreferencesViewModel: ObservableObject {
                         )
                     ),
                     PreferenceItem(
-                        title: NBLocalization.text("List style"),
-                        icon: "list.bullet",
-                        iconColor: .blue,
-                        type: .multiValue(
-                            key: "story_titles_style",
-                            titles: [NBLocalization.text("Standard"), NBLocalization.text("Experimental")],
-                            values: ["standard", "experimental"],
-                            defaultValue: "standard"
-                        )
-                    ),
-                    PreferenceItem(
                         title: NBLocalization.text("Customize story titles in Style"),
                         icon: "paintbrush",
                         iconColor: .blue,

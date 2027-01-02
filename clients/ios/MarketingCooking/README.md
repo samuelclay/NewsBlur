@@ -13,7 +13,7 @@ Use the `NewsBlur` scheme and the existing simulator selected by `run_ios.py lis
 Then launch through `run_ios.py`, with `IOS_LAUNCH_ARGUMENTS` containing:
 
 ```
--newsblur-ui-testing -newsblur-marketing-cooking -newsblur-ui-test-screen reader-folder-tech -newsblur-ui-test-story-titles-style experimental -newsblur-ui-test-theme light -ApplePersistenceIgnoreState YES -newsblur_language en
+-newsblur-ui-testing -newsblur-marketing-cooking -newsblur-ui-test-screen reader-folder-tech -story_titles_position titles_in_grid -newsblur-ui-test-theme light -ApplePersistenceIgnoreState YES -newsblur_language en
 ```
 
 `reader-folder-tech` selects the Cooking folder when this dataset is active. Available capture states:
@@ -24,7 +24,7 @@ Then launch through `run_ios.py`, with `IOS_LAUNCH_ARGUMENTS` containing:
 - `reader-story-swift-1`: the complete pesto pasta article.
 - `cooking-saved`: four saved articles.
 
-Story title style `experimental` selects the current card/grid presentation; `standard` selects the classic list. Theme values: `light`, `sepia`, `medium`, `dark`. Add `-newsblur-ui-test-fill-window` for full iPad window layouts. Set `-newsblur_language <supported code>` to capture native localized UI; article content remains English, as real feed content would.
+Use `-story_titles_position titles_in_grid` for Grid, or omit it to use the saved layout. The available themes are `light`, `sepia`, `medium`, `dark`. Add `-newsblur-ui-test-fill-window` for full iPad window layouts. Set `-newsblur_language <supported code>` to capture native localized UI; article content remains English, as real feed content would.
 
 Save/unsave, read/unread, classifier training, and extracted text responses stay in the fixture process. Photos render from local data and the image cache; no remote photo request is needed during capture. All fixture API requests are intercepted at `https://ui-test.newsblur.example`; unexpected endpoints fail instead of falling through to NewsBlur production. The account database is in memory and mutations reset on process restart.
 

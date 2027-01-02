@@ -849,7 +849,7 @@ final class Test_DuoLiveUI: XCTestCase {
     private let preferencePickerKeys = [
         "default_order", "default_folder_read_filter", "default_feed_read_filter", "default_confirm_read_filter",
         "after_mark_read", "feed_opening", "default_mark_read_filter", "discover_display", "cluster_mode",
-        "story_toolbar_position", "story_titles_position", "story_titles_style", "story_list_preview_text_size",
+        "story_toolbar_position", "story_titles_position", "story_list_preview_text_size",
         "story_list_preview_images_size", "feed_list_sort_order", "app_opening", "infrequent_stories_per_month",
         "feed_list_font_size", "story_font_size", "theme_style", "theme_light", "theme_dark",
         "offline_download_connection", "offline_store_limit", "feed_title_swipe_left", "feed_title_swipe_right",
