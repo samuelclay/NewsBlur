@@ -29,7 +29,15 @@ from apps.discover.views import IGNORE_AUTOCOMPLETE, TRENDING_CATEGORIES
 from apps.push.models import PushSubscription
 from apps.reader import feed_auth
 from apps.reader.models import FeedCredential, UserSubscription
-from apps.rss_feeds.models import Feed, MFeedIcon, MFetchHistory, MStory, empty_fetch_history, merge_feeds
+from apps.rss_feeds.models import (
+    Feed,
+    MFeedIcon,
+    MFetchHistory,
+    MStarredStory,
+    MStory,
+    empty_fetch_history,
+    merge_feeds,
+)
 from apps.search.models import MUserSearch
 from apps.statistics.rdiscover_usage import RDiscoverUsage
 from apps.statistics.rtrending_subscriptions import RTrendingSubscription
@@ -717,7 +725,10 @@ def status(request):
 
 def _check_story_access(request, story):
     # apps/rss_feeds/views.py: use the resolved story, never an ID supplied alongside its hash.
-    if not FeedCredential.can_read_story(story, request.user):
+    user = request.user
+    if isinstance(story, MStarredStory) and user.is_authenticated and story.user_id == user.pk:
+        return
+    if not FeedCredential.can_read_story(story, user):
         raise Http404
 
 

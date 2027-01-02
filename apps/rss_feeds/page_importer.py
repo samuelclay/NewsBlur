@@ -11,12 +11,11 @@ from django.conf import settings
 from django.contrib.sites.models import Site
 from django.utils.encoding import smart_bytes, smart_str
 from django.utils.text import compress_string as compress_string_with_gzip
-from mongoengine.queryset import NotUniqueError
 from OpenSSL.SSL import Error as OpenSSLError
 from pyasn1.error import PyAsn1Error
 from sentry_sdk import capture_exception, flush
 
-from apps.rss_feeds.models import MFeedPage
+from apps.rss_feeds.models import MFeedPage, save_article_cache
 from apps.rss_feeds.text_importer import is_blocked_response, redact_proxy_error
 from apps.statistics.rscrapingbee import RScrapingBee
 from utils import log as logging
@@ -323,10 +322,7 @@ class PageImporter(object):
 
     def save_story(self, html):
         self.story.original_page_z = zlib.compress(smart_bytes(html))
-        try:
-            self.story.save()
-        except NotUniqueError:
-            pass
+        save_article_cache(self.story, "original_page_z")
 
     def save_no_page(self, reason=None):
         logging.debug(

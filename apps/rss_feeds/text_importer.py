@@ -10,7 +10,6 @@ from django.conf import settings
 from django.contrib.sites.models import Site
 from django.utils.encoding import smart_bytes, smart_str
 from lxml.etree import ParserError
-from mongoengine.queryset import NotUniqueError
 from OpenSSL.SSL import Error as OpenSSLError
 from pyasn1.error import PyAsn1Error
 from requests.packages.urllib3.exceptions import LocationParseError
@@ -540,15 +539,10 @@ class TextImporter:
         if content and full_content_is_longer:
             self.fetched_not_longer = False
             if self.story and not skip_save:
+                from apps.rss_feeds.models import save_article_cache
+
                 self.story.original_text_z = zlib.compress(smart_bytes(content))
-                if not getattr(self.story, "_timeless_projection", False):
-                    try:
-                        self.story.save()
-                    except NotUniqueError as e:
-                        logging.user(
-                            self.request, ("~SN~FYFetched ~FGoriginal text~FY: %s" % (e)), warn_color=False
-                        )
-                        pass
+                save_article_cache(self.story, "original_text_z")
             logging.user(
                 self.request,
                 (

@@ -1,5 +1,6 @@
 import ipaddress
 import json
+import zlib
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -25,6 +26,8 @@ from apps.reader.models import (
 )
 from apps.rss_feeds.fake_redis import FakeRedis
 from apps.rss_feeds.models import Feed, MFetchHistory, MStarredStory, MStory, merge_feeds
+from apps.rss_feeds.page_importer import PageImporter
+from apps.rss_feeds.text_importer import TextImporter
 from apps.search.models import MUserSearch
 from utils import domain_fetch_limiter
 from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FetchFeed, ProcessFeed
@@ -150,6 +153,38 @@ class Test_FeedAuth(TransactionTestCase):
         self.assertEqual(self.save_login(feed, "new-login", self.collection)["new_feed_id"], feed.pk)
         self.assertEqual(self.user.subscriptions.get().pk, subscription.pk)
         self.assertEqual(FetchFeed(feed.pk, {}).fetch()[0], FEED_OK)
+
+    def test_only_the_reader_who_saved_a_story_can_open_its_text_after_login_removal(self):
+        feed, story = self.private_story()
+        self.client.post("/reader/mark_story_hash_as_starred", {"story_hash": story.story_hash})
+        text = "The full chapter from the saved edition. " * 5
+        MStarredStory.objects(user_id=self.user.pk, story_hash=story.story_hash).update_one(
+            set__original_text_z=zlib.compress(text.encode())
+        )
+        self.client.post("/reader/remove_feed_login", {"feed_id": feed.pk})
+        path = "/rss_feeds/original_text"
+        params = {"story_hash": story.story_hash}
+        response = self.client.get(path, params)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content)["original_text"], text)
+        self.client.force_login(User.objects.create_user("saturn"))
+        self.assertEqual(self.client.get(path, params).status_code, 404)
+
+    def test_late_article_downloads_cannot_restore_stories_after_login_removal(self):
+        feed, story = self.private_story()
+        page = PageImporter(feed, story=MStory.objects.get(id=story.id))
+        text = TextImporter(MStory.objects.get(id=story.id), feed=feed)
+        self.client.post("/reader/remove_feed_login", {"feed_id": feed.pk})
+        cache = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        html = "<p>Private article content from an earlier request.</p>"
+        for view in ("Text", "Original"):
+            with self.subTest(view=view):
+                if view == "Text":
+                    text.process_content(html, story.story_title, story.story_permalink, None)
+                else:
+                    page.save_story(html)
+                self.assertFalse(MStory.objects(story_feed_id=feed.pk))
+                self.assertIsNone(cache.zscore(f"zF:{feed.pk}", story.story_hash))
 
     def test_an_in_flight_response_cannot_repopulate_a_removed_login(self):
         feed, _ = self.private_story()
