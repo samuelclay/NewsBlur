@@ -644,7 +644,6 @@
 "Exit Full Screen" = "Выйти из полноэкранного режима";
 "Expand" = "Развернуть";
 "Expanded" = "Развёрнуто";
-"Experimental" = "Экспериментальная функция";
 "Explore interests" = "Интересы";
 "Export Preferences" = "Экспорт настроек";
 "Export trained stories from folders as RSS feeds" = "Экспортируйте обученные статьи из папок в виде RSS-лент";
@@ -941,7 +940,6 @@
 "Line space" = "Интервал между строками";
 "Linen" = "Лён";
 "List" = "Список";
-"List style" = "Стиль списка";
 "List styles" = "Стили списков";
 "Listen" = "Слушать";
 "Listen Settings" = "Настройки прослушивания";

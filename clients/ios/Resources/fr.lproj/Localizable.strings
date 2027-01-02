@@ -644,7 +644,6 @@
 "Exit Full Screen" = "Quitter le plein écran";
 "Expand" = "Développer";
 "Expanded" = "Développé";
-"Experimental" = "Expérimental";
 "Explore interests" = "Explorer les centres d’intérêt";
 "Export Preferences" = "Exporter les préférences";
 "Export trained stories from folders as RSS feeds" = "Exporter les articles entraînés des dossiers sous forme de flux RSS";
@@ -941,7 +940,6 @@
 "Line space" = "Espacement des lignes";
 "Linen" = "Lin";
 "List" = "Liste";
-"List style" = "Style de liste";
 "List styles" = "Styles de liste";
 "Listen" = "Écouter";
 "Listen Settings" = "Paramètres d’écoute";

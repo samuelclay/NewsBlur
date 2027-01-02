@@ -827,6 +827,10 @@ msgid "%(date_from)s → %(date_to)s"
 msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
+msgid "%(days)sd"
+msgstr "%(days)sd"
+
+#, python-format
 msgid "%(duration)s left this month"
 msgstr "इस महीने %(duration)s बाकी"
 
@@ -1348,6 +1352,9 @@ msgstr "+ कुंजी असाइन करें"
 msgid "+%(count)s"
 msgstr "+%(count)s"
 
+msgid "/mo"
+msgstr "/माह"
+
 msgid "/month"
 msgstr "/माह"
 
@@ -1437,11 +1444,8 @@ msgstr[0] "< %(count)s लेख/माह"
 msgstr[1] "< %(count)s लेख/माह"
 
 #, python-format
-msgid "< %(value_1)s/month"
-msgstr "< %(value_1)s/माह"
-
-msgid "< 30 stories/month"
-msgstr "< 30 लेख/माह"
+msgid "< %(value_1)s"
+msgstr "< %(value_1)s"
 
 msgid "<5m"
 msgstr "<5 मिनट"
@@ -1667,8 +1671,11 @@ msgstr "साइट / फ़ोल्डर जोड़ें"
 msgid "Add some text besides *"
 msgstr "* के अलावा कुछ पाठ जोड़ें"
 
-msgid "Add story list"
-msgstr "लेख सूची जोड़ें"
+msgid "Add story list to left"
+msgstr "लेखों की सूची बाईं ओर जोड़ें"
+
+msgid "Add story list to right"
+msgstr "लेखों की सूची दाईं ओर जोड़ें"
 
 #, python-format
 msgid "Add the folder %(folder)s"
@@ -1755,6 +1762,9 @@ msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
 msgstr[0] "नए लेख न आने पर %(value_1)s दिन बाद अलर्ट करें"
 msgstr[1] "नए लेख न आने पर %(value_1)s दिन बाद अलर्ट करें"
+
+msgid "Alerts"
+msgstr "अलर्ट"
 
 msgid "All"
 msgstr "सभी"
@@ -1897,6 +1907,9 @@ msgstr "लेखों के नीचे ट्रेन/सेव/शेय�
 msgid "Always show unread counts on folders"
 msgstr "फ़ोल्डरों पर अपठित की संख्या हमेशा दिखाएँ"
 
+msgid "Always use the multi-pane desktop layout, including 3-pane Split view"
+msgstr "3-पैनल वाले स्प्लिट दृश्य सहित, हमेशा मल्टी-पैनल डेस्कटॉप लेआउट इस्तेमाल करें"
+
 msgid ""
 "An AI-generated summary of your top stories, with sections for top stories, long reads, widely covered "
 "topics, and custom sections you define."
@@ -1957,6 +1970,9 @@ msgstr "वहाँ पहले से ही किसी दूसरे फ
 
 msgid "Any"
 msgstr "कोई भी"
+
+msgid "Any date"
+msgstr "कोई भी तारीख"
 
 msgid "Any length"
 msgstr "कोई भी लंबाई"
@@ -2228,8 +2244,11 @@ msgstr "पढ़ा हुआ अपने-आप चिह्नित कर�
 msgid "Auto follows system appearance"
 msgstr "सिस्टम की दिखावट का अपने-आप अनुसरण करता है"
 
-msgid "Auto mark as read"
-msgstr "अपने-आप पढ़ा हुआ चिह्नित करें"
+msgid "Auto mark as read settings"
+msgstr "पढ़ा हुआ अपने-आप चिह्नित करने की सेटिंग्स"
+
+msgid "Auto mark read"
+msgstr "पढ़ा हुआ अपने-आप चिह्नित करें"
 
 msgid "Auto theme follows your system's light and dark schedule."
 msgstr "ऑटो थीम आपके सिस्टम के लाइट और डार्क शेड्यूल के अनुसार बदलती है।"
@@ -2305,6 +2324,10 @@ msgstr "आपकी रुचियों के आधार पर"
 
 msgid "Bearer token"
 msgstr "Bearer टोकन"
+
+#, python-format
+msgid "Before %(date)s"
+msgstr "%(date)s से पहले"
 
 msgid "Begin Training"
 msgstr "प्रशिक्षण शुरू करें"
@@ -2841,6 +2864,9 @@ msgstr "विरोधी असाइनमेंट हटाएँ और �
 msgid "Clear custom range"
 msgstr "कस्टम अवधि हटाएँ"
 
+msgid "Clear date filter"
+msgstr "तारीख फ़िल्टर हटाएँ"
+
 msgid "Clear date range"
 msgstr "तिथि सीमा साफ़ करें"
 
@@ -2879,6 +2905,9 @@ msgstr "ब्लॉक करने के लिए क्लिक करे�
 
 msgid "Click to boost this topic"
 msgstr "इस विषय को बूस्ट करने के लिए क्लिक करें"
+
+msgid "Click to filter by this topic"
+msgstr "इस विषय के अनुसार फ़िल्टर करने के लिए क्लिक करें"
 
 msgid "Click to rebind shortcut"
 msgstr "शॉर्टकट फिर से बाँधने के लिए क्लिक करें"
@@ -2919,11 +2948,11 @@ msgstr "मूल आवाज़ से समानता"
 msgid "Cluster duplicate stories across all your feeds"
 msgstr "अपने सभी फ़ीड में डुप्लिकेट लेखों को समूहित करें"
 
-msgid "Cluster preview:"
-msgstr "समूह की झलक:"
+msgid "Cluster preview"
+msgstr "क्लस्टर का पूर्वावलोकन"
 
-msgid "Cluster related stories"
-msgstr "संबंधित लेखों को समूहित करें"
+msgid "Cluster related"
+msgstr "संबंधित लेखों का क्लस्टरिंग करें"
 
 msgid "Clustered stories in the titles view"
 msgstr "शीर्षक दृश्य में समूहबद्ध लेख"
@@ -3195,6 +3224,9 @@ msgstr "सुनने की सामग्री लोड नहीं ह�
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "उपयोग-आधारित बिलिंग बंद नहीं हो सकी। कृपया फिर से कोशिश करें।"
 
+msgid "Count"
+msgstr "गिनती"
+
 msgid "Counting is difficult"
 msgstr "गिनना मुश्किल है"
 
@@ -3402,6 +3434,9 @@ msgstr "डैश वाली वायर"
 msgid "Date"
 msgstr "तारीख"
 
+msgid "Date range"
+msgstr "तारीख की सीमा"
+
 msgid "Date · Author"
 msgstr "तारीख · लेखक"
 
@@ -3542,6 +3577,9 @@ msgstr ""
 
 msgid "Design & Craft"
 msgstr "डिज़ाइन और शिल्प"
+
+msgid "Desktop layout"
+msgstr "डेस्कटॉप लेआउट"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3964,6 +4002,10 @@ msgstr "इस संग्रह के कालजयी निबंध, ल
 msgid "Every"
 msgstr "हर"
 
+#, python-format
+msgid "Every %(value_1)s"
+msgstr "हर %(value_1)s"
+
 msgid "Every folder"
 msgstr "हर फ़ोल्डर"
 
@@ -4277,10 +4319,6 @@ msgstr "लेख के लिए निकाला गया पूरा ट
 msgid "Fetch error: %(error)s"
 msgstr "फ़ेच करने में त्रुटि: %(error)s"
 
-#, python-format
-msgid "Fetched every %(value_1)s"
-msgstr "हर %(value_1)s में फ़ेच किया गया"
-
 msgid "Fetching page..."
 msgstr "पृष्ठ लोड हो रहा है..."
 
@@ -4332,9 +4370,6 @@ msgstr "फ़िल्टर करें"
 msgid "Filter actions or keys…"
 msgstr "कार्रवाइयाँ या कुंजियाँ फ़िल्टर करें…"
 
-msgid "Filter by date range"
-msgstr "तिथि-सीमा के अनुसार फ़िल्टर करें"
-
 msgid "Filter by keyword (Archive unlocks semantic search)…"
 msgstr "कीवर्ड से फ़िल्टर करें (सार्थक खोज के लिए Archive अनलॉक करें)…"
 
@@ -4373,6 +4408,9 @@ msgstr "तिथि सीमा के अनुसार लेख फ़ि�
 
 msgid "Filter subreddits..."
 msgstr "सबरेडिट फ़िल्टर करें..."
+
+msgid "Filtered — click to clear"
+msgstr "फ़िल्टर किया गया — हटाने के लिए क्लिक करें"
 
 msgid "Filtering for"
 msgstr "इसके लिए फ़िल्टर किया जा रहा है"
@@ -4941,9 +4979,6 @@ msgstr "वैश्विक क्लासिफ़ायर"
 msgid "Global Shared Stories"
 msgstr "वैश्विक साझा लेख"
 
-msgid "Global settings"
-msgstr "वैश्विक सेटिंग"
-
 msgid ""
 "Gmail will walk you through confirming the email address. You'll want to come back to NewsBlur and look for"
 " the confirmation email under the \"Newsletters\" folder."
@@ -5014,8 +5049,8 @@ msgstr "ग्रिड दृश्य"
 msgid "Group duplicate stories across your feeds"
 msgstr "अपने फ़ीड में डुप्लिकेट लेखों को समूहित करें"
 
-msgid "Group stories that share:"
-msgstr "इन साझा विशेषताओं के आधार पर लेखों को समूहित करें:"
+msgid "Group stories that share"
+msgstr "ऐसे लेखों को समूहित करें जिनमें समान हो"
 
 msgid "Grouped"
 msgstr "समूहबद्ध"
@@ -5109,6 +5144,9 @@ msgstr "मेल खाते लेख छिपाएँ"
 
 msgid "Hide overrides everything, even likes"
 msgstr "“छिपाएँ” सब पर भारी पड़ता है, पसंद पर भी"
+
+msgid "Hide preview"
+msgstr "पूर्वावलोकन छिपाएँ"
 
 msgid "Hide sites you already subscribe to"
 msgstr "वे साइटें छिपाएँ जिन्हें आपने पहले से सब्सक्राइब किया है"
@@ -5377,9 +5415,6 @@ msgstr "कम प्रकाशित होने वाली"
 msgid "Infrequent Site Stories"
 msgstr "कम प्रकाशित होने वाली साइटों के लेख"
 
-msgid "Infrequent stories per month"
-msgstr "प्रति माह कम आने वाले लेख"
-
 msgid "Inline list"
 msgstr "इनलाइन सूची"
 
@@ -5395,6 +5430,12 @@ msgid ""
 msgstr ""
 "Inoreader का पावर लेआउट: w पूरी सामग्री, b बैकग्राउंड टैब, f/s स्टार, q साइडबार, d थीम, z अपठित/सभी, 1–5 "
 "लेआउट।"
+
+msgid "Insert left"
+msgstr "बाईं ओर डालें"
+
+msgid "Insert right"
+msgstr "दाईं ओर डालें"
 
 msgid "Inset bar"
 msgstr "अंदर की पट्टी"
@@ -5578,8 +5619,8 @@ msgstr "पढ़े जाने की स्थिति बनाए रख�
 msgid "Keep right-side buttons visible while reading"
 msgstr "पढ़ते समय दाईं ओर के बटन दृश्यमान रखें"
 
-msgid "Keep stories separate"
-msgstr "लेखों को अलग-अलग रखें"
+msgid "Keep separate"
+msgstr "अलग रखें"
 
 msgid "Keep the new folders"
 msgstr "नए फ़ोल्डर बनाए रखें"
@@ -5675,6 +5716,9 @@ msgstr "आख़िरी बार देखा गया:"
 
 msgid "Layout"
 msgstr "लेआउट"
+
+msgid "Layout on phones and tablets"
+msgstr "फ़ोन और टैबलेट पर लेआउट"
 
 msgid "Layout: Full"
 msgstr "लेआउट: पूर्ण"
@@ -5836,6 +5880,9 @@ msgstr "इस लेख को सुनें"
 
 msgid "Literary Review"
 msgstr "साहित्यिक समीक्षा"
+
+msgid "Live"
+msgstr "लाइव"
 
 msgid "Load file…"
 msgstr "फ़ाइल लोड करें…"
@@ -6024,6 +6071,9 @@ msgstr "सभी को पढ़ा हुआ चिह्नित करे�
 msgid "Mark all as read?"
 msgstr "क्या सभी को पढ़ा हुआ चिह्नित करें?"
 
+msgid "Mark all read"
+msgstr "सभी को पढ़ा हुआ चिह्नित करें"
+
 #, python-format
 msgid "Mark all stories older than <b>%(value_1)s day</b> old as read"
 msgid_plural "Mark all stories older than <b>%(value_1)s days</b> old as read"
@@ -6120,6 +6170,9 @@ msgstr "मास्टहेड"
 msgid "Match"
 msgstr "मिलान"
 
+msgid "Match + Related"
+msgstr "मेल खाते + संबंधित"
+
 msgid "Match stories by words or phrases in the body. Highlight text in the story and click Train to auto-fill."
 msgstr ""
 "लेख के मुख्य भाग में शब्दों या वाक्यांशों से लेख मिलाएँ। लेख में टेक्स्ट चुनें और अपने-आप भरने के लिए "
@@ -6208,6 +6261,9 @@ msgstr "मध्य"
 
 msgid "Misc"
 msgstr "विविध"
+
+msgid "Mobile layout"
+msgstr "मोबाइल लेआउट"
 
 msgid "Modified"
 msgstr "संशोधित"
@@ -6345,9 +6401,6 @@ msgstr "साइटें म्यूट करें"
 
 msgid "Mute this site"
 msgstr "इस साइट को म्यूट करें"
-
-msgid "Mute this theme"
-msgstr "इस थीम को म्यूट करें"
 
 msgid "Muted"
 msgstr "म्यूट किया गया"
@@ -6517,8 +6570,8 @@ msgstr "नई विंडो"
 msgid "New window, marked read"
 msgstr "नई विंडो, पढ़ा हुआ चिह्नित"
 
-msgid "Newer:"
-msgstr "इस तारीख के बाद:"
+msgid "Newer"
+msgstr "नए"
 
 msgid "Newest"
 msgstr "सबसे नया"
@@ -7022,6 +7075,9 @@ msgstr "अरे नहीं, उस URL को प्राप्त कर�
 msgid "Old password"
 msgstr "पुराना पासवर्ड"
 
+msgid "Older"
+msgstr "पुराने"
+
 #, python-format
 msgid "Older than %(count)s day"
 msgid_plural "Older than %(count)s days"
@@ -7029,11 +7085,12 @@ msgstr[0] "%(count)s दिन से पुराने"
 msgstr[1] "%(count)s दिनों से पुराने"
 
 #, python-format
+msgid "Older than %(range)s"
+msgstr "%(range)s से पुराना"
+
+#, python-format
 msgid "Older than: %(month)s %(day)s %(year)s"
 msgstr "इससे पुराना: %(day)s %(month)s %(year)s"
-
-msgid "Older:"
-msgstr "इस तारीख से पहले:"
 
 msgid "Oldest"
 msgstr "सबसे पुराना"
@@ -7181,6 +7238,9 @@ msgstr ""
 "लेख खोलें और उसके अंत में बटनों की पंक्ति में सहेजें पर क्लिक करें, या s दबाएँ, ताकि वह आपके अपने टैग के "
 "साथ सहेजे गए लेखों में रखा जाए।"
 
+msgid "Open a story to preview Story styles"
+msgstr "लेख की शैलियाँ देखने के लिए कोई लेख खोलें"
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr ""
 "किसी फ़ोल्डर के सभी फ़ीड एक साथ पढ़ने के लिए उसका शीर्षक खोलें। ‘सभी साइटों के लेख’ में सब कुछ एक ही धारा "
@@ -7242,6 +7302,9 @@ msgstr "साइट / फ़ीड ट्रेनर खोलें"
 
 msgid "Open site settings for the active feed"
 msgstr "सक्रिय फ़ीड के लिए साइट सेटिंग्स खोलें"
+
+msgid "Open site statistics"
+msgstr "साइट के आँकड़े खोलें"
 
 msgid "Open stories from low-volume sites"
 msgstr "कम प्रकाशित होने वाली साइटों के लेख खोलें"
@@ -7462,6 +7525,10 @@ msgid "Password (optional)"
 msgstr "पासवर्ड (वैकल्पिक)"
 
 #, python-format
+msgid "Past %(range)s"
+msgstr "%(range)s से आगे"
+
+#, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "योजना के क्रेडिट समाप्त होने के बाद, क्लासिफ़ायर प्रति क्रेडिट %(cents)s¢ की दर से चलते रहेंगे।"
 
@@ -7526,6 +7593,9 @@ msgstr "प्रति फ़ोल्डर"
 
 msgid "Per Site"
 msgstr "प्रति साइट"
+
+msgid "Per month"
+msgstr "प्रति माह"
 
 msgid "Per-feed notification settings"
 msgstr "हर फ़ीड के लिए अलग सूचना सेटिंग"
@@ -9323,6 +9393,10 @@ msgstr "साइन अप करें"
 msgid "Similarity"
 msgstr "समानता"
 
+#, python-format
+msgid "Since %(date)s"
+msgstr "%(date)s से"
+
 msgid "Single key"
 msgstr "एकल कुंजी"
 
@@ -9375,9 +9449,6 @@ msgid "Site settings"
 msgstr "साइट सेटिंग"
 
 msgid "Site statistics"
-msgstr "साइट के आँकड़े"
-
-msgid "Site stats"
 msgstr "साइट के आँकड़े"
 
 msgid "Site-color badge"
@@ -9448,6 +9519,9 @@ msgstr "छोटा"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "सबसे तेज़ी से बढ़ते सब्सक्राइबर वाली छोटी फ़ीड"
+
+msgid "Small screens"
+msgstr "छोटी स्क्रीनें"
 
 msgid "Smoked glass"
 msgstr "धुँधला काँच"
@@ -9967,6 +10041,9 @@ msgstr "लेख का शीर्षक"
 msgid "Story titles"
 msgstr "लेख के शीर्षक"
 
+msgid "Story titles appearance"
+msgstr "लेख के शीर्षकों का रूप"
+
 msgid "Story titles beside the open story"
 msgstr "खुले लेख के बगल में लेखों के शीर्षक"
 
@@ -10003,6 +10080,10 @@ msgstr "शैली"
 msgctxt "voice filter"
 msgid "Style"
 msgstr "शैली"
+
+#, python-format
+msgid "Style %(layout)s"
+msgstr "शैली %(layout)s"
 
 msgid "Styles"
 msgstr "शैलियाँ"
@@ -11551,8 +11632,14 @@ msgstr "केवल इस आवाज़ का उपयोग करें"
 msgid "Use prompt templates for inbox triage, topic research, and feed audits"
 msgstr "इनबॉक्स छँटाई, विषय शोध और फ़ीड ऑडिट के लिए प्रॉम्प्ट टेम्पलेट इस्तेमाल करें"
 
+msgid "Use the multi-pane desktop layout"
+msgstr "मल्टी-पैनल डेस्कटॉप लेआउट इस्तेमाल करें"
+
 msgid "Use the native browser context menu"
 msgstr "ब्राउज़र का मूल संदर्भ मेनू उपयोग करें"
+
+msgid "Use the stacked touch layout on narrow screens and portrait tablets"
+msgstr "संकीर्ण स्क्रीन और पोर्ट्रेट टैबलेट पर स्टैक्ड टच लेआउट इस्तेमाल करें"
 
 msgid "Use this URL template in browser extensions and feed readers to subscribe on NewsBlur."
 msgstr "NewsBlur पर सदस्यता लेने के लिए ब्राउज़र एक्सटेंशन और फ़ीड रीडर में इस URL टेम्पलेट का उपयोग करें।"
@@ -11808,8 +11895,8 @@ msgstr "जब कई फ़ीड में एक ही लेख होत�
 msgid "When opening a site"
 msgstr "साइट खोलते समय"
 
-msgid "When reading a clustered story:"
-msgstr "क्लस्टर किए गए लेख को पढ़ते समय:"
+msgid "When reading a cluster"
+msgstr "क्लस्टर पढ़ते समय"
 
 #, python-format
 msgid ""
@@ -12391,6 +12478,9 @@ msgstr "और उन्हें अपने-आप फ़ॉलो करे�
 msgid "approved"
 msgstr "स्वीकृत"
 
+msgid "archive"
+msgstr "संग्रह"
+
 msgid "artificial intelligence"
 msgstr "कृत्रिम बुद्धिमत्ता"
 
@@ -12624,11 +12714,19 @@ msgstr "अंतरिक्ष अन्वेषण"
 msgid "streaming wars"
 msgstr "स्ट्रीमिंग की जंग"
 
+msgid "sub"
+msgid_plural "subs"
+msgstr[0] "सदस्यता"
+msgstr[1] "सदस्यताएँ"
+
 msgid "subscribed"
 msgstr "सदस्यता ली गई"
 
 msgid "supply chain"
 msgstr "आपूर्ति शृंखला"
+
+msgid "system default"
+msgstr "सिस्टम का डिफ़ॉल्ट"
 
 msgid "then"
 msgstr "फिर"

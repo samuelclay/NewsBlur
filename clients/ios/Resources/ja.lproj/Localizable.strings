@@ -644,7 +644,6 @@
 "Exit Full Screen" = "全画面表示を終了";
 "Expand" = "展開";
 "Expanded" = "展開";
-"Experimental" = "実験的";
 "Explore interests" = "興味のある項目を探す";
 "Export Preferences" = "設定をエクスポート";
 "Export trained stories from folders as RSS feeds" = "フォルダー内の学習済み記事をRSSフィードとしてエクスポート";
@@ -941,7 +940,6 @@
 "Line space" = "行間";
 "Linen" = "リネン";
 "List" = "リスト";
-"List style" = "リストのスタイル";
 "List styles" = "リストのスタイル";
 "Listen" = "聴く";
 "Listen Settings" = "読み上げ設定";

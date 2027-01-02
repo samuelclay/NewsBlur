@@ -825,6 +825,10 @@ msgid "%(date_from)s → %(date_to)s"
 msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
+msgid "%(days)sd"
+msgstr "%(days)sד"
+
+#, python-format
 msgid "%(duration)s left this month"
 msgstr "%(duration)s נותרו החודש"
 
@@ -1340,6 +1344,9 @@ msgstr "+ שיוך מקש"
 msgid "+%(count)s"
 msgstr "+%(count)s"
 
+msgid "/mo"
+msgstr "/חודש"
+
 msgid "/month"
 msgstr "לחודש"
 
@@ -1429,11 +1436,8 @@ msgstr[0] "< %(count)s כתבה/חודש"
 msgstr[1] "פחות מ־%(count)s כתבות בחודש"
 
 #, python-format
-msgid "< %(value_1)s/month"
-msgstr "< %(value_1)s/חודש"
-
-msgid "< 30 stories/month"
-msgstr "פחות מ-30 כתבות בחודש"
+msgid "< %(value_1)s"
+msgstr "< %(value_1)s"
 
 msgid "<5m"
 msgstr "פחות מ־5 דקות"
@@ -1659,8 +1663,11 @@ msgstr "הוספת אתר / תיקייה"
 msgid "Add some text besides *"
 msgstr "צריך להוסיף טקסט כלשהו מלבד *"
 
-msgid "Add story list"
-msgstr "הוספת רשימת כתבות"
+msgid "Add story list to left"
+msgstr "הוספת רשימת כתבות משמאל"
+
+msgid "Add story list to right"
+msgstr "הוספת רשימת כתבות מימין"
 
 #, python-format
 msgid "Add the folder %(folder)s"
@@ -1747,6 +1754,9 @@ msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
 msgstr[0] "להתריע לאחר %(value_1)s יום ללא כתבות חדשות"
 msgstr[1] "הצג התראה אחרי %(value_1)s ימים ללא כתבות חדשות"
+
+msgid "Alerts"
+msgstr "התראות"
 
 msgid "All"
 msgstr "הכול"
@@ -1889,6 +1899,9 @@ msgstr "הצגת כפתורי אימון/שמירה/שיתוף תמיד מתחת
 msgid "Always show unread counts on folders"
 msgstr "הצג תמיד את מספר הפריטים שלא נקראו בתיקיות"
 
+msgid "Always use the multi-pane desktop layout, including 3-pane Split view"
+msgstr "להשתמש תמיד בפריסת שולחן העבודה מרובת החלוניות, כולל בתצוגת פיצול ל־3 חלוניות"
+
 msgid ""
 "An AI-generated summary of your top stories, with sections for top stories, long reads, widely covered "
 "topics, and custom sections you define."
@@ -1949,6 +1962,9 @@ msgstr "כבר קיימת שם תיקייה אחרת בשם הזה."
 
 msgid "Any"
 msgstr "כלשהו"
+
+msgid "Any date"
+msgstr "כל תאריך"
 
 msgid "Any length"
 msgstr "בכל אורך"
@@ -2214,8 +2230,11 @@ msgstr "סימון אוטומטי כנקראו"
 msgid "Auto follows system appearance"
 msgstr "אוטומטי: בהתאם למראה המערכת"
 
-msgid "Auto mark as read"
-msgstr "סמן כנקרא אוטומטית"
+msgid "Auto mark as read settings"
+msgstr "הגדרות סימון אוטומטי כנקרא"
+
+msgid "Auto mark read"
+msgstr "סימון אוטומטי כנקרא"
 
 msgid "Auto theme follows your system's light and dark schedule."
 msgstr "ערכת נושא אוטומטית מתאימה את עצמה ללוח הזמנים של מצב בהיר וכהה במערכת שלכם."
@@ -2291,6 +2310,10 @@ msgstr "על סמך תחומי העניין שלך"
 
 msgid "Bearer token"
 msgstr "אסימון Bearer"
+
+#, python-format
+msgid "Before %(date)s"
+msgstr "לפני %(date)s"
 
 msgid "Begin Training"
 msgstr "התחלת אימון"
@@ -2823,6 +2846,9 @@ msgstr "ניקוי שיוכים סותרים והקצאה"
 msgid "Clear custom range"
 msgstr "ניקוי טווח מותאם אישית"
 
+msgid "Clear date filter"
+msgstr "ניקוי מסנן התאריכים"
+
 msgid "Clear date range"
 msgstr "ניקוי טווח התאריכים"
 
@@ -2861,6 +2887,9 @@ msgstr "לחץ כדי לחסום"
 
 msgid "Click to boost this topic"
 msgstr "לחצו כדי לקדם את הנושא הזה"
+
+msgid "Click to filter by this topic"
+msgstr "לחצו כדי לסנן לפי הנושא הזה"
 
 msgid "Click to rebind shortcut"
 msgstr "לחצו כדי לשנות את שיוך הקיצור"
@@ -2901,10 +2930,10 @@ msgstr "מידת הדמיון לקול המקורי"
 msgid "Cluster duplicate stories across all your feeds"
 msgstr "קבץ כתבות כפולות מכל הפידים שלך"
 
-msgid "Cluster preview:"
-msgstr "תצוגה מקדימה של האשכול:"
+msgid "Cluster preview"
+msgstr "תצוגה מקדימה של אשכול"
 
-msgid "Cluster related stories"
+msgid "Cluster related"
 msgstr "קיבוץ כתבות קשורות"
 
 msgid "Clustered stories in the titles view"
@@ -3177,6 +3206,9 @@ msgstr "טעינת ההאזנה נכשלה."
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "לא ניתן לכבות את החיוב לפי שימוש. כדאי לנסות שוב."
 
+msgid "Count"
+msgstr "מספר"
+
 msgid "Counting is difficult"
 msgstr "קשה לספור"
 
@@ -3384,6 +3416,9 @@ msgstr "קווים מקווקווים"
 msgid "Date"
 msgstr "תאריך"
 
+msgid "Date range"
+msgstr "טווח תאריכים"
+
 msgid "Date · Author"
 msgstr "תאריך · מחבר"
 
@@ -3522,6 +3557,9 @@ msgstr "תיאור הפידים הרצויים הוא תכונה של Premium Ar
 
 msgid "Design & Craft"
 msgstr "עיצוב ויצירה"
+
+msgid "Desktop layout"
+msgstr "פריסת מחשב"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3936,6 +3974,10 @@ msgstr "מסות נצחיות באוסף הזה, מדורגות לפי איכו�
 msgid "Every"
 msgstr "כל"
 
+#, python-format
+msgid "Every %(value_1)s"
+msgstr "כל %(value_1)s"
+
 msgid "Every folder"
 msgstr "כל התיקיות"
 
@@ -4247,10 +4289,6 @@ msgstr "שליפת תצוגת הטקסט המלא וחילוף אליה או מ�
 msgid "Fetch error: %(error)s"
 msgstr "שגיאת שליפה: %(error)s"
 
-#, python-format
-msgid "Fetched every %(value_1)s"
-msgstr "נאסף כל %(value_1)s"
-
 msgid "Fetching page..."
 msgstr "הדף נטען..."
 
@@ -4302,9 +4340,6 @@ msgstr "סינון"
 msgid "Filter actions or keys…"
 msgstr "סינון פעולות או מקשים…"
 
-msgid "Filter by date range"
-msgstr "סינון לפי טווח תאריכים"
-
 msgid "Filter by keyword (Archive unlocks semantic search)…"
 msgstr "סינון לפי מילת מפתח (Archive פותח חיפוש סמנטי)…"
 
@@ -4343,6 +4378,9 @@ msgstr "סינון כתבות לפי טווח תאריכים"
 
 msgid "Filter subreddits..."
 msgstr "סינון קהילות Reddit..."
+
+msgid "Filtered — click to clear"
+msgstr "מסונן — לחצו כדי לנקות"
 
 msgid "Filtering for"
 msgstr "מסנן לפי"
@@ -4909,9 +4947,6 @@ msgstr "מסווגים גלובליים"
 msgid "Global Shared Stories"
 msgstr "כתבות משותפות מכל העולם"
 
-msgid "Global settings"
-msgstr "הגדרות כלליות"
-
 msgid ""
 "Gmail will walk you through confirming the email address. You'll want to come back to NewsBlur and look for"
 " the confirmation email under the \"Newsletters\" folder."
@@ -4982,8 +5017,8 @@ msgstr "תצוגת רשת"
 msgid "Group duplicate stories across your feeds"
 msgstr "קיבוץ כתבות כפולות מכל הפידים שלך"
 
-msgid "Group stories that share:"
-msgstr "קבץ כתבות שיש להן במשותף:"
+msgid "Group stories that share"
+msgstr "קיבוץ כתבות שחולקות"
 
 msgid "Grouped"
 msgstr "מקובצים"
@@ -5077,6 +5112,9 @@ msgstr "הסתרת כתבות תואמות"
 
 msgid "Hide overrides everything, even likes"
 msgstr "״הסתרה״ גוברת על הכול, אפילו על ״אהבתי״"
+
+msgid "Hide preview"
+msgstr "הסתרת התצוגה המקדימה"
 
 msgid "Hide sites you already subscribe to"
 msgstr "הסתרת אתרים שכבר נרשמת אליהם"
@@ -5347,9 +5385,6 @@ msgstr "לעיתים רחוקות"
 msgid "Infrequent Site Stories"
 msgstr "כתבות מאתרים שמתעדכנים לעיתים רחוקות"
 
-msgid "Infrequent stories per month"
-msgstr "אתרים שמתעדכנים לעיתים רחוקות: כתבות בחודש"
-
 msgid "Inline list"
 msgstr "רשימה משולבת"
 
@@ -5365,6 +5400,12 @@ msgid ""
 msgstr ""
 "פריסת משתמשים מתקדמים של Inoreader: w לתוכן מלא, b ללשונית רקע, f/s לסימון בכוכב, q לסרגל הצד, d לערכת "
 "נושא, z ללא נקראו/הכול, 1–5 לפריסות."
+
+msgid "Insert left"
+msgstr "הוספה משמאל"
+
+msgid "Insert right"
+msgstr "הוספה מימין"
 
 msgid "Inset bar"
 msgstr "סרגל פנימי"
@@ -5548,8 +5589,8 @@ msgstr "שמירת מצב הקריאה"
 msgid "Keep right-side buttons visible while reading"
 msgstr "השאירו את הכפתורים בצד ימין גלויים במהלך הקריאה"
 
-msgid "Keep stories separate"
-msgstr "להשאיר כתבות נפרדות"
+msgid "Keep separate"
+msgstr "להשאיר בנפרד"
 
 msgid "Keep the new folders"
 msgstr "שמירת התיקיות החדשות"
@@ -5645,6 +5686,9 @@ msgstr "נראה לאחרונה:"
 
 msgid "Layout"
 msgstr "פריסה"
+
+msgid "Layout on phones and tablets"
+msgstr "פריסה בטלפונים ובטאבלטים"
 
 msgid "Layout: Full"
 msgstr "פריסה: מלאה"
@@ -5806,6 +5850,9 @@ msgstr "האזנה לכתבה הזו"
 
 msgid "Literary Review"
 msgstr "ביקורת ספרותית"
+
+msgid "Live"
+msgstr "פעיל"
 
 msgid "Load file…"
 msgstr "טעינת קובץ…"
@@ -5994,6 +6041,9 @@ msgstr "סמן הכול כנקרא"
 msgid "Mark all as read?"
 msgstr "לסמן הכול כנקרא?"
 
+msgid "Mark all read"
+msgstr "סימון הכול כנקרא"
+
 #, python-format
 msgid "Mark all stories older than <b>%(value_1)s day</b> old as read"
 msgid_plural "Mark all stories older than <b>%(value_1)s days</b> old as read"
@@ -6090,6 +6140,9 @@ msgstr "כותרת האתר"
 msgid "Match"
 msgstr "התאמה"
 
+msgid "Match + Related"
+msgstr "התאמה + קשורים"
+
 msgid "Match stories by words or phrases in the body. Highlight text in the story and click Train to auto-fill."
 msgstr "התאמת כתבות לפי מילים או ביטויים בגוף הטקסט. סמן טקסט בכתבה ולחץ על אימון כדי למלא אוטומטית."
 
@@ -6176,6 +6229,9 @@ msgstr "אמצע"
 
 msgid "Misc"
 msgstr "שונות"
+
+msgid "Mobile layout"
+msgstr "פריסה לנייד"
 
 msgid "Modified"
 msgstr "שונה"
@@ -6313,9 +6369,6 @@ msgstr "השתקת אתרים"
 
 msgid "Mute this site"
 msgstr "השתק את האתר הזה"
-
-msgid "Mute this theme"
-msgstr "השתקת הנושא הזה"
 
 msgid "Muted"
 msgstr "מושתק"
@@ -6485,8 +6538,8 @@ msgstr "חלון חדש"
 msgid "New window, marked read"
 msgstr "חלון חדש, סומן כנקרא"
 
-msgid "Newer:"
-msgstr "אחרי:"
+msgid "Newer"
+msgstr "חדשות יותר"
 
 msgid "Newest"
 msgstr "החדשות ביותר"
@@ -6986,6 +7039,9 @@ msgstr "אוי לא, הייתה בעיה בשליפת כתובת ה-URL הזו �
 msgid "Old password"
 msgstr "סיסמה ישנה"
 
+msgid "Older"
+msgstr "ישנות יותר"
+
 #, python-format
 msgid "Older than %(count)s day"
 msgid_plural "Older than %(count)s days"
@@ -6993,11 +7049,12 @@ msgstr[0] "ישן מ־%(count)s יום"
 msgstr[1] "ישן מ־%(count)s ימים"
 
 #, python-format
+msgid "Older than %(range)s"
+msgstr "ישן יותר מ־%(range)s"
+
+#, python-format
 msgid "Older than: %(month)s %(day)s %(year)s"
 msgstr "לפני התאריך: %(day)s %(month)s %(year)s"
-
-msgid "Older:"
-msgstr "לפני:"
 
 msgid "Oldest"
 msgstr "הישנות ביותר"
@@ -7139,6 +7196,9 @@ msgid ""
 " with your own tags."
 msgstr "פתחו כתבה ולחצו על ״שמירה״ בשורת הכפתורים שבסופה, או הקישו s, כדי לשמור אותה בכתבות השמורות עם התגיות שלכם."
 
+msgid "Open a story to preview Story styles"
+msgstr "פתחו כתבה כדי להציג תצוגה מקדימה של סגנונות הכתבה"
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr "פתחו כותרת של תיקייה כדי לקרוא את כל הפידים שבה בבת אחת. ״כל כתבות האתרים״ הוא זרם כל התוכן."
 
@@ -7198,6 +7258,9 @@ msgstr "פתיחת מאמן האתרים / הפידים"
 
 msgid "Open site settings for the active feed"
 msgstr "פתיחת הגדרות האתר של הפיד הפעיל"
+
+msgid "Open site statistics"
+msgstr "פתיחת נתוני האתר"
 
 msgid "Open stories from low-volume sites"
 msgstr "פתיחת כתבות מאתרים שמתעדכנים לעיתים רחוקות"
@@ -7416,6 +7479,10 @@ msgid "Password (optional)"
 msgstr "סיסמה (לא חובה)"
 
 #, python-format
+msgid "Past %(range)s"
+msgstr "לפני %(range)s"
+
+#, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "לאחר ניצול הקרדיטים שבתוכנית שלך, המסווגים ממשיכים לפעול בעלות של %(cents)s¢ לקרדיט."
 
@@ -7480,6 +7547,9 @@ msgstr "לפי תיקייה"
 
 msgid "Per Site"
 msgstr "לפי אתר"
+
+msgid "Per month"
+msgstr "לחודש"
 
 msgid "Per-feed notification settings"
 msgstr "הגדרות התראות לכל פיד"
@@ -9264,6 +9334,10 @@ msgstr "הרשמה"
 msgid "Similarity"
 msgstr "דמיון"
 
+#, python-format
+msgid "Since %(date)s"
+msgstr "מאז %(date)s"
+
 msgid "Single key"
 msgstr "מקש יחיד"
 
@@ -9317,9 +9391,6 @@ msgstr "הגדרות האתר"
 
 msgid "Site statistics"
 msgstr "נתוני סטטיסטיקה של האתר"
-
-msgid "Site stats"
-msgstr "נתוני האתר"
 
 msgid "Site-color badge"
 msgstr "תגית בצבע האתר"
@@ -9389,6 +9460,9 @@ msgstr "קטן"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "פידים קטנים עם בסיס המנויים שצומח הכי מהר"
+
+msgid "Small screens"
+msgstr "מסכים קטנים"
 
 msgid "Smoked glass"
 msgstr "זכוכית מעושנת"
@@ -9908,6 +9982,9 @@ msgstr "כותרת הכתבה"
 msgid "Story titles"
 msgstr "כותרות הכתבות"
 
+msgid "Story titles appearance"
+msgstr "מראה כותרות הכתבות"
+
 msgid "Story titles beside the open story"
 msgstr "כותרות הכתבות לצד הכתבה הפתוחה"
 
@@ -9944,6 +10021,10 @@ msgstr "סגנון"
 msgctxt "voice filter"
 msgid "Style"
 msgstr "סגנון"
+
+#, python-format
+msgid "Style %(layout)s"
+msgstr "סגנון %(layout)s"
 
 msgid "Styles"
 msgstr "סגנונות"
@@ -11458,8 +11539,14 @@ msgstr "שימוש בקול הזה בלבד"
 msgid "Use prompt templates for inbox triage, topic research, and feed audits"
 msgstr "השתמשו בתבניות הנחיה למיון תיבת הדואר הנכנס, למחקר נושאים ולבדיקת פידים"
 
+msgid "Use the multi-pane desktop layout"
+msgstr "להשתמש בפריסת שולחן העבודה מרובת החלוניות"
+
 msgid "Use the native browser context menu"
 msgstr "השתמשו בתפריט ההקשר המקורי של הדפדפן"
+
+msgid "Use the stacked touch layout on narrow screens and portrait tablets"
+msgstr "להשתמש בפריסת מגע מוערמת במסכים צרים ובטאבלטים במצב אנכי"
 
 msgid "Use this URL template in browser extensions and feed readers to subscribe on NewsBlur."
 msgstr "השתמשו בתבנית כתובת ה-URL הזו בתוספי דפדפן ובקוראי פידים כדי להירשם ל-NewsBlur."
@@ -11713,8 +11800,8 @@ msgstr "כשכמה פידים כוללים את אותה כתבה, NewsBlur מק
 msgid "When opening a site"
 msgstr "בעת פתיחת אתר"
 
-msgid "When reading a clustered story:"
-msgstr "בעת קריאת כתבה מקובצת:"
+msgid "When reading a cluster"
+msgstr "בעת קריאת אשכול"
 
 #, python-format
 msgid ""
@@ -12286,6 +12373,9 @@ msgstr "ולעקוב אחריהם אוטומטית"
 msgid "approved"
 msgstr "אושרו"
 
+msgid "archive"
+msgstr "ארכיון"
+
 msgid "artificial intelligence"
 msgstr "בינה מלאכותית"
 
@@ -12519,11 +12609,19 @@ msgstr "חקר החלל"
 msgid "streaming wars"
 msgstr "מלחמות הסטרימינג"
 
+msgid "sub"
+msgid_plural "subs"
+msgstr[0] "מנוי"
+msgstr[1] "מנויים"
+
 msgid "subscribed"
 msgstr "נרשם כמנוי"
 
 msgid "supply chain"
 msgstr "שרשרת אספקה"
+
+msgid "system default"
+msgstr "ברירת המחדל של המערכת"
 
 msgid "then"
 msgstr "לאחר מכן"

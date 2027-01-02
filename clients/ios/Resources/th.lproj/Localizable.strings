@@ -644,7 +644,6 @@
 "Exit Full Screen" = "ออกจากโหมดเต็มหน้าจอ";
 "Expand" = "ขยาย";
 "Expanded" = "ขยายแล้ว";
-"Experimental" = "ทดลอง";
 "Explore interests" = "สำรวจความสนใจ";
 "Export Preferences" = "ส่งออกการตั้งค่า";
 "Export trained stories from folders as RSS feeds" = "ส่งออกเรื่องที่ฝึกจากโฟลเดอร์เป็นฟีด RSS";
@@ -941,7 +940,6 @@
 "Line space" = "ระยะห่างระหว่างบรรทัด";
 "Linen" = "ผ้าลินิน";
 "List" = "รายการ";
-"List style" = "รูปแบบรายการ";
 "List styles" = "รูปแบบรายการ";
 "Listen" = "ฟัง";
 "Listen Settings" = "การตั้งค่าการฟัง";
