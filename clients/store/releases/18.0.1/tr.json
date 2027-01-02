@@ -1,5 +1,11 @@
 {
   "android": {
     "release_notes": "Yenilenen okuyucuda akış listenizin, haber başlıklarının ve haberlerin görünümünü ayrı ayrı ayarlayın. Başlıklar için kompakt bir liste, fotoğraflar için geniş aralıklı bir ızgara deneyin. Tüm siteler için varsayılan bir stil seçip her akışa özel değişiklikler yapın. Haber paylaşırken alıntılamak istediğiniz metni seçin. Premium ile vurguladığınız haberleri Kaydedilen Haberler altında bir arada bulabilirsiniz."
+  },
+  "ios": {
+    "whats_new": "iPad’de liste görünümünde akış değiştirirken akış listesi açık kalır.\n\nHaber başlıkları artık stil ayarlarınıza göre gösterilir. Eğitim ilk sayfadaki tüm haberleri gizlese bile akışlar yüklenmeye devam eder."
+  },
+  "macos": {
+    "whats_new": "Haber başlıkları artık stil ayarlarınıza göre gösterilir. Eğitim ilk sayfadaki tüm haberleri gizlese bile akışlar yüklenmeye devam eder."
   }
 }

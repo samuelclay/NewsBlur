@@ -1,0 +1,63 @@
+<en-US>
+The menu stays beside the text you select. After folding your phone, tap a feed or folder to see its stories again.
+</en-US>
+<es-ES>
+El menú se queda junto al texto seleccionado. Al plegar el teléfono, puedes volver a tocar una fuente o carpeta para ver sus artículos.
+</es-ES>
+<fr-FR>
+Le menu reste à côté du texte sélectionné. Après avoir plié votre téléphone, vous pouvez à nouveau toucher un flux ou un dossier pour afficher ses articles.
+</fr-FR>
+<de-DE>
+Das Menü bleibt neben dem markierten Text. Wenn du dein Smartphone zuklappst, kannst du wieder auf einen Feed oder Ordner tippen, um die Artikel zu sehen.
+</de-DE>
+<pt-BR>
+O menu fica ao lado do texto selecionado. Depois de dobrar o celular, você pode voltar a tocar em um feed ou uma pasta para ver os artigos.
+</pt-BR>
+<it-IT>
+Il menu resta accanto al testo selezionato. Dopo aver piegato il telefono, puoi di nuovo toccare un feed o una cartella per visualizzarne gli articoli.
+</it-IT>
+<nl-NL>
+Het menu blijft naast de geselecteerde tekst staan. Nadat je je telefoon hebt dichtgeklapt, kun je weer op een feed of map tikken om de artikelen te bekijken.
+</nl-NL>
+<pl-PL>
+Menu pozostaje obok zaznaczonego tekstu. Po złożeniu telefonu można znów stuknąć kanał lub folder, aby zobaczyć artykuły.
+</pl-PL>
+<tr-TR>
+Menü, seçtiğiniz metnin yanında kalır. Telefonunuzu katladıktan sonra bir akışa veya klasöre dokunarak haberleri tekrar görebilirsiniz.
+</tr-TR>
+<ru-RU>
+Меню остаётся рядом с выделенным текстом. Теперь и после складывания телефона можно нажать на ленту или папку, чтобы увидеть статьи.
+</ru-RU>
+<uk>
+Меню залишається поруч із виділеним текстом. Тепер після складання телефона можна знову торкнутися стрічки чи папки, щоб побачити статті.
+</uk>
+<ar>
+تظهر القائمة بجانب النص الذي تحدده. بعد طي هاتفك، يمكنك مجددًا الضغط على خلاصة أو مجلد لعرض مقالاته.
+</ar>
+<iw-IL>
+התפריט נשאר ליד הטקסט שנבחר. אחרי קיפול הטלפון אפשר שוב להקיש על הזנה או על תיקייה כדי לראות את הכתבות שלה.
+</iw-IL>
+<hi-IN>
+मेन्यू आपके चुने हुए टेक्स्ट के पास रहता है। फ़ोन मोड़ने के बाद अब आप किसी फ़ीड या फ़ोल्डर पर टैप करके उसके लेख फिर से देख सकते हैं।
+</hi-IN>
+<id>
+Menu tetap berada di samping teks yang Anda pilih. Setelah melipat ponsel, Anda bisa kembali mengetuk umpan atau folder untuk melihat artikelnya.
+</id>
+<vi>
+Menu luôn ở cạnh văn bản bạn chọn. Sau khi gập điện thoại, bạn lại có thể nhấn vào nguồn tin hoặc thư mục để xem các bài viết.
+</vi>
+<th>
+เมนูจะอยู่ข้างข้อความที่เลือก หลังจากพับโทรศัพท์แล้ว คุณสามารถแตะฟีดหรือโฟลเดอร์เพื่อดูบทความได้อีกครั้ง
+</th>
+<ja-JP>
+選択したテキストのそばにメニューが表示されます。スマートフォンを折りたたんだ後も、フィードやフォルダをタップして記事を表示できるようになりました。
+</ja-JP>
+<ko-KR>
+선택한 텍스트 옆에 메뉴가 표시됩니다. 휴대전화를 접은 후에도 피드나 폴더를 탭하면 다시 기사를 볼 수 있습니다.
+</ko-KR>
+<zh-CN>
+菜单会显示在所选文字旁边。折叠手机后，也可以再次轻点订阅源或文件夹查看文章。
+</zh-CN>
+<zh-TW>
+選單會顯示在所選文字旁邊。摺疊手機後，也可以再次點一下訂閱來源或資料夾來查看文章。
+</zh-TW>

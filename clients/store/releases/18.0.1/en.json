@@ -1,5 +1,11 @@
 {
   "android": {
     "release_notes": "The redesigned reader lets you style your feed list, story titles, and stories separately. Try a compact list for headlines and a roomy grid for photography. Set a default for all sites, then customize individual feeds. Select a passage to quote it when you share a story. With Premium, find all your highlighted stories under Saved Stories."
+  },
+  "ios": {
+    "whats_new": "On iPad, the feed list stays open when you switch feeds in List view.\n\nStory titles now follow your style settings. Feeds keep loading even when training hides every story on the first page."
+  },
+  "macos": {
+    "whats_new": "Story titles now follow your style settings. Feeds keep loading even when training hides every story on the first page."
   }
 }

@@ -1,5 +1,11 @@
 {
   "android": {
     "release_notes": "Le lecteur fait peau neuve. Personnalisez séparément la liste des flux, les titres et les articles. Essayez une liste compacte pour les titres et une grille aérée pour les photos. Choisissez un style pour tous les sites, puis adaptez-le à chaque flux. Sélectionnez un passage à citer en partageant un article. Avec Premium, retrouvez les articles que vous avez surlignés dans « Articles enregistrés »."
+  },
+  "ios": {
+    "whats_new": "Sur iPad, la liste des flux reste ouverte quand vous changez de flux en vue liste.\n\nLes titres des articles respectent désormais vos réglages de style. Le chargement continue même si l’entraînement masque tous les articles de la première page."
+  },
+  "macos": {
+    "whats_new": "Les titres des articles respectent désormais vos réglages de style. Le chargement continue même si l’entraînement masque tous les articles de la première page."
   }
 }

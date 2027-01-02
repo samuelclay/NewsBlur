@@ -1,5 +1,11 @@
 {
   "android": {
     "release_notes": "Com o novo leitor, você pode personalizar a lista de feeds, os títulos e os artigos separadamente. Experimente uma lista compacta para manchetes e uma grade espaçosa para fotos. Defina um estilo para todos os sites e ajuste cada feed como quiser. Selecione um trecho para citá-lo ao compartilhar um artigo. Com o Premium, encontre os artigos com trechos destacados em “Artigos salvos”."
+  },
+  "ios": {
+    "whats_new": "No iPad, a lista de feeds continua aberta quando você troca de feed na visualização em lista.\n\nOs títulos dos artigos agora seguem suas configurações de estilo. Os feeds continuam carregando mesmo quando o treinamento oculta todos os artigos da primeira página."
+  },
+  "macos": {
+    "whats_new": "Os títulos dos artigos agora seguem suas configurações de estilo. Os feeds continuam carregando mesmo quando o treinamento oculta todos os artigos da primeira página."
   }
 }

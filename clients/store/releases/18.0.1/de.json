@@ -1,5 +1,11 @@
 {
   "android": {
     "release_notes": "Im neuen Reader kannst du Feedliste, Überschriften und Artikel getrennt gestalten. Probiere eine kompakte Liste für Schlagzeilen und ein großzügiges Raster für Fotos aus. Lege einen Stil für alle Websites fest und passe ihn für einzelne Feeds an. Markiere eine Passage, um sie beim Teilen zu zitieren. Mit Premium findest du Artikel mit Hervorhebungen unter „Gespeicherte Artikel“."
+  },
+  "ios": {
+    "whats_new": "Auf dem iPad bleibt die Feedliste offen, wenn du in der Listenansicht den Feed wechselst.\n\nDie Artikelüberschriften berücksichtigen jetzt deine Stileinstellungen. Feeds laden weiter, auch wenn das Training alle Artikel auf der ersten Seite ausblendet."
+  },
+  "macos": {
+    "whats_new": "Die Artikelüberschriften berücksichtigen jetzt deine Stileinstellungen. Feeds laden weiter, auch wenn das Training alle Artikel auf der ersten Seite ausblendet."
   }
 }

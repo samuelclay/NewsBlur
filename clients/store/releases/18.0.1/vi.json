@@ -1,5 +1,11 @@
 {
   "android": {
     "release_notes": "Trong trình đọc mới, bạn có thể tùy chỉnh riêng danh sách nguồn cấp, tiêu đề và bài viết. Hãy thử danh sách gọn cho tiêu đề và lưới thoáng cho ảnh. Chọn kiểu mặc định cho mọi trang web rồi điều chỉnh cho từng nguồn cấp. Chọn một đoạn để trích dẫn khi chia sẻ bài viết. Với Premium, bạn có thể tìm tất cả bài viết có đoạn đã tô sáng trong mục Bài viết đã lưu."
+  },
+  "ios": {
+    "whats_new": "Trên iPad, danh sách nguồn tin vẫn mở khi bạn chuyển nguồn tin trong chế độ xem danh sách.\n\nTiêu đề bài viết giờ đây dùng kiểu hiển thị bạn đã chọn. Nguồn tin tiếp tục tải ngay cả khi tính năng huấn luyện ẩn tất cả bài viết trên trang đầu tiên."
+  },
+  "macos": {
+    "whats_new": "Tiêu đề bài viết giờ đây dùng kiểu hiển thị bạn đã chọn. Nguồn tin tiếp tục tải ngay cả khi tính năng huấn luyện ẩn tất cả bài viết trên trang đầu tiên."
   }
 }

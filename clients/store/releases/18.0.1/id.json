@@ -1,5 +1,11 @@
 {
   "android": {
     "release_notes": "Di tampilan pembaca yang baru, Anda dapat mengatur gaya daftar feed, judul, dan artikel secara terpisah. Coba daftar ringkas untuk judul dan kisi yang lebih renggang untuk foto. Pilih gaya bawaan untuk semua situs, lalu sesuaikan untuk tiap feed. Pilih kutipan saat membagikan artikel. Dengan Premium, Anda dapat menemukan semua artikel yang Anda sorot di Artikel Tersimpan."
+  },
+  "ios": {
+    "whats_new": "Di iPad, daftar umpan tetap terbuka saat Anda beralih umpan dalam tampilan daftar.\n\nJudul artikel kini mengikuti pengaturan gaya Anda. Umpan terus dimuat meskipun pelatihan menyembunyikan semua artikel di halaman pertama."
+  },
+  "macos": {
+    "whats_new": "Judul artikel kini mengikuti pengaturan gaya Anda. Umpan terus dimuat meskipun pelatihan menyembunyikan semua artikel di halaman pertama."
   }
 }
