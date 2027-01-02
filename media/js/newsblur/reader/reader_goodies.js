@@ -163,6 +163,13 @@ _.extend(NEWSBLUR.ReaderGoodies.prototype, {
         thumbs: ['lire-1.jpg', 'lire-2.jpg']
         }),
         this.make_app_row({
+          key: 'purpleread',
+          name: 'PurpleRead',
+          meta: interpolate(gettext("%(price)s · iPhone &amp; iPad"), {price: '$9.99'}, true),
+          url: 'https://apps.apple.com/us/app/purpleread/id6795837598',
+          thumbs: ['purpleread-1.jpg', 'purpleread-2.jpg']
+        }),
+        this.make_app_row({
         key: 'fiery-feeds',
         name: 'Fiery Feeds',
         meta: gettext('Free + subscription · iPhone, iPad &amp; Mac'),
