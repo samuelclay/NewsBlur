@@ -3177,6 +3177,9 @@ msgstr "FAQ लोड नहीं हो सका। कृपया फिर
 msgid "Could not load your applications. Try refreshing."
 msgstr "आपके एप्लिकेशन लोड नहीं हो सके। रीफ़्रेश करके देखें।"
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "फ़ीड लॉग इन हटाया नहीं जा सका। कृपया फिर से कोशिश करें।"
+
 msgid "Could not save"
 msgstr "सहेजा नहीं जा सका"
 
@@ -7392,6 +7395,9 @@ msgstr "साइटें व्यवस्थित करें"
 msgid "Original"
 msgstr "मूल"
 
+msgid "Original feed URL"
+msgstr "मूल फ़ीड URL"
+
 msgid "Original view"
 msgstr "मूल दृश्य"
 
@@ -8286,6 +8292,12 @@ msgstr "इतिहास से हटाएँ"
 msgid "Remove from recent searches"
 msgstr "हाल की खोजों से हटाएँ"
 
+msgid "Remove login"
+msgstr "लॉग इन हटाएँ"
+
+msgid "Remove login and pause"
+msgstr "लॉग इन हटाएँ और रोकें"
+
 msgid "Remove quote"
 msgstr "उद्धरण हटाएँ"
 
@@ -8444,6 +8456,9 @@ msgstr "इंडेक्सिंग पूरी होते ही नत�
 
 msgid "Resume"
 msgstr "फिर शुरू करें"
+
+msgid "Resume updates"
+msgstr "अपडेट फिर से शुरू करें"
 
 msgid "Retry"
 msgstr "पुनः प्रयास करें"
@@ -10665,6 +10680,13 @@ msgid "This change doesn't fit with your other choices."
 msgstr "यह बदलाव आपके अन्य विकल्पों से मेल नहीं खाता।"
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr ""
+"इससे सहेजा हुआ URL, लॉग इन और डाउनलोड किए गए लेख हट जाएँगे। आपकी सदस्यता अपने फ़ोल्डर में बनी रहेगी और आपके"
+" सहेजे गए लेख आपके पास रहेंगे। अपडेट फिर से शुरू करने के लिए वही फ़ीड URL और नया लॉग इन दर्ज करें।"
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr ""
@@ -11382,6 +11404,9 @@ msgstr "पिछले एक साल में अपडेट किया 
 
 msgid "Updated!"
 msgstr "अपडेट किया गया!"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "अपडेट रोक दिए गए हैं। फिर से शुरू करने के लिए मूल फ़ीड URL और नया लॉग इन दर्ज करें।"
 
 msgid "Updates come to you"
 msgstr "अपडेट आपके पास आते हैं"

@@ -1743,6 +1743,8 @@ class ProcessFeed:
             if feed.pk != self.feed_id:
                 logging.debug(" ***> Feed has changed: from %s to %s" % (self.feed_id, feed.pk))
             self.feed, self.feed_id = feed, feed.pk
+            if feed.is_authenticated_feed and not feed_auth.current_login(feed, self.fpf):
+                return None, []
             stories, story_hashes = self.build_stories()
             existing_stories = self.load_existing_stories(story_hashes)
             # if len(existing_stories) == 0:

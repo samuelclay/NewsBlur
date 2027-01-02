@@ -3565,6 +3565,9 @@ msgstr "Nie udało się wczytać kanału. Sprawdź adres URL i spróbuj ponownie
 msgid "Could not parse YouTube results."
 msgstr "Nie udało się przetworzyć wyników YouTube."
 
+msgid "Could not remove the feed login."
+msgstr "Nie udało się usunąć danych logowania do kanału."
+
 msgid "Could not save story, not found"
 msgstr "Nie udało się zapisać artykułu — nie znaleziono go"
 
@@ -14556,6 +14559,9 @@ msgstr ""
 "podfoldery, albo kliknij witrynę prawym przyciskiem myszy i wybierz <b>Zmień foldery</b>. Więcej informacji"
 " znajdziesz w <a href=\"%(faq_url)s\">FAQ</a>."
 
+msgid "The feed is busy. Please try again."
+msgstr "Kanał jest zajęty. Spróbuj ponownie."
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -15621,6 +15627,9 @@ msgstr "Żywiołowy"
 
 msgid "Updates and logs"
 msgstr "Aktualizacje i dzienniki"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "Aktualizacje są wstrzymane. Otwórz ustawienia witryny, aby zalogować się ponownie."
 
 msgid "Updates come to you"
 msgstr "Aktualizacje trafiają do Ciebie"
@@ -17734,6 +17743,9 @@ msgstr "Wczoraj, %(time)s"
 
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "Wyszukiwanie jest już w toku. Poczekaj, aż się zakończy."
+
+msgid "You already saved this story."
+msgstr "Ten artykuł jest już zapisany."
 
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"

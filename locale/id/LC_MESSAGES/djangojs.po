@@ -3187,6 +3187,9 @@ msgstr "FAQ tidak dapat dimuat. Silakan coba lagi."
 msgid "Could not load your applications. Try refreshing."
 msgstr "Tidak dapat memuat aplikasi Anda. Coba segarkan."
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "Login feed tidak dapat dihapus. Silakan coba lagi."
+
 msgid "Could not save"
 msgstr "Tidak dapat menyimpan"
 
@@ -7419,6 +7422,9 @@ msgstr "Atur situs"
 msgid "Original"
 msgstr "Asli"
 
+msgid "Original feed URL"
+msgstr "URL feed asli"
+
 msgid "Original view"
 msgstr "Tampilan Asli"
 
@@ -8311,6 +8317,12 @@ msgstr "Hapus dari riwayat"
 msgid "Remove from recent searches"
 msgstr "Hapus dari pencarian terbaru"
 
+msgid "Remove login"
+msgstr "Hapus login"
+
+msgid "Remove login and pause"
+msgstr "Hapus login dan jeda"
+
 msgid "Remove quote"
 msgstr "Hapus kutipan"
 
@@ -8469,6 +8481,9 @@ msgstr "Hasil akan muncul setelah pengindeksan selesai"
 
 msgid "Resume"
 msgstr "Lanjutkan"
+
+msgid "Resume updates"
+msgstr "Lanjutkan pembaruan"
 
 msgid "Retry"
 msgstr "Coba lagi"
@@ -10704,6 +10719,14 @@ msgid "This change doesn't fit with your other choices."
 msgstr "Perubahan ini tidak sesuai dengan pilihan Anda yang lain."
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr ""
+"Tindakan ini menghapus URL, login, dan artikel yang diunduh. Langganan Anda tetap berada di foldernya, dan "
+"artikel yang Anda simpan tetap tersimpan. Untuk melanjutkan pembaruan, masukkan URL feed yang sama dan "
+"login baru."
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr ""
@@ -11427,6 +11450,9 @@ msgstr "Diperbarui dalam setahun terakhir"
 
 msgid "Updated!"
 msgstr "Diperbarui!"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "Pembaruan dijeda. Masukkan URL feed asli dan login baru untuk melanjutkan."
 
 msgid "Updates come to you"
 msgstr "Pembaruan datang kepada Anda"

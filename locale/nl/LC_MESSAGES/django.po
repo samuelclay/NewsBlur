@@ -3505,6 +3505,9 @@ msgstr "Deze feed kon niet worden geladen. Controleer de URL en probeer het opni
 msgid "Could not parse YouTube results."
 msgstr "YouTube-resultaten konden niet worden verwerkt."
 
+msgid "Could not remove the feed login."
+msgstr "De feedlogin kan niet worden verwijderd."
+
 msgid "Could not save story, not found"
 msgstr "Kan artikel niet opslaan; niet gevonden"
 
@@ -14430,6 +14433,9 @@ msgstr ""
 "maken, of klik met de rechtermuisknop op een site en kies <b>Mappen wijzigen</b>. Meer informatie vind je "
 "in de <a href=\"%(faq_url)s\">FAQ</a>."
 
+msgid "The feed is busy. Please try again."
+msgstr "De feed is bezet. Probeer het opnieuw."
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -15488,6 +15494,9 @@ msgstr "Vrolijk"
 
 msgid "Updates and logs"
 msgstr "Updates en logboeken"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "Updates zijn gepauzeerd. Open Site-instellingen om opnieuw in te loggen."
 
 msgid "Updates come to you"
 msgstr "Updates komen naar jou"
@@ -17587,6 +17596,9 @@ msgstr "Gisteren, %(time)s"
 
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "Je hebt al een zoekopdracht lopen. Wacht eerst tot deze klaar is."
+
+msgid "You already saved this story."
+msgstr "Je hebt dit artikel al opgeslagen."
 
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"

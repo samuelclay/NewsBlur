@@ -3390,6 +3390,9 @@ msgstr "טעינת הפיד נכשלה. כדאי לבדוק את הכתובת ו
 msgid "Could not parse YouTube results."
 msgstr "לא ניתן לפענח את תוצאות YouTube."
 
+msgid "Could not remove the feed login."
+msgstr "לא ניתן להסיר את פרטי ההתחברות לפיד."
+
 msgid "Could not save story, not found"
 msgstr "שמירת הכתבה נכשלה: הכתבה לא נמצאה"
 
@@ -13899,6 +13902,9 @@ msgstr ""
 "תיקייה כדי לשנות את שמה או ליצור תיקיות משנה, או לחצו לחיצה ימנית על אתר ובחרו <b>שינוי תיקיות</b>. מידע "
 "נוסף ב־<a href=\"%(faq_url)s\">שאלות הנפוצות</a>."
 
+msgid "The feed is busy. Please try again."
+msgstr "הפיד עסוק. נסו שוב."
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -14912,6 +14918,9 @@ msgstr "נמרץ"
 
 msgid "Updates and logs"
 msgstr "עדכונים ויומנים"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "העדכונים מושהים. פתחו את הגדרות האתר כדי להתחבר שוב."
 
 msgid "Updates come to you"
 msgstr "העדכונים מגיעים אליך"
@@ -16905,6 +16914,9 @@ msgstr "אתמול, %(time)s"
 
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "כבר מתבצע חיפוש. המתינו לסיומו תחילה."
+
+msgid "You already saved this story."
+msgstr "הכתבה הזו כבר שמורה אצלך."
 
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"

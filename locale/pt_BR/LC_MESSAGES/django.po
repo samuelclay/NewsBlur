@@ -3509,6 +3509,9 @@ msgstr "Não foi possível carregar o feed. Confira a URL e tente de novo."
 msgid "Could not parse YouTube results."
 msgstr "Não foi possível analisar os resultados do YouTube."
 
+msgid "Could not remove the feed login."
+msgstr "Não foi possível remover o login do feed."
+
 msgid "Could not save story, not found"
 msgstr "Não foi possível salvar o artigo: não encontrado"
 
@@ -14404,6 +14407,9 @@ msgstr ""
 "botão direito em um site e escolha <b>Alterar pastas</b>. Saiba mais nas <a href=\"%(faq_url)s\">Perguntas "
 "frequentes</a>."
 
+msgid "The feed is busy. Please try again."
+msgstr "O feed está ocupado. Tente novamente."
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -15462,6 +15468,9 @@ msgstr "Animada"
 
 msgid "Updates and logs"
 msgstr "Atualizações e registros"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "As atualizações estão pausadas. Abra as configurações do site para entrar novamente."
 
 msgid "Updates come to you"
 msgstr "As atualizações chegam até você"
@@ -17556,6 +17565,9 @@ msgstr "Ontem, %(time)s"
 
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "Você já tem uma busca em andamento. Aguarde até ela terminar."
+
+msgid "You already saved this story."
+msgstr "Você já salvou esta matéria."
 
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"

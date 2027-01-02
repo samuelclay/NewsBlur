@@ -3571,6 +3571,9 @@ msgstr "تعذّر تحميل الخلاصة. تحقق من الرابط وحا�
 msgid "Could not parse YouTube results."
 msgstr "تعذّر تحليل نتائج YouTube."
 
+msgid "Could not remove the feed login."
+msgstr "تعذرت إزالة بيانات تسجيل الدخول للخلاصة."
+
 msgid "Could not save story, not found"
 msgstr "تعذّر حفظ القصة، لم يتم العثور عليها"
 
@@ -14240,6 +14243,9 @@ msgstr ""
 "أو انقر بزر الماوس الأيمن على مجلد لإعادة تسميته أو إنشاء مجلدات فرعية متداخلة، أو انقر بزر الماوس الأيمن "
 "على موقع واختر <b>Change folders</b>. اعرف المزيد في <a href=\"%(faq_url)s\">الأسئلة الشائعة</a>."
 
+msgid "The feed is busy. Please try again."
+msgstr "الخلاصة مشغولة. يُرجى المحاولة مرة أخرى."
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -15287,6 +15293,9 @@ msgstr "مبهج"
 
 msgid "Updates and logs"
 msgstr "التحديثات والسجلات"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "التحديثات متوقفة مؤقتًا. افتح إعدادات الموقع لتسجيل الدخول مجددًا."
 
 msgid "Updates come to you"
 msgstr "تصلك التحديثات"
@@ -17307,6 +17316,9 @@ msgstr "أمس، %(time)s"
 
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "لديك بحث جارٍ بالفعل. انتظر حتى يكتمل أولاً."
+
+msgid "You already saved this story."
+msgstr "لقد حفظت هذه المقالة من قبل."
 
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"

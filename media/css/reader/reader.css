@@ -14739,6 +14739,36 @@ a.NB-feed-story-title.NB-listen-highlight {
     text-align: end;
 }
 
+.NB-login-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.NB-login-actions button:only-child {
+    margin-inline-start: auto;
+}
+
+.NB-login-confirm, .NB-login-paused {
+    text-align: start;
+    line-height: 1.5;
+    margin: 12px 0;
+}
+
+.NB-settings-login input[type=url] {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 12px;
+    padding: 10px;
+    font-size: 14px;
+    color: inherit;
+    background: transparent;
+    border: 1px solid rgba(140, 145, 150, 0.45);
+    border-radius: 6px;
+}
+
 .NB-settings-login .NB-feed-auth {
     text-align: start;
 }

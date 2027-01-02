@@ -3145,6 +3145,9 @@ msgstr "无法加载此订阅源。请检查网址后重试。"
 msgid "Could not parse YouTube results."
 msgstr "无法解析 YouTube 搜索结果。"
 
+msgid "Could not remove the feed login."
+msgstr "无法移除订阅源的登录信息。"
+
 msgid "Could not save story, not found"
 msgstr "无法保存文章，未找到该文章"
 
@@ -12858,6 +12861,9 @@ msgstr ""
 "熟悉的整理工具位于旁边的 <b>手动整理</b>中。在订阅源列表里，将订阅源拖到不同文件夹；右键点击文件夹可重命名或嵌套子文件夹；右键点击网站并选择 <b>更改文件夹</b>。更多信息请查看<a "
 "href=\"%(faq_url)s\">常见问题</a>。"
 
+msgid "The feed is busy. Please try again."
+msgstr "订阅源正忙，请重试。"
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -13781,6 +13787,9 @@ msgstr "轻快"
 
 msgid "Updates and logs"
 msgstr "更新和日志"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "更新已暂停。请打开网站设置并重新登录。"
 
 msgid "Updates come to you"
 msgstr "更新自动送达"
@@ -15548,6 +15557,9 @@ msgstr "昨天，%(time)s"
 
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "你已经有一个正在进行的搜索。请先等待它完成。"
+
+msgid "You already saved this story."
+msgstr "你已经保存了这篇文章。"
 
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"

@@ -3037,6 +3037,9 @@ msgstr "Không tải được câu hỏi thường gặp. Vui lòng thử lại.
 msgid "Could not load your applications. Try refreshing."
 msgstr "Không thể tải ứng dụng của bạn. Thử làm mới."
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "Không thể xóa thông tin đăng nhập của nguồn cấp. Vui lòng thử lại."
+
 msgid "Could not save"
 msgstr "Không thể lưu"
 
@@ -7224,6 +7227,9 @@ msgstr "Sắp xếp các trang web"
 msgid "Original"
 msgstr "Gốc"
 
+msgid "Original feed URL"
+msgstr "URL nguồn cấp ban đầu"
+
 msgid "Original view"
 msgstr "Chế độ xem gốc"
 
@@ -8108,6 +8114,12 @@ msgstr "Xóa khỏi lịch sử"
 msgid "Remove from recent searches"
 msgstr "Xóa khỏi các tìm kiếm gần đây"
 
+msgid "Remove login"
+msgstr "Xóa thông tin đăng nhập"
+
+msgid "Remove login and pause"
+msgstr "Xóa thông tin đăng nhập và tạm dừng"
+
 msgid "Remove quote"
 msgstr "Xóa trích dẫn"
 
@@ -8265,6 +8277,9 @@ msgstr "Kết quả sẽ xuất hiện khi quá trình lập chỉ mục hoàn t
 
 msgid "Resume"
 msgstr "Tiếp tục"
+
+msgid "Resume updates"
+msgstr "Tiếp tục cập nhật"
 
 msgid "Retry"
 msgstr "Thử lại"
@@ -10474,6 +10489,14 @@ msgid "This change doesn't fit with your other choices."
 msgstr "Thay đổi này không phù hợp với các lựa chọn khác của bạn."
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr ""
+"Thao tác này sẽ xóa URL, thông tin đăng nhập và các bài viết đã tải xuống. Gói đăng ký của bạn vẫn ở trong "
+"thư mục và bạn vẫn giữ các bài viết đã lưu. Để tiếp tục cập nhật, hãy nhập cùng URL nguồn cấp và thông tin "
+"đăng nhập mới."
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr ""
@@ -11186,6 +11209,9 @@ msgstr "Đã cập nhật trong vòng một năm qua"
 
 msgid "Updated!"
 msgstr "Đã cập nhật!"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "Cập nhật đã tạm dừng. Nhập URL nguồn cấp ban đầu và thông tin đăng nhập mới để tiếp tục."
 
 msgid "Updates come to you"
 msgstr "Bản cập nhật sẽ được gửi đến bạn"

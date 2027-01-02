@@ -2,6 +2,7 @@
 
 import base64
 import datetime
+import hashlib
 import json
 import re
 from functools import partial
@@ -9,9 +10,11 @@ from io import BytesIO
 from urllib.parse import unquote, urlsplit
 
 import feedparser
+import redis
 import requests
 import sentry_sdk
 from cryptography.fernet import Fernet, InvalidToken
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils.crypto import salted_hmac
@@ -209,20 +212,95 @@ def _move_feed_settings(user_id, old_feed_id, new_feed_id):
             icon.update(set__feed_id=new_feed_id, set__updated_at=datetime.datetime.now())
 
 
+def remove_login(user, feed_id):
+    from apps.reader.models import FeedCredential, UserSubscription
+    from apps.rss_feeds.models import MStory, feed_write_lock, renew_merge_feeds_locks
+    from apps.search.models import SearchStory
+
+    if not user.subscriptions.filter(feed_id=feed_id, feed__feed_address__startswith=PREFIX).exists():
+        return False
+    # feed_auth.py: a writer that finished downloading before removal must not put the
+    # stories back. Hold the same lock as ProcessFeed until the credential deletion commits.
+    with feed_write_lock(feed_id, blocking_timeout=5) as feed, transaction.atomic():
+        if not feed or feed.pk != feed_id or not feed.is_authenticated_feed:
+            return False
+        subscription = UserSubscription.objects.select_for_update().filter(user=user, feed=feed).first()
+        if not subscription or not FeedCredential.objects.filter(subscription=subscription).exists():
+            return False
+        # feed_auth.py: private feeds never enter Discover. Delete the search documents by
+        # hash in batches, including documents that aren't visible to search yet. Saved
+        # stories have their own collection and index.
+        stories = MStory.objects(story_feed_id=feed_id)
+        while True:
+            hashes = list(stories.only("story_hash").scalar("story_hash").limit(500))
+            if not hashes:
+                break
+            renew_merge_feeds_locks()
+            result = SearchStory.ES().bulk(
+                index=SearchStory.index_name(),
+                body=[{"delete": {"_id": story_hash}} for story_hash in hashes],
+                refresh=True,
+            )
+            if any(item["delete"].get("error") for item in result["items"]):
+                return False
+            renew_merge_feeds_locks()
+            stories.filter(story_hash__in=hashes).delete()
+        cache = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        manual_key = f"uU:{user.pk}:{feed_id}"
+        manual = cache.zrange(manual_key, 0, -1)
+        with cache.pipeline() as pipeline:
+            if manual:
+                pipeline.zrem(f"uU:{user.pk}", *manual)
+            pipeline.delete(
+                manual_key,
+                f"zU:{user.pk}:{feed_id}",
+                f"zUP:{user.pk}:{feed_id}",
+                f"F:{feed_id}",
+                f"zF:{feed_id}",
+            )
+            pipeline.execute()
+        FeedCredential.objects.filter(subscription=subscription).delete()
+        UserSubscription.objects.filter(pk=subscription.pk).update(
+            unread_count_positive=0,
+            unread_count_neutral=0,
+            unread_count_negative=0,
+            needs_unread_recalc=False,
+        )
+    return True
+
+
+def _login_version(access):
+    return hashlib.sha256(bytes(access.encrypted_credentials)).hexdigest() if access else None
+
+
+def current_login(feed, parsed):
+    from apps.reader.models import FeedCredential
+
+    access = FeedCredential.objects.filter(subscription__feed=feed).first()
+    return access is not None and parsed.get("_login_version") == _login_version(access)
+
+
 def subscribe(user, url, credentials, active, existing=None):
     from apps.reader.models import FeedCredential, UserSubscription
     from apps.rss_feeds.models import Feed
 
     if not allowed(user):
         raise FeedAuthenticationRequired
+    previous_access = None
     if existing is not None:
         if existing.user_id != user.pk:
             raise FeedAuthenticationRequired
         if existing.feed.is_authenticated_feed:
-            payload = decrypt_credentials(getattr(existing, "feedcredential", None), existing.feed)
-            if url or not payload:
-                raise FeedAuthenticationRequired
-            url = payload["url"]
+            previous_access = getattr(existing, "feedcredential", None)
+            if previous_access:
+                payload = decrypt_credentials(previous_access, existing.feed)
+                if url or not payload:
+                    raise FeedAuthenticationRequired
+                url = payload["url"]
+            else:
+                url = feed_url(url)
+                if not url or private_address(user.pk, url) != existing.feed.feed_address:
+                    raise FeedAuthenticationRequired
         elif not url or url != existing.feed.feed_address:
             raise FeedAuthenticationRequired
     parsed = fetch(url, credentials)
@@ -257,6 +335,10 @@ def subscribe(user, url, credentials, active, existing=None):
             )
             if not subscription:
                 raise FeedAuthenticationRequired
+            if existing.feed.is_authenticated_feed:
+                current = getattr(subscription, "feedcredential", None)
+                if _login_version(current) != _login_version(previous_access):
+                    raise FeedAuthenticationRequired
             if subscription.feed_id != feed.pk:
                 subscription.switch_feed(feed, existing.feed)
                 subscription = UserSubscription.objects.get(user=user, feed=feed)
@@ -269,10 +351,11 @@ def subscribe(user, url, credentials, active, existing=None):
             fields.add("header")
         login = {key: credentials[key] for key in fields if key in credentials}
         payload = json.dumps({"url": url, "credentials": login}).encode()
-        FeedCredential.objects.update_or_create(
+        access, _ = FeedCredential.objects.update_or_create(
             subscription=subscription,
             defaults={"encrypted_credentials": credential_cipher(subscription).encrypt(payload)},
         )
+    parsed["_login_version"] = _login_version(access)
     subscription.feed = feed.update(fpf=parsed) or feed
     return subscription, new
 
@@ -290,4 +373,6 @@ def refresh(feed):
     payload = decrypt_credentials(access, feed)
     if not payload:
         return None
-    return fetch(payload["url"], payload["credentials"])
+    parsed = fetch(payload["url"], payload["credentials"])
+    parsed["_login_version"] = _login_version(access)
+    return parsed

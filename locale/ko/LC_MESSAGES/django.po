@@ -3228,6 +3228,9 @@ msgstr "피드를 불러올 수 없습니다. URL을 확인하고 다시 시도�
 msgid "Could not parse YouTube results."
 msgstr "YouTube 결과를 분석할 수 없습니다."
 
+msgid "Could not remove the feed login."
+msgstr "피드 로그인 정보를 삭제하지 못했습니다."
+
 msgid "Could not save story, not found"
 msgstr "스토리를 찾을 수 없어 저장할 수 없습니다"
 
@@ -13255,6 +13258,9 @@ msgstr ""
 "익숙한 정리 도구는 <b>수동으로 정리</b> 아래에 있습니다. 피드 목록에서 피드를 폴더 간에 끌어다 놓고, 폴더를 마우스 오른쪽 버튼으로 클릭해 이름을 바꾸거나 하위 폴더를 만들 수 "
 "있습니다. 사이트를 마우스 오른쪽 버튼으로 클릭한 다음 <b>폴더 변경</b>을 선택할 수도 있습니다. 자세한 내용은 <a href=\"%(faq_url)s\">FAQ</a>를 확인하세요."
 
+msgid "The feed is busy. Please try again."
+msgstr "피드 사용량이 많습니다. 다시 시도하세요."
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -14208,6 +14214,9 @@ msgstr "활기찬"
 
 msgid "Updates and logs"
 msgstr "업데이트 및 로그"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "업데이트가 일시 중지되었습니다. 다시 로그인하려면 사이트 설정을 여세요."
 
 msgid "Updates come to you"
 msgstr "업데이트가 도착합니다"
@@ -16086,6 +16095,9 @@ msgstr "어제, %(time)s"
 
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "이미 검색이 진행 중입니다. 완료될 때까지 기다려 주세요."
+
+msgid "You already saved this story."
+msgstr "이미 저장한 기사입니다."
 
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"

@@ -3198,6 +3198,9 @@ msgstr "Impossible de charger la FAQ. Veuillez réessayer."
 msgid "Could not load your applications. Try refreshing."
 msgstr "Impossible de charger vos applications. Essayez d’actualiser la page."
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "Impossible de supprimer les identifiants du flux. Veuillez réessayer."
+
 msgid "Could not save"
 msgstr "Impossible d’enregistrer"
 
@@ -7446,6 +7449,9 @@ msgstr "Organiser les sites"
 msgid "Original"
 msgstr "Original"
 
+msgid "Original feed URL"
+msgstr "URL d’origine du flux"
+
 msgid "Original view"
 msgstr "Vue Originale"
 
@@ -8354,6 +8360,12 @@ msgstr "Supprimer de l’historique"
 msgid "Remove from recent searches"
 msgstr "Supprimer des recherches récentes"
 
+msgid "Remove login"
+msgstr "Supprimer les identifiants"
+
+msgid "Remove login and pause"
+msgstr "Supprimer les identifiants et mettre en pause"
+
 msgid "Remove quote"
 msgstr "Supprimer la citation"
 
@@ -8512,6 +8524,9 @@ msgstr "Les résultats apparaîtront au fur et à mesure de l’indexation"
 
 msgid "Resume"
 msgstr "Reprendre"
+
+msgid "Resume updates"
+msgstr "Reprendre les mises à jour"
 
 msgid "Retry"
 msgstr "Réessayer"
@@ -10764,6 +10779,14 @@ msgid "This change doesn't fit with your other choices."
 msgstr "Cette modification n’est pas compatible avec vos autres choix."
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr ""
+"Cette opération supprime l’URL enregistrée, les identifiants et les articles téléchargés. Votre abonnement "
+"reste dans son dossier et vous conservez les articles que vous avez enregistrés. Pour reprendre les mises à"
+" jour, saisissez la même URL de flux et de nouveaux identifiants."
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr ""
@@ -11497,6 +11520,11 @@ msgstr "Mis à jour au cours de l’année écoulée"
 
 msgid "Updated!"
 msgstr "Mis à jour !"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr ""
+"Les mises à jour sont en pause. Saisissez l’URL d’origine du flux et de nouveaux identifiants pour "
+"reprendre."
 
 msgid "Updates come to you"
 msgstr "Les mises à jour viennent à vous"

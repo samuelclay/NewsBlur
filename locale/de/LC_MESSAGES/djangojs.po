@@ -3207,6 +3207,9 @@ msgstr "FAQ konnte nicht geladen werden. Bitte versuche es erneut."
 msgid "Could not load your applications. Try refreshing."
 msgstr "Deine Anwendungen konnten nicht geladen werden. Versuche, die Seite zu aktualisieren."
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "Die Feed-Anmeldedaten konnten nicht entfernt werden. Bitte versuche es erneut."
+
 msgid "Could not save"
 msgstr "Speichern nicht möglich"
 
@@ -7457,6 +7460,9 @@ msgstr "Websites organisieren"
 msgid "Original"
 msgstr "Original"
 
+msgid "Original feed URL"
+msgstr "Ursprüngliche Feed-URL"
+
 msgid "Original view"
 msgstr "Originalansicht"
 
@@ -8357,6 +8363,12 @@ msgstr "Aus dem Verlauf entfernen"
 msgid "Remove from recent searches"
 msgstr "Aus den letzten Suchanfragen entfernen"
 
+msgid "Remove login"
+msgstr "Anmeldedaten entfernen"
+
+msgid "Remove login and pause"
+msgstr "Anmeldedaten entfernen und pausieren"
+
 msgid "Remove quote"
 msgstr "Zitat entfernen"
 
@@ -8515,6 +8527,9 @@ msgstr "Die Ergebnisse werden angezeigt, sobald die Indizierung abgeschlossen is
 
 msgid "Resume"
 msgstr "Fortsetzen"
+
+msgid "Resume updates"
+msgstr "Aktualisierungen fortsetzen"
 
 msgid "Retry"
 msgstr "Erneut versuchen"
@@ -10752,6 +10767,14 @@ msgid "This change doesn't fit with your other choices."
 msgstr "Diese Änderung passt nicht zu deinen anderen Entscheidungen."
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr ""
+"Dadurch werden die gespeicherte URL, die Anmeldedaten und die heruntergeladenen Artikel gelöscht. Dein "
+"Abonnement bleibt in seinem Ordner und gespeicherte Artikel bleiben erhalten. Um die Aktualisierungen "
+"fortzusetzen, gib dieselbe Feed-URL und neue Anmeldedaten ein."
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr ""
@@ -11485,6 +11508,11 @@ msgstr "Innerhalb des letzten Jahres aktualisiert"
 
 msgid "Updated!"
 msgstr "Aktualisiert!"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr ""
+"Aktualisierungen sind pausiert. Gib die ursprüngliche Feed-URL und neue Anmeldedaten ein, um sie "
+"fortzusetzen."
 
 msgid "Updates come to you"
 msgstr "Updates kommen zu dir"

@@ -84,6 +84,7 @@ urlpatterns = [
     url(r"^upload_feed_icon", views.upload_feed_icon, name="upload-feed-icon"),
     url(r"^add_feeds/?$", views.add_feeds, name="add-feeds"),
     url(r"^add_url", views.add_url),
+    url(r"^remove_feed_login/?$", views.remove_feed_login),
     url(r"^add_folder", views.add_folder),
     url(r"^add_feature", views.add_feature, name="add-feature"),
     url(r"^find_story_by_permalink", views.find_story_by_permalink, name="find-story-by-permalink"),

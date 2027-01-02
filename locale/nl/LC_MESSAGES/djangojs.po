@@ -3181,6 +3181,9 @@ msgstr "Veelgestelde vragen konden niet worden geladen. Probeer het opnieuw."
 msgid "Could not load your applications. Try refreshing."
 msgstr "Je applicaties konden niet worden geladen. Probeer de pagina te vernieuwen."
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "De feedlogin kan niet worden verwijderd. Probeer het opnieuw."
+
 msgid "Could not save"
 msgstr "Opslaan mislukt"
 
@@ -7406,6 +7409,9 @@ msgstr "Sites organiseren"
 msgid "Original"
 msgstr "Origineel"
 
+msgid "Original feed URL"
+msgstr "Oorspronkelijke feed-URL"
+
 msgid "Original view"
 msgstr "Oorspronkelijke weergave"
 
@@ -8306,6 +8312,12 @@ msgstr "Uit geschiedenis verwijderen"
 msgid "Remove from recent searches"
 msgstr "Uit recente zoekopdrachten verwijderen"
 
+msgid "Remove login"
+msgstr "Login verwijderen"
+
+msgid "Remove login and pause"
+msgstr "Login verwijderen en pauzeren"
+
 msgid "Remove quote"
 msgstr "Citaat verwijderen"
 
@@ -8464,6 +8476,9 @@ msgstr "De resultaten verschijnen zodra het indexeren is voltooid"
 
 msgid "Resume"
 msgstr "Hervatten"
+
+msgid "Resume updates"
+msgstr "Updates hervatten"
 
 msgid "Retry"
 msgstr "Opnieuw proberen"
@@ -10695,6 +10710,14 @@ msgid "This change doesn't fit with your other choices."
 msgstr "Deze wijziging past niet bij je andere keuzes."
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr ""
+"Hiermee verwijder je de opgeslagen URL, login en gedownloade artikelen. Je abonnement blijft in de map "
+"staan en je behoudt artikelen die je hebt opgeslagen. Voer dezelfde feed-URL en een nieuwe login in om "
+"updates te hervatten."
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr ""
@@ -11423,6 +11446,9 @@ msgstr "Bijgewerkt in het afgelopen jaar"
 
 msgid "Updated!"
 msgstr "Bijgewerkt!"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "Updates zijn gepauzeerd. Voer de oorspronkelijke feed-URL en een nieuwe login in om updates te hervatten."
 
 msgid "Updates come to you"
 msgstr "Updates komen naar jou toe"

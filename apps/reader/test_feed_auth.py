@@ -1,10 +1,13 @@
 import ipaddress
 import json
+import zlib
 from datetime import timedelta
 from unittest.mock import patch
 
+import redis
 import requests
 import sentry_sdk
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.test import TransactionTestCase, override_settings
@@ -14,12 +17,20 @@ from sentry_sdk.integrations.django import DjangoIntegration
 
 from apps.archive_assistant.tools import execute_tool
 from apps.notifications.models import MUserClassifierNotification, MUserFeedNotification
-from apps.reader.models import FeedCredential, MCustomFeedIcon, UserSubscription, UserSubscriptionFolders
+from apps.reader.models import (
+    FeedCredential,
+    MCustomFeedIcon,
+    RUserUnreadStory,
+    UserSubscription,
+    UserSubscriptionFolders,
+)
 from apps.rss_feeds.fake_redis import FakeRedis
 from apps.rss_feeds.models import Feed, MFetchHistory, MStarredStory, MStory, merge_feeds
+from apps.rss_feeds.page_importer import PageImporter
+from apps.rss_feeds.text_importer import TextImporter
 from apps.search.models import MUserSearch
 from utils import domain_fetch_limiter
-from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FetchFeed
+from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FetchFeed, ProcessFeed
 from utils.sentry_filters import scrub_feed_credentials
 
 
@@ -112,6 +123,179 @@ class Test_FeedAuth(TransactionTestCase):
         return self.add(
             url=address, feed_auth_feed_id=feed.pk, feed_auth_type="bearer", feed_auth_secret=secret
         )
+
+    def test_remove_login_pauses_refresh_and_keeps_folder_and_saved_copy(self):
+        feed, story = self.private_story()
+        subscription = self.user.subscriptions.get()
+        folders = UserSubscriptionFolders.objects.get(user=self.user)
+        folders.folders = json.dumps([{"Books": [feed.pk]}])
+        folders.save()
+        self.client.post("/reader/mark_story_hash_as_starred", {"story_hash": story.story_hash})
+        self.send.reset_mock()
+        response = self.client.post("/reader/remove_feed_login", {"feed_id": feed.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content)["code"], 1)
+        self.assertFalse(FeedCredential.objects.filter(subscription=subscription).exists())
+        self.assertFalse(MStory.objects(story_feed_id=feed.pk))
+        saved = json.loads(self.client.get("/reader/starred_stories", {"h": story.story_hash}).content)
+        self.assertEqual([s["story_hash"] for s in saved["stories"]], [story.story_hash])
+        folders.refresh_from_db()
+        self.assertEqual(json.loads(folders.folders), [{"Books": [feed.pk]}])
+        self.assertTrue(self.user.subscriptions.get().canonical()["feed_login_paused"])
+        paused = json.loads(self.client.get(f"/reader/feed/{feed.pk}").content)
+        self.assertEqual(paused["stories"], [])
+        self.assertTrue(paused["feed_login_paused"])
+        self.assertEqual(FetchFeed(feed.pk, {}).fetch()[0], FEED_ERRHTTP)
+        self.assertEqual(self.save_login(feed, "secret", "https://other.example.org")["code"], -1)
+        self.send.assert_not_called()
+
+        self.required_header = ("Authorization", "Bearer new-login")
+        self.assertEqual(self.save_login(feed, "new-login", self.collection)["new_feed_id"], feed.pk)
+        self.assertEqual(self.user.subscriptions.get().pk, subscription.pk)
+        self.assertEqual(FetchFeed(feed.pk, {}).fetch()[0], FEED_OK)
+
+    def test_only_the_reader_who_saved_a_story_can_open_its_text_after_login_removal(self):
+        feed, story = self.private_story()
+        self.client.post("/reader/mark_story_hash_as_starred", {"story_hash": story.story_hash})
+        text = "The full chapter from the saved edition. " * 5
+        MStarredStory.objects(user_id=self.user.pk, story_hash=story.story_hash).update_one(
+            set__original_text_z=zlib.compress(text.encode())
+        )
+        self.client.post("/reader/remove_feed_login", {"feed_id": feed.pk})
+        path = "/rss_feeds/original_text"
+        params = {"story_hash": story.story_hash}
+        response = self.client.get(path, params)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content)["original_text"], text)
+        # apps/reader/test_feed_auth.py: a more recent saved edition sorts before the reader's.
+        other = User.objects.create_user("jupiter")
+        other_text = "Another reader's saved edition. " * 5
+        MStarredStory(
+            user_id=other.pk,
+            story_feed_id=feed.pk,
+            story_guid=story.story_guid,
+            starred_date=timezone.now() + timedelta(days=1),
+            original_text_z=zlib.compress(other_text.encode()),
+        ).save()
+        response = self.client.get(path, params)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content)["original_text"], text)
+        self.client.force_login(other)
+        self.assertEqual(json.loads(self.client.get(path, params).content)["original_text"], other_text)
+        self.client.force_login(User.objects.create_user("saturn"))
+        self.assertEqual(self.client.get(path, params).status_code, 404)
+
+    def test_annotations_still_save_on_an_existing_copy_after_login_removal(self):
+        feed, story = self.private_story()
+        path = "/reader/mark_story_hash_as_starred"
+        self.client.post(path, {"story_hash": story.story_hash})
+        saved = MStarredStory.objects.get(user_id=self.user.pk, story_hash=story.story_hash)
+        self.client.post("/reader/remove_feed_login", {"feed_id": feed.pk})
+        edits = {
+            "story_hash": story.story_hash,
+            "user_notes": "Read again",
+            "user_tags": ["books"],
+            "highlights": ["Private contents"],
+        }
+        self.client.post(path, edits)
+        saved.reload()
+        self.assertEqual(zlib.decompress(saved.story_content_z), b"Private contents")
+        self.assertEqual(saved.user_notes, edits["user_notes"])
+        self.assertEqual(saved.user_tags, edits["user_tags"])
+        self.assertEqual(saved.highlights, edits["highlights"])
+        other = User.objects.create_user("venus")
+        self.client.force_login(other)
+        self.assertEqual(json.loads(self.client.post(path, edits).content)["code"], -1)
+        self.assertFalse(MStarredStory.objects(user_id=other.pk))
+
+    def test_saving_a_matching_guid_from_another_feed_preserves_the_saved_edition(self):
+        feed, story = self.private_story()
+        path = "/reader/mark_story_hash_as_starred"
+        self.client.post(path, {"story_hash": story.story_hash, "user_notes": "Private notes"})
+        self.client.post("/reader/remove_feed_login", {"feed_id": feed.pk})
+        other = Feed.objects.create(feed_address="https://example.org/other.xml")
+        newer = MStory(
+            story_feed_id=other.pk,
+            story_date=timezone.now(),
+            story_title="Another edition",
+            story_guid=story.story_guid,
+        ).save()
+        response = self.client.post(path, {"story_hash": newer.story_hash, "user_notes": "Public edition"})
+        data = json.loads(response.content)
+        self.assertEqual(data["code"], -1)
+        self.assertNotRegex(data["message"], r"(?i)(E11000|duplicate key|starred_stories|story_guid)")
+        saved = MStarredStory.objects.get(user_id=self.user.pk)
+        self.assertEqual(saved.story_hash, story.story_hash)
+        self.assertEqual(saved.user_notes, "Private notes")
+
+    def test_late_article_downloads_cannot_restore_stories_after_login_removal(self):
+        feed, story = self.private_story()
+        page = PageImporter(feed, story=MStory.objects.get(id=story.id))
+        text = TextImporter(MStory.objects.get(id=story.id), feed=feed)
+        self.client.post("/reader/remove_feed_login", {"feed_id": feed.pk})
+        cache = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        html = "<p>Private article content from an earlier request.</p>"
+        for view in ("Text", "Original"):
+            with self.subTest(view=view):
+                if view == "Text":
+                    text.process_content(html, story.story_title, story.story_permalink, None)
+                else:
+                    page.save_story(html)
+                self.assertFalse(MStory.objects(story_feed_id=feed.pk))
+                self.assertIsNone(cache.zscore(f"zF:{feed.pk}", story.story_hash))
+
+    def test_an_in_flight_response_cannot_repopulate_a_removed_login(self):
+        feed, _ = self.private_story()
+        self.feed_body = (
+            b'<feed xmlns="http://www.w3.org/2005/Atom"><title>Martian</title>'
+            b'<entry><id>book</id><title>Book</title><link href="https://example.org/book"/></entry></feed>'
+        )
+        status, parsed = FetchFeed(feed.pk, {"force": True}).fetch()
+        self.assertEqual(status, FEED_OK)
+        self.client.post("/reader/remove_feed_login", {"feed_id": feed.pk})
+        self.required_header = ("Authorization", "Bearer updated")
+        self.assertEqual(self.save_login(feed, "updated", self.collection)["code"], 1)
+        options = {"verbose": False, "updates_off": False, "force": True}
+        ProcessFeed(feed.pk, parsed, options).process()
+        self.assertFalse(MStory.objects(story_feed_id=feed.pk))
+        status, current = FetchFeed(feed.pk, {"force": True}).fetch()
+        self.assertEqual(status, FEED_OK)
+        ProcessFeed(feed.pk, current, options).process()
+        self.assertTrue(MStory.objects(story_feed_id=feed.pk, story_title="Book"))
+
+    def test_removing_login_forgets_only_this_feeds_manual_unreads(self):
+        feed, story = self.private_story()
+        other = Feed.objects.create(feed_address="https://example.org/other.xml")
+        other_hash = MStory.feed_guid_hash_unsaved(other.pk, "other")
+        cache = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        ranked = f"zU:{self.user.pk}:{feed.pk}"
+        paged = f"zUP:{self.user.pk}:{feed.pk}"
+        self.addCleanup(cache.delete, ranked, paged)
+        for key in (story.story_hash, other_hash):
+            RUserUnreadStory.mark_unread(self.user.pk, key, story.story_date, r=cache)
+            self.addCleanup(RUserUnreadStory.mark_read, self.user.pk, key, r=cache)
+        cache.zadd(ranked, {story.story_hash: 1})
+        cache.zadd(paged, {story.story_hash: 1})
+        self.client.post("/reader/remove_feed_login", {"feed_id": feed.pk})
+        self.assertFalse(RUserUnreadStory.get_stories_and_dates(self.user.pk, feed.pk, r=cache))
+        self.assertFalse(cache.exists(ranked))
+        self.assertFalse(cache.exists(paged))
+        self.assertIsNone(cache.zscore(f"uU:{self.user.pk}", story.story_hash))
+        self.assertIsNotNone(cache.zscore(f"uU:{self.user.pk}", other_hash))
+
+    def test_only_owner_can_remove_login_even_after_downgrade(self):
+        feed, story = self.private_story()
+        path = "/reader/remove_feed_login"
+        self.assertEqual(self.client.get(path, {"feed_id": feed.pk}).status_code, 405)
+        self.client.force_login(User.objects.create_user("saturn"))
+        self.assertEqual(json.loads(self.client.post(path, {"feed_id": feed.pk}).content)["code"], -1)
+        self.assertTrue(MStory.objects(id=story.id))
+        self.assertEqual(FetchFeed(feed.pk, {}).fetch()[0], FEED_OK)
+        self.user.profile.is_archive = False
+        self.user.profile.save()
+        self.client.force_login(self.user)
+        self.assertEqual(json.loads(self.client.post(path, {"feed_id": feed.pk}).content)["code"], 1)
+        self.assertFalse(FeedCredential.objects.filter(subscription__feed=feed).exists())
 
     def test_site_settings_validates_new_login_before_replacing_the_old_login(self):
         self.add(feed_auth_type="basic", feed_auth_username=self.email)

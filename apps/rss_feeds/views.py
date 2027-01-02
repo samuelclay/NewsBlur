@@ -29,7 +29,15 @@ from apps.discover.views import IGNORE_AUTOCOMPLETE, TRENDING_CATEGORIES
 from apps.push.models import PushSubscription
 from apps.reader import feed_auth
 from apps.reader.models import FeedCredential, UserSubscription
-from apps.rss_feeds.models import Feed, MFeedIcon, MFetchHistory, MStory, empty_fetch_history, merge_feeds
+from apps.rss_feeds.models import (
+    Feed,
+    MFeedIcon,
+    MFetchHistory,
+    MStarredStory,
+    MStory,
+    empty_fetch_history,
+    merge_feeds,
+)
 from apps.search.models import MUserSearch
 from apps.statistics.rdiscover_usage import RDiscoverUsage
 from apps.statistics.rtrending_subscriptions import RTrendingSubscription
@@ -744,7 +752,16 @@ def original_text(request):
         logging.user(request, "~FYFetching ~FGoriginal~FY story text: ~FRstory not found")
         return {"code": -1, "message": gettext("Story not found."), "original_text": None, "failed": True}
 
-    _check_story_access(request, story)
+    if not FeedCredential.can_read_story(story, request.user):
+        # apps/rss_feeds/models.py: find_story can return a shared copy or another reader's
+        # newer save. After login removal, only serve the signed-in reader's saved edition.
+        if not request.user.is_authenticated:
+            raise Http404
+        story = MStarredStory.objects(
+            user_id=request.user.pk, story_feed_id=story.story_feed_id, story_hash=story.story_hash
+        ).first()
+        if not story:
+            raise Http404
     original_text = story.fetch_original_text(force=force, request=request, debug=debug)
     # A cached copy comes back from zlib as bytes (MStory.fetch_original_text), and the
     # Hide Text patterns below match on str. Bytes that aren't UTF-8 are dropped, as the JSON

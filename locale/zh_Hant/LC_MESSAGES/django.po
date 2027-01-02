@@ -3158,6 +3158,9 @@ msgstr "無法載入此訂閱來源。請檢查網址後再試一次。"
 msgid "Could not parse YouTube results."
 msgstr "無法解析 YouTube 搜尋結果。"
 
+msgid "Could not remove the feed login."
+msgstr "無法移除訂閱來源的登入資訊。"
+
 msgid "Could not save story, not found"
 msgstr "無法儲存文章，找不到該文章"
 
@@ -12915,6 +12918,9 @@ msgstr ""
 "熟悉的整理介面就在旁邊的 <b>手動整理</b>。在訂閱來源清單中，將訂閱來源拖曳到不同資料夾；在資料夾上按右鍵可重新命名或建立巢狀子資料夾；在網站上按右鍵則可選擇 <b>變更資料夾</b>。更多資訊請參閱 <a "
 "href=\"%(faq_url)s\">常見問題</a>。"
 
+msgid "The feed is busy. Please try again."
+msgstr "訂閱來源忙碌中，請再試一次。"
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -13838,6 +13844,9 @@ msgstr "活潑"
 
 msgid "Updates and logs"
 msgstr "更新與記錄"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "更新已暫停。請開啟網站設定並重新登入。"
 
 msgid "Updates come to you"
 msgstr "更新內容會送到你這裡"
@@ -15625,6 +15634,9 @@ msgstr "昨天，%(time)s"
 
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "你已有搜尋正在執行。請先等它完成。"
+
+msgid "You already saved this story."
+msgstr "你已經儲存了這篇文章。"
 
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"

@@ -4354,6 +4354,23 @@ class MFeedPage(mongo.Document):
         return data
 
 
+def save_article_cache(story, field):
+    # apps/rss_feeds/models.py: a page or text download can finish after login removal.
+    # Update only the surviving document, without upserting it or restoring its Redis hashes.
+    if getattr(story, "_timeless_projection", False):
+        return
+    if isinstance(story, MStory) and story.id:
+        story.truncate_oversized_content()
+        MStory.objects(
+            id=story.id, story_feed_id=story.story_feed_id, story_hash=story.story_hash
+        ).update_one(**{f"set__{field}": getattr(story, field)})
+        return
+    try:
+        story.save()
+    except NotUniqueError:
+        logging.debug("   ---> ~SN~FRNotUniqueError caching %s: %s" % (field, story.story_hash))
+
+
 class MStory(mongo.Document):
     """A feed item"""
 
@@ -5195,6 +5212,7 @@ class MStory(mongo.Document):
 
         if not original_text_z or force:
             feed = Feed.get_by_id(self.story_feed_id)
+            previous_images = list(self.image_urls or [])
             self.extract_image_urls(force=force, text=False)
             ti = TextImporter(self, feed=feed, request=request, debug=debug)
             original_doc = ti.fetch(return_document=True)
@@ -5235,14 +5253,8 @@ class MStory(mongo.Document):
                         set__original_text_z=cached_z
                     )
                 return original_text
-            try:
-                self.save()
-            except NotUniqueError:
-                # A racing fetcher re-created this story between the lookup that loaded it
-                # and this save, so the story_hash now belongs to the copy that won. The
-                # text we just fetched is still good, so hand it back rather than 500ing;
-                # only the cached copy is lost. apps/rss_feeds/models.py
-                logging.debug("   ---> ~SN~FRNotUniqueError caching original text: %s" % (self.story_hash,))
+            if self.image_urls != previous_images:
+                save_article_cache(self, "image_urls")
         else:
             logging.user(request, "~FYFetching ~FGoriginal~FY story text, ~SBfound.")
             original_text = zlib.decompress(original_text_z)

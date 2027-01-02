@@ -3565,6 +3565,9 @@ msgstr "Impossible de charger ce flux. Vérifiez l’URL et réessayez."
 msgid "Could not parse YouTube results."
 msgstr "Impossible d’analyser les résultats YouTube."
 
+msgid "Could not remove the feed login."
+msgstr "Impossible de supprimer les identifiants du flux."
+
 msgid "Could not save story, not found"
 msgstr "Impossible d'enregistrer l'article : introuvable"
 
@@ -14702,6 +14705,9 @@ msgstr ""
 "imbriquer des sous-dossiers, ou faites un clic droit sur un site et choisissez <b>Changer de dossier</b>. "
 "Plus d’informations dans la <a href=\"%(faq_url)s\">FAQ</a>."
 
+msgid "The feed is busy. Please try again."
+msgstr "Le flux est occupé. Veuillez réessayer."
+
 msgid ""
 "The file's sites and folders, including folders inside folders, and any names you gave sites in your old "
 "reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added "
@@ -15782,6 +15788,9 @@ msgstr "Enjouée"
 
 msgid "Updates and logs"
 msgstr "Mises à jour et journaux"
+
+msgid "Updates are paused. Open Site Settings to sign in again."
+msgstr "Les mises à jour sont en pause. Ouvrez les paramètres du site pour vous reconnecter."
 
 msgid "Updates come to you"
 msgstr "Les mises à jour arrivent jusqu’à vous"
@@ -17917,6 +17926,9 @@ msgstr "Hier, %(time)s"
 
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "Une recherche est déjà en cours. Attendez qu’elle se termine."
+
+msgid "You already saved this story."
+msgstr "Vous avez déjà enregistré cet article."
 
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"

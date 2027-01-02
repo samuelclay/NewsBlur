@@ -3332,6 +3332,9 @@ msgstr "Не вдалося завантажити розділ поширени
 msgid "Could not load your applications. Try refreshing."
 msgstr "Не вдалося завантажити ваші програми. Спробуйте оновити сторінку."
 
+msgid "Could not remove the feed login. Please try again."
+msgstr "Не вдалося видалити облікові дані для стрічки. Спробуйте ще раз."
+
 msgid "Could not save"
 msgstr "Не вдалося зберегти"
 
@@ -7594,6 +7597,9 @@ msgstr "Упорядкувати сайти"
 msgid "Original"
 msgstr "Оригінал"
 
+msgid "Original feed URL"
+msgstr "Початкова URL-адреса стрічки"
+
 msgid "Original view"
 msgstr "Оригінал"
 
@@ -8498,6 +8504,12 @@ msgstr "Видалити з історії"
 msgid "Remove from recent searches"
 msgstr "Видалити з недавніх пошукових запитів"
 
+msgid "Remove login"
+msgstr "Видалити облікові дані"
+
+msgid "Remove login and pause"
+msgstr "Видалити облікові дані й призупинити оновлення"
+
 msgid "Remove quote"
 msgstr "Видалити цитату"
 
@@ -8657,6 +8669,9 @@ msgstr "Результати з’являтимуться в міру заве�
 
 msgid "Resume"
 msgstr "Відновити"
+
+msgid "Resume updates"
+msgstr "Відновити оновлення"
 
 msgid "Retry"
 msgstr "Повторити"
@@ -10911,6 +10926,14 @@ msgid "This change doesn't fit with your other choices."
 msgstr "Ця зміна не узгоджується з іншими вашими варіантами."
 
 msgid ""
+"This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you "
+"keep stories you saved. To resume updates, enter the same feed URL and a new login."
+msgstr ""
+"Буде видалено збережені URL-адресу, облікові дані та завантажені статті. Підписка залишиться у своїй папці,"
+" а збережені вами статті не буде видалено. Щоб відновити оновлення, введіть ту саму URL-адресу стрічки та "
+"нові облікові дані."
+
+msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
 "reader returns."
 msgstr ""
@@ -11641,6 +11664,9 @@ msgstr "Оновлено протягом останнього року"
 
 msgid "Updated!"
 msgstr "Оновлено!"
+
+msgid "Updates are paused. Enter the original feed URL and a new login to resume."
+msgstr "Оновлення призупинено. Введіть початкову URL-адресу стрічки та нові облікові дані, щоб відновити оновлення."
 
 msgid "Updates come to you"
 msgstr "Оновлення надходять до вас"

@@ -54,6 +54,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_POST
+from mongoengine.errors import SaveConditionError
 from mongoengine.queryset import NotUniqueError, OperationError
 from pymongo import ReadPreference
 from pymongo.errors import PyMongoError
@@ -713,6 +714,13 @@ def _auto_unmute_expired_subs(user, expired_subs):
         return set(allowed_ids)
 
 
+def _feed_list_subscriptions(user):
+    # apps/reader/models.py only needs the related row's presence to identify a paused login.
+    return user.subscriptions.select_related("feed", "feedcredential").defer(
+        "feedcredential__encrypted_credentials"
+    )
+
+
 @ratelimit(minutes=1, requests=60)
 @never_cache
 @json.json_view
@@ -752,7 +760,7 @@ def load_feeds(request):
         UserSubscriptionFolders.objects.filter(user=user)[1:].delete()
         folders = UserSubscriptionFolders.objects.get(user=user)
 
-    user_subs = UserSubscription.objects.select_related("feed").filter(user=user)
+    user_subs = _feed_list_subscriptions(user)
     notifications = MUserFeedNotification.feeds_for_user(user.pk)
 
     now = datetime.datetime.now()
@@ -899,17 +907,16 @@ def load_feeds_flat(request):
         folders = []
 
     # Include expired muted feeds alongside active feeds so they get auto-unmuted
-    user_subs = (
-        UserSubscription.objects.select_related("feed")
-        .filter(user=user)
-        .filter(Q(active=True) | Q(active=False, mute_expires_at__isnull=False, mute_expires_at__lte=now))
+    subscriptions = _feed_list_subscriptions(user)
+    user_subs = subscriptions.filter(
+        Q(active=True) | Q(active=False, mute_expires_at__isnull=False, mute_expires_at__lte=now)
     )
     notifications = MUserFeedNotification.feeds_for_user(user.pk)
     if not user_subs and folders:
         folders.auto_activate()
-        user_subs = UserSubscription.objects.select_related("feed").filter(user=user, active=True)
+        user_subs = subscriptions.filter(active=True)
     if include_inactive:
-        inactive_subs = UserSubscription.objects.select_related("feed").filter(user=user, active=False)
+        inactive_subs = subscriptions.filter(active=False)
 
     expired_subs = [
         sub for sub in user_subs if not sub.active and sub.mute_expires_at and sub.mute_expires_at <= now
@@ -1380,6 +1387,18 @@ def load_single_feed(request, feed_id, refreshed=False):
     feed_address = request.GET.get("feed_address")
     feed = Feed.get_by_id(feed_id, feed_address=feed_address)
     if not feed or not FeedCredential.can_read(feed, request.user):
+        if feed and request.user.is_authenticated and request.user.subscriptions.filter(feed=feed).exists():
+            return dict(
+                feed_id=feed.pk,
+                feed_login_paused=True,
+                stories=[],
+                user_profiles=[],
+                feed_tags=[],
+                feed_authors=[],
+                classifiers={},
+                has_more=False,
+                message=gettext("Updates are paused. Open Site Settings to sign in again."),
+            )
         raise Http404
 
     try:
@@ -4395,6 +4414,19 @@ def _parse_user_info(user):
     }
 
 
+@require_POST
+@ajax_login_required
+@json.json_view
+def remove_feed_login(request):
+    feed_id = request.POST.get("feed_id", "")
+    try:
+        if re.fullmatch(r"[1-9][0-9]{0,17}", feed_id) and feed_auth.remove_login(request.user, int(feed_id)):
+            return dict(code=1)
+    except redis.exceptions.LockError:
+        return dict(code=-1, message=gettext("The feed is busy. Please try again."))
+    return dict(code=-1, message=gettext("Could not remove the feed login."))
+
+
 def _save_feed_login(user, feed_id, url, credentials):
     if not feed_auth.allowed(user):
         return dict(code=-1, message=gettext("Feed login requires Premium Archive or Premium Pro."))
@@ -5884,54 +5916,77 @@ def _mark_story_as_starred(request):
     if not len(story_hashes):
         return {"code": -1, "message": gettext("Could not find story to save.")}
 
+    # apps/reader/views.py: edits belong to the reader's saved copy even after login
+    # removal. The full hash includes the feed ID, unlike a GUID reused by another feed.
+    saved_copies = (
+        MStarredStory.objects(user_id=request.user.pk, story_hash__in=story_hashes)
+        .only(
+            "user_id",
+            "story_hash",
+            "story_feed_id",
+            "story_guid",
+            "story_title",
+            "user_tags",
+            "highlights",
+            "user_notes",
+        )
+        .order_by()
+    )
+    saved = {copy.story_hash: copy for copy in saved_copies}
     for story_hash in story_hashes:
-        story, _ = MStory.find_story(story_hash=story_hash)
-        if not FeedCredential.can_read_story(story, request.user):
+        starred_story = saved.get(story_hash)
+        story = starred_story
+        if not starred_story:
+            story, _ = MStory.find_story(story_hash=story_hash)
+        if not starred_story and not FeedCredential.can_read_story(story, request.user):
             logging.user(request, "~FCStarring ~FRfailed~FC: %s not found" % (story_hash))
             datas.append(
                 {"code": -1, "message": gettext("Could not save story, not found"), "story_hash": story_hash}
             )
             continue
 
-        feed_id = story and story.story_feed_id
-
-        story_db = dict([(k, v) for k, v in list(story._data.items()) if k is not None and v is not None])
-        # Pop all existing user-specific fields because we don't want to reuse them from the found story
-        # in case MStory.find_story uses somebody else's saved/shared story (because the original is deleted)
-        story_db.pop("user_id", None)
-        story_db.pop("starred_date", None)
-        story_db.pop("id", None)
-        story_db.pop("user_tags", None)
-        story_db.pop("highlights", None)
-        story_db.pop("user_notes", None)
-
-        now = datetime.datetime.now()
-        story_values = dict(
-            starred_date=now, user_tags=user_tags, highlights=highlights, user_notes=user_notes, **story_db
-        )
-        params = dict(story_guid=story.story_guid, user_id=request.user.pk)
-        starred_story = MStarredStory.objects(**params).limit(1)
+        feed_id = story.story_feed_id
         created = False
         changed_user_notes = False
         removed_user_tags = []
         removed_highlights = []
         had_highlights = False
         if not starred_story:
-            params.update(story_values)
-            if "story_latest_content_z" in params:
-                params.pop("story_latest_content_z")
+            # apps/rss_feeds/models.py: find_story can return another reader's saved or
+            # shared copy. Set the personal fields from this request only.
+            params = {k: v for k, v in story._data.items() if k is not None and v is not None}
+            params.pop("id", None)
+            params.pop("story_latest_content_z", None)
+            params.update(
+                user_id=request.user.pk,
+                starred_date=datetime.datetime.now(),
+                user_tags=user_tags,
+                highlights=highlights,
+                user_notes=user_notes,
+            )
             try:
                 starred_story = MStarredStory.objects.create(**params)
+            except NotUniqueError:
+                # apps/rss_feeds/models.py: another feed may reuse a GUID already in Saved Stories.
+                datas.append(
+                    {
+                        "code": -1,
+                        "message": gettext("You already saved this story."),
+                        "story_hash": story_hash,
+                    }
+                )
+                continue
             except OperationError as e:
                 logging.user(
                     request, "~FCStarring ~FRfailed~FC: ~SB%s (~FM~SB%s~FC~SN)" % (story.story_title[:32], e)
                 )
                 datas.append(
-                    {"code": -1, "message": "Could not save story due to: %s" % e, "story_hash": story_hash}
+                    {"code": -1, "message": gettext("Something went wrong..."), "story_hash": story_hash}
                 )
                 continue
 
             created = True
+            saved[story_hash] = starred_story
             RTrendingStory.record_quality_action(story.story_hash, request.user.pk)
             MActivity.new_starred_story(
                 user_id=request.user.pk,
@@ -5944,7 +5999,6 @@ def _mark_story_as_starred(request):
             changed_user_notes = bool(user_notes)
             MStarredStoryCounts.adjust_count(request.user.pk, feed_id=feed_id, amount=1)
         else:
-            starred_story = starred_story[0]
             had_highlights = bool(starred_story.highlights)
             new_user_tags = list(set(user_tags) - set(starred_story.user_tags or []))
             removed_user_tags = list(set(starred_story.user_tags or []) - set(user_tags))
@@ -5955,16 +6009,15 @@ def _mark_story_as_starred(request):
             starred_story.highlights = highlights
             starred_story.user_notes = user_notes
             try:
-                starred_story.save()
-            except NotUniqueError as e:
-                # A double click or a retried request can unsave the story between the
-                # lookup above and this save, which turns the update into an upsert that
-                # collides on the unique user_id/story_guid index.
-                logging.user(
-                    request, "~FCStarring ~FRfailed~FC: ~SB%s (~FM~SB%s~FC~SN)" % (story.story_title[:32], e)
-                )
+                # apps/reader/views.py: a concurrent unsave must not turn an edit into a new save.
+                starred_story.save(save_condition={"user_id": request.user.pk, "story_hash": story_hash})
+            except (NotUniqueError, SaveConditionError):
                 datas.append(
-                    {"code": -1, "message": "Could not save story due to: %s" % e, "story_hash": story_hash}
+                    {
+                        "code": -1,
+                        "message": gettext("Could not save story, not found"),
+                        "story_hash": story_hash,
+                    }
                 )
                 continue
 
