@@ -817,7 +817,6 @@ final class AppDelegateHelperTests: XCTestCase {
         "release",
         "custom_domain",
         "default_feed_read_filter",
-        "story_titles_style",
     ]
     private var savedValues: [String: Any] = [:]
     private var bundleID: String { Bundle(for: NewsBlurAppDelegate.self).bundleIdentifier ?? "" }
@@ -1752,7 +1751,6 @@ final class AppDelegateHelperTests: XCTestCase {
         feedDetailViewController: FeedDetailViewController = FeedDetailViewController()
     ) -> FeedDetailViewController {
         defaults.set("unread", forKey: "default_feed_read_filter")
-        defaults.set("standard", forKey: DetailViewController.Key.style)
 
         let appDelegate = NewsBlurAppDelegate()
         let detailViewController = DetailViewController()

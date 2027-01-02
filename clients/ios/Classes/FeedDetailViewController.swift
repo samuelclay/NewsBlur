@@ -457,6 +457,15 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     
     lazy var storyCache = StoryCache()
 
+    override var pageFinished: Bool {
+        willSet {
+            // FeedDetailLoadingView.swift needs a refresh even when the last page adds no rows to StoryCache.swift.
+            if newValue != pageFinished, !isLegacyTable {
+                storyCache.objectWillChange.send()
+            }
+        }
+    }
+
     /// The location of the story list row that last came on screen, which StoryScoreRefresher.swift refreshes around.
     private(set) var lastShownStoryLocation: Int?
 
@@ -488,14 +497,6 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         return appDelegate.detailViewController.wasGridView
     }
     
-    var isExperimental: Bool {
-        return appDelegate.detailViewController.style == .experimental || isDashboard
-    }
-    
-    var isSwiftUI: Bool {
-        return isGridView || isExperimental
-    }
-
     var isDailyBriefingView: Bool {
         return storiesCollection.isDailyBriefing
     }
@@ -1182,6 +1183,13 @@ extension FeedDetailViewController {
             storyCache.reload(story: story)
         } else {
             storyCache.reload()
+            // FeedDetailGridView.swift normally pages when a story appears. A fully filtered list has no such row.
+            if !isDashboard, let grid = gridViewController?.viewIfLoaded, !grid.isHidden,
+               grid.window?.windowScene?.activationState == .foregroundActive,
+               !pageFetching, !pageFinished, isOnline, let storiesCollection,
+               storiesCollection.storyCount > 0, storiesCollection.storyLocationsCount == 0 {
+                fetchNextStoryPage()
+            }
         }
         
 //        if findingStory != nil {
@@ -1250,22 +1258,20 @@ extension FeedDetailViewController: FeedDetailInteraction {
         let cacheCount = storyCache.before.count + storyCache.after.count
 
         if cacheCount > 0, story.index >= cacheCount - 5 {
-            if storiesCollection.feedPage >= 100 {
-                pageFinished = true
-            } else {
-                let debug = Date()
-
-                if storiesCollection.isRiverView, storiesCollection.activeFolder != nil {
-                    fetchRiverPage(storiesCollection.feedPage + 1, withCallback: nil)
-                } else {
-                    fetchFeedDetail(storiesCollection.feedPage + 1, withCallback: nil)
-                }
-
-                NSLog("🐓 Fetching next page took \(-debug.timeIntervalSinceNow) seconds")
-            }
+            fetchNextStoryPage()
         }
         
         scrollingDate = Date()
+    }
+
+    private func fetchNextStoryPage() {
+        if storiesCollection.feedPage >= 100 {
+            pageFinished = true
+        } else if storiesCollection.isRiverView, storiesCollection.activeFolder != nil {
+            fetchRiverPage(storiesCollection.feedPage + 1, withCallback: nil)
+        } else {
+            fetchFeedDetail(storiesCollection.feedPage + 1, withCallback: nil)
+        }
     }
     
     private var isInteractiveNavigationActive: Bool {
@@ -1551,7 +1557,7 @@ extension FeedDetailViewController: FeedDetailInteraction {
         
         let dict = story.dictionary
         
-        if isSwiftUI, appDelegate.feedDetailViewController.markStoryReadIfNeeded(dict, isScrolling: false) {
+        if isGridView, appDelegate.feedDetailViewController.markStoryReadIfNeeded(dict, isScrolling: false) {
             NSLog("🪿 Marking as read \(story.debugTitle)")
             
             // FeedDetailViewController.swift updates the cached Story in place so the read fade starts immediately.
@@ -1566,7 +1572,7 @@ extension FeedDetailViewController: FeedDetailInteraction {
 
         let dict = story.dictionary
         
-        if isSwiftUI, !storiesCollection.isStoryUnread(dict) {
+        if isGridView, !storiesCollection.isStoryUnread(dict) {
             NSLog("🪿 Marking as unread \(story.debugTitle)")
             
             storiesCollection.markStoryUnread(dict)

@@ -31,7 +31,7 @@ import WebKit
         XCTAssertEqual(cache.reloadCount, 1)
     }
 
-    func test_gridAndExperimentalLayoutsStillRebuildTheirStoryCache() {
+    func test_gridLayoutsStillRebuildTheirStoryCache() {
         let controller = StoryListReloadController()
         controller.legacyTableForTest = false
         let cache = StoryListReloadCache()
@@ -41,6 +41,38 @@ import WebKit
 
         XCTAssertEqual(controller.tableReloadCount, 0)
         XCTAssertEqual(cache.reloadCount, 1)
+    }
+
+    func test_emptyLastPageRefreshesTheFooterWithoutReplacingStories() {
+        let controller = StoryListReloadController()
+        controller.legacyTableForTest = false
+        let app = NewsBlurAppDelegate()
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        app.storiesCollection = collection
+        collection.setStories([["story_hash": "1:one", "story_feed_id": 1, "story_title": "One",
+                                "story_timestamp": 1_800_000_030, "read_status": 0]])
+        let cache = StoryCache(appDelegate: app)
+        controller.storyCache = cache
+        controller.pageFinished = false
+        controller.configureDataSource()
+        let first = cache.all.first
+        XCTAssertNotNil(first)
+
+        // StoryListReloadTests.swift models an empty page after the first page has already been displayed.
+        var refreshed = false
+        let observer = cache.objectWillChange.sink { refreshed = true }
+        defer { observer.cancel() }
+        controller.pageFinished = true
+        controller.configureDataSource()
+        XCTAssertTrue(refreshed, "The end marker must replace the loading indicator even when no rows changed")
+        XCTAssertTrue(cache.all.first === first)
+        refreshed = false
+        controller.configureDataSource()
+        XCTAssertFalse(refreshed, "An unchanged list and footer should stay put")
+        controller.pageFinished = false
+        controller.configureDataSource()
+        XCTAssertTrue(refreshed, "Starting a new fetch must clear the end marker")
     }
 
     func test_dashboardRootRedrawsWithoutReloadingStoryList() {
@@ -1638,7 +1670,7 @@ private final class RetainedInlineClassifierAppDelegate: NewsBlurAppDelegate {
             .none
         )
 
-        // Non-grid experimental iPad list scrolls animatedly to the newly selected card.
+        // Non-grid iPad list scrolls animatedly to the newly selected card.
         XCTAssertEqual(
             InlineStoryScrollPlan.target(
                 oldStoryHash: "501:a",

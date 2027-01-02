@@ -159,7 +159,7 @@ final class ReaderUITests: XCTestCase {
         ]
         for (title, destination) in cases {
             app.launchArguments = ["-long_press_story_title", "show_actions", "-show_ask_ai", "YES", "-newsblur-ui-test-animations"]
-            launch(on: "reader-feed-swift", storyTitlesStyle: "standard")
+            launch(on: "reader-feed-swift")
             XCTAssertTrue(waitForFixtureStoryTitles())
             app.cells["story-row-ui-story-swift-1"].firstMatch.press(forDuration: 1.2)
             let action = app.buttons[title].firstMatch
@@ -989,7 +989,7 @@ final class ReaderUITests: XCTestCase {
         app.launchArguments += ["-newsblur-ui-test-bulk-read", "-long_press_story_title", "show_actions",
                                 "-default_feed_read_filter", "all", "-910002:read_filter", "all",
                                 "-default_mark_read_filter", "manually"]
-        launch(on: "reader-feed-swift", storyTitlesStyle: "standard")
+        launch(on: "reader-feed-swift")
         let fourth = storyRow("ui-bulk-3")
         XCTAssertTrue(fourth.waitForExistence(timeout: 15))
         XCTAssertTrue((storyRow("ui-bulk-0").value as? String)?.hasPrefix("Read") == true)
@@ -1023,8 +1023,8 @@ final class ReaderUITests: XCTestCase {
         #endif
     }
 
-    func test_storyContextMenuClassic() throws { try checkStoryContextMenu(style: "standard", theme: "light") }
-    func test_storyContextMenuCards() throws { try checkStoryContextMenu(style: "experimental", theme: "medium") }
+    func test_storyContextMenuClassic() throws { try checkStoryContextMenu(inlineList: false, theme: "light") }
+    func test_storyContextMenuCards() throws { try checkStoryContextMenu(inlineList: true, theme: "medium") }
 
     func test_storyMenuInLandscapeOpensFeedFromFolder() throws {
         #if !targetEnvironment(simulator)
@@ -1033,7 +1033,7 @@ final class ReaderUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
         app.launchArguments += ["-long_press_story_title", "show_actions", "-newsblur-ui-test-theme", "dark"]
-        launch(on: "reader-folder-tech", storyTitlesStyle: "standard")
+        launch(on: "reader-folder-tech")
         XCTAssertTrue(waitForFixtureStoryTitles())
         let story = app.cells.matching(NSPredicate(format: "identifier BEGINSWITH %@", "story-row-")).firstMatch
         XCTAssertTrue(story.waitForExistence(timeout: 10))
@@ -1059,23 +1059,22 @@ final class ReaderUITests: XCTestCase {
         #else
         let grid = ["-story_titles_position", "titles_in_grid",
                     "-910002:story_titles_position", "titles_in_grid", "-sg_cols", "1"]
-        // FeedDetailCardView.swift uses a separate menu drag when Back and Show actions are paired.
         let swipeMenu = ["-enable_story_swipes", "YES", "-story_title_swipe_right", "back",
                          "-story_title_swipe_left", "menu"]
-        let layouts: [(String, [String])] = [
-            ("standard", []), ("experimental", []), ("experimental", swipeMenu), ("standard", grid)
-        ]
-        for (style, options) in layouts {
+        for options in [[], inlineListArguments, inlineListArguments + swipeMenu, grid] {
             app = XCUIApplication()
             app.launchArguments = ["-long_press_story_title", "save_story"] + options
-            launch(on: "reader-feed-swift", storyTitlesStyle: style)
+            launch(on: "reader-feed-swift")
             XCTAssertTrue(waitForFixtureStoryTitles())
             if options == grid { XCTAssertTrue(app.scrollViews["story-titles-scroll"].exists) }
             let story = app.descendants(matching: .any)["story-row-ui-story-swift-1"].firstMatch
             XCTAssertTrue(story.waitForExistence(timeout: 10))
             story.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4)).press(forDuration: 1.2)
-            let saved = NSPredicate(format: "identifier == %@ AND value CONTAINS %@", "story-row-ui-story-swift-1", "Saved")
-            XCTAssertTrue(app.descendants(matching: .any).matching(saved).firstMatch.waitForExistence(timeout: 5))
+            // FeedDetailCardView.swift exposes the embedded table cell's own value for the native menu.
+            let saved = NSPredicate(format: "value CONTAINS %@", "Saved")
+            let state = options == inlineListArguments + swipeMenu ? story.descendants(matching: .cell).firstMatch : story
+            let savedStory = XCTNSPredicateExpectation(predicate: saved, object: state)
+            wait(for: [savedStory], timeout: 5)
             XCTAssertFalse(app.buttons["Share link…"].exists)
             XCTAssertFalse(app.buttons["story-reader-back"].exists, "Saving by long press must leave the story list open")
         }
@@ -1136,14 +1135,14 @@ final class ReaderUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.04)).tap()
     }
 
-    private func checkStoryContextMenu(style: String, theme: String) throws {
+    private func checkStoryContextMenu(inlineList: Bool, theme: String) throws {
         #if !targetEnvironment(simulator)
         throw XCTSkip("Context menus use isolated simulator fixtures")
         #else
         app.launchArguments += ["-newsblur-ui-test-default-story-menu", "-show_ask_ai", "YES", "-newsblur-ui-test-theme", theme]
-        launch(on: "reader-feed-swift", storyTitlesStyle: style)
+        launch(on: "reader-feed-swift", inlineList: inlineList)
         XCTAssertTrue(waitForFixtureStoryTitles())
-        let story = style == "standard" ? app.cells["story-row-ui-story-swift-1"].firstMatch : app.staticTexts["Swift Fixture Story One"].firstMatch
+        let story = storyRow("ui-story-swift-1")
         XCTAssertTrue(story.waitForExistence(timeout: 10))
         story.press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["Save story"].waitForExistence(timeout: 5))
@@ -1154,7 +1153,7 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Train intelligence…"].exists)
         XCTAssertTrue(app.buttons["Ask AI…"].exists)
         XCTAssertFalse(app.buttons["Open feed"].exists, "The current feed does not need an Open feed action")
-        attachScreenshot(named: "story-context-menu-\(style)-\(theme)")
+        attachScreenshot(named: "story-context-menu-\(theme)")
         app.buttons["Save story"].tap()
         XCTAssertTrue(story.waitForExistence(timeout: 5))
         story.press(forDuration: 1.2)
@@ -1369,7 +1368,7 @@ final class ReaderUITests: XCTestCase {
     }
 
     private func openShortFixtureStory() {
-        launch(on: "reader-feed-swift", storyTitlesStyle: "standard")
+        launch(on: "reader-feed-swift")
         let row = storyCell("ui-story-swift-3")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         tapElementCenter(row)
@@ -1451,7 +1450,7 @@ final class ReaderUITests: XCTestCase {
 
     func test_focusedRiverLoadsFollowingPagesWithoutScrolling() {
         app.launchArguments += ["-newsblur-ui-test-focused-pagination"]
-        launch(on: "reader-folder-tech", storyTitlesStyle: "standard")
+        launch(on: "reader-folder-tech")
         let table = app.tables["story-titles-list"]
         XCTAssertTrue(table.waitForExistence(timeout: 10))
         XCTAssertTrue(table.cells["story-row-ui-focus-3-0"].waitForExistence(timeout: 15), app.debugDescription)
@@ -1494,26 +1493,26 @@ final class ReaderUITests: XCTestCase {
 
     func test_readerScenarioWaitsForDelayedFeedFixture() {
         app.launchArguments = ["-newsblur-ui-test-feed-delay", "3"]
-        launch(on: "reader-feed-swift", storyTitlesStyle: "standard")
+        launch(on: "reader-feed-swift")
         XCTAssertTrue(waitForFixtureStoryTitles())
         XCTAssertTrue(storyRow("ui-story-swift-1").waitForExistence(timeout: 5))
         attachScreenshot(named: "delayed-feed-fixture-requested-story-list")
     }
 
     func test_fixtureStoryMutationsDoNotSurviveRelaunch() {
-        for experimental in [false, true] {
-            launchSwipes(experimental: experimental, right: "save", left: "read")
+        for inlineList in [false, true] {
+            launchSwipes(inlineList: inlineList, right: "save", left: "read")
             assertFirstStoryState("Unread, Unsaved")
             swipeFirstStory(right: true)
             assertFirstStoryState("Unread, Saved")
             swipeFirstStory(right: false)
             assertFirstStoryState("Read, Saved")
-            attachScreenshot(named: "fixture-before-relaunch-\(experimental)")
+            attachScreenshot(named: "fixture-before-relaunch-\(inlineList)")
 
             app.terminate()
-            launchSwipes(experimental: experimental, right: "save", left: "read")
+            launchSwipes(inlineList: inlineList, right: "save", left: "read")
             assertFirstStoryState("Unread, Unsaved")
-            attachScreenshot(named: "fixture-after-relaunch-\(experimental)")
+            attachScreenshot(named: "fixture-after-relaunch-\(inlineList)")
         }
     }
 
@@ -1619,7 +1618,7 @@ final class ReaderUITests: XCTestCase {
         app.launchArguments = ["-enable_feed_swipes", "NO", "-enable_story_swipes", "YES",
                                "-story_title_swipe_right", "save", "-story_title_swipe_left", "read",
                                "-newsblur-ui-test-animations"]
-        launch(on: "reader", storyTitlesStyle: "standard")
+        launch(on: "reader")
         let row = feedCell("910002")
         let origin = app.coordinate(withNormalizedOffset: .zero)
         for right in [false, true] {
@@ -1634,14 +1633,14 @@ final class ReaderUITests: XCTestCase {
         assertFirstStoryState("Unread, Saved")
     }
 
-    func test_disabledStorySwipesKeepEdgeBack() { verifyDisabledStorySwipes(experimental: false) }
-    func test_experimentalDisabledStorySwipesKeepEdgeBack() { verifyDisabledStorySwipes(experimental: true) }
+    func test_disabledStorySwipesKeepEdgeBack() { verifyDisabledStorySwipes(inlineList: false) }
+    func test_inlineListDisabledStorySwipesKeepEdgeBack() { verifyDisabledStorySwipes(inlineList: true) }
 
-    private func verifyDisabledStorySwipes(experimental: Bool) {
+    private func verifyDisabledStorySwipes(inlineList: Bool) {
         app.launchArguments = ["-enable_feed_swipes", "YES", "-enable_story_swipes", "NO",
                                "-story_title_swipe_right", "back", "-story_title_swipe_left", "save",
                                "-newsblur-ui-test-animations"]
-        launch(on: "reader-feed-swift", storyTitlesStyle: experimental ? "experimental" : "standard")
+        launch(on: "reader-feed-swift", inlineList: inlineList)
         XCTAssertTrue(waitForFixtureStoryTitles())
         swipeFirstStory(right: true, navigateBack: true)
         XCTAssertTrue(isVisibleOnScreen(fixtureStorySurface()))
@@ -1652,35 +1651,35 @@ final class ReaderUITests: XCTestCase {
     }
 
     func test_classicTitlesKeepEdgeSwipeBack() {
-        verifyStoryListSwipeBack(classic: true, experimental: false)
+        verifyStoryListSwipeBack(classic: true, inlineList: false)
     }
 
-    func test_classicExperimentalTitlesKeepEdgeSwipeBack() {
-        verifyStoryListSwipeBack(classic: true, experimental: true)
+    func test_classicInlineListKeepsEdgeSwipeBack() {
+        verifyStoryListSwipeBack(classic: true, inlineList: true)
     }
 
     func test_currentTitlesKeepFullScreenSwipeBack() {
-        verifyStoryListSwipeBack(classic: false, experimental: false)
+        verifyStoryListSwipeBack(classic: false, inlineList: false)
     }
 
-    func test_currentExperimentalTitlesKeepFullScreenSwipeBack() {
-        verifyStoryListSwipeBack(classic: false, experimental: true)
+    func test_currentInlineListKeepsFullScreenSwipeBack() {
+        verifyStoryListSwipeBack(classic: false, inlineList: true)
     }
 
     func test_defaultStorySwipesToggleReadAndReturnToFeeds() {
-        verifyDefaultStorySwipes(experimental: false)
+        verifyDefaultStorySwipes(inlineList: false)
     }
 
-    func test_defaultExperimentalStorySwipesToggleReadAndReturnToFeeds() {
-        verifyDefaultStorySwipes(experimental: true)
+    func test_defaultInlineListStorySwipesToggleReadAndReturnToFeeds() {
+        verifyDefaultStorySwipes(inlineList: true)
     }
 
-    private func verifyDefaultStorySwipes(experimental: Bool) {
+    private func verifyDefaultStorySwipes(inlineList: Bool) {
         app.launchArguments = ["-newsblur-ui-test-reset-gestures", "-newsblur-ui-test-animations",
                                "-default_feed_read_filter", "all", "-910002:read_filter", "all"]
-        launch(on: "reader-feed-swift", storyTitlesStyle: experimental ? "experimental" : "standard")
+        launch(on: "reader-feed-swift", inlineList: inlineList)
         XCTAssertTrue(waitForFixtureStoryTitles())
-        let row = experimental ? storyRow("ui-story-swift-1") : storyCell("ui-story-swift-1")
+        let row = inlineList ? storyRow("ui-story-swift-1") : storyCell("ui-story-swift-1")
         guard waitForStableVisibleFrame(of: row) != nil else { return }
         let initialState = row.value as? String ?? ""
         XCTAssertTrue(initialState == "Read, Unsaved" || initialState == "Unread, Unsaved")
@@ -1688,39 +1687,43 @@ final class ReaderUITests: XCTestCase {
         // ReaderUITests.swift uses native row swipes because a delayed press-and-drag can open the article.
         row.swipeLeft(velocity: .slow)
         assertFirstStoryState(toggledState)
-        attachScreenshot(named: experimental ? "default-experimental-left-read" : "default-left-read")
+        attachScreenshot(named: inlineList ? "default-inline-list-left-read" : "default-left-read")
         row.swipeLeft(velocity: .slow)
         assertFirstStoryState(initialState)
 
-        row.swipeRight(velocity: .slow)
+        if inlineList {
+            swipeFirstStory(right: true, navigateBack: true)
+        } else {
+            row.swipeRight(velocity: .slow)
+        }
         XCTAssertTrue(app.tables["feeds-list"].firstMatch.waitForExistence(timeout: 10))
     }
 
     func test_classicStoryActionsAreReversible() {
-        verifyClassicActions(experimental: false)
+        verifyClassicActions(inlineList: false)
     }
 
-    func test_classicExperimentalStoryActionsAreReversible() {
-        verifyClassicActions(experimental: true)
+    func test_classicInlineListStoryActionsAreReversible() {
+        verifyClassicActions(inlineList: true)
     }
 
     func test_reversedStorySwipeActions() {
-        verifyClassicActions(experimental: false, reversed: true)
+        verifyClassicActions(inlineList: false, reversed: true)
     }
 
-    func test_reversedExperimentalStorySwipeActions() {
-        verifyClassicActions(experimental: true, reversed: true)
+    func test_reversedInlineListStorySwipeActions() {
+        verifyClassicActions(inlineList: true, reversed: true)
     }
 
-    func test_saveSwipeWithLeftMenu() { verifySwipeMenu(experimental: false, rightMenu: false) }
-    func test_experimentalSaveSwipeWithLeftMenu() { verifySwipeMenu(experimental: true, rightMenu: false) }
-    func test_rightMenuWithReadSwipe() { verifySwipeMenu(experimental: false, rightMenu: true) }
-    func test_experimentalRightMenuWithReadSwipe() { verifySwipeMenu(experimental: true, rightMenu: true) }
-    func test_experimentalSwipeMenuIconsStayCompact() {
-        launchSwipes(experimental: true, right: "menu", left: "read")
+    func test_saveSwipeWithLeftMenu() { verifySwipeMenu(inlineList: false, rightMenu: false) }
+    func test_inlineListSaveSwipeWithLeftMenu() { verifySwipeMenu(inlineList: true, rightMenu: false) }
+    func test_rightMenuWithReadSwipe() { verifySwipeMenu(inlineList: false, rightMenu: true) }
+    func test_inlineListRightMenuWithReadSwipe() { verifySwipeMenu(inlineList: true, rightMenu: true) }
+    func test_inlineListSwipeMenuIconsStayCompact() {
+        launchSwipes(inlineList: true, right: "menu", left: "read")
         swipeFirstStory(right: true)
         XCTAssertTrue(app.buttons["Save"].firstMatch.waitForExistence(timeout: 10))
-        attachScreenshot(named: "experimental-swipe-menu-icon-sizes")
+        attachScreenshot(named: "inline-list-swipe-menu-icon-sizes")
         let hierarchy = XCTAttachment(string: app.debugDescription)
         hierarchy.lifetime = .keepAlways
         add(hierarchy)
@@ -1732,19 +1735,19 @@ final class ReaderUITests: XCTestCase {
             XCTAssertLessThanOrEqual(icon.frame.height, 18)
         }
     }
-    func test_shareSwipes() { verifyShareSwipes(experimental: false) }
-    func test_experimentalShareSwipes() { verifyShareSwipes(experimental: true) }
-    func test_leftSwipeBack() { verifyConfiguredBack(experimental: false, leftBack: true) }
-    func test_experimentalLeftSwipeBack() { verifyConfiguredBack(experimental: true, leftBack: true) }
-    func test_rightSwipeBackWithLeftAction() { verifyConfiguredBack(experimental: false, leftBack: false) }
-    func test_experimentalRightSwipeBackWithLeftAction() { verifyConfiguredBack(experimental: true, leftBack: false) }
+    func test_shareSwipes() { verifyShareSwipes(inlineList: false) }
+    func test_inlineListShareSwipes() { verifyShareSwipes(inlineList: true) }
+    func test_leftSwipeBack() { verifyConfiguredBack(inlineList: false, leftBack: true) }
+    func test_inlineListLeftSwipeBack() { verifyConfiguredBack(inlineList: true, leftBack: true) }
+    func test_rightSwipeBackWithLeftAction() { verifyConfiguredBack(inlineList: false, leftBack: false) }
+    func test_inlineListRightSwipeBackWithLeftAction() { verifyConfiguredBack(inlineList: true, leftBack: false) }
 
-    private func launchSwipes(experimental: Bool, right: String, left: String) {
+    private func launchSwipes(inlineList: Bool, right: String, left: String) {
         app = XCUIApplication()
         app.launchArguments = ["-story_title_swipe_right", right, "-story_title_swipe_left", left,
                                "-enable_story_swipes", "YES", "-newsblur-ui-test-animations",
                                "-default_feed_read_filter", "all", "-910002:read_filter", "all"]
-        launch(on: "reader-feed-swift", storyTitlesStyle: experimental ? "experimental" : "standard")
+        launch(on: "reader-feed-swift", inlineList: inlineList)
         XCTAssertTrue(waitForFixtureStoryTitles())
     }
 
@@ -1781,8 +1784,8 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10), "Expected first story state: \(value)")
     }
 
-    private func verifySwipeMenu(experimental: Bool, rightMenu: Bool) {
-        launchSwipes(experimental: experimental, right: rightMenu ? "menu" : "save", left: rightMenu ? "read" : "menu")
+    private func verifySwipeMenu(inlineList: Bool, rightMenu: Bool) {
+        launchSwipes(inlineList: inlineList, right: rightMenu ? "menu" : "save", left: rightMenu ? "read" : "menu")
         if !rightMenu {
             swipeFirstStory(right: true)
             assertFirstStoryState("Unread, Saved")
@@ -1797,10 +1800,10 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(isVisibleOnScreen(fixtureStorySurface()))
     }
 
-    private func swipeDirectAction(experimental: Bool, right: Bool) {
+    private func swipeDirectAction(inlineList: Bool, right: Bool) {
         // StoryTitleSwipePreference.swift accepts a full swipe for direct actions.
         // MCSwipeTableViewCell.m needs a bounded drag to avoid its second action.
-        guard experimental else {
+        guard inlineList else {
             swipeFirstStory(right: right)
             return
         }
@@ -1813,10 +1816,10 @@ final class ReaderUITests: XCTestCase {
         }
     }
 
-    private func verifyShareSwipes(experimental: Bool) {
+    private func verifyShareSwipes(inlineList: Bool) {
         for right in [true, false] {
-            launchSwipes(experimental: experimental, right: right ? "share" : "back", left: right ? "menu" : "share")
-            swipeDirectAction(experimental: experimental, right: right)
+            launchSwipes(inlineList: inlineList, right: right ? "share" : "back", left: right ? "menu" : "share")
+            swipeDirectAction(inlineList: inlineList, right: right)
             // ReaderUITests.swift accepts the system share sheet's activity cell accessibility type.
             let copyLink = app.descendants(matching: .any)["Copy Link"].firstMatch
             XCTAssertTrue(copyLink.waitForExistence(timeout: 8), app.debugDescription)
@@ -1829,16 +1832,16 @@ final class ReaderUITests: XCTestCase {
         }
     }
 
-    private func verifyConfiguredBack(experimental: Bool, leftBack: Bool) {
-        launchSwipes(experimental: experimental, right: leftBack ? "save" : "back", left: leftBack ? "back" : "save")
+    private func verifyConfiguredBack(inlineList: Bool, leftBack: Bool) {
+        launchSwipes(inlineList: inlineList, right: leftBack ? "save" : "back", left: leftBack ? "back" : "save")
         attachScreenshot(named: "configured-back-before")
         swipeFirstStory(right: !leftBack, navigateBack: true)
         attachScreenshot(named: "configured-back-after")
         XCTAssertTrue(app.tables["feeds-list"].firstMatch.waitForExistence(timeout: 10))
     }
 
-    private func verifyClassicActions(experimental: Bool, reversed: Bool = false) {
-        launchSwipes(experimental: experimental, right: reversed ? "read" : "save", left: reversed ? "save" : "read")
+    private func verifyClassicActions(inlineList: Bool, reversed: Bool = false) {
+        launchSwipes(inlineList: inlineList, right: reversed ? "read" : "save", left: reversed ? "save" : "read")
         let row = storyRow("ui-story-swift-1")
         guard let rowFrame = waitForStableVisibleFrame(of: row) else { return }
         assertFirstStoryState("Unread, Unsaved")
@@ -1848,25 +1851,25 @@ final class ReaderUITests: XCTestCase {
             let crop = rowFrame.applying(CGAffineTransform(scaleX: scale, y: scale)).integral
             return UIImage(cgImage: image.cgImage!.cropping(to: crop)!).pngData()!
         }
-        let initialRowImage = experimental ? rowImageData() : nil
-        swipeDirectAction(experimental: experimental, right: !reversed)
+        let initialRowImage = inlineList ? rowImageData() : nil
+        swipeDirectAction(inlineList: inlineList, right: !reversed)
         assertFirstStoryState("Unread, Saved")
-        attachScreenshot(named: experimental ? "experimental-classic-saved" : "classic-saved")
+        attachScreenshot(named: inlineList ? "inline-list-classic-saved" : "classic-saved")
         if let initialRowImage {
             XCTAssertNotEqual(rowImageData(), initialRowImage, "ReaderUITests.swift requires a visible saved indicator")
         }
-        swipeDirectAction(experimental: experimental, right: !reversed)
+        swipeDirectAction(inlineList: inlineList, right: !reversed)
         assertFirstStoryState("Unread, Unsaved")
         if let initialRowImage {
             XCTAssertEqual(rowImageData(), initialRowImage, "ReaderUITests.swift requires the saved indicator to disappear")
         }
-        swipeDirectAction(experimental: experimental, right: reversed)
+        swipeDirectAction(inlineList: inlineList, right: reversed)
         assertFirstStoryState("Read, Unsaved")
-        attachScreenshot(named: experimental ? "experimental-classic-read" : "classic-read")
+        attachScreenshot(named: inlineList ? "inline-list-classic-read" : "classic-read")
         if let initialRowImage {
             XCTAssertNotEqual(rowImageData(), initialRowImage, "ReaderUITests.swift requires visible read-state dimming")
         }
-        swipeDirectAction(experimental: experimental, right: reversed)
+        swipeDirectAction(inlineList: inlineList, right: reversed)
         assertFirstStoryState("Unread, Unsaved")
         if let initialRowImage {
             XCTAssertEqual(rowImageData(), initialRowImage, "ReaderUITests.swift requires unread appearance to return")
@@ -1880,11 +1883,11 @@ final class ReaderUITests: XCTestCase {
         XCTAssertEqual(currentStory.label, "Swift Fixture Story One")
     }
 
-    private func verifyStoryListSwipeBack(classic: Bool, experimental: Bool) {
+    private func verifyStoryListSwipeBack(classic: Bool, inlineList: Bool) {
         app.launchArguments += ["-story_title_swipe_right", classic ? "save" : "back",
                                 "-story_title_swipe_left", classic ? "read" : "menu",
                                 "-enable_story_swipes", "YES", "-newsblur-ui-test-animations"]
-        launch(on: "reader-feed-swift", storyTitlesStyle: experimental ? "experimental" : "standard")
+        launch(on: "reader-feed-swift", inlineList: inlineList)
         XCTAssertTrue(waitForFixtureStoryTitles())
         attachScreenshot(named: classic ? "classic-before-edge-back" : "current-before-swipe-back")
         swipeFirstStory(right: true, navigateBack: true, fromEdge: classic)
@@ -2188,16 +2191,41 @@ final class ReaderUITests: XCTestCase {
         }
     }
 
-    func test_experimentalTitlesShowClusterRows() {
-        launch(on: "reader-feed-swift-cluster", storyTitlesStyle: "experimental")
-
-        XCTAssertTrue(waitForFixtureStoryTitles())
-        let storyList = fixtureStorySurface()
-        XCTAssertTrue(reveal(storyTitle("Swift Cluster Fixture Related Coverage"), in: storyList))
+    func test_inlineListFindsVisibleStoriesAfterFilteredPage() {
+        app.launchArguments = ["-newsblur-ui-test-hidden-first-page"]
+        launch(on: "reader-feed-swift", inlineList: true)
+        let rows = app.descendants(matching: .any)
+        let found = rows["story-row-ui-story-swift-4"].firstMatch.waitForExistence(timeout: 16)
+        attachScreenshot(named: "inline-list-hidden-page")
+        XCTAssertTrue(found, "The second page should load when the first page contains only hidden stories.")
+        XCTAssertFalse(rows["story-row-ui-story-swift-1"].firstMatch.exists)
     }
 
-    func test_experimentalTitlesSupportSwipeActionsAndReadToggling() {
-        launchSwipes(experimental: true, right: "back", left: "menu")
+    func test_inlineListRespectsHiddenByline() {
+        app.launchArguments = [
+            "-st_author", "off", "-st_time", "off",
+            "-ss_author", "off", "-ss_time", "off"
+        ]
+        launch(on: "reader-feed-swift", inlineList: true)
+        XCTAssertTrue(waitForFixtureStoryTitles())
+        let first = storyRow("ui-story-swift-1")
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        XCTAssertTrue(first.label.contains("Swift Fixture Story One"), first.label)
+        attachScreenshot(named: "inline-list-story-titles")
+        XCTAssertFalse(first.label.contains("Swift Weekly"), "The hidden author is still in the story row: \(first.label)")
+    }
+
+    func test_storyTableShowsClusterRows() {
+        launch(on: "reader-feed-swift-cluster")
+
+        XCTAssertTrue(waitForFixtureStoryTitles())
+        let related = storyCell("ui-story-swift-cluster-related")
+        XCTAssertTrue(related.waitForExistence(timeout: 10))
+        XCTAssertTrue(related.label.contains("Swift Cluster Fixture Related Coverage"), related.label)
+    }
+
+    func test_storyTableSupportsSwipeActionsAndReadToggling() {
+        launchSwipes(inlineList: false, right: "back", left: "menu")
 
         let firstStory = storyRow("ui-story-swift-1")
         XCTAssertTrue(firstStory.waitForExistence(timeout: 10))
@@ -2224,7 +2252,7 @@ final class ReaderUITests: XCTestCase {
         // ReaderUITests.swift verifies read-state changes on the row retained by the All filter.
         let updatedStory = storyRow("ui-story-swift-1")
         XCTAssertTrue(updatedStory.waitForExistence(timeout: 2))
-        attachScreenshot(named: "experimental-menu-after-read-action")
+        attachScreenshot(named: "table-menu-after-read-action")
         let updatedRowImage = rowImageData()
         swipeElementLeft(updatedStory)
 
@@ -2232,7 +2260,7 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(oppositeAction.waitForExistence(timeout: 2))
         XCTAssertFalse(app.buttons[initialActionTitle].firstMatch.exists)
         XCTAssertNotEqual(updatedRowImage, initialRowImage, "ReaderUITests.swift requires visible read-state changes before reopening the menu")
-        attachScreenshot(named: "experimental-menu-toggled")
+        attachScreenshot(named: "table-menu-toggled")
         oppositeAction.tap()
 
         let restoredStory = storyRow("ui-story-swift-1")
@@ -2241,11 +2269,11 @@ final class ReaderUITests: XCTestCase {
         swipeElementLeft(restoredStory)
         XCTAssertTrue(app.buttons[initialActionTitle].firstMatch.waitForExistence(timeout: 2))
         XCTAssertFalse(oppositeAction.exists)
-        attachScreenshot(named: "experimental-menu-restored")
+        attachScreenshot(named: "table-menu-restored")
     }
 
-    func test_experimentalTitlesKeepSwipeActionsScopedToOneRow() {
-        launchSwipes(experimental: true, right: "back", left: "menu")
+    func test_storyTableKeepsSwipeActionsScopedToOneRow() {
+        launchSwipes(inlineList: false, right: "back", left: "menu")
 
         let firstStory = storyRow("ui-story-swift-1")
         let secondStory = storyRow("ui-story-swift-2")
@@ -2282,7 +2310,7 @@ final class ReaderUITests: XCTestCase {
                                 "-story_title_swipe_left", "read", "-long_press_story_title", "show_actions",
                                 "-default_feed_read_filter", "all", "-910002:read_filter", "all",
                                 "-default_mark_read_filter", "manually"]
-        launch(on: "reader-feed-swift", storyTitlesStyle: "standard")
+        launch(on: "reader-feed-swift")
         let scroll = app.scrollViews["story-titles-scroll"].firstMatch
         XCTAssertTrue(scroll.waitForExistence(timeout: 20))
         XCTAssertTrue(storyRow("ui-bulk-0").waitForExistence(timeout: 20))
@@ -2307,16 +2335,19 @@ final class ReaderUITests: XCTestCase {
                       "Scrolling must reach stories beyond the first page")
     }
 
+    // ReaderUITests.swift exercises the upgrade from the retired preference in the CI smoke test.
     func test_experimentalTitlesTappingStoryOpensDetail() {
-        launch(on: "reader-feed-swift", storyTitlesStyle: "experimental")
-
+        app.launchArguments = [
+            "-story_titles_style", "experimental", "-story_titles_position", "titles_on_left",
+            "-st_author", "off", "-st_time", "off", "-ss_author", "off", "-ss_time", "off"
+        ]
+        launch(on: "reader-feed-swift")
         XCTAssertTrue(waitForFixtureStoryTitles())
-        let storyList = fixtureStorySurface()
-
-        let firstStory = storyRow("ui-story-swift-1")
-        XCTAssertTrue(firstStory.waitForExistence(timeout: 10))
-        tapElementCenter(firstStory)
-
+        attachScreenshot(named: "upgraded-story-table")
+        let first = storyCell("ui-story-swift-1")
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "An upgraded reader should get the standard story table.")
+        guard first.exists else { return }
+        tapElementCenter(first)
         let currentStory = currentStoryProbe()
         XCTAssertTrue(currentStory.waitForExistence(timeout: 10))
         XCTAssertEqual(currentStory.label, "Swift Fixture Story One")
@@ -2540,7 +2571,7 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(waitForLiveStoryTitles())
     }
 
-    func test_profileLiveCurrentExperimentalScroll() throws {
+    func test_profileLiveStorySurfaceScroll() throws {
         try requireLiveSession()
 #if compiler(>=6.2)
         guard #available(iOS 26.0, *) else {
@@ -2746,11 +2777,6 @@ final class ReaderUITests: XCTestCase {
             }
 
         return largestVisibleMatch ?? matches.firstMatch
-    }
-
-    private func storyTitle(_ title: String) -> XCUIElement {
-        let predicate = NSPredicate(format: "label == %@", title)
-        return app.staticTexts.matching(predicate).firstMatch
     }
 
     private func currentStoryProbe() -> XCUIElement {
@@ -3025,7 +3051,11 @@ final class ReaderUITests: XCTestCase {
                     withVelocity: XCUIGestureVelocity(rawValue: 150), thenHoldForDuration: 0.5)
     }
 
-    private func launch(on screen: String, storyTitlesStyle: String? = nil) {
+    private var inlineListArguments: [String] {
+        ["-story_titles_position", "titles_in_list", "-910002:story_titles_position", "titles_in_list"]
+    }
+
+    private func launch(on screen: String, inlineList: Bool = false) {
         app.launchArguments += [
             "-newsblur-ui-testing",
             "-newsblur-ui-test-screen",
@@ -3033,11 +3063,8 @@ final class ReaderUITests: XCTestCase {
             "-ApplePersistenceIgnoreState",
             "YES",
         ]
-        if let storyTitlesStyle {
-            app.launchArguments += [
-                "-newsblur-ui-test-story-titles-style",
-                storyTitlesStyle,
-            ]
+        if inlineList {
+            app.launchArguments += inlineListArguments
         }
         app.launch()
     }
