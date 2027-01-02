@@ -163,6 +163,10 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
 
     get_feed_settings: function () {
         if (this.feed.is_starred()) return;
+        if (this.feed.get('feed_login_paused')) {
+            this.$modal.find('.NB-modal-loading').removeClass('NB-active');
+            return;
+        }
 
         var $loading = $('.NB-modal-loading', this.$modal);
         $loading.addClass('NB-active');
@@ -1060,19 +1064,31 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
         var $destination = $.make('div', { className: 'NB-login-destination', dir: 'ltr' });
         $destination.text(is_private ? feed.get('feed_link') : address);
         $tab.append($destination);
+        var paused = is_private && feed.get('feed_login_paused');
+        if (paused) {
+            $tab.append($.make('p', { className: 'NB-login-paused' },
+                gettext('Updates are paused. Enter the original feed URL and a new login to resume.')));
+        }
+        var $message = $.make('div', { id: 'NB-login-error', role: 'alert' });
+        var $actions = $.make('div', { className: 'NB-login-actions' });
+        $tab.append($message, $actions);
+        if (is_private && !paused) {
+            this.add_remove_login(feed, $actions, $message);
+        }
         if (!NEWSBLUR.Globals.is_archive && !NEWSBLUR.Globals.is_pro) {
-            $tab.append($.make('button', { type: 'button', className: 'NB-premium-archive-link' },
+            $actions.append($.make('button', { type: 'button', className: 'NB-premium-archive-link' },
                 gettext('Upgrade to Premium Archive')));
             return;
         }
         var $fields = NEWSBLUR.FeedLogin.fields(false, is_private);
-        var $message = $.make('div', { id: 'NB-login-error', role: 'alert' });
+        var $form = $.make('form', { className: 'NB-settings-login', autocomplete: 'off' });
+        var $url = $.make('input', { type: 'url', required: true, dir: 'ltr', autocomplete: 'off',
+            placeholder: 'https://', 'aria-label': gettext('Original feed URL') });
+        if (paused) $form.append($url);
         var $save = $.make('button', { type: 'submit', className: 'NB-modal-submit-button NB-modal-submit-green' },
-            is_private ? gettext('Update login') : gettext('Save login'));
-        var $form = $.make('form', { className: 'NB-settings-login', autocomplete: 'off' }, [
-            $fields, $message, $save
-        ]);
-        $tab.append($form);
+            paused ? gettext('Resume updates') : is_private ? gettext('Update login') : gettext('Save login'));
+        $actions.append($save);
+        $tab.append($form.append($fields, $message, $actions));
         NEWSBLUR.FeedLogin.change_method($fields);
         $fields.on('input change', function () {
             $fields.data('edited', true);
@@ -1082,14 +1098,14 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
         });
         $form.on('submit', function (event) {
             event.preventDefault();
-            if ($save.prop('disabled') || self.feed !== feed) return;
-            $save.prop('disabled', true);
+            if ($save.prop('disabled') || self.feed !== feed || $form.find('.NB-login-confirm').length) return;
+            $actions.find('button').prop('disabled', true);
             var data = NEWSBLUR.FeedLogin.values($fields);
             data.feed_auth_feed_id = feed.id;
-            data.url = address;
+            data.url = paused ? $.trim($url.val()) : address;
             function complete(result) {
                 if (!$.contains(document, $form[0])) return;
-                $save.prop('disabled', false);
+                $actions.find('button').prop('disabled', false);
                 if (!result || result.code !== 1 || !result.new_feed_id) {
                     $message.text((result && result.message) || gettext('There was a problem fetching the feed from this URL.'));
                     return;
@@ -1102,7 +1118,56 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
             }
             self.model.make_request('/reader/add_url/', data, complete, complete, { retry: false });
         });
-        if (parseInt(feed.get('exception_code'), 10) === 401) this.switch_tab('login');
+        if (paused || parseInt(feed.get('exception_code'), 10) === 401) this.switch_tab('login');
+    },
+
+    add_remove_login: function (feed, $actions, $message) {
+        var self = this;
+        var $remove = $.make('button', { type: 'button', className: 'NB-modal-submit-button NB-modal-submit-grey' },
+            gettext('Remove login'));
+        $actions.append($remove);
+        $remove.on('click', function () {
+            var $cancel = $.make('button', { type: 'button', className: 'NB-modal-submit-button NB-modal-submit-grey' },
+                gettext('Cancel'));
+            var $confirm = $.make('button', { type: 'button', className: 'NB-modal-submit-button NB-modal-submit-red' },
+                gettext('Remove login and pause'));
+            var $box = $.make('div', { className: 'NB-login-confirm' }, [
+                $.make('p', gettext('This deletes the stored URL, login and downloaded stories. Your subscription stays in its folder and you keep stories you saved. To resume updates, enter the same feed URL and a new login.')),
+                $.make('div', { className: 'NB-login-actions' }, [$cancel, $confirm])
+            ]);
+            $message.empty();
+            $actions.hide().after($box);
+            $cancel.trigger('focus');
+            self.resize();
+            $cancel.on('click', function () {
+                $box.remove();
+                $actions.show();
+                $remove.trigger('focus');
+                self.resize();
+            });
+            $confirm.on('click', function () {
+                if (self.feed !== feed || $confirm.prop('disabled')) return;
+                $box.find('button').prop('disabled', true);
+                function complete(result) {
+                    if (result && result.code === 1) {
+                        feed.set({feed_login_paused: true, ps: 0, nt: 0, ng: 0});
+                        NEWSBLUR.assets.load_feeds(function () {
+                            if (String(NEWSBLUR.reader.active_feed) === String(feed.id)) {
+                                NEWSBLUR.reader.open_feed(feed.id, {force: true});
+                            }
+                        });
+                        if (self.feed === feed && $.contains(document, $box[0])) {
+                            self.setup_feed_login();
+                            self.resize();
+                        }
+                    } else {
+                        $message.text(gettext('Could not remove the feed login. Please try again.'));
+                        $box.find('button').prop('disabled', false);
+                    }
+                }
+                self.model.make_request('/reader/remove_feed_login/', {feed_id: feed.id}, complete, complete, {retry: false});
+            });
+        });
     },
 
     handle_modal_closed: function () {
