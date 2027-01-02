@@ -2,8 +2,6 @@
 "     Saved Stories - %@" = "     כתבות שמורות - %@";
 "   Mark All Stories as Read   " = "   סימון כל הכתבות כנקראו   ";
 " via %@" = " באמצעות %@";
-"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "כדי להביא את הפיד הזה, NewsBlur מצפין ושומר את פרטי הכניסה שלך. מומלץ להשתמש בסיסמה ייעודית לפיד אם יש כזו.";
-"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "שמירת פרטי התחברות הופכת את הפיד לפרטי. קוראים אחרים לא יוכלו למצוא אותו בחיפוש או להירשם אליו.";
 "\"%1$@\" in %2$@" = "\"%1$@\" בתוך %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "חיוב של %1$@, בערך %2$@ בכל %3$@ בקצב שלך";
@@ -1144,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur מחפש שינויים ומציג כתבות חדשות בפיד שלכם.";
 "NewsBlur detected %@ from your device." = "NewsBlur זיהה במכשיר שלכם את השפה %@.";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "כדי להביא את הפיד הזה, NewsBlur מצפין ושומר את פרטי הכניסה שלך. מומלץ להשתמש בסיסמה ייעודית לפיד אם יש כזו.";
 "NewsBlur index" = "אינדקס NewsBlur";
 "NewsBlur password" = "הסיסמה של NewsBlur";
 "Next" = "הבא";
@@ -1522,6 +1521,7 @@
 "Saves per folder" = "שמירות לכל תיקייה";
 "Saves per view" = "שמירות לכל תצוגה";
 "Saving Daily Briefing settings…" = "שומר את הגדרות התדריך היומי…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "שמירת פרטי התחברות הופכת את הפיד לפרטי. קוראים אחרים לא יוכלו למצוא אותו בחיפוש או להירשם אליו.";
 "Saving search..." = "שומר את החיפוש...";
 "Saving..." = "שמירה...";
 "Say what the AI should change, then try again." = "הסבירו מה ה-AI צריך לשנות, ואז נסו שוב.";

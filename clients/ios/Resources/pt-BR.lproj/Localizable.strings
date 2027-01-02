@@ -2,8 +2,6 @@
 "     Saved Stories - %@" = "     Artigos salvos - %@";
 "   Mark All Stories as Read   " = "   Marcar todos os artigos como lidos   ";
 " via %@" = " via %@";
-"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "O NewsBlur criptografa e armazena seus dados de acesso para buscar este feed. Se possível, use uma senha específica para o feed.";
-"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Salvar um login torna este feed privado. Outros leitores não conseguem encontrá-lo na busca nem assinar o feed.";
 "\"%1$@\" in %2$@" = "\"%1$@\" em %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "%1$@ cobrados, cerca de %2$@ até %3$@ no seu ritmo atual";
@@ -1144,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "O NewsBlur verifica se há alterações e entrega novos artigos ao seu feed.";
 "NewsBlur detected %@ from your device." = "NewsBlur detectou %@ no seu dispositivo.";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "O NewsBlur criptografa e armazena seus dados de acesso para buscar este feed. Se possível, use uma senha específica para o feed.";
 "NewsBlur index" = "NewsBlur índice";
 "NewsBlur password" = "senha do NewsBlur";
 "Next" = "Próximo";
@@ -1522,6 +1521,7 @@
 "Saves per folder" = "Artigos salvos por pasta";
 "Saves per view" = "Salvamentos por visualização";
 "Saving Daily Briefing settings…" = "Salvando as configurações do resumo diário…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Salvar um login torna este feed privado. Outros leitores não conseguem encontrá-lo na busca nem assinar o feed.";
 "Saving search..." = "Salvando pesquisa...";
 "Saving..." = "Salvando...";
 "Say what the AI should change, then try again." = "Diga o que a IA deve alterar e tente novamente.";

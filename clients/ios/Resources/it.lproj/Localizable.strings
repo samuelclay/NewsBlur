@@ -2,8 +2,6 @@
 "     Saved Stories - %@" = "     Articoli salvati - %@";
 "   Mark All Stories as Read   " = "   Segna tutti gli articoli come letti   ";
 " via %@" = " tramite %@";
-"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur cifra e salva le tue credenziali per recuperare questo feed. Se possibile, usa una password specifica per il feed.";
-"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Salvare le credenziali rende privato questo feed. Gli altri lettori non possono trovarlo nella ricerca né iscriversi.";
 "\"%1$@\" in %2$@" = "\"%1$@\" in %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "%1$@ fatturati, circa %2$@ al %3$@ al tuo ritmo";
@@ -1144,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur controlla la presenza di aggiornamenti e invia nuovi articoli al tuo feed.";
 "NewsBlur detected %@ from your device." = "NewsBlur ha rilevato %@ sul tuo dispositivo.";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur cifra e salva le tue credenziali per recuperare questo feed. Se possibile, usa una password specifica per il feed.";
 "NewsBlur index" = "Indice NewsBlur";
 "NewsBlur password" = "password di NewsBlur";
 "Next" = "Avanti";
@@ -1522,6 +1521,7 @@
 "Saves per folder" = "Salvataggi per cartella";
 "Saves per view" = "Salvataggi per visualizzazione";
 "Saving Daily Briefing settings…" = "Salvataggio delle impostazioni del briefing quotidiano…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Salvare le credenziali rende privato questo feed. Gli altri lettori non possono trovarlo nella ricerca né iscriversi.";
 "Saving search..." = "Salvataggio della ricerca...";
 "Saving..." = "Salvataggio...";
 "Say what the AI should change, then try again." = "Indica cosa dovrebbe cambiare l'IA, poi riprova.";

@@ -2,8 +2,6 @@
 "     Saved Stories - %@" = "     Artículos guardados - %@";
 "   Mark All Stories as Read   " = "   Marcar todos los artículos como leídos   ";
 " via %@" = " vía %@";
-"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur cifra y guarda tus datos de acceso para obtener este feed. Si es posible, usa una contraseña específica para el feed.";
-"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Guardar un inicio de sesión hace que este feed sea privado. Otros lectores no pueden encontrarlo en las búsquedas ni suscribirse a él.";
 "\"%1$@\" in %2$@" = "\"%1$@\" en %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "%1$@ facturados, aproximadamente %2$@ para %3$@ a tu ritmo";
@@ -1144,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur busca cambios y envía nuevos artículos a tu feed.";
 "NewsBlur detected %@ from your device." = "NewsBlur detectó %@ en tu dispositivo.";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur cifra y guarda tus datos de acceso para obtener este feed. Si es posible, usa una contraseña específica para el feed.";
 "NewsBlur index" = "NewsBlur índice";
 "NewsBlur password" = "contraseña de NewsBlur";
 "Next" = "Siguiente";
@@ -1522,6 +1521,7 @@
 "Saves per folder" = "Guardados por carpeta";
 "Saves per view" = "Guardados por vista";
 "Saving Daily Briefing settings…" = "Guardando la configuración del resumen diario…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Guardar un inicio de sesión hace que este feed sea privado. Otros lectores no pueden encontrarlo en las búsquedas ni suscribirse a él.";
 "Saving search..." = "Guardando búsqueda...";
 "Saving..." = "Guardando...";
 "Say what the AI should change, then try again." = "Indica qué debe cambiar la IA y vuelve a intentarlo.";

@@ -2,8 +2,6 @@
 "     Saved Stories - %@" = "     Artikel Tersimpan - %@";
 "   Mark All Stories as Read   " = "   Tandai Semua Artikel sebagai Telah Dibaca   ";
 " via %@" = " melalui %@";
-"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur mengenkripsi dan menyimpan informasi masuk Anda untuk mengambil feed ini. Jika tersedia, gunakan kata sandi khusus untuk feed ini.";
-"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Menyimpan login akan menjadikan feed ini privat. Pembaca lain tidak dapat menemukannya lewat pencarian atau berlangganan.";
 "\"%1$@\" in %2$@" = "\"%1$@\" di %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "%1$@ ditagih, sekitar %2$@ pada %3$@ dengan kecepatan Anda";
@@ -1144,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur memeriksa perubahan dan mengirimkan artikel baru ke feed Anda.";
 "NewsBlur detected %@ from your device." = "NewsBlur mendeteksi %@ dari perangkat Anda.";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur mengenkripsi dan menyimpan informasi masuk Anda untuk mengambil feed ini. Jika tersedia, gunakan kata sandi khusus untuk feed ini.";
 "NewsBlur index" = "NewsBlur indeks";
 "NewsBlur password" = "kata sandi NewsBlur";
 "Next" = "Berikutnya";
@@ -1522,6 +1521,7 @@
 "Saves per folder" = "Simpanan per folder";
 "Saves per view" = "Simpanan per tampilan";
 "Saving Daily Briefing settings…" = "Menyimpan pengaturan Ringkasan Harian…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Menyimpan login akan menjadikan feed ini privat. Pembaca lain tidak dapat menemukannya lewat pencarian atau berlangganan.";
 "Saving search..." = "Menyimpan pencarian...";
 "Saving..." = "Menyimpan...";
 "Say what the AI should change, then try again." = "Jelaskan perubahan yang harus dilakukan AI, lalu coba lagi.";

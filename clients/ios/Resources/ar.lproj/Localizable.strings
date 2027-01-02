@@ -2,8 +2,6 @@
 "     Saved Stories - %@" = "     القصص المحفوظة - %@";
 "   Mark All Stories as Read   " = "   وضع علامة مقروء على جميع القصص   ";
 " via %@" = " عبر %@";
-"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "يشفّر NewsBlur بيانات تسجيل دخولك ويحفظها لجلب هذه الخلاصة. استخدم كلمة مرور خاصة بالخلاصة إن أمكن.";
-"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "يؤدي حفظ بيانات تسجيل الدخول إلى جعل هذه الخلاصة خاصة. لن يتمكن القراء الآخرون من العثور عليها في البحث أو الاشتراك فيها.";
 "\"%1$@\" in %2$@" = "«%1$@» في %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "رسوم بقيمة %1$@، أي نحو %2$@ كل %3$@ وفق وتيرتك";
@@ -1144,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "يتحقق NewsBlur من التغييرات ويعرض القصص الجديدة في خلاصتك.";
 "NewsBlur detected %@ from your device." = "اكتشف NewsBlur أن لغة جهازك هي %@.";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "يشفّر NewsBlur بيانات تسجيل دخولك ويحفظها لجلب هذه الخلاصة. استخدم كلمة مرور خاصة بالخلاصة إن أمكن.";
 "NewsBlur index" = "فهرس NewsBlur";
 "NewsBlur password" = "كلمة مرور NewsBlur";
 "Next" = "التالي";
@@ -1522,6 +1521,7 @@
 "Saves per folder" = "عمليات الحفظ لكل مجلد";
 "Saves per view" = "مرات الحفظ في كل عرض";
 "Saving Daily Briefing settings…" = "جارٍ حفظ إعدادات الموجز اليومي…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "يؤدي حفظ بيانات تسجيل الدخول إلى جعل هذه الخلاصة خاصة. لن يتمكن القراء الآخرون من العثور عليها في البحث أو الاشتراك فيها.";
 "Saving search..." = "جارٍ حفظ البحث...";
 "Saving..." = "جارٍ الحفظ...";
 "Say what the AI should change, then try again." = "حدّد ما تريد من الذكاء الاصطناعي تغييره، ثم حاول مرة أخرى.";

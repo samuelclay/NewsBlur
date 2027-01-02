@@ -2,8 +2,6 @@
 "     Saved Stories - %@" = "     บทความที่บันทึกไว้ - %@";
 "   Mark All Stories as Read   " = "   ทำเครื่องหมายบทความทั้งหมดว่าอ่านแล้ว   ";
 " via %@" = " ผ่าน %@";
-"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur เข้ารหัสและบันทึกข้อมูลเข้าสู่ระบบของคุณเพื่อดึงฟีดนี้ หากทำได้ โปรดใช้รหัสผ่านเฉพาะสำหรับฟีด";
-"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "การบันทึกข้อมูลเข้าสู่ระบบจะทำให้ฟีดนี้เป็นส่วนตัว ผู้อ่านคนอื่นจะค้นหาหรือสมัครรับฟีดนี้ไม่ได้";
 "\"%1$@\" in %2$@" = "\"%1$@\" ใน %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "เรียกเก็บ %1$@ ประมาณ %2$@ ภายในวันที่ %3$@ ตามอัตราการใช้งานของคุณ";
@@ -1144,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur ตรวจสอบการเปลี่ยนแปลงและส่งบทความใหม่ไปยังฟีดของคุณ";
 "NewsBlur detected %@ from your device." = "NewsBlur ตรวจพบว่าอุปกรณ์ของคุณใช้ %@";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur เข้ารหัสและบันทึกข้อมูลเข้าสู่ระบบของคุณเพื่อดึงฟีดนี้ หากทำได้ โปรดใช้รหัสผ่านเฉพาะสำหรับฟีด";
 "NewsBlur index" = "ดัชนี NewsBlur";
 "NewsBlur password" = "รหัสผ่าน NewsBlur";
 "Next" = "ถัดไป";
@@ -1522,6 +1521,7 @@
 "Saves per folder" = "จำนวนบทความที่บันทึกต่อโฟลเดอร์";
 "Saves per view" = "จำนวนครั้งที่บันทึกต่อมุมมอง";
 "Saving Daily Briefing settings…" = "กำลังบันทึกการตั้งค่าสรุปข่าวประจำวัน…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "การบันทึกข้อมูลเข้าสู่ระบบจะทำให้ฟีดนี้เป็นส่วนตัว ผู้อ่านคนอื่นจะค้นหาหรือสมัครรับฟีดนี้ไม่ได้";
 "Saving search..." = "กำลังบันทึกการค้นหา...";
 "Saving..." = "กำลังบันทึก…";
 "Say what the AI should change, then try again." = "ระบุสิ่งที่ต้องการให้ AI เปลี่ยน แล้วลองอีกครั้ง";

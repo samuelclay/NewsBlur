@@ -2,8 +2,6 @@
 "     Saved Stories - %@" = "     सहेजे गए लेख - %@";
 "   Mark All Stories as Read   " = "   सभी लेखों को पढ़ा हुआ चिह्नित करें   ";
 " via %@" = " %@ के ज़रिए";
-"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur इस फ़ीड को लाने के लिए आपकी लॉगिन जानकारी एन्क्रिप्ट करके सहेजता है। अगर संभव हो, तो इस फ़ीड के लिए अलग पासवर्ड इस्तेमाल करें।";
-"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "लॉगिन सहेजने से यह फ़ीड निजी हो जाती है। दूसरे पाठक इसे खोज में नहीं ढूँढ सकते या इसकी सदस्यता नहीं ले सकते।";
 "\"%1$@\" in %2$@" = "%2$@ में \"%1$@\"";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "%1$@ का बिल, आपकी रफ़्तार से %3$@ तक लगभग %2$@";
@@ -1144,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur बदलावों की जाँच करता है और नए लेख आपकी फ़ीड में पहुँचाता है।";
 "NewsBlur detected %@ from your device." = "NewsBlur ने आपके डिवाइस की भाषा %@ पहचानी।";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur इस फ़ीड को लाने के लिए आपकी लॉगिन जानकारी एन्क्रिप्ट करके सहेजता है। अगर संभव हो, तो इस फ़ीड के लिए अलग पासवर्ड इस्तेमाल करें।";
 "NewsBlur index" = "NewsBlur इंडेक्स";
 "NewsBlur password" = "NewsBlur पासवर्ड";
 "Next" = "अगला";
@@ -1522,6 +1521,7 @@
 "Saves per folder" = "हर फ़ोल्डर में सहेजे गए लेख";
 "Saves per view" = "हर दृश्य में सहेजने की संख्या";
 "Saving Daily Briefing settings…" = "दैनिक ब्रीफ़िंग सेटिंग सहेजी जा रही हैं…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "लॉगिन सहेजने से यह फ़ीड निजी हो जाती है। दूसरे पाठक इसे खोज में नहीं ढूँढ सकते या इसकी सदस्यता नहीं ले सकते।";
 "Saving search..." = "खोज सहेजी जा रही है...";
 "Saving..." = "सहेजा जा रहा है...";
 "Say what the AI should change, then try again." = "बताएँ कि AI को क्या बदलना चाहिए, फिर दोबारा कोशिश करें।";

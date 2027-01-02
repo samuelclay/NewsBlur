@@ -2,8 +2,6 @@
 "     Saved Stories - %@" = "     保存した記事 - %@";
 "   Mark All Stories as Read   " = "   すべての記事を既読にする   ";
 " via %@" = " via %@";
-"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur はこのフィードを取得するためにログイン情報を暗号化して保存します。可能であれば、フィード専用のパスワードを使用してください。";
-"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "ログイン情報を保存すると、このフィードは非公開になります。他のユーザーは検索で見つけたり、購読したりできません。";
 "\"%1$@\" in %2$@" = "%2$@内の「%1$@」";
 "%1$@ (%2$@)" = "%1$@（%2$@）";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "%1$@を請求。現在のペースでは%3$@までに約%2$@";
@@ -1144,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlurが変更を確認し、新しい記事をフィードに配信します。";
 "NewsBlur detected %@ from your device." = "NewsBlurはデバイスから%@を検出しました。";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur はこのフィードを取得するためにログイン情報を暗号化して保存します。可能であれば、フィード専用のパスワードを使用してください。";
 "NewsBlur index" = "NewsBlur インデックス";
 "NewsBlur password" = "NewsBlurのパスワード";
 "Next" = "次へ";
@@ -1522,6 +1521,7 @@
 "Saves per folder" = "フォルダーごとの保存数";
 "Saves per view" = "表示あたりの保存数";
 "Saving Daily Briefing settings…" = "デイリーブリーフィングの設定を保存中…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "ログイン情報を保存すると、このフィードは非公開になります。他のユーザーは検索で見つけたり、購読したりできません。";
 "Saving search..." = "検索を保存中...";
 "Saving..." = "保存中…";
 "Say what the AI should change, then try again." = "AIに変更内容を伝えて、もう一度お試しください。";

@@ -2,8 +2,6 @@
 "     Saved Stories - %@" = "     已保存的文章 - %@";
 "   Mark All Stories as Read   " = "   将所有文章标记为已读   ";
 " via %@" = " 来自 %@";
-"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur 会加密并保存你的登录信息，以便获取此订阅源。如果可以，请使用订阅源专用密码。";
-"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "保存登录信息后，此订阅源将变为私有。其他读者无法在搜索中找到它，也无法订阅它。";
 "\"%1$@\" in %2$@" = "%2$@ 中的“%1$@”";
 "%1$@ (%2$@)" = "%1$@（%2$@）";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "已计费 %1$@，按目前的使用速度，到 %3$@ 预计约为 %2$@";
@@ -1144,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur 高级版";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur 会检查变化，并将新文章推送到你的订阅源。";
 "NewsBlur detected %@ from your device." = "NewsBlur 检测到你的设备使用的是 %@。";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur 会加密并保存你的登录信息，以便获取此订阅源。如果可以，请使用订阅源专用密码。";
 "NewsBlur index" = "NewsBlur 索引";
 "NewsBlur password" = "NewsBlur 密码";
 "Next" = "下一步";
@@ -1522,6 +1521,7 @@
 "Saves per folder" = "每个文件夹的保存数";
 "Saves per view" = "每个视图的保存次数";
 "Saving Daily Briefing settings…" = "正在保存每日简报设置…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "保存登录信息后，此订阅源将变为私有。其他读者无法在搜索中找到它，也无法订阅它。";
 "Saving search..." = "正在保存搜索…";
 "Saving..." = "正在保存…";
 "Say what the AI should change, then try again." = "说说你希望 AI 做哪些更改，然后重试。";

@@ -2,8 +2,6 @@
 "     Saved Stories - %@" = "     Zapisane artykuły — %@";
 "   Mark All Stories as Read   " = "   Oznacz wszystkie artykuły jako przeczytane   ";
 " via %@" = " przez %@";
-"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur szyfruje i zapisuje Twoje dane logowania, aby pobierać ten kanał. Jeśli to możliwe, użyj osobnego hasła do tego kanału.";
-"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Zapisanie loginu sprawia, że ten kanał staje się prywatny. Inni czytelnicy nie mogą go znaleźć w wyszukiwarce ani subskrybować.";
 "\"%1$@\" in %2$@" = "„%1$@” w %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "Naliczono %1$@, około %2$@ co %3$@ przy obecnym tempie";
@@ -1144,6 +1142,7 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur sprawdza zmiany i dostarcza nowe artykuły do Twojego kanału.";
 "NewsBlur detected %@ from your device." = "NewsBlur wykrył język %@ na Twoim urządzeniu.";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur szyfruje i zapisuje Twoje dane logowania, aby pobierać ten kanał. Jeśli to możliwe, użyj osobnego hasła do tego kanału.";
 "NewsBlur index" = "Indeks NewsBlur";
 "NewsBlur password" = "Hasło NewsBlur";
 "Next" = "Dalej";
@@ -1522,6 +1521,7 @@
 "Saves per folder" = "Zapisy na folder";
 "Saves per view" = "Zapisania na widok";
 "Saving Daily Briefing settings…" = "Zapisywanie ustawień codziennego przeglądu…";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Zapisanie loginu sprawia, że ten kanał staje się prywatny. Inni czytelnicy nie mogą go znaleźć w wyszukiwarce ani subskrybować.";
 "Saving search..." = "Zapisywanie wyszukiwania...";
 "Saving..." = "Zapisywanie…";
 "Say what the AI should change, then try again." = "Napisz, co AI ma zmienić, i spróbuj ponownie.";
