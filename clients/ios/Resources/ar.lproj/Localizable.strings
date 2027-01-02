@@ -2,6 +2,8 @@
 "     Saved Stories - %@" = "     القصص المحفوظة - %@";
 "   Mark All Stories as Read   " = "   وضع علامة مقروء على جميع القصص   ";
 " via %@" = " عبر %@";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "يشفّر NewsBlur بيانات تسجيل دخولك ويحفظها لجلب هذه الخلاصة. استخدم كلمة مرور خاصة بالخلاصة إن أمكن.";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "يؤدي حفظ بيانات تسجيل الدخول إلى جعل هذه الخلاصة خاصة. لن يتمكن القراء الآخرون من العثور عليها في البحث أو الاشتراك فيها.";
 "\"%1$@\" in %2$@" = "«%1$@» في %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "رسوم بقيمة %1$@، أي نحو %2$@ كل %3$@ وفق وتيرتك";

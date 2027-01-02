@@ -2,6 +2,8 @@
 "     Saved Stories - %@" = "     Kaydedilen Haberler - %@";
 "   Mark All Stories as Read   " = "   Tüm Haberleri Okundu Olarak İşaretle   ";
 " via %@" = " %@ aracılığıyla";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur bu akışı almak için giriş bilgilerinizi şifreleyip saklar. Mümkünse akışa özel bir parola kullanın.";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Bir giriş bilgisi kaydetmek bu akışı gizli yapar. Diğer okuyucular aramada bulamaz veya abone olamaz.";
 "\"%1$@\" in %2$@" = "%2$@ içinde \"%1$@\"";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "%1$@ faturalandırıldı; kullanım hızınızla %3$@ tarihine kadar yaklaşık %2$@";

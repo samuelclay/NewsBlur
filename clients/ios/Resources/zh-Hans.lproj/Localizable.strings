@@ -2,6 +2,8 @@
 "     Saved Stories - %@" = "     已保存的文章 - %@";
 "   Mark All Stories as Read   " = "   将所有文章标记为已读   ";
 " via %@" = " 来自 %@";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur 会加密并保存你的登录信息，以便获取此订阅源。如果可以，请使用订阅源专用密码。";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "保存登录信息后，此订阅源将变为私有。其他读者无法在搜索中找到它，也无法订阅它。";
 "\"%1$@\" in %2$@" = "%2$@ 中的“%1$@”";
 "%1$@ (%2$@)" = "%1$@（%2$@）";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "已计费 %1$@，按目前的使用速度，到 %3$@ 预计约为 %2$@";

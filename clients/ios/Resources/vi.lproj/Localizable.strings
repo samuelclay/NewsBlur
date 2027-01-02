@@ -2,6 +2,8 @@
 "     Saved Stories - %@" = "     Bài viết đã lưu - %@";
 "   Mark All Stories as Read   " = "   Đánh dấu tất cả bài viết là đã đọc   ";
 " via %@" = " qua %@";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur mã hóa và lưu thông tin đăng nhập của bạn để tải nguồn cấp này. Nếu có thể, hãy dùng mật khẩu riêng cho nguồn cấp này.";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Lưu thông tin đăng nhập sẽ khiến nguồn cấp này ở chế độ riêng tư. Người đọc khác không thể tìm thấy nguồn cấp này khi tìm kiếm hoặc đăng ký theo dõi.";
 "\"%1$@\" in %2$@" = "\"%1$@\" trong %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "Đã tính phí %1$@, dự kiến khoảng %2$@ vào %3$@ với tốc độ hiện tại";

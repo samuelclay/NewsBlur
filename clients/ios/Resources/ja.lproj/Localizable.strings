@@ -2,6 +2,8 @@
 "     Saved Stories - %@" = "     保存した記事 - %@";
 "   Mark All Stories as Read   " = "   すべての記事を既読にする   ";
 " via %@" = " via %@";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur はこのフィードを取得するためにログイン情報を暗号化して保存します。可能であれば、フィード専用のパスワードを使用してください。";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "ログイン情報を保存すると、このフィードは非公開になります。他のユーザーは検索で見つけたり、購読したりできません。";
 "\"%1$@\" in %2$@" = "%2$@内の「%1$@」";
 "%1$@ (%2$@)" = "%1$@（%2$@）";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "%1$@を請求。現在のペースでは%3$@までに約%2$@";

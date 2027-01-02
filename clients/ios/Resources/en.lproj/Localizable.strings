@@ -2,6 +2,8 @@
 "     Saved Stories - %@" = "     Saved Stories - %@";
 "   Mark All Stories as Read   " = "   Mark All Stories as Read   ";
 " via %@" = " via %@";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available.";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it.";
 "\"%1$@\" in %2$@" = "\"%1$@\" in %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "%1$@ billed, about %2$@ by %3$@ at your pace";

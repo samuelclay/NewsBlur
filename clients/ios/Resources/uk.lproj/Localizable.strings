@@ -2,6 +2,8 @@
 "     Saved Stories - %@" = "     Збережені статті — %@";
 "   Mark All Stories as Read   " = "   Позначити всі статті як прочитані   ";
 " via %@" = " через %@";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur шифрує та зберігає ваші дані для входу, щоб завантажувати цю стрічку. За можливості використовуйте окремий пароль для стрічки.";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Збереження логіна зробить цю стрічку приватною. Інші читачі не зможуть знайти її в пошуку або підписатися на неї.";
 "\"%1$@\" in %2$@" = "«%1$@» у %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "Списано %1$@, приблизно %2$@ за %3$@ у вашому темпі";

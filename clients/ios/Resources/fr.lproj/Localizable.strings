@@ -2,6 +2,8 @@
 "     Saved Stories - %@" = "     Articles enregistrés - %@";
 "   Mark All Stories as Read   " = "   Marquer tous les articles comme lus   ";
 " via %@" = " via %@";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur chiffre et enregistre vos identifiants pour récupérer ce flux. Si possible, utilisez un mot de passe propre au flux.";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "Enregistrer un identifiant rend ce flux privé. Les autres lecteurs ne peuvent ni le trouver dans la recherche ni s’y abonner.";
 "\"%1$@\" in %2$@" = "« %1$@ » dans %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "%1$@ facturé, soit environ %2$@ par %3$@ à votre rythme";

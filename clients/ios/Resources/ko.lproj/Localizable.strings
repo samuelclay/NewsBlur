@@ -2,6 +2,8 @@
 "     Saved Stories - %@" = "     저장한 스토리 - %@";
 "   Mark All Stories as Read   " = "   모든 스토리를 읽음으로 표시   ";
 " via %@" = " (출처: %@)";
+"NewsBlur encrypts and stores your login to fetch this feed. Use a feed-specific password if available." = "NewsBlur는 이 피드를 가져오기 위해 로그인 정보를 암호화하여 저장합니다. 가능하면 피드 전용 비밀번호를 사용하세요.";
+"Saving a login makes this feed private. Other readers can’t find it in search or subscribe to it." = "로그인을 저장하면 이 피드가 비공개로 설정됩니다. 다른 독자는 검색하거나 구독할 수 없습니다.";
 "\"%1$@\" in %2$@" = "%2$@의 \"%1$@\"";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
 "%1$@ billed, about %2$@ by %3$@ at your pace" = "%1$@ 청구됨, 현재 사용 속도로 %3$@까지 약 %2$@";
