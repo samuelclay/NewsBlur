@@ -1,8 +1,10 @@
 package com.newsblur.web
 
+import android.graphics.Rect
 import android.view.ActionMode
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
 import com.newsblur.R
 
 class WebviewActionModeWrapper(
@@ -10,7 +12,19 @@ class WebviewActionModeWrapper(
     private val delegate: WebviewActionDelegate?,
     private val canHideText: Boolean,
     private val selectionProvider: JsSelectionProvider, // should already handle any snapshot fallback internally
-) : ActionMode.Callback {
+) : ActionMode.Callback2() {
+    override fun onGetContentRect(
+        mode: ActionMode,
+        view: View,
+        outRect: Rect,
+    ) {
+        if (wrapped is ActionMode.Callback2) {
+            wrapped.onGetContentRect(mode, view, outRect)
+        } else {
+            super.onGetContentRect(mode, view, outRect)
+        }
+    }
+
     override fun onCreateActionMode(
         mode: ActionMode,
         menu: Menu,
