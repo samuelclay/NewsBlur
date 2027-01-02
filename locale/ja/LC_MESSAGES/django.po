@@ -15634,6 +15634,9 @@ msgstr "昨日、%(time)s"
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "検索はすでに実行中です。完了するまでお待ちください。"
 
+msgid "You already saved this story."
+msgstr "この記事はすでに保存されています。"
+
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"
 msgid_plural "You and %(username)s both follow %(counter)s people:"

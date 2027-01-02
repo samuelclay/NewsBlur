@@ -16915,6 +16915,9 @@ msgstr "אתמול, %(time)s"
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "כבר מתבצע חיפוש. המתינו לסיומו תחילה."
 
+msgid "You already saved this story."
+msgstr "הכתבה הזו כבר שמורה אצלך."
+
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"
 msgid_plural "You and %(username)s both follow %(counter)s people:"

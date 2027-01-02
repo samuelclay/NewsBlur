@@ -17146,6 +17146,9 @@ msgstr "เมื่อวานนี้ %(time)s"
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "มีการค้นหาที่กำลังทำงานอยู่แล้ว โปรดรอให้เสร็จก่อน"
 
+msgid "You already saved this story."
+msgstr "คุณบันทึกบทความนี้ไว้แล้ว"
+
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"
 msgid_plural "You and %(username)s both follow %(counter)s people:"

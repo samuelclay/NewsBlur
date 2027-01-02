@@ -17409,6 +17409,9 @@ msgstr "Hôm qua, %(time)s"
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "Bạn đã có một lượt tìm kiếm đang chạy. Hãy chờ lượt đó hoàn tất trước."
 
+msgid "You already saved this story."
+msgstr "Bạn đã lưu bài viết này rồi."
+
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"
 msgid_plural "You and %(username)s both follow %(counter)s people:"

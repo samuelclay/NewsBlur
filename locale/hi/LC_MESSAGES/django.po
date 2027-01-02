@@ -17387,6 +17387,9 @@ msgstr "कल, %(time)s"
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "आपकी एक खोज पहले से चल रही है। पहले उसके पूरा होने की प्रतीक्षा करें।"
 
+msgid "You already saved this story."
+msgstr "आप यह लेख पहले ही सहेज चुके हैं।"
+
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"
 msgid_plural "You and %(username)s both follow %(counter)s people:"

@@ -17686,6 +17686,9 @@ msgstr "Учора, %(time)s"
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "Пошук уже виконується. Спершу дочекайтеся його завершення."
 
+msgid "You already saved this story."
+msgstr "Ви вже зберегли цю статтю."
+
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"
 msgid_plural "You and %(username)s both follow %(counter)s people:"

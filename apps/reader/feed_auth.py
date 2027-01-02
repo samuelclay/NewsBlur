@@ -251,7 +251,13 @@ def remove_login(user, feed_id):
         with cache.pipeline() as pipeline:
             if manual:
                 pipeline.zrem(f"uU:{user.pk}", *manual)
-            pipeline.delete(manual_key, f"zU:{user.pk}:{feed_id}", f"F:{feed_id}", f"zF:{feed_id}")
+            pipeline.delete(
+                manual_key,
+                f"zU:{user.pk}:{feed_id}",
+                f"zUP:{user.pk}:{feed_id}",
+                f"F:{feed_id}",
+                f"zF:{feed_id}",
+            )
             pipeline.execute()
         FeedCredential.objects.filter(subscription=subscription).delete()
         UserSubscription.objects.filter(pk=subscription.pk).update(

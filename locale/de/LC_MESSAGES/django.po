@@ -17779,6 +17779,9 @@ msgstr "Gestern, %(time)s"
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "Du hast bereits eine Suche gestartet. Warte zuerst, bis sie abgeschlossen ist."
 
+msgid "You already saved this story."
+msgstr "Du hast diesen Artikel bereits gespeichert."
+
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"
 msgid_plural "You and %(username)s both follow %(counter)s people:"

@@ -5966,12 +5966,22 @@ def _mark_story_as_starred(request):
             )
             try:
                 starred_story = MStarredStory.objects.create(**params)
+            except NotUniqueError:
+                # apps/rss_feeds/models.py: another feed may reuse a GUID already in Saved Stories.
+                datas.append(
+                    {
+                        "code": -1,
+                        "message": gettext("You already saved this story."),
+                        "story_hash": story_hash,
+                    }
+                )
+                continue
             except OperationError as e:
                 logging.user(
                     request, "~FCStarring ~FRfailed~FC: ~SB%s (~FM~SB%s~FC~SN)" % (story.story_title[:32], e)
                 )
                 datas.append(
-                    {"code": -1, "message": "Could not save story due to: %s" % e, "story_hash": story_hash}
+                    {"code": -1, "message": gettext("Something went wrong..."), "story_hash": story_hash}
                 )
                 continue
 
@@ -6001,12 +6011,13 @@ def _mark_story_as_starred(request):
             try:
                 # apps/reader/views.py: a concurrent unsave must not turn an edit into a new save.
                 starred_story.save(save_condition={"user_id": request.user.pk, "story_hash": story_hash})
-            except (NotUniqueError, SaveConditionError) as e:
-                logging.user(
-                    request, "~FCStarring ~FRfailed~FC: ~SB%s (~FM~SB%s~FC~SN)" % (story.story_title[:32], e)
-                )
+            except (NotUniqueError, SaveConditionError):
                 datas.append(
-                    {"code": -1, "message": "Could not save story due to: %s" % e, "story_hash": story_hash}
+                    {
+                        "code": -1,
+                        "message": gettext("Could not save story, not found"),
+                        "story_hash": story_hash,
+                    }
                 )
                 continue
 

@@ -17516,6 +17516,9 @@ msgstr "Dün, %(time)s"
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "Zaten devam eden bir aramanız var. Önce tamamlanmasını bekleyin."
 
+msgid "You already saved this story."
+msgstr "Bu yazıyı zaten kaydettiniz."
+
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"
 msgid_plural "You and %(username)s both follow %(counter)s people:"

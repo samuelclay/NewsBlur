@@ -17317,6 +17317,9 @@ msgstr "أمس، %(time)s"
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "لديك بحث جارٍ بالفعل. انتظر حتى يكتمل أولاً."
 
+msgid "You already saved this story."
+msgstr "لقد حفظت هذه المقالة من قبل."
+
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"
 msgid_plural "You and %(username)s both follow %(counter)s people:"

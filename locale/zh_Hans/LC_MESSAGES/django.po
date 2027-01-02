@@ -15558,6 +15558,9 @@ msgstr "昨天，%(time)s"
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "你已经有一个正在进行的搜索。请先等待它完成。"
 
+msgid "You already saved this story."
+msgstr "你已经保存了这篇文章。"
+
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"
 msgid_plural "You and %(username)s both follow %(counter)s people:"

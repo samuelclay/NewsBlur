@@ -17927,6 +17927,9 @@ msgstr "Hier, %(time)s"
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "Une recherche est déjà en cours. Attendez qu’elle se termine."
 
+msgid "You already saved this story."
+msgstr "Vous avez déjà enregistré cet article."
+
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"
 msgid_plural "You and %(username)s both follow %(counter)s people:"

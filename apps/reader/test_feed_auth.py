@@ -208,6 +208,26 @@ class Test_FeedAuth(TransactionTestCase):
         self.assertEqual(json.loads(self.client.post(path, edits).content)["code"], -1)
         self.assertFalse(MStarredStory.objects(user_id=other.pk))
 
+    def test_saving_a_matching_guid_from_another_feed_preserves_the_saved_edition(self):
+        feed, story = self.private_story()
+        path = "/reader/mark_story_hash_as_starred"
+        self.client.post(path, {"story_hash": story.story_hash, "user_notes": "Private notes"})
+        self.client.post("/reader/remove_feed_login", {"feed_id": feed.pk})
+        other = Feed.objects.create(feed_address="https://example.org/other.xml")
+        newer = MStory(
+            story_feed_id=other.pk,
+            story_date=timezone.now(),
+            story_title="Another edition",
+            story_guid=story.story_guid,
+        ).save()
+        response = self.client.post(path, {"story_hash": newer.story_hash, "user_notes": "Public edition"})
+        data = json.loads(response.content)
+        self.assertEqual(data["code"], -1)
+        self.assertNotRegex(data["message"], r"(?i)(E11000|duplicate key|starred_stories|story_guid)")
+        saved = MStarredStory.objects.get(user_id=self.user.pk)
+        self.assertEqual(saved.story_hash, story.story_hash)
+        self.assertEqual(saved.user_notes, "Private notes")
+
     def test_late_article_downloads_cannot_restore_stories_after_login_removal(self):
         feed, story = self.private_story()
         page = PageImporter(feed, story=MStory.objects.get(id=story.id))
@@ -249,14 +269,17 @@ class Test_FeedAuth(TransactionTestCase):
         other_hash = MStory.feed_guid_hash_unsaved(other.pk, "other")
         cache = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         ranked = f"zU:{self.user.pk}:{feed.pk}"
-        self.addCleanup(cache.delete, ranked)
+        paged = f"zUP:{self.user.pk}:{feed.pk}"
+        self.addCleanup(cache.delete, ranked, paged)
         for key in (story.story_hash, other_hash):
             RUserUnreadStory.mark_unread(self.user.pk, key, story.story_date, r=cache)
             self.addCleanup(RUserUnreadStory.mark_read, self.user.pk, key, r=cache)
         cache.zadd(ranked, {story.story_hash: 1})
+        cache.zadd(paged, {story.story_hash: 1})
         self.client.post("/reader/remove_feed_login", {"feed_id": feed.pk})
         self.assertFalse(RUserUnreadStory.get_stories_and_dates(self.user.pk, feed.pk, r=cache))
         self.assertFalse(cache.exists(ranked))
+        self.assertFalse(cache.exists(paged))
         self.assertIsNone(cache.zscore(f"uU:{self.user.pk}", story.story_hash))
         self.assertIsNotNone(cache.zscore(f"uU:{self.user.pk}", other_hash))
 

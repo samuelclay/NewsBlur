@@ -17566,6 +17566,9 @@ msgstr "Ontem, %(time)s"
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "Você já tem uma busca em andamento. Aguarde até ela terminar."
 
+msgid "You already saved this story."
+msgstr "Você já salvou esta matéria."
+
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"
 msgid_plural "You and %(username)s both follow %(counter)s people:"

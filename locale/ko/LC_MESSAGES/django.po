@@ -16096,6 +16096,9 @@ msgstr "어제, %(time)s"
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "이미 검색이 진행 중입니다. 완료될 때까지 기다려 주세요."
 
+msgid "You already saved this story."
+msgstr "이미 저장한 기사입니다."
+
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"
 msgid_plural "You and %(username)s both follow %(counter)s people:"
